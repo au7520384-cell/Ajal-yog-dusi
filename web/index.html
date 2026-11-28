@@ -17941,6 +17941,16 @@ html.mh460 #shScr .sh-pl{min-height:46px}html.mh460 #shScr .sh-msg{font-size:16p
 // ---- registered as a board game
 BGS.shashka = {id: "shashka", U: SHU, open: shOpen, remote: shRemote, rules: {new: shNew, find: shFind, play: shPlay}, endNow: shEndNow, render: shRender, after: shAfter};
 BGLIST.push({id: "shashka", name: "Shashka", sub: "Botga qarshi yoki do'st bilan, ovoz orqali", art: shArt, pick: shPick});
+// ---------------------------------------------------------------- THE BACKGROUND OF THE SHASHKA SCREEN: the owner's picture
+// The owner (Nov 28, two pictures: a dark hall with a golden crown on blue velvet, two black and three ivory discs, a chandelier and candles; and a screenshot of the shashka screen on its plain brown background):
+// "put the 1st background as the background of the 2nd picture". WebP 1672 x 941, 220 KB (art/shashka_bg.webp). It covers the whole screen (the crown lies at the left, the discs at the corners, the chandelier at the top
+// and the velvet under the board); the panels, the message and the keys have their own dark backgrounds and stay as they were. Only the shashka screen (#shScr): the chess and the mafia screens have their own.
+const SH_BG = "img/6f70cf072f809b.webp";
+(function shBgStyle() {
+  const st = document.createElement("style"); st.id = "shBgStyle";
+  st.textContent = `#shScr{background:#0a0806 url("${SH_BG}") center / cover no-repeat}`;   /* (after the brown planks of pro_8_shashka_ui.js: the same selector, the later rule wins) */
+  document.head.appendChild(st);
+})();
 // ---------------------------------------------------------------- the wooden board and the wooden discs of the shashka (the owner, Nov 28: 'put this board into the shashka, with these stones')
 // His two pictures: a walnut-and-maple board seen from an angle (the squares, a gold inlay line, the letters A - H and the numbers 1 - 8 in the frame) and ebony and maple discs with grooves.
 // BOARD: the picture is straightened (a perspective warp of the 8 x 8 squares into a flat square, the grid checked: every line within 2 px of 128) and cropped to the frame: 1160 x 1160, the squares are the middle 1024 x 1024
