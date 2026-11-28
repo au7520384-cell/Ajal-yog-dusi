@@ -5,7 +5,7 @@
 // Then the owner: "did you make lang=en everywhere: Telegram, the app, Playgama too?" - so the step runs in tools/build_web.py (website + Telegram, the Android app, the Y8 zip) and tools/build_crazy.py
 // (Playgama, and the CrazyGames / GameMonetize variants); UZ_HTML=1 keeps the plain page (tests only: the builds refuse it outside the temp folder). THE RULE: CLAUDE.md, tools/test_html_lang.js.
 // Checked here:
-//  - the default build_web.py page (website / Telegram / app): <html lang="en">, no Uzbek label left in the markup (what a crawler reads), the English title / noscript / terms links still there, 85 pieces of text
+//  - the default build_web.py page (website / Telegram / app): <html lang="en">, no Uzbek label left in the markup (what a crawler reads), the English title / noscript / terms links still there, 86 pieces of text
 //    in window.__SEN; it is byte for byte what tools/portal_html.py makes of the plain page, and running the tool on it again changes nothing
 //  - window.__SEN is plain ASCII (emoji as \u escapes) and stands AFTER <meta charset> (a host that sends no charset cannot make the labels unreadable), the charset itself is in the first 1024 bytes
 //  - the page runs: after start no marker is left in the DOM, and for uz / en / ru / th / tr the static labels, the placeholders / titles and the home screen's text are IDENTICAL to the plain page
@@ -37,7 +37,7 @@ const rawChecks = (tag, raw) => {
   if (b2.status) { console.log(b2.stderr || b2.stdout); process.exit(1); }
   const raw = fs.readFileSync(path.join(en, "index.html"), "utf8"), rawPlain = fs.readFileSync(path.join(plain, "index.html"), "utf8");
   ok(UZ.some(w => readable(rawPlain).includes(w)) && senOf(rawPlain).arr.length === 0, "(UZ_HTML=1 keeps the plain page: its Uzbek labels are in the HTML, nothing moved)");
-  ok(/static text moved out of the markup: 85 \(lang=en\)/.test(b2.stdout), "build_web.py (the website, Telegram, the app) reports the 85 pieces it moved", b2.stdout.slice(0, 200));
+  ok(/static text moved out of the markup: 86 \(lang=en\)/.test(b2.stdout), "build_web.py (the website, Telegram, the app) reports the 86 pieces it moved (85 + the title of the 🔑 key, \"Kod bilan qo'shilish\", Nov 28)", b2.stdout.slice(0, 200));
   rawChecks("website / Telegram / app (build_web.py)", raw);
   // the tool: the plain page through tools/portal_html.py is byte for byte the default build, and a second pass changes nothing
   const t1 = py("portal_html.py", [path.join(plain, "index.html"), path.join(tmp, "cli.html")]);
