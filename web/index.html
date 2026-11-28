@@ -19860,15 +19860,67 @@ function tbtEnsure() {
     const m = [...wrap.querySelectorAll(".hk-m")].map(i => i.getBoundingClientRect()), O = [m[0].left, m[0].top], X = [m[1].left - O[0], m[1].top - O[1]], Y = [m[2].left - O[0], m[2].top - O[1]], P = [e.clientX - O[0], e.clientY - O[1]];
     return {x: (P[0] * X[0] + P[1] * X[1]) / (X[0] * X[0] + X[1] * X[1]) * TBT_CW, y: (P[0] * Y[0] + P[1] * Y[1]) / (Y[0] * Y[0] + Y[1] * Y[1]) * TBT_CH};
   };
-  const move = e => { const k = TBT.ptr[e.pointerId]; if (k === undefined) return; const c = pt(e), t = tbtUnprojPlane(c.x, c.y, k === 0 ? -TBT_XP : TBT_XP); if (Number.isFinite(t.z) && Number.isFinite(t.y)) { TBT.p[k].tz = t.z; TBT.p[k].ty = t.y; } };
+  const move = e => { const k = TBT.ptr[e.pointerId]; if (k === undefined) return; const c = pt(e); if (!TBT.fg) TBT.fg = [null, null]; const g = TBT.fg[k] = TBT.fg[k] || {x: 0, y: 0, down: true, up: -1, lz: 0, ly: 0}; g.x = c.x; g.y = c.y; g.down = true; g.up = -1; tbtFingerSet(k); };
   wrap.addEventListener("pointerdown", e => {
     if (!TBT.on || e.target.closest(".hk-x")) return; const c = pt(e), mid = tbtProj(0, 0, 0)[1] - 40;
     const k = TBT.mode === "local" ? (c.y < mid ? 1 : 0) : 0; if (Object.values(TBT.ptr).includes(k)) return;
     TBT.ptr[e.pointerId] = k; try { wrap.setPointerCapture(e.pointerId); } catch (x) {} move(e); e.preventDefault(); const hn = $("tbHint"); if (hn) hn.classList.remove("on");
   });
   wrap.addEventListener("pointermove", e => { move(e); e.preventDefault(); });
-  for (const ev of ["pointerup", "pointercancel"]) wrap.addEventListener(ev, e => { delete TBT.ptr[e.pointerId]; });
+  for (const ev of ["pointerup", "pointercancel"]) wrap.addEventListener(ev, e => { const k = TBT.ptr[e.pointerId]; delete TBT.ptr[e.pointerId]; const g = k !== undefined && TBT.fg && TBT.fg[k]; if (g) { g.down = false; g.up = 0; } });
   return ov;
+}
+// ---- the finger -> the racket (the phone only: the rules above never see a finger, they get the target (tz, ty) of a racket, from a finger, a bot or the server)
+// Nov 28 (the owner: 'returning is far too hard: when I want to return the ball the racket flies up and stays up'). The racket is in the plane at MY end, the nearest to the camera, and the ball comes from far away: the
+// screen point where the ball is, read through THAT plane, is far higher than the place the ball will have when it arrives (measured: a finger on the ball asked for a racket 120, 116, 108, 93, 69 cm up, the racket
+// stops at 80 and the ball came at 30 - 38 cm), so a finger that chased the ball held the racket at the top until the last 0.1 s (a finger that chases the ball returned 0 - 5 % of the balls, a finger that waits on
+// the ring 97 %). Now the finger is read against the ball's PATH on the screen (from where the ball was 0.15 s ago, through where it is, to the ring where it will come to the racket): a finger on that path (or near it:
+// 110 px all, 300 px nothing) puts the racket at the arrival point, and only its distance from the path moves the racket from there (so a swipe ACROSS the path still steers); a finger far from the path is read in the
+// racket's plane as before. The result is never farther from the arrival point than the plain reading was. A racket whose finger has been lifted goes back to the middle by itself.
+const TBT_FA = 110, TBT_FB = 300;   // (canvas px: a finger this near the ball's path is read against the path, this far from it in the racket's plane, between them a mix)
+const tbtSmooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+function tbtNearOn(p, a, c) {   // the point of the segment a-c that is nearest to p (screen px)
+  const x = c[0] - a[0], y = c[1] - a[1], l2 = x * x + y * y, t = l2 > 0 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / l2)) : 0, q = [a[0] + x * t, a[1] + y * t];
+  return {q, d: Math.hypot(p[0] - q[0], p[1] - q[1])};
+}
+function tbtMeet(px, dir, b) {   // where a racket in the plane x = px can meet the ball: M = the point (z, y) of its flight nearest to that plane (inside the tube of the racket) that the racket can reach (the arrival at the plane itself, when it is high
+  // enough: a ball that falls fast comes below the table); and the way the ball goes there on the screen (its pictures at 56 .. 0 cm in front of the plane, then the ring at the plane)
+  const smp = []; let m = -1;
+  for (const rel of [56, 48, 36, 24, 14, 6, 0]) { const pr = tbtSim(b, px + dir * rel, -dir); if (!pr) continue; smp.push({rel, pr}); if (pr.y >= 4 && pr.y <= 80 && Math.abs(pr.z) <= 100) m = smp.length - 1; }
+  if (m < 0) return null;
+  const M = smp[m].pr, path = smp.slice(0, m + 1).map(e => tbtProj(px + dir * e.rel, e.pr.y, e.pr.z)); path.push(tbtProj(px, M.y, M.z));
+  return {z: M.z, y: M.y, path};
+}
+function tbtFingerTarget(k, sx, sy) {   // the finger at the canvas point (sx, sy) -> the target {z, y} of racket k
+  const px = k === 0 ? -TBT_XP : TBT_XP, dir = k === 0 ? 1 : -1, t0 = tbtUnprojPlane(sx, sy, px), b = TBT.b;
+  if (TBT.noAssist || TBT.st !== "rally" || TBT.last !== 1 - k || b.vx * dir >= 0) return t0;   // (no ball is coming to this racket)
+  const M = tbtMeet(px, dir, b); if (!M) return t0;   // (the ball will not come, or not where a racket reaches: it is out, into the net, below the table)
+  const B = tbtProj(b.x, b.y, b.z), B2 = tbtProj(b.x + b.vx * 0.03, b.y + b.vy * 0.03, b.z + b.vz * 0.03);
+  let ex = (B[0] - B2[0]) * 5, ey = (B[1] - B2[1]) * 5; const el = Math.hypot(ex, ey); if (el > 140) { ex *= 140 / el; ey *= 140 / el; }   // (0.15 s back along the ball's way on the screen: a finger that follows a little late is still on the path)
+  const pts = [[B[0] + ex, B[1] + ey], B, ...M.path], F = [sx, sy]; let n = null;
+  for (let i = 0; i + 1 < pts.length; i++) { const c = tbtNearOn(F, pts[i], pts[i + 1]); if (!n || c.d < n.d) n = c; }
+  const w = 1 - tbtSmooth(TBT_FA, TBT_FB, n.d); if (!(w > 0)) return t0;
+  const q0 = tbtUnprojPlane(n.q[0], n.q[1], px); if (!Number.isFinite(q0.z) || !Number.isFinite(q0.y)) return t0;
+  const za = M.z + (t0.z - q0.z), ya = M.y + (t0.y - q0.y);   // (the meeting point, moved by how far the finger is from the path)
+  return {z: t0.z + (za - t0.z) * w, y: t0.y + (ya - t0.y) * w};
+}
+function tbtFingerSet(k) {   // the finger of racket k is where g says: its target now
+  const g = TBT.fg && TBT.fg[k]; if (!g) return; const t = tbtFingerTarget(k, g.x, g.y), P = TBT.p[k];
+  if (Number.isFinite(t.z) && Number.isFinite(t.y)) { P.tz = g.lz = t.z; P.ty = g.ly = t.y; }
+}
+function tbtFingerApply(dt) {   // every frame before the step: the ball moves while a finger rests (so the target moves too), and a lifted finger leaves the racket at the middle
+  if (!TBT.fg) return;
+  for (let k = 0; k < 2; k++) {
+    const g = TBT.fg[k], P = TBT.p[k]; if (!g) continue;
+    if (g.down && !Object.values(TBT.ptr).includes(k)) { g.down = false; g.up = 0; }   // (a new match took the pointers away)
+    if (g.down) tbtFingerSet(k);
+    else if (g.up >= 0) {   // 0.45 s after the finger left, the racket (if nothing else has set its target since) eases back to the middle at 280 cm/s
+      if (P.tz !== g.lz || P.ty !== g.ly) { g.up = -1; continue; }
+      g.up += dt; if (g.up <= 0.45) continue;
+      const dz = -P.tz, dy = 32 - P.ty, d = Math.hypot(dz, dy); if (d < 0.05) { g.up = -1; continue; }
+      const st = Math.min(d, 280 * dt); P.tz = g.lz = P.tz + dz / d * st; P.ty = g.ly = P.ty + dy / d * st;
+    }
+  }
 }
 function tbtAimHint() { const hn = $("tbHint"); if (!hn || TBT.hinted) return; TBT.hinted = true; hn.textContent = T("Raketkani to'pga qarab suring: to'p siz surgan tomonga ketadi"); hn.classList.add("on"); const tok = TBT.tok; setTimeout(() => { if (hn && tok === TBT.tok) hn.classList.remove("on"); }, 5500); }
 function tbtOpen(o) {   // o: {mode: "bot" | "local" | "online", lv, to}   (online: the players and the length come from ARO, pro_gz: the server plays the match)
@@ -19877,12 +19929,12 @@ function tbtOpen(o) {   // o: {mode: "bot" | "local" | "online", lv, to}   (onli
   else { const mine = ctryCode({country: profile.country}) || "UZ", all = COUNTRY_CODES.filter(c => c !== mine), other = all[Math.floor(tbtRnd() * all.length)] || "JP";
     TBT.cc = [mine, other]; TBT.flags = [flagEmoji(mine), flagEmoji(other)]; TBT.names = [countryName(mine), countryName(other)]; }
   if (!TBT.cam) tbtCamBuild();
-  ov.classList.add("on"); tbtReset(tbtRnd() < 0.5 ? 0 : 1); tbtHud(); try { Snd.arcWarm(); } catch (e) {}
+  TBT.fg = [null, null]; ov.classList.add("on"); tbtReset(tbtRnd() < 0.5 ? 0 : 1); tbtHud(); try { Snd.arcWarm(); } catch (e) {}
   TBT.hinted = false; if (!TBT.humanServe) tbtAimHint();
   cancelAnimationFrame(TBT.raf); TBT.lastTs = 0;
   const tok = TBT.tok, loop = ts => {
     if (tok !== TBT.tok || !TBT.on) return; const dt = TBT.lastTs ? Math.min(1 / 30, (ts - TBT.lastTs) / 1000) : 1 / 60; TBT.lastTs = ts;
-    try { if (TBT.mode === "online") tbtOnlineStep(dt); else tbtStep(dt); tbtDraw(); } catch (e) { console.error("table tennis", e); }
+    try { tbtFingerApply(dt); if (TBT.mode === "online") tbtOnlineStep(dt); else tbtStep(dt); tbtDraw(); } catch (e) { console.error("table tennis", e); }
     TBT.raf = requestAnimationFrame(loop);
   };
   TBT.raf = requestAnimationFrame(loop);

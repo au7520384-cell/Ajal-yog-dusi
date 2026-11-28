@@ -166,7 +166,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     const fin = await p.evaluate(() => {
       const run = dir => {
         T_fresh({ mode: "bot", lv: "mid", to: 99 }, 21); TBT.st = "rally"; TBT.plan = null; TBT.net = false; TBT.last = 1; TBT.bn = [1, 0]; TBT.sc = [0, 0];
-        Object.assign(TBT.b, { x: -60, y: 27, z: 0, vx: -200, vy: 120, vz: 0 }); const w = document.getElementById("tbWrap"), P = TBT.p[0];
+        Object.assign(TBT.b, { x: -60, y: 27, z: 0, vx: -250, vy: 160, vz: 0 }); const w = document.getElementById("tbWrap"), P = TBT.p[0];   /* (a ball that arrives at a height the racket reaches, 28 cm: the ball this test used before, vx -200 vy 120, fell to 11 cm BELOW THE TABLE at the racket's plane, which no ball of the game does, and a finger swept at 27 cm hit it only in the first centimetres of the tube) */
         const pt = (y, z) => { const c = tbtProj(-TBT_XP, y, z), m = [...w.querySelectorAll(".hk-m")].map(i => i.getBoundingClientRect()); return [m[0].left + c[0] / 1280 * (m[1].left - m[0].left) + c[1] / 720 * (m[2].left - m[0].left), m[0].top + c[0] / 1280 * (m[1].top - m[0].top) + c[1] / 720 * (m[2].top - m[0].top)]; };
         const ev = (type, y, z) => { const q = pt(y, z); w.dispatchEvent(new PointerEvent(type, { pointerId: 31, clientX: q[0], clientY: q[1], bubbles: true, cancelable: true })); };
         ev("pointerdown", 27, -dir * 45); for (let i = 0; i < 8; i++) tbtStep(1 / 60);   // the finger rests at one side, then sweeps through the ball's line (z 0) to the other: about 450 cm/s
