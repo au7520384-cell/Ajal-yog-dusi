@@ -35,10 +35,10 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     // ------------------------------------------------------------------ the way in
     const { p, close } = await open({ width: 915, height: 412 });
     await p.evaluate(() => toMenu("mini")); await sleep(900);
-    const row = await p.evaluate(() => { const c = document.querySelector('#miniArcade .sh-pan[data-hk="tt"]'); return c ? { name: c.getAttribute("aria-label"), img: document.querySelector("#miniArcade .sh-ban img").naturalWidth >= 1000 } : null; });
-    ok(row && row.name === "Table tennis" && row.img, "the Arcade row has the Table tennis key over the owner's picture", row);
-    await p.evaluate(() => document.querySelector('#miniArcade [data-hk="tt"]').scrollIntoView({ block: "center" })); await sleep(400); if (SHOT) await p.screenshot({ path: path.join(SHOT, "00_row.png") });
-    await p.evaluate(() => document.querySelector('#miniArcade [data-hk="tt"]').click()); await sleep(600);
+    const row = await p.evaluate(() => { const c = document.querySelector('#miniRow5 .mr-pan[data-hk="tt"]'); return c ? { name: c.getAttribute("aria-label"), img: document.querySelector("#miniRow5 .mr-ban img").naturalWidth >= 2000 } : null; });
+    ok(row && row.name === "Table tennis" && row.img, "the row of the five games has the Table tennis key over the owner's picture", row);
+    await p.evaluate(() => document.querySelector('#miniRow5 [data-hk="tt"]').scrollIntoView({ block: "center" })); await sleep(400); if (SHOT) await p.screenshot({ path: path.join(SHOT, "00_row.png") });
+    await p.evaluate(() => document.querySelector('#miniRow5 [data-hk="tt"]').click()); await sleep(600);
     const list = await p.evaluate(() => [...document.querySelectorAll("#mExtra .pro-row")].map(r => r.dataset.id));
     ok(list.join() === "easy,mid,hard,local,online", "the key opens the list: three bot levels, two on one phone and the Online row (a room with a friend)", list);
     await p.evaluate(() => document.querySelector('#mExtra [data-id="mid"]').click()); await sleep(600);

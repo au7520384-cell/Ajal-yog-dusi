@@ -37,10 +37,10 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
 
     // ------------------------------------------------------------------ the way in
     await p.evaluate(() => toMenu("mini")); await sleep(1400);
-    const row = await p.evaluate(() => { const r = document.getElementById("miniBoards"); return r ? { cards: [...r.querySelectorAll(".sh-pan")].map(c => c.dataset.g), imgs: !!r.querySelector(".sh-ban img") && r.querySelector(".sh-ban img").naturalWidth >= 1000 } : null; });
-    ok(row && row.cards.join() === "shashka,magic,mafia" && row.imgs, "the Board games row has Checkers, Magic Chess (no plain chess) and Mafia: keys over the owner's picture", row);
+    const row = await p.evaluate(() => { const r = document.getElementById("miniRow5"); return r ? { cards: [...r.querySelectorAll(".mr-pan[data-g]")].map(c => c.dataset.g), imgs: !!r.querySelector(".mr-ban img") && r.querySelector(".mr-ban img").naturalWidth >= 2000 } : null; });
+    ok(row && row.cards.join() === "shashka,magic,mafia" && row.imgs, "the row of the five games has Checkers, Magic Chess (no plain chess) and Mafia: keys over the owner's picture", row);
     await p.evaluate(() => document.getElementById("mini").scrollTo(0, 99999)); await sleep(500); if (SHOT) await p.screenshot({ path: path.join(SHOT, "00_row.png") });
-    await p.evaluate(() => document.querySelector('#miniBoards [data-g="magic"]').click()); await sleep(600);
+    await p.evaluate(() => document.querySelector('#miniRow5 [data-g="magic"]').click()); await sleep(600);
     const list = await p.evaluate(() => [...document.querySelectorAll("#mExtra .pro-row")].map(r => r.dataset.id));
     ok(list.join() === "easy,mid,hard,local,online", "the card opens the list: three bot levels, two on one phone, online with a friend", list);
     await p.evaluate(() => document.getElementById("modal").classList.remove("on"));

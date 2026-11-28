@@ -34,9 +34,9 @@ const until = async (fn, to = 15000, step = 150) => { const t0 = Date.now(); whi
     // ------------------------------------------------------------------ alone with the bots
     const A = await open("Ann");
     await A.evaluate(() => toMenu("mini")); await sleep(900);
-    const row = await A.evaluate(() => { const r = document.getElementById("miniBoards"); return { cards: [...r.querySelectorAll(".sh-pan")].map(c => c.dataset.g), imgs: !!r.querySelector(".sh-ban img") && r.querySelector(".sh-ban img").naturalWidth >= 1000 }; });
-    ok(row.cards.join() === "shashka,magic,mafia" && row.imgs, "the Board games row is the owner's picture with a key over each card, Mafia the third", row);
-    await A.evaluate(() => document.querySelector('#miniBoards [data-g="mafia"]').click()); await sleep(600);
+    const row = await A.evaluate(() => { const r = document.getElementById("miniRow5"); return { cards: [...r.querySelectorAll(".mr-pan[data-g]")].map(c => c.dataset.g), imgs: !!r.querySelector(".mr-ban img") && r.querySelector(".mr-ban img").naturalWidth >= 2000 }; });
+    ok(row.cards.join() === "shashka,magic,mafia" && row.imgs, "the row of the five games is the owner's picture with a key over each card, Mafia the third", row);
+    await A.evaluate(() => document.querySelector('#miniRow5 [data-g="mafia"]').click()); await sleep(600);
     ok((await A.evaluate(() => [...document.querySelectorAll("#mExtra .pro-row")].map(r => r.dataset.id))).join() === "solo,online", "the card opens the list: with bots (alone) or friends online");
     if (SHOT) await A.screenshot({ path: path.join(SHOT, "01_pick.png") });
     await A.evaluate(() => { window.__sfx = []; for (const k of ["night", "owl", "day", "shot", "heal", "bell", "knock", "reveal", "win", "lose", "tick"]) { const f = Snd[k]; Snd[k] = (...a) => { window.__sfx.push(k); return f.apply(Snd, a); }; } });   // (the sounds of the game are counted)

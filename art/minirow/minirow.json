@@ -1,0 +1,34 @@
+{
+ "w": 2327,
+ "h": 800,
+ "panels": [
+  {
+   "id": "shashka",
+   "left": 1.72,
+   "width": 18.87
+  },
+  {
+   "id": "magic",
+   "left": 22.48,
+   "width": 19.08
+  },
+  {
+   "id": "mafia",
+   "left": 43.45,
+   "width": 18.91
+  },
+  {
+   "id": "air",
+   "left": 64.25,
+   "width": 16.05
+  },
+  {
+   "id": "tt",
+   "left": 82.19,
+   "width": 16.08
+  }
+ ],
+ "top": 13.73,
+ "height": 76.04,
+ "bytes": 359074
+}

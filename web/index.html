@@ -16558,7 +16558,7 @@ const toMenuQuiet = () => { try { $("modal").classList.remove("on"); } catch (e)
   const _hud = drawHUD; drawHUD = function (G) { if (G.type === "trick") return proHudTrick(G); _hud.apply(this, arguments); if (G.pro || G.rule === "nine") { try { proHudExtra(G); } catch (e) { console.error("pro hud", e); } } };
   const _fx = drawFx; drawFx = function (G) { _fx.apply(this, arguments); if (G.type === "trick") proTrickMarks(G); else if (G.rule === "nine") proNineMarks(G); };
   const _go = go; go = function (id, o) { const r = _go.apply(this, arguments); if (id === "proScr" && mode === "menu") buildPro(); return r; };
-  const _bm = buildMini; buildMini = function () { _bm.apply(this, arguments); try { proMiniStrip(); } catch (e) { console.error("pro mini", e); } try { shMiniRow(); } catch (e) { console.error("board row", e); } try { hkMiniRow(); } catch (e) { console.error("arcade row", e); } };
+  const _bm = buildMini; buildMini = function () { _bm.apply(this, arguments); try { proMiniStrip(); } catch (e) { console.error("pro mini", e); } try { miniRow5(); } catch (e) { console.error("games row", e); } };
   const _bw = buildWithFr; buildWithFr = function () { _bw.apply(this, arguments); try { proMiniBanner("#withFrScr .head"); } catch (e) { console.error("pro withfr", e); } };
   MENU_SCREENS.push("proScr"); DEMO_COVER.add("proScr");
 })();
@@ -17856,16 +17856,6 @@ function shPick() {
     {id: "local", n: 4, avs: [{a: me, c: B}, {a: av[0], c: O}], name: T("Ikki kishi (bitta telefonda)"), right: "›"},
     {id: "online", n: 5, avs: [{a: me, c: B}, {a: av[1], c: O}], name: "🌐 " + T("Do'st bilan (online, ovozli)"), sub: "🎤", right: "›"}], id => id === "local" ? shStartLocal() : id === "online" ? shRoomOpen("shashka") : shStartBot(id));
 }
-// The picture of the Board games row: the owner's own artwork (Nov 24: "put the 1st in place of the 2nd, let it go through in full"), 1500 x 844 px: three cards in a gold frame, left to right
-// Checkers, Chess (Magic Chess), Mafia. The words on it are part of the picture (English); the three keys lie over the cards (SH_PANELS: left edge and width of each card, % of the picture's width).
-const SH_BAN = "img/0fa118e246818f.webp";
-const SH_PANELS = {shashka: [3.3, 29.2], magic: [35.3, 29.6], mafia: [67.9, 29.6]};
-function shMiniRow() {   // under the new-modes picture of the mini-games screen: the board games picture with a key over each game of BGLIST
-  const scr = $("mini"); if (!scr) return; let row = $("miniBoards");
-  if (!row) { row = document.createElement("div"); row.id = "miniBoards"; row.className = "sh-row"; scr.appendChild(row); }
-  row.innerHTML = `<div class="sh-rt">${T("Stol o'yinlari")}</div><div class="sh-ban"><img src="${SH_BAN}" alt="" draggable="false">${BGLIST.map(g => { const p = SH_PANELS[g.id] || [0, 0]; return `<button class="sh-pan g-${g.id}" data-g="${g.id}" style="--l:${p[0]}%;--w:${p[1]}%" aria-label="${esc(T(g.name))}"></button>`; }).join("")}</div>`;
-  row.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { try { Snd.click(); } catch (e) {} const g = BGLIST.find(x => x.id === b.dataset.g); if (g) g.pick(); });
-}
 function shArt() {   // the card's picture, painted in code: a corner of the board with a few pieces (nothing is added to the page's size)
   return proArtMake("sh_card", 180, 110, (g, w, h) => {
     const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, "#5a3a1c"); bg.addColorStop(1, "#2a160a"); proRR(g, 0, 0, w, h, 12); g.fillStyle = bg; g.fill();
@@ -17918,14 +17908,6 @@ body:has(#shScr.on,#tnRoom.on,#brRoom.on) #modal{z-index:99990}body:has(#shScr.o
 #shScr .sh-b.red{background:linear-gradient(#a02a2a,#5a0f0f)}#shScr .sh-b svg,#brRoom .sh-b svg{width:60%;height:60%;fill:#fff}
 #shScr .sh-b.on,#brRoom .sh-b.on{border-color:#8dff9a;box-shadow:0 0 12px #8dff9a88}#shScr .sh-b.mute,#brRoom .sh-b.mute{border-color:#ff9a8a}#shScr .sh-b.off,#brRoom .sh-b.off{opacity:.6}
 html.mh460 #shScr .sh-pl{min-height:46px}html.mh460 #shScr .sh-msg{font-size:16px}
-.sh-row{width:min(100%,900px);margin:calc(var(--u-vh,1vh) * 1.6) auto 14px;box-sizing:border-box}
-.sh-rt{font:400 22px/1.1 var(--fh,system-ui);color:#ffe27a;text-shadow:0 2px 0 #000c;margin:0 0 8px 6px}
-.sh-ban{position:relative;width:min(100%,900px,calc((100 * var(--u-vh,1vh) - 80px) * 1.7768));aspect-ratio:1672/941;container-type:inline-size;user-select:none;-webkit-user-select:none;margin:0 auto 14px 0}
-.sh-ban>img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;-webkit-user-drag:none;border-radius:1.3cqw;box-shadow:0 .8cqw 2cqw #0009}
-.sh-pan{position:absolute;top:4%;height:88%;left:var(--l);width:var(--w);padding:0;border:0;background:none;cursor:pointer;border-radius:4.4cqw;-webkit-tap-highlight-color:transparent}
-.sh-pan::after{content:"";position:absolute;inset:0;border-radius:4.4cqw;background:radial-gradient(ellipse at 50% 55%,#ffe9a862,#ffd24d22 50%,transparent 72%);opacity:0;transition:opacity .15s;pointer-events:none}
-.sh-pan:hover::after,.sh-pan:active::after,.sh-pan:focus-visible::after{opacity:1}
-.sh-pan:focus-visible{outline:2px solid #ffe27a;outline-offset:-2px}
 .sh-cards{display:flex;gap:12px;flex-wrap:wrap}
 .sh-card{display:flex;flex-direction:column;align-items:center;gap:4px;width:min(46%,230px);border-radius:16px;border:3px solid #d9b04a;background:linear-gradient(#3a2412,#1a0e06);padding:10px;color:#fff;cursor:pointer;box-shadow:0 5px 0 #0008}
 .sh-card.g-magic{background:linear-gradient(#2a1660,#0c0630);border-color:#b9a0ff}.sh-card.g-magic b{color:#e0d4ff}.sh-card img{width:100%;border-radius:10px}.sh-card b{font:400 20px/1.1 var(--fh,system-ui);color:#ffe27a}.sh-card small{font-size:13px;color:#e8d8b0;line-height:1.25}
@@ -19281,10 +19263,6 @@ setInterval(() => {
 .tcw-note{margin:8px 0 0;font-size:11px;line-height:1.35;color:#ffcf8a}
 .tcres{text-align:center;font:900 28px system-ui;margin:2px 0 6px;color:#c9d6f5}.tcres.w{color:#7dff9a}.tcres.l{color:#ff8a8a}
 `; document.head.appendChild(st); }
-// ---------------------------------------------------------------- the Arcade row's picture (the owner, Nov 27: "in place of the 1st (the two painted cards) put the 2nd, like this")
-// His own artwork, WebP 1020 x 1024: two tall cards in a gold frame, a crown on each - left AIR HOCKEY (blue), right TABLE TENNIS (green). The words ('Air Hockey', 'Table Tennis', 'Play with friends and computer') are PART OF THE PICTURE
-// (English for every language, as in the Board games row). The two keys lie over the cards (HK_PANELS in pro_f_hockey.js: left edge and width of each card, % of the picture's width).
-const HK_BAN = 'img/dd2659aa9d3fef.webp';
 // ---------------------------------------------------------------- AIR HOCKEY (the owner, Nov 26: add the air hockey of his video: a 3D air hockey, Japan vs South Korea, first goal wins)
 // A table seen in perspective, a puck, two mallets with the flag of their player, the lamp over each goal, and after a goal the camera zooms to the scorer (Japan SCORES). Against a bot (three levels) or two on one phone.
 // Nov 27 (the owner: the air hockey 'should be played lob ma lob like the tennis', i.e. face to face): the camera stands behind MY end of the table, as in the table tennis - my goal and mallet are the near ones, the other player's are far; the score sits in the free space at the side.
@@ -19537,13 +19515,6 @@ function hkArt() {
     g.beginPath(); g.arc(w / 2 + 12, h / 2 + 22, 7, 0, 7); g.fillStyle = "#b98c10"; g.fill(); g.beginPath(); g.arc(w / 2 + 12, h / 2 + 20, 7, 0, 7); g.fillStyle = "#ffe266"; g.fill();
   });
 }
-const HK_PANELS = {air: [1, 47.6], tt: [51, 47.6]};   // the two cards of HK_BAN: left edge and width, % of the picture's width (the gold frames run x 10 - 494 and 520 - 1005 of 1020)
-function hkMiniRow() {   // under the board games picture of the mini-games screen: the arcade games picture (the owner's artwork: air hockey, table tennis) with a key over each card
-  const scr = $("mini"); if (!scr) return; let row = $("miniArcade");
-  if (!row) { row = document.createElement("div"); row.id = "miniArcade"; row.className = "sh-row"; scr.appendChild(row); }
-  row.innerHTML = `<div class="sh-rt">${T("Arkada o'yinlari")}</div><div class="sh-ban ar"><img src="${HK_BAN}" alt="" draggable="false">${[["air", "Aeroxokkey"], ["tt", "Stol tennisi"]].map(([k, n]) => `<button class="sh-pan g-${k}" data-hk="${k}" style="--l:${HK_PANELS[k][0]}%;--w:${HK_PANELS[k][1]}%" aria-label="${esc(T(n))}"></button>`).join("")}</div>`;
-  row.querySelectorAll("[data-hk]").forEach(b => b.onclick = () => { try { Snd.click(); } catch (e) {} if (b.dataset.hk === "tt") tbtPick(); else hkPick(); });
-}
 function hkPick() {
   const me = profile.avatar, av = proAvPick(2, [me]), B = "#78e6ff", O = "#ffb86b", rc = proStore().rec || {};
   proPickList("🏒", "Aeroxokkey", "Shaybani raqib darvozasiga kiriting", [
@@ -19575,7 +19546,7 @@ body:has(#hkScr.on) #modal{z-index:99990}body:has(#hkScr.on) #toasts{z-index:999
 #hkScr .hk-hint.on{opacity:1}
 #hkScr .hk-x{position:absolute;left:1.2cqw;top:1.2cqw;width:min(8cqw,52px);height:min(8cqw,52px);min-width:34px;min-height:34px}
 .sh-card.g-hockey{background:linear-gradient(#143070,#06173f);border-color:#6bb8ff}.sh-card.g-hockey b{color:#cfe6ff}
-.sh-ban.ar{width:min(100%,900px,calc((100 * var(--u-vh,1vh) - 80px) * .996));aspect-ratio:1020/1024}.sh-ban.ar .sh-pan{top:3.4%;height:87%;border-radius:5.5cqw}.sh-ban.ar>img{border-radius:1.6cqw}`;
+`;
   document.head.appendChild(st);
 })();
 // ---------------------------------------------------------------- TABLE TENNIS (the owner, Nov 26: where is the table tennis? - the next arcade game after the air hockey)
@@ -19995,10 +19966,38 @@ body:has(#tbScr.on) #modal{z-index:99990}body:has(#tbScr.on) #toasts{z-index:999
 .sh-card.g-tennis{background:linear-gradient(#0e4a3a,#042a22);border-color:#5fe0b0}.sh-card.g-tennis b{color:#d2fff0}`;
   document.head.appendChild(st);
 })();
+// ---------------------------------------------------------------- THE ROW OF FIVE: Checkers, Chess, Mafia, Air Hockey, Table Tennis, in ONE row of the mini-games screen
+// The owner (Nov 28): "chess, checkers, mafia, hockey, tennis: make the scale smaller and put them in one row, like the 9-ball billiard row". Before: the Board games row (three big cards, 387 px high on a phone) and the
+// Arcade row (two), each under a title. Now ONE picture, as wide as the new-modes picture above it (the 9-ball row), its five cards as big as the cards of that row (125 x 171 px on a 915 x 412 phone).
+// MR_BAN = WebP 2327 x 800, made by tools/build_minirow.py from his two pictures (art/minirow/): the cards cut out, the arcade ones scaled to the height of the board ones, a glow of each card's colour, one dark stage.
+// The words on the cards are part of the picture (English for every language, as in the old rows). The five keys lie over the cards (MR_PANELS: game, left edge and width, % of the picture's width).
+const MR_BAN = "img/9dd4b99b72e670.webp";
+const MR_PANELS = [["shashka", 1.72, 18.87], ["magic", 22.48, 19.08], ["mafia", 43.45, 18.91], ["air", 64.25, 16.05], ["tt", 82.19, 16.08]];
+function miniRow5() {   // under the new-modes picture of the mini-games screen: the five games, a key over each card (the board games by BGLIST, the arcade games by hkPick / tbtPick)
+  const scr = $("mini"); if (!scr) return; let row = $("miniRow5");
+  if (!row) { row = document.createElement("div"); row.id = "miniRow5"; row.className = "mr-row"; scr.appendChild(row); }
+  const nm = id => id === "air" ? "Aeroxokkey" : id === "tt" ? "Stol tennisi" : (BGLIST.find(g => g.id === id) || {}).name || id;
+  row.innerHTML = `<div class="mr-ban"><img src="${MR_BAN}" alt="" draggable="false">${MR_PANELS.map(([id, l, w]) => `<button class="mr-pan g-${id}" ${id === "air" || id === "tt" ? "data-hk" : "data-g"}="${id}" style="--l:${l}%;--w:${w}%" aria-label="${esc(T(nm(id)))}"></button>`).join("")}</div>`;
+  row.querySelectorAll(".mr-pan").forEach(b => b.onclick = () => {
+    try { Snd.click(); } catch (e) {}
+    if (b.dataset.hk === "tt") tbtPick(); else if (b.dataset.hk) hkPick(); else { const g = BGLIST.find(x => x.id === b.dataset.g); if (g) g.pick(); }
+  });
+}
+(function mrStyle() {
+  const st = document.createElement("style");
+  st.textContent = `#mini .mr-row{width:min(100%,900px);margin:calc(var(--u-vh,1vh) * 2.2) auto 14px;box-sizing:border-box}   /* the same width and margins as the new-modes picture above it */
+.mr-ban{position:relative;width:100%;aspect-ratio:2327/800;container-type:inline-size;user-select:none;-webkit-user-select:none}
+.mr-ban>img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;-webkit-user-drag:none;border-radius:1.3cqw;box-shadow:0 .8cqw 2cqw #0009}
+.mr-pan{position:absolute;top:2.5%;height:89.5%;left:var(--l);width:var(--w);padding:0;border:0;background:none;cursor:pointer;border-radius:4.4cqw;-webkit-tap-highlight-color:transparent}
+.mr-pan::after{content:"";position:absolute;inset:0;border-radius:4.4cqw;background:radial-gradient(ellipse at 50% 55%,#ffe9a862,#ffd24d22 50%,transparent 72%);opacity:0;transition:opacity .15s;pointer-events:none}
+.mr-pan:hover::after,.mr-pan:active::after,.mr-pan:focus-visible::after{opacity:1}
+.mr-pan:focus-visible{outline:2px solid #ffe27a;outline-offset:-2px}`;
+  document.head.appendChild(st);
+})();
 // ---------------------------------------------------------------- TABLE TENNIS IN 3D (the owner, Nov 28: "we replace the black table, the racket and the ball with these models; the racket must stand like in real table tennis, not just upright; make it like the video")
 // The RULES, the physics and the finger of pro_g_tennis.js are untouched: this part only DRAWS. tbtDraw is wrapped: when the three.js scene is ready, WebGL draws the picture (the canvas #tbGl, under the flat canvas #tbCv) and the flat canvas
 // keeps only the marks (the ring where the ball will come, the aim mark, the flash of a hit, the trail); before that - and when WebGL or the files are missing, or the GL is software (too slow) - the flat picture of before is drawn.
-// The files (tt3d/, made by tools/build_tt3d.py from the owner's three GLB models: the table + net "ping pong" by alixor22, the bat "Tennis Racket 01" scan by ScanWOW, the ball of "Table Tennis Rackets" by AndrewHunt95, CC-BY-4.0, see tt3d/CREDITS.txt)
+// The files (tt3d/, made by tools/build_tt3d.py from the owner's three GLB models: the table + net 'ping pong' by alixor22, the bat 'Tennis Racket 01' scan by ScanWOW, the ball of 'Table Tennis Rackets' by AndrewHunt95, CC-BY-4.0, see tt3d/CREDITS.txt)
 // and three.js are fetched when the table tennis list opens (tb3Init). The camera of the 3D scene is the SAME pinhole as the flat picture's (TBT.cam: position, axes, focal length in canvas pixels, principal point), so every flat ring and the finger
 // mapping fit it exactly. Units are cm (the models are metres: x100).
 const TB3 = {st: "idle", p: null, A: null, R: null, S: null, C: null, ball: null, pad: [null, null], last: 0, why: "", q: 0, fa: 0, fn: 0};   // st: idle | loading | loaded (files in hand) | ready (scene built) | failed
