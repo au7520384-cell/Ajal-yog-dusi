@@ -17941,14 +17941,16 @@ html.mh460 #shScr .sh-pl{min-height:46px}html.mh460 #shScr .sh-msg{font-size:16p
 // ---- registered as a board game
 BGS.shashka = {id: "shashka", U: SHU, open: shOpen, remote: shRemote, rules: {new: shNew, find: shFind, play: shPlay}, endNow: shEndNow, render: shRender, after: shAfter};
 BGLIST.push({id: "shashka", name: "Shashka", sub: "Botga qarshi yoki do'st bilan, ovoz orqali", art: shArt, pick: shPick});
-// ---------------------------------------------------------------- THE BACKGROUND OF THE SHASHKA SCREEN: the owner's picture
-// The owner (Nov 28, two pictures: a dark hall with a golden crown on blue velvet, two black and three ivory discs, a chandelier and candles; and a screenshot of the shashka screen on its plain brown background):
-// "put the 1st background as the background of the 2nd picture". WebP 1672 x 941, 220 KB (art/shashka_bg.webp). It covers the whole screen (the crown lies at the left, the discs at the corners, the chandelier at the top
-// and the velvet under the board); the panels, the message and the keys have their own dark backgrounds and stay as they were. Only the shashka screen (#shScr): the chess and the mafia screens have their own.
-const SH_BG = "img/6f70cf072f809b.webp";
+// ---------------------------------------------------------------- THE BACKGROUND OF THE SHASHKA SCREEN: the owner's table
+// The owner (Nov 28): first a dark hall with a crown (put behind the screen), then "look: let the shashka board stand on THIS table": a black marble table with gold veins and a gold rim, seen from above: a crown on
+// navy velvet (left), a golden hourglass on a book, a cup, a jar and a perfume bottle (right), a palm and the gilded chair at the top. WebP 1672 x 941, 340 KB (art/shashka_bg.webp).
+// The marble inside the rim is 78 % of the picture's height (rows 172 - 905 of 941, centre at 57 %): the picture is sized by the BOARD (--bgS = the board's side, the same formula as .sh-board's --S) so that the marble is 1.07 x
+// as high as the board (the picture is 2.44 boards wide), and shifted (85 %) so that the centre of the marble is the centre of the board: the board stands on the table, on a 20:9 phone as on a 16:9 screen or a tablet.
+// Never narrower than the screen (max(100%, ...)) and never lower than 1.17 x its height (207.5 u-vh wide: on a squarer screen, a tablet, the marble's centre can still be the board's centre without a gap at the bottom). The panels, the message and the keys have their own dark backgrounds and stay as they were. Only the shashka screen (#shScr): chess and mafia have their own.
+const SH_BG = "img/1db61edd85644a.webp";
 (function shBgStyle() {
   const st = document.createElement("style"); st.id = "shBgStyle";
-  st.textContent = `#shScr{background:#0a0806 url("${SH_BG}") center / cover no-repeat}`;   /* (after the brown planks of pro_8_shashka_ui.js: the same selector, the later rule wins) */
+  st.textContent = `#shScr{--bgS:min(calc(92 * var(--u-vh,1vh)),calc(56 * var(--u-vw,1vw)));background:#0a0806 url("${SH_BG}") 50% 85% / max(100%, calc(var(--bgS) * 2.44), calc(207.5 * var(--u-vh,1vh))) auto no-repeat}`;   /* (after the brown planks of pro_8_shashka_ui.js: the same selector, the later rule wins) */
   document.head.appendChild(st);
 })();
 // ---------------------------------------------------------------- the wooden board and the wooden discs of the shashka (the owner, Nov 28: 'put this board into the shashka, with these stones')
