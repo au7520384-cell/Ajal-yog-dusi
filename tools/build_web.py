@@ -83,6 +83,12 @@ WZ_SRC = os.path.join(root, "wizard-chess")
 if os.path.isdir(WZ_SRC):
     os.makedirs(os.path.join(out, "wizard-chess"))
     for f in sorted(os.listdir(WZ_SRC)): shutil.copy(os.path.join(WZ_SRC, f), os.path.join(out, "wizard-chess", f))
+# The 3D table tennis (README "Table tennis in 3D"): three.js and the three models of tt3d/, fetched by the page when the table tennis list opens (without them it draws the flat picture). The Telegram page comes from
+# Cloudflare's static build of this folder too, so they are copied here like the wizard-chess ones.
+TT_SRC = os.path.join(root, "tt3d")
+if os.path.isdir(TT_SRC):
+    os.makedirs(os.path.join(out, "tt3d"))
+    for f in sorted(os.listdir(TT_SRC)): shutil.copy(os.path.join(TT_SRC, f), os.path.join(out, "tt3d", f))
 # Cloudflare Pages / Netlify header rules: the hashed pictures never change
 open(os.path.join(out, "_headers"), "w").write("/img/*\n  Cache-Control: public, max-age=31536000, immutable\n/hd/*\n  Cache-Control: public, max-age=31536000, immutable\n  Access-Control-Allow-Origin: *\n/assets.json\n  Cache-Control: no-store\n  Access-Control-Allow-Origin: *\n/a/*\n  Cache-Control: public, max-age=31536000, immutable\n/index.html\n  Cache-Control: no-cache\n/\n  Cache-Control: no-cache\n/wizard-chess/ok.json\n  Cache-Control: no-store\n")
 # the list of every picture / sound with its size: the page downloads them with a progress bar on the first visit (and only the new ones after an update)

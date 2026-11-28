@@ -89,7 +89,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       for (let i = 0; i < 60 * 3; i++) tbtStep(1 / 60); o.stillWaiting = TBT.st === "serve";   // 3 s without a swipe: the ball waits
       for (let i = 0; i < 60 * 1; i++) tbtStep(1 / 60); o.byItself = TBT.st === "rally" && TBT.last === 0;   // after 3.6 s it is served for him
       // a swipe to the left serves toward the left
-      T_fresh({ mode: "bot", lv: "mid", to: 99 }, 5); TBT.first = 0; TBT.sc = [0, 0]; tbtServe(); const Q = TBT.p[0]; Q.z = Q.tz = 20; for (let i = 0; i < 40; i++) tbtStep(1 / 60);   // 0.67 s
+      T_fresh({ mode: "bot", lv: "mid", to: 99 }, 5); TBT.hinted = false; /* (tbtOpen draws who serves FIRST at random; when the bot did, it had already shown the aim hint and this check was a coin toss) */ TBT.first = 0; TBT.sc = [0, 0]; tbtServe(); const Q = TBT.p[0]; Q.z = Q.tz = 20; for (let i = 0; i < 40; i++) tbtStep(1 / 60);   // 0.67 s
       for (let i = 0; i < 30 && TBT.st === "serve"; i++) { Q.tz -= 8; tbtStep(1 / 60); } o.swiped = TBT.st === "rally" && TBT.last === 0; const l = T_land(TBT.b); o.land = l && { x: +l.x.toFixed(0), z: +l.z.toFixed(0) };
       o.aimHint = /Swipe the racket at the ball/.test(document.getElementById("tbHint").textContent) && document.getElementById("tbHint").classList.contains("on");
       // a swipe at the very start is not taken for a serve (it belongs to the last point)
