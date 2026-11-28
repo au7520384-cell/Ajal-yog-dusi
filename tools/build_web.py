@@ -7,7 +7,7 @@ The game server of this repo serves the build in ./web itself (server/server.js,
    SAME_ORIGIN=1 INLINE_UNDER=6000 NO_ZIP=1 python3 tools/build_web.py web      <- run it after every change of index.html, then commit web/
 SAME_ORIGIN=1 keeps the API on the same host (the default build points it at CONFIG.server, for Cloudflare Pages); INLINE_UNDER=N leaves pictures smaller than N bytes inside index.html
 (fewer files); NO_ZIP=1 skips the zip; UZ_HTML=1 keeps the Uzbek static text in the page's HTML (by default it is English: tools/portal_html.py). The file .src holds the hash of the index.html the build was made from (the server compares it)."""
-import os, re, sys, hashlib, base64, shutil, zipfile
+import os, re, sys, hashlib, base64, shutil, zipfile, subprocess
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 out = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, "web_site"))
 src = open(os.path.join(root, "index.html"), encoding="utf-8").read()
@@ -17,6 +17,13 @@ def sub(old, new):
     src = src.replace(old, new)
 # the page lives on another host than the API: the API / WebSocket base is always CONFIG.server
 if not os.environ.get("SAME_ORIGIN"): sub('const sameOrigin = location.protocol.startsWith("http") && !ON_PORTAL;', 'const sameOrigin = false;   // static build: the game server is CONFIG.server')
+# the static build tells which commit it was made from (Settings, bottom: "page abc1234"): the owner can see whether the page he runs is the new one (Cloudflare builds for a few minutes after a push and serves the old page meanwhile)
+if not os.environ.get("SAME_ORIGIN"):
+    ver = (os.environ.get("WORKERS_CI_COMMIT_SHA") or "")[:7]
+    if not ver:
+        try: ver = subprocess.run(["git", "rev-parse", "--short=7", "HEAD"], cwd=root, capture_output=True, text=True, timeout=15).stdout.strip()
+        except Exception: ver = ""
+    sub('const PAGE_VER = "";', 'const PAGE_VER = "%s";' % re.sub(r"[^0-9a-f]", "", ver.lower()))
 SRC_HASH = hashlib.sha1(open(os.path.join(root, "index.html"), "rb").read()).hexdigest()
 INLINE_UNDER = int(os.environ.get("INLINE_UNDER", "0"))
 # HD pack (tools/build_hd.py): web/hd/<hash>.webp is the sharper copy of img/<hash>.<ext> (the store always lives in ./web/hd, whatever out_dir is). A picture that has one is always a file
@@ -90,7 +97,7 @@ if os.path.isdir(TT_SRC):
     os.makedirs(os.path.join(out, "tt3d"))
     for f in sorted(os.listdir(TT_SRC)): shutil.copy(os.path.join(TT_SRC, f), os.path.join(out, "tt3d", f))
 # Cloudflare Pages / Netlify header rules: the hashed pictures never change
-open(os.path.join(out, "_headers"), "w").write("/img/*\n  Cache-Control: public, max-age=31536000, immutable\n/hd/*\n  Cache-Control: public, max-age=31536000, immutable\n  Access-Control-Allow-Origin: *\n/assets.json\n  Cache-Control: no-store\n  Access-Control-Allow-Origin: *\n/a/*\n  Cache-Control: public, max-age=31536000, immutable\n/index.html\n  Cache-Control: no-cache\n/\n  Cache-Control: no-cache\n/wizard-chess/ok.json\n  Cache-Control: no-store\n")
+open(os.path.join(out, "_headers"), "w").write("/img/*\n  Cache-Control: public, max-age=31536000, immutable\n/hd/*\n  Cache-Control: public, max-age=31536000, immutable\n  Access-Control-Allow-Origin: *\n/assets.json\n  Cache-Control: no-store\n  Access-Control-Allow-Origin: *\n/a/*\n  Cache-Control: public, max-age=31536000, immutable\n/tt3d/*\n  Cache-Control: public, max-age=31536000, immutable\n/index.html\n  Cache-Control: no-cache\n/\n  Cache-Control: no-cache\n/wizard-chess/ok.json\n  Cache-Control: no-store\n")
 # the list of every picture / sound with its size: the page downloads them with a progress bar on the first visit (and only the new ones after an update)
 import json
 files = sorted((n, len(raw)) for n, raw in list(IMGS.items()) + list(AUD.items()))

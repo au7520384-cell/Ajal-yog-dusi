@@ -9242,7 +9242,7 @@ ctx.save(); ctx.translate(0, -9);
 drawPanel(G, 0, -1);
 if (G.type !== "practice") drawPanel(G, 1, 1);
 if (giftsOn(G)) drawGiftBtn(G);
-else {
+else if (G.type === "practice") {   // the count of potted balls sits where the 2nd player's panel would be: in practice there is none. In every other match without gifts (two on a phone, a 2v2 team, watching, the end of a match) that place is the 2nd player's AVATAR and the count was drawn over it (the owner, Nov 28: a screenshot of a 2v2 match, an arrow at "Tushirilgan: 3 / 15" lying on the avatar)
 ctx.save(); ctx.fillStyle = "#a7b2cc"; ctx.font = `20px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
 ctx.fillText(`${T("Tushirilgan")}: ${G.balls.filter(b => b.out && b.n).length} / ${G.rule === "nine" ? 9 : 15}`, cx + 70, 48); ctx.restore();
 }
@@ -15781,6 +15781,7 @@ el.querySelector("#instShare").onclick = () => { if (navigator.share) navigator.
 const g = el.querySelector("#instGo"); if (g) g.onclick = async () => { deferredInstall.prompt(); try { await deferredInstall.userChoice; } catch (e) {} deferredInstall = null; g.remove(); };
 }
 { const _buildSettings = buildSettings; buildSettings = function () { _buildSettings.apply(this, arguments); addInstallCard(); }; }
+const PAGE_VER = "";   // the commit the STATIC build (Cloudflare: tools/build_web.py) was made from, shown at the bottom of Settings: the build takes a few minutes after a push, the old page is served meanwhile; empty in the file Render serves
 let SRV_BUILD = "", SRV_TURN = -1, SRV_TG = -1;   // the server's deployed commit (and whether it has a voice-chat TURN relay), shown at the bottom of Settings
 // HD pack row of Settings → Graphics (the pack itself is downloaded by the start-up script at the top of the page, window.__hd)
 function hdPackRow() {
@@ -15845,7 +15846,7 @@ ${row("Profil", `<button class="btn purple" data-go="profileScr" style="padding:
 { const lb = $("setLab"); if (lb) lb.onclick = openSoundLab; }
 { const cb = $("setChan"); if (cb) cb.onclick = () => { const u = "https://t.me/Royalbilliard8"; Snd.click(); if (TG && TG.openTelegramLink) { try { TG.openTelegramLink(u); return; } catch (e) {} } window.open(u, "_blank", "noopener"); }; }   // the game's public Telegram channel
 { const tb = $("setBuild"); if (tb) { tb.style.cssText = "cursor:pointer;text-decoration:underline dotted"; tb.onclick = runTurnTest; } }
-{ const bl = $("setBuild"), show = b => { if (bl) bl.textContent = (window.__APP_VER ? " · app " + window.__APP_VER : "") + (b ? " · v " + b + (SRV_TURN === 1 ? " · TURN ✓" : SRV_TURN === 0 ? " · TURN ✗" : "") + (TG_LAUNCH ? (SRV_TG === 1 ? " · TG ✓" : SRV_TG === 0 ? " · TG ✗" : "") : "") : ""); }; if (SRV_BUILD) show(SRV_BUILD); else { show(""); Net.api("/api/health").then(r => { SRV_BUILD = (r && r.build) || ""; SRV_TURN = r && typeof r.turn === "boolean" ? (r.turn ? 1 : 0) : -1; SRV_TG = r && typeof r.tg === "boolean" ? (r.tg ? 1 : 0) : -1; show(SRV_BUILD); }).catch(() => {}); } }   // TURN ✗ = the voice-chat relay is not configured on the server (mobile networks may not connect)
+{ const bl = $("setBuild"), show = b => { if (bl) bl.textContent = (window.__APP_VER ? " · app " + window.__APP_VER : "") + (PAGE_VER ? " · page " + PAGE_VER : "") + (b ? " · v " + b + (SRV_TURN === 1 ? " · TURN ✓" : SRV_TURN === 0 ? " · TURN ✗" : "") + (TG_LAUNCH ? (SRV_TG === 1 ? " · TG ✓" : SRV_TG === 0 ? " · TG ✗" : "") : "") : ""); }; if (SRV_BUILD) show(SRV_BUILD); else { show(""); Net.api("/api/health").then(r => { SRV_BUILD = (r && r.build) || ""; SRV_TURN = r && typeof r.turn === "boolean" ? (r.turn ? 1 : 0) : -1; SRV_TG = r && typeof r.tg === "boolean" ? (r.tg ? 1 : 0) : -1; show(SRV_BUILD); }).catch(() => {}); } }   // TURN ✗ = the voice-chat relay is not configured on the server (mobile networks may not connect)
 $("setBody").querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
 const k = b.dataset.t;
 if (k === "sound") toggleMute(); else setOpt(k, !opt(k));
@@ -16558,7 +16559,7 @@ const toMenuQuiet = () => { try { $("modal").classList.remove("on"); } catch (e)
   const _hud = drawHUD; drawHUD = function (G) { if (G.type === "trick") return proHudTrick(G); _hud.apply(this, arguments); if (G.pro || G.rule === "nine") { try { proHudExtra(G); } catch (e) { console.error("pro hud", e); } } };
   const _fx = drawFx; drawFx = function (G) { _fx.apply(this, arguments); if (G.type === "trick") proTrickMarks(G); else if (G.rule === "nine") proNineMarks(G); };
   const _go = go; go = function (id, o) { const r = _go.apply(this, arguments); if (id === "proScr" && mode === "menu") buildPro(); return r; };
-  const _bm = buildMini; buildMini = function () { _bm.apply(this, arguments); try { proMiniStrip(); } catch (e) { console.error("pro mini", e); } try { miniRow5(); } catch (e) { console.error("games row", e); } };
+  const _bm = buildMini; buildMini = function () { _bm.apply(this, arguments); try { proMiniStrip(); } catch (e) { console.error("pro mini", e); } try { miniRow5(); } catch (e) { console.error("games row", e); } try { tb3Warm(); } catch (e) {} };
   const _bw = buildWithFr; buildWithFr = function () { _bw.apply(this, arguments); try { proMiniBanner("#withFrScr .head"); } catch (e) { console.error("pro withfr", e); } };
   MENU_SCREENS.push("proScr"); DEMO_COVER.add("proScr");
 })();
@@ -19905,7 +19906,7 @@ function tbtOpen(o) {   // o: {mode: "bot" | "local" | "online", lv, to}   (onli
   cancelAnimationFrame(TBT.raf); TBT.lastTs = 0;
   const tok = TBT.tok, loop = ts => {
     if (tok !== TBT.tok || !TBT.on) return; const dt = TBT.lastTs ? Math.min(1 / 30, (ts - TBT.lastTs) / 1000) : 1 / 60; TBT.lastTs = ts;
-    try { tbtFingerApply(dt); if (TBT.mode === "online") tbtOnlineStep(dt); else tbtStep(dt); tbtDraw(); } catch (e) { console.error("table tennis", e); }
+    try { tbtFingerApply(dt); if (TBT.mode === "online") tbtOnlineStep(dt); else if (!TBT.hold) tbtStep(dt); tbtDraw(); }   /* (TBT.hold: the match waits for the 3D files behind the loading card: pro_gy_tt3d.js) */ catch (e) { console.error("table tennis", e); }
     TBT.raf = requestAnimationFrame(loop);
   };
   TBT.raf = requestAnimationFrame(loop);
@@ -20000,7 +20001,10 @@ function miniRow5() {   // under the new-modes picture of the mini-games screen:
 // The files (tt3d/, made by tools/build_tt3d.py from the owner's three GLB models: the table + net 'ping pong' by alixor22, the bat 'Tennis Racket 01' scan by ScanWOW, the ball of 'Table Tennis Rackets' by AndrewHunt95, CC-BY-4.0, see tt3d/CREDITS.txt)
 // and three.js are fetched when the table tennis list opens (tb3Init). The camera of the 3D scene is the SAME pinhole as the flat picture's (TBT.cam: position, axes, focal length in canvas pixels, principal point), so every flat ring and the finger
 // mapping fit it exactly. Units are cm (the models are metres: x100).
-const TB3 = {st: "idle", p: null, A: null, R: null, S: null, C: null, ball: null, pad: [null, null], last: 0, why: "", q: 0, fa: 0, fn: 0};   // st: idle | loading | loaded (files in hand) | ready (scene built) | failed
+const TB3 = {st: "idle", p: null, A: null, R: null, S: null, C: null, ball: null, pad: [null, null], last: 0, why: "", q: 0, fa: 0, fn: 0, got: {}, buf: {}, pend: {}, rounds: 0, final: false, hold0: 0, pct: -1};   // st: idle | loading | loaded (files in hand) | ready (scene built) | failed
+const TB3_FILES = [["three.min.js", 668024], ["table.glb", 582544], ["paddle.glb", 192808], ["ball.glb", 48808]];   // [file, bytes]: the sizes only fill the progress bar (a file of another size breaks nothing)
+const TB3_V = 1;   // the version of the files in tt3d/: the address is tt3d/<file>?v=1 and the service worker / the browser keep a file for good, so a CHANGED file needs a new number here
+const TB3_HOLD_MS = 8000;   // how long a match waits for the 3D before it starts on the flat picture (the 3D joins it when it is there)
 const TB3_PS = 1.55, TB3_BS = 1.9;   // the bat is drawn 1.55 x its real size (the game's racket has a 12.5 cm head), the ball 1.9 x (3.8 cm: the game's ball is 3.2 cm, the real one 2 cm; it must read on a phone)
 
 function tb3Gl() {   // a real (GPU) WebGL? software GL is too slow for a 60 fps game: the flat picture is better there
@@ -20043,19 +20047,67 @@ async function tb3Glb(THREE, buf) {
   await Promise.all(Object.values(tex).map(t => t.userData.ready));
   return root;
 }
-function tb3Init() {   // fetch three.js and the three models (once); the scene itself is built later, when the screen's canvas exists
+// The owner (Nov 28, a screenshot of the flat table): "as soon as I enter the tennis it comes in like this, after 2 minutes it gets better". The 3D files (1.5 MB) were fetched one after the other (the script first, then the models) when the
+// table tennis list opened, with no retry (one failed fetch = the flat picture until the app is reloaded), no timeout, no cache of its own (the service worker asked the network first every time), and the match started on the flat
+// picture at once. Now: the four files are fetched TOGETHER (their bytes counted for the progress bar), a connection that is silent for 20 s is dropped and tried again (3 times, then again at the next entry, 3 rounds in all), they are
+// fetched already when the mini-games screen opens (and 25 s after the page started, on a connection that is not metered / slow), the service worker keeps them for good (sw.js: tt3d/ is cache-first), and a match waits up to
+// 8 s for the 3D behind a loading card with the bar (tb3HoldTick) instead of starting on the flat picture.
+async function tb3Get(f) {   // one file as an ArrayBuffer; TB3.got[f] = the bytes that have come; a connection that is silent for 20 s is dropped
+  const ac = new AbortController(); let kill; const arm = () => { clearTimeout(kill); kill = setTimeout(() => ac.abort(), 20000); }; TB3.got[f] = 0; arm();
+  try {
+    const r = await fetch("tt3d/" + f + "?v=" + TB3_V, {signal: ac.signal}); if (!r.ok) throw new Error(f + " " + r.status); arm();
+    if (!r.body || !r.body.getReader) { const b = await r.arrayBuffer(); TB3.got[f] = b.byteLength; return b; }
+    const rd = r.body.getReader(), ch = []; let n = 0;
+    for (;;) { const x = await rd.read(); if (x.done) break; arm(); ch.push(x.value); n += x.value.length; TB3.got[f] = n; }
+    const out = new Uint8Array(n); let o = 0; for (const c of ch) { out.set(c, o); o += c.length; } return out.buffer;
+  } catch (e) { throw new Error(f + ": " + String(e && e.message || e)); } finally { clearTimeout(kill); }   // (the name of the file that failed is in the reason)
+}
+const tb3Need = f => TB3.buf[f] ? Promise.resolve() : (TB3.pend[f] || (TB3.pend[f] = tb3Get(f).then(b => { TB3.buf[f] = b; delete TB3.pend[f]; }, e => { delete TB3.pend[f]; throw e; })));   // (a file that is on its way is not fetched twice)
+function tb3Script(buf) {   // three.js from its bytes (a script from a blob: its text is not fetched twice)
+  if (window.THREE) return Promise.resolve(window.THREE);
+  return new Promise((res, rej) => { const s = document.createElement("script"); s.src = URL.createObjectURL(new Blob([buf], {type: "text/javascript"})); s.onload = () => { try { URL.revokeObjectURL(s.src); } catch (e) {} window.THREE ? res(window.THREE) : rej(new Error("three.min.js")); }; s.onerror = () => rej(new Error("three.min.js")); document.head.appendChild(s); });
+}
+function tb3Init() {   // fetch three.js and the three models (once); the scene itself is built later, when the screen's canvas exists. After a network failure the next call tries again (3 rounds in all)
   if (TB3.p) return TB3.p;
-  if (!tb3Gl()) { TB3.st = "failed"; TB3.why = "no gpu webgl"; return (TB3.p = Promise.resolve(false)); }
-  TB3.st = "loading";
-  const get = f => fetch("tt3d/" + f).then(r => { if (!r.ok) throw new Error(f + " " + r.status); return r.arrayBuffer(); });
+  if (TB3.final) return Promise.resolve(false);
+  if (!tb3Gl()) { TB3.st = "failed"; TB3.why = "no gpu webgl"; TB3.final = true; return (TB3.p = Promise.resolve(false)); }
+  TB3.st = "loading"; TB3.rounds++; TB3.pct = -1;
   return (TB3.p = (async () => {
-    try {
-      await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "tt3d/three.min.js"; s.onload = res; s.onerror = () => rej(new Error("three.min.js")); document.head.appendChild(s); });
-      const [t, p, b] = await Promise.all(["table.glb", "paddle.glb", "ball.glb"].map(get)), T = window.THREE;
-      TB3.A = {table: await tb3Glb(T, t), paddle: await tb3Glb(T, p), ball: await tb3Glb(T, b)}; TB3.st = "loaded"; return true;
-    } catch (e) { TB3.st = "failed"; TB3.why = String(e && e.message || e); console.warn("table tennis 3D is not available:", TB3.why); return false; }
+    let err = null;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        await Promise.all(TB3_FILES.map(([f]) => tb3Need(f)));   // (together; a file that failed is fetched again, the ones that came are kept, the ones on their way are waited for)
+        const T = await tb3Script(TB3.buf["three.min.js"]);
+        TB3.A = {table: await tb3Glb(T, TB3.buf["table.glb"]), paddle: await tb3Glb(T, TB3.buf["paddle.glb"]), ball: await tb3Glb(T, TB3.buf["ball.glb"])}; TB3.st = "loaded"; return true;
+      } catch (e) { err = e; TB3.why = String(e && e.message || e); console.warn("table tennis 3D: attempt " + attempt + " failed:", TB3.why); if (attempt < 3) await new Promise(r => setTimeout(r, window.__TB3_FAST ? 0 : attempt * 1500)); }
+    }
+    TB3.st = "failed"; TB3.p = TB3.rounds >= 3 ? TB3.p : null; if (TB3.rounds >= 3) TB3.final = true;   // (the next entry tries again, three rounds in all)
+    console.warn("table tennis 3D is not available:", TB3.why); return false;
   })());
 }
+function tb3Warm(why) {   // fetch the 3D files in the background (the mini-games screen opened, or the page has been idle): not on a slow / metered connection (the match then waits for them behind the loading card instead)
+  try { const c = navigator.connection; if (why === "idle" && c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || ""))) return; tb3Init(); } catch (e) {}
+}
+function tb3Pct() { if (TB3.st === "loaded") return 100; const tot = TB3_FILES.reduce((a, f) => a + f[1], 0), got = TB3_FILES.reduce((a, f) => a + Math.min(f[1], TB3.got[f[0]] || (TB3.buf[f[0]] ? f[1] : 0)), 0); return Math.min(99, Math.round(100 * got / tot)); }
+function tb3HoldTick() {   // every frame of the table tennis screen: the loading card (a match waits behind it up to 8 s), then a small badge until the 3D is there
+  const wrap = $("tbWrap"); if (!wrap) return; let el = $("tbLoad");
+  const busy = TB3.st === "loading" || TB3.st === "loaded";
+  if (!busy) { if (TBT.hold) { TBT.hold = false; try { tbtOnServe(); } catch (e) {} } wrap.classList.remove("b3hold"); if (el) el.classList.remove("on"); TB3.pct = -1; return; }   // (ready, or failed: the match goes on with what there is)
+  const waited = performance.now() - TB3.hold0;
+  if (TBT.hold && waited > TB3_HOLD_MS) { TBT.hold = false; try { tbtOnServe(); } catch (e) {} }   // (waited long enough: it starts on the flat picture, the 3D joins it when it is there)
+  if (!el) { el = document.createElement("div"); el.id = "tbLoad"; el.innerHTML = '<div class="tb-lt"></div><div class="tb-lb"><i></i></div>'; wrap.appendChild(el); }
+  const pct = tb3Pct(), big = !!TBT.hold; wrap.classList.toggle("b3hold", big);
+  if (pct !== TB3.pct || el.classList.contains("small") === big) { TB3.pct = pct; el.querySelector(".tb-lt").textContent = "🏓 3D · " + T("Yuklanmoqda…") + " " + pct + "%"; el.querySelector("i").style.width = pct + "%"; el.classList.toggle("small", !big); }
+  el.classList.toggle("on", waited > 250);   // (files that are at hand at once: the card does not flash)
+}
+(function tb3Style() {
+  const st = document.createElement("style");
+  st.textContent = `#tbLoad{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);min-width:34cqw;padding:2.2cqw 3.2cqw;border-radius:2.4cqw;background:#050a1ee8;border:1px solid #ffffff33;box-shadow:0 1cqw 3cqw #000a;color:#fff;font:700 2.7cqw/1.2 system-ui;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;z-index:5;white-space:nowrap}
+#tbLoad.on{opacity:1}#tbLoad .tb-lb{margin-top:1.5cqw;height:1.2cqw;border-radius:1cqw;background:#ffffff22;overflow:hidden}#tbLoad .tb-lb i{display:block;height:100%;width:0;background:linear-gradient(90deg,#46d37a,#a6ffbf);transition:width .3s}
+#tbWrap.b3hold #tbCv{opacity:0}   /* (while the match waits for the 3D: no flat table) */
+#tbLoad.small{top:auto;bottom:2.6cqw;left:auto;right:2cqw;transform:none;min-width:0;padding:.7cqw 1.7cqw;font-size:2cqw;border-radius:1.8cqw}#tbLoad.small .tb-lb{display:none}`;
+  document.head.appendChild(st);
+})();
 // ---- the room (no files: planks and bricks are drawn on a canvas) and the lights
 function tb3Canvas(T, w, h, draw, rx, ry) { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx || 1, ry || 1); t.anisotropy = 4; return t; }
 function tb3Rand(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
@@ -20150,12 +20202,20 @@ function tbtDrawMarks() {
   const _draw = tbtDraw, _open = tbtOpen, _pick = tbtPick;
   tbtDraw = function () {
     if (TB3.st === "loaded") { try { tb3Build(); } catch (e) { TB3.st = "failed"; TB3.why = String(e && e.message || e); console.error("table tennis 3D", e); } }
+    try { tb3HoldTick(); } catch (e) {}
     if (TB3.st === "ready") { try { tb3Frame(); tbtDrawMarks(); return; } catch (e) { TB3.st = "failed"; TB3.why = String(e && e.message || e); console.error("table tennis 3D", e); const cv = $("tbGl"); if (cv) cv.style.display = "none"; } }
     _draw.apply(this, arguments);
   };
-  tbtOpen = function () { try { tb3Init(); } catch (e) {} return _open.apply(this, arguments); };
+  tbtOpen = function (o) {
+    try { tb3Init(); } catch (e) {}
+    TBT.hold = false; TB3.hold0 = performance.now();
+    const r = _open.apply(this, arguments);
+    try { if ((TB3.st === "loading" || TB3.st === "loaded") && !(o && o.mode === "online")) { TBT.hold = true; const el = $("tbLoad"); if (el) el.classList.remove("on"); tb3HoldTick(); } } catch (e) {}   // (a match against a bot / two on one phone waits for the 3D: the online match is played by the server and cannot wait)
+    return r;
+  };
   tbtPick = function () { try { tb3Init(); } catch (e) {} return _pick.apply(this, arguments); };
 })();
+setTimeout(() => { try { (window.requestIdleCallback || (f => setTimeout(f, 0)))(() => tb3Warm("idle")); } catch (e) {} }, 25000);   // (a player who comes to the table tennis later finds the files in hand)
 // ---------------------------------------------------------------- ONLINE AIR HOCKEY and TABLE TENNIS, the phone's side (the owner, Nov 28: "air hockey and table tennis need lobbies like chess and checkers: Create -> a code -> the partner enters it")
 // The room is the board games' room (pro_9_room.js: code, two seats, the 🔑 key, voice, the stake chips of pro_e_stake.js); the match is played by the SERVER (server/arcade.js: the same physics as pages' own, cut out of index.html), the phone
 // only sends where its finger is (`ainp`, 30 a second at most) and draws what the server says (`ast`, 30 a second). My end of the table is always the near one: a phone of seat 1 turns the picture round (x, z -> -x, -z), so
