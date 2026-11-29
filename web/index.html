@@ -3831,6 +3831,7 @@ profile.ach[id] = today(); profile.coins += 200; save();
 const a = ACHS[id]; toast(a.icon, a.name, "Yutuq ochildi · +200 tanga", {kind: "ach", html: acxToast(id) || undefined, img: IMG["achb_" + id]});
 Snd.coin(4);
 if (typeof y8Achievement === "function") y8Achievement(id);
+if (typeof gpUnlock === "function") gpUnlock(id);
 }
 // recorded menu sounds from the same CC0 pack: button click, screen change, coins, your turn, opponent found, matchmaking loop
 const REAL_HITS = {"clack": ["a/7f0d9f895e2765.wav", "a/f0f8a2cd15f85a.wav", "a/e7b5f4970b76d2.wav", "a/eea78a32d4b4cb.wav", "a/a9c0a90faeeb6a.wav", "a/79e839b1ba3997.wav", "a/c5edded102dabe.wav", "a/5c1f0b1313a0c4.wav", "a/1fda05441f3629.wav", "a/2405a49c272a08.wav", "a/5ad81eaa21f626.wav", "a/092cf63a0c3a2e.wav", "a/28ad08c3076075.wav", "a/bcc4eaacfd0320.wav", "a/31a200c4244fef.wav", "a/c38482de12afc8.wav", "a/79dbd5d15adfe6.wav", "a/887145aca3f9dd.wav", "a/25d8e15b442eac.wav"], "cue": ["a/5ef63ca9e93e1e.wav", "a/0ff639f633af5f.wav", "a/05411206569a84.wav"], "rail": ["a/87b36297a283f5.wav", "a/28fb103145eec4.wav", "a/a5c1f7d26ddad8.wav", "a/cb879c48860da1.wav", "a/bd482304ec14e7.wav", "a/35dd0e0d40e2e3.wav"], "soft": ["a/3d49aa644186de.wav", "a/dcb309c6a7f268.wav", "a/39fad9a20414da.wav", "a/2d8027e17eb905.wav"], "hard": ["a/e521c8378716dd.wav", "a/869a9a71f69a35.wav"], "pocket": ["a/0a4e5f030092b9.wav", "a/8b0a1ba958a4be.wav"]};   // recorded hits the user approved in the sound lab: 19 ball contacts (dull -> bright) and 3 cue strikes
@@ -5001,7 +5002,7 @@ profile.wstreak = (profile.wstreak | 0) + 1; profile.bestStreak = Math.max(profi
   setTimeout(() => { addCoins(gb); updateNav(); toast("🌟", `+${fmt(gb)} 🪙`, `${T("Oltin soat")} +${GOLDEN.pct}%`, {kind: "trophy"}); }, 2200); } }
 { const ei = CITIES.indexOf(G.city); if (!bot && ei >= CITIES.findIndex(c => c.id === "dub")) { const eg = 15 * (ei - CITIES.findIndex(c => c.id === "dub") + 1) * GEM_TO_COINS; profile.coins += eg; G.rw.eliteCoins = eg; setTimeout(() => toast("🪙", `+${fmtS(eg)} 🪙`, T("Elite stol")), 2100); } }
 profile.cityWins = profile.cityWins || {}; profile.cityWins[G.city.id] = (profile.cityWins[G.city.id] | 0) + 1; setTimeout(checkAch, 2500);
-y8Score(); y8Event("match_win", G.city.prize);
+y8Score(); gpScore(); y8Event("match_win", G.city.prize);
 unlock("first_win"); if (!G.oppHadPot) unlock("runout");
 passPoints(Math.round(passOf(G.city) * (1 + tb / 100))); G.rw.pass = Math.round(passOf(G.city) * (1 + tb / 100)); mission("win"); mission("play"); if (CITIES.indexOf(G.city) >= 3) mission("bigwin");
 { const t = CITIES.includes(G.city) ? cityTrophy(G.city, true) : {delta: 0, ring: false}; G.rw.trophy = t.delta; if (t.delta) setTimeout(() => toast("🏆", `+${t.delta} ${T("kubok")}`, G.city.name, {kind: "trophy", img: IMG["rg_" + G.city.id]}), 1800);
@@ -12766,6 +12767,42 @@ function ageSoon() {   // Play may show its own prompt: never in the middle of a
 }
 if (ageNP()) { setTimeout(ageSoon, 8000); document.addEventListener("visibilitychange", () => { if (!document.hidden && (!window.__AGE || Date.now() - window.__AGE.at > 6 * 3600 * 1000)) ageSoon(); }); }
 
+// ---- Google Play Games (achievements + leaderboards): the Android app tells Google what the player earned, through our own plugin "RbGames" (android/native/RbGamesPlugin.java; ids: android/native/games-ids.xml).
+// Only ONE direction: the game stays the master (its own achievements, coins and medals do not change); Google gets "unlocked X" and the two scores. Nothing is read back, so a player who never signs in to Play Games loses nothing.
+// GPG.a maps a game achievement id (ACHS / ACH2 ids) or "md<i>" (MEDALS[i]) to the Play achievement id; unlocking one that is already unlocked at Google does nothing, so gpSyncAll() simply sends everything the player has.
+const GPG = {"a":{"first_win":"CgkIv638-9oTEAIQKw","double":"CgkIv638-9oTEAIQIA","breakpot":"CgkIv638-9oTEAIQBw","runout":"CgkIv638-9oTEAIQNw","champ":"CgkIv638-9oTEAIQZQ","lucky":"CgkIv638-9oTEAIQKg","streak7":"CgkIv638-9oTEAIQVw","rich":"CgkIv638-9oTEAIQWQ","collector":"CgkIv638-9oTEAIQWA","w1":"CgkIv638-9oTEAIQUw","w10":"CgkIv638-9oTEAIQIg","w100":"CgkIv638-9oTEAIQTw","w1000":"CgkIv638-9oTEAIQNA","w10000":"CgkIv638-9oTEAIQWw","p100":"CgkIv638-9oTEAIQXA","p1000":"CgkIv638-9oTEAIQCg","p10000":"CgkIv638-9oTEAIQRw","s3":"CgkIv638-9oTEAIQIw","s5":"CgkIv638-9oTEAIQSQ","s10":"CgkIv638-9oTEAIQXg","l10":"CgkIv638-9oTEAIQHQ","l25":"CgkIv638-9oTEAIQHg","l50":"CgkIv638-9oTEAIQQw","l100":"CgkIv638-9oTEAIQLA","t1":"CgkIv638-9oTEAIQPw","t10":"CgkIv638-9oTEAIQPA","t50":"CgkIv638-9oTEAIQEg","c10":"CgkIv638-9oTEAIQVg","c50":"CgkIv638-9oTEAIQZw","c100":"CgkIv638-9oTEAIQFA","city_lon":"CgkIv638-9oTEAIQKA","city_syd":"CgkIv638-9oTEAIQPg","city_lis":"CgkIv638-9oTEAIQMA","city_mad":"CgkIv638-9oTEAIQQQ","city_tok":"CgkIv638-9oTEAIQGQ","city_veg":"CgkIv638-9oTEAIQRQ","city_bue":"CgkIv638-9oTEAIQUQ","city_jak":"CgkIv638-9oTEAIQMg","city_tor":"CgkIv638-9oTEAIQZA","city_mex":"CgkIv638-9oTEAIQXQ","city_cai":"CgkIv638-9oTEAIQJQ","city_dub":"CgkIv638-9oTEAIQDA","city_sin":"CgkIv638-9oTEAIQOg","city_sha":"CgkIv638-9oTEAIQAQ","city_par":"CgkIv638-9oTEAIQAw","city_ams":"CgkIv638-9oTEAIQEw","city_rom":"CgkIv638-9oTEAIQMw","city_bkk":"CgkIv638-9oTEAIQYw","city_kul":"CgkIv638-9oTEAIQTA","city_seo":"CgkIv638-9oTEAIQDg","city_mum":"CgkIv638-9oTEAIQQA","city_ath":"CgkIv638-9oTEAIQFw","city_ber":"CgkIv638-9oTEAIQPQ","city_ist":"CgkIv638-9oTEAIQDQ","city_cas":"CgkIv638-9oTEAIQNQ","city_osa":"CgkIv638-9oTEAIQGg","city_tas":"CgkIv638-9oTEAIQYQ","city_rio":"CgkIv638-9oTEAIQIQ","city_nyc":"CgkIv638-9oTEAIQCQ","city_mos":"CgkIv638-9oTEAIQVQ","lg1":"CgkIv638-9oTEAIQYA","lg2":"CgkIv638-9oTEAIQOQ","lg3":"CgkIv638-9oTEAIQTQ","lg4":"CgkIv638-9oTEAIQUg","lg5":"CgkIv638-9oTEAIQOw","lg6":"CgkIv638-9oTEAIQYg","lg7":"CgkIv638-9oTEAIQKQ","lg8":"CgkIv638-9oTEAIQNg","lg9":"CgkIv638-9oTEAIQGw","club":"CgkIv638-9oTEAIQFQ","vip1":"CgkIv638-9oTEAIQZg","md0":"CgkIv638-9oTEAIQCA","md1":"CgkIv638-9oTEAIQRA","md2":"CgkIv638-9oTEAIQLw","md3":"CgkIv638-9oTEAIQXw","md4":"CgkIv638-9oTEAIQSw","md5":"CgkIv638-9oTEAIQSg","md6":"CgkIv638-9oTEAIQRg","md7":"CgkIv638-9oTEAIQLg","md8":"CgkIv638-9oTEAIQHA","md9":"CgkIv638-9oTEAIQBg","md10":"CgkIv638-9oTEAIQWg","md11":"CgkIv638-9oTEAIQJg","md12":"CgkIv638-9oTEAIQHw","md13":"CgkIv638-9oTEAIQEA","md14":"CgkIv638-9oTEAIQAg","md15":"CgkIv638-9oTEAIQFg","md16":"CgkIv638-9oTEAIQBA","md17":"CgkIv638-9oTEAIQQg","md18":"CgkIv638-9oTEAIQJw","md19":"CgkIv638-9oTEAIQMQ","md20":"CgkIv638-9oTEAIQTg","md21":"CgkIv638-9oTEAIQCw","md22":"CgkIv638-9oTEAIQDw","md23":"CgkIv638-9oTEAIQEQ","md24":"CgkIv638-9oTEAIQSA","md25":"CgkIv638-9oTEAIQUA","md26":"CgkIv638-9oTEAIQLQ","md27":"CgkIv638-9oTEAIQOA","md28":"CgkIv638-9oTEAIQVA","md29":"CgkIv638-9oTEAIQGA","md30":"CgkIv638-9oTEAIQBQ","md31":"CgkIv638-9oTEAIQJA"},"lbCoins":"CgkIv638-9oTEAIQaA","lbWins":"CgkIv638-9oTEAIQaQ"};
+function gpNP() { try { const c = window.Capacitor; return c && typeof c.isNativePlatform === "function" && c.isNativePlatform() && c.Plugins && c.Plugins.RbGames || null; } catch (e) { return null; } }
+var gpSent = {}, gpQ = [], gpTimer = 0, gpScoreAt = 0, gpSyncedAt = 0;
+function gpUnlock(key) {   // queued for a moment: a win can open several at once (never throws: it may run before this block has been evaluated)
+  try {
+    const np = gpNP(), id = np && GPG.a[key]; if (!id || gpSent[key]) return;
+    gpSent[key] = 1; gpQ.push(id); clearTimeout(gpTimer); gpTimer = setTimeout(gpFlush, 1200);
+  } catch (e) {}
+}
+async function gpFlush() {
+  const np = gpNP(); if (!np || !gpQ.length) return; const ids = gpQ.splice(0);
+  try { await np.unlock({ids: ids.join(",")}); } catch (e) {}
+}
+function gpScore(force) {   // the two leaderboards: coins won in all and games won (Play keeps the best, so sending the same value again is harmless); at most one send per 20 s
+  try {
+    const np = gpNP(); if (!np || (!force && Date.now() - gpScoreAt < 20000)) return; gpScoreAt = Date.now();
+    np.submit({id: GPG.lbCoins, score: Math.max(0, profile.won | 0)}).catch(() => {});
+    np.submit({id: GPG.lbWins, score: Math.max(0, profile.wins | 0)}).catch(() => {});
+  } catch (e) {}
+}
+function gpSyncAll() {
+  if (!gpNP()) return; gpSyncedAt = Date.now();
+  for (const id in (profile.ach || {})) gpUnlock(id);
+  for (const id in (profile.ach2 || {})) gpUnlock(id);
+  for (const i in (profile.medals || {})) gpUnlock("md" + i);
+  gpScore(true);
+}
+async function gpShow(what) {   // Google's own window (achievements / all leaderboards); the plugin asks the player to sign in first when he is not
+  const np = gpNP(); if (!np) return;
+  try { const r = await np.show({what}); if (r && r.ok === false && r.error !== "not_signed_in") toast("🎮", "Google Play Games", String(r.error || "").slice(0, 60), {kind: "ach"}); } catch (e) {}
+}
+if (gpNP()) { setTimeout(gpSyncAll, 12000); document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - gpSyncedAt > 30 * 60 * 1000) gpSyncAll(); }); }
+
 const DS_ART = [   // where the gems of a pack's picture sit ([x%, y%, px]): the bigger the pack the more gems, the biggest ones in a chest
 [[50, 48, 74]],
 [[34, 56, 58], [64, 52, 66], [50, 26, 46]],
@@ -15225,6 +15262,7 @@ profile.ach2 = profile.ach2 || {};
 const fresh = ACH2.filter(a => !profile.ach2[a.id] && a.check(profile));
 if (!fresh.length) return;
 fresh.forEach((a, k) => { profile.ach2[a.id] = Date.now() + k; });
+fresh.forEach(a => gpUnlock(a.id)); gpScore();
 profile.coins += 500 * fresh.length; save(); updateNav(); Snd.coin(4);
 if (fresh.length <= 2) fresh.forEach(a => toast(a.icon, T(a.name), `${T("Yutuq ochildi")} · +500 🪙`, {kind: "ach", html: acxToast(a.id) || achArt(a, true, 46)}));
 else toast("🏅", `${fresh.length} ${T("ta yangi yutuq")}`, `+${fmt(500 * fresh.length)} 🪙`, {kind: "ach", html: acxToast(fresh[fresh.length - 1].id) || achArt(fresh[fresh.length - 1], true, 46)});
@@ -15296,7 +15334,7 @@ const MEDALS = [
 ];
 function checkMedals() {
 profile.medals = profile.medals || {}; let n = 0;
-MEDALS.forEach(([name, , ok], i) => { if (!profile.medals[i] && ok(profile)) { profile.medals[i] = Date.now(); n++; if (n <= 3) toast("🏅", T(name), `${T("Yangi medal")} · +1 000 🪙`, {kind: "medal", img: IMG["md" + i]}); } });
+MEDALS.forEach(([name, , ok], i) => { if (!profile.medals[i] && ok(profile)) { profile.medals[i] = Date.now(); n++; gpUnlock("md" + i); if (n <= 3) toast("🏅", T(name), `${T("Yangi medal")} · +1 000 🪙`, {kind: "medal", img: IMG["md" + i]}); } });
 if (n) { profile.coins += 1000 * n; save(); updateNav(); Snd.coin(4); }
 }
 const CH_RAR = ["Keng tarqalgan", "Noyob", "Juda noyob", "Afsonaviy"], CH_COL = ["#8aa0c8", "#4aa3ff", "#d65cff", "#ffb020"], CH_REW = [3000, 20000, 100000, 500000];
@@ -15842,8 +15880,10 @@ ${row("Til", `<button class="btn blue" id="setLang" style="padding:6px 14px">�
 <div class="setrow chanonly"><b>📢 ${T("Rasmiy kanal")}</b><button class="btn blue" id="setChan" style="padding:6px 14px">${T("Ochish")}</button></div>
 <div class="setrow"><b>🎧 ${T("Ovoz sinovi")}</b><button class="btn orange" id="setLab" style="padding:6px 14px">▶ ${T("Ochish")}</button></div>
 ${row("Profil", `<button class="btn purple" data-go="profileScr" style="padding:6px 14px">👤 ${esc(profile.name)}</button>`)}
+${gpNP() ? `<div class="setrow"><b>🎮 Google Play Games</b><span><button class="btn blue" id="setGpA" style="padding:6px 12px">🏅 ${T("Yutuqlar")}</button> <button class="btn purple" id="setGpL" style="padding:6px 12px">📊 ${T("Reyting")}</button></span></div>` : ""}
 <div class="muted" style="text-align:center;margin-top:10px">Royal Billiard 8 · ${Net.acct ? "ID " + esc(Net.acct.code) : T("oflayn")}<span id="setBuild"></span><small style="opacity:.75;font-size:11px;line-height:1.4;display:block;margin-top:6px">3D table tennis models (Sketchfab, CC BY 4.0): "Tennis Racket 01 — Photogrammetry 3D Scan" by ScanWOW · "Table Tennis Rackets (Ping Pong)" by AndrewHunt95</small><br><a href="/privacy" target="_blank" style="color:#8fc4ff">${T("Maxfiylik siyosati")}</a> · <a href="/terms" target="_blank" style="color:#8fc4ff">${T("Foydalanish shartlari")}</a> · <a href="/refund" target="_blank" style="color:#8fc4ff">${T("Refund")}</a></div>`;
 { const lb = $("setLab"); if (lb) lb.onclick = openSoundLab; }
+{ const ga = $("setGpA"), gl = $("setGpL"); if (ga) ga.onclick = () => { Snd.click(); gpShow("ach"); }; if (gl) gl.onclick = () => { Snd.click(); gpShow("lb"); }; }
 { const cb = $("setChan"); if (cb) cb.onclick = () => { const u = "https://t.me/Royalbilliard8"; Snd.click(); if (TG && TG.openTelegramLink) { try { TG.openTelegramLink(u); return; } catch (e) {} } window.open(u, "_blank", "noopener"); }; }   // the game's public Telegram channel
 { const tb = $("setBuild"); if (tb) { tb.style.cssText = "cursor:pointer;text-decoration:underline dotted"; tb.onclick = runTurnTest; } }
 { const bl = $("setBuild"), show = b => { if (bl) bl.textContent = (window.__APP_VER ? " · app " + window.__APP_VER : "") + (PAGE_VER ? " · page " + PAGE_VER : "") + (b ? " · v " + b + (SRV_TURN === 1 ? " · TURN ✓" : SRV_TURN === 0 ? " · TURN ✗" : "") + (TG_LAUNCH ? (SRV_TG === 1 ? " · TG ✓" : SRV_TG === 0 ? " · TG ✗" : "") : "") : ""); }; if (SRV_BUILD) show(SRV_BUILD); else { show(""); Net.api("/api/health").then(r => { SRV_BUILD = (r && r.build) || ""; SRV_TURN = r && typeof r.turn === "boolean" ? (r.turn ? 1 : 0) : -1; SRV_TG = r && typeof r.tg === "boolean" ? (r.tg ? 1 : 0) : -1; show(SRV_BUILD); }).catch(() => {}); } }   // TURN ✗ = the voice-chat relay is not configured on the server (mobile networks may not connect)

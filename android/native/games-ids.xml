@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--Google Play game services IDs. Save this file as res/values/games-ids.xml in your project.-->
+<resources>
+  <!--app_id-->
+  <string name="app_id" translatable="false">677254207167</string>
+  <!--package_name-->
+  <string name="package_name" translatable="false">com.royalbilliard8.app</string>
+  <!--achievement First Win-->
+  <string name="achievement_first_win" translatable="false">CgkIv638-9oTEAIQKw</string>
+  <!--achievement Double Trouble-->
+  <string name="achievement_double_trouble" translatable="false">CgkIv638-9oTEAIQIA</string>
+  <!--achievement Power Break-->
+  <string name="achievement_power_break" translatable="false">CgkIv638-9oTEAIQBw</string>
+  <!--achievement Clean Table-->
+  <string name="achievement_clean_table" translatable="false">CgkIv638-9oTEAIQNw</string>
+  <!--achievement Tournament Champion-->
+  <string name="achievement_tournament_champion" translatable="false">CgkIv638-9oTEAIQZQ</string>
+  <!--achievement Sharp Aim-->
+  <string name="achievement_sharp_aim" translatable="false">CgkIv638-9oTEAIQKg</string>
+  <!--achievement Loyal Player-->
+  <string name="achievement_loyal_player" translatable="false">CgkIv638-9oTEAIQVw</string>
+  <!--achievement Rich-->
+  <string name="achievement_rich" translatable="false">CgkIv638-9oTEAIQWQ</string>
+  <!--achievement Collector-->
+  <string name="achievement_collector" translatable="false">CgkIv638-9oTEAIQWA</string>
+  <!--achievement First Step-->
+  <string name="achievement_first_step" translatable="false">CgkIv638-9oTEAIQUw</string>
+  <!--achievement Honored Player-->
+  <string name="achievement_honored_player" translatable="false">CgkIv638-9oTEAIQIg</string>
+  <!--achievement 8 Ball Pro-->
+  <string name="achievement_8_ball_pro" translatable="false">CgkIv638-9oTEAIQTw</string>
+  <!--achievement 8 Ball Master-->
+  <string name="achievement_8_ball_master" translatable="false">CgkIv638-9oTEAIQNA</string>
+  <!--achievement 8 Ball Legend-->
+  <string name="achievement_8_ball_legend" translatable="false">CgkIv638-9oTEAIQWw</string>
+  <!--achievement Veteran-->
+  <string name="achievement_veteran" translatable="false">CgkIv638-9oTEAIQXA</string>
+  <!--achievement Pro Potter-->
+  <string name="achievement_pro_potter" translatable="false">CgkIv638-9oTEAIQCg</string>
+  <!--achievement Master Potter-->
+  <string name="achievement_master_potter" translatable="false">CgkIv638-9oTEAIQRw</string>
+  <!--achievement Hot Hand-->
+  <string name="achievement_hot_hand" translatable="false">CgkIv638-9oTEAIQIw</string>
+  <!--achievement Fiery Streak-->
+  <string name="achievement_fiery_streak" translatable="false">CgkIv638-9oTEAIQSQ</string>
+  <!--achievement Unstoppable-->
+  <string name="achievement_unstoppable" translatable="false">CgkIv638-9oTEAIQXg</string>
+  <!--achievement Off We Go-->
+  <string name="achievement_off_we_go" translatable="false">CgkIv638-9oTEAIQHQ</string>
+  <!--achievement Experienced-->
+  <string name="achievement_experienced" translatable="false">CgkIv638-9oTEAIQHg</string>
+  <!--achievement Halfway There-->
+  <string name="achievement_halfway_there" translatable="false">CgkIv638-9oTEAIQQw</string>
+  <!--achievement Road of Life-->
+  <string name="achievement_road_of_life" translatable="false">CgkIv638-9oTEAIQLA</string>
+  <!--achievement Trophy Owner-->
+  <string name="achievement_trophy_owner" translatable="false">CgkIv638-9oTEAIQPw</string>
+  <!--achievement Trophy Hunter-->
+  <string name="achievement_trophy_hunter" translatable="false">CgkIv638-9oTEAIQPA</string>
+  <!--achievement King of Trophies-->
+  <string name="achievement_king_of_trophies" translatable="false">CgkIv638-9oTEAIQEg</string>
+  <!--achievement Collector 2-->
+  <string name="achievement_collector_2" translatable="false">CgkIv638-9oTEAIQVg</string>
+  <!--achievement Big Collection-->
+  <string name="achievement_big_collection" translatable="false">CgkIv638-9oTEAIQZw</string>
+  <!--achievement Museum-->
+  <string name="achievement_museum" translatable="false">CgkIv638-9oTEAIQFA</string>
+  <!--achievement London Master-->
+  <string name="achievement_london_master" translatable="false">CgkIv638-9oTEAIQKA</string>
+  <!--achievement Sydney Master-->
+  <string name="achievement_sydney_master" translatable="false">CgkIv638-9oTEAIQPg</string>
+  <!--achievement Lisbon Master-->
+  <string name="achievement_lisbon_master" translatable="false">CgkIv638-9oTEAIQMA</string>
+  <!--achievement Madrid Master-->
+  <string name="achievement_madrid_master" translatable="false">CgkIv638-9oTEAIQQQ</string>
+  <!--achievement Tokyo Master-->
+  <string name="achievement_tokyo_master" translatable="false">CgkIv638-9oTEAIQGQ</string>
+  <!--achievement Las Vegas Master-->
+  <string name="achievement_las_vegas_master" translatable="false">CgkIv638-9oTEAIQRQ</string>
+  <!--achievement Buenos Aires Master-->
+  <string name="achievement_buenos_aires_master" translatable="false">CgkIv638-9oTEAIQUQ</string>
+  <!--achievement Jakarta Master-->
+  <string name="achievement_jakarta_master" translatable="false">CgkIv638-9oTEAIQMg</string>
+  <!--achievement Toronto Master-->
+  <string name="achievement_toronto_master" translatable="false">CgkIv638-9oTEAIQZA</string>
+  <!--achievement Mexico City Master-->
+  <string name="achievement_mexico_city_master" translatable="false">CgkIv638-9oTEAIQXQ</string>
+  <!--achievement Cairo Master-->
+  <string name="achievement_cairo_master" translatable="false">CgkIv638-9oTEAIQJQ</string>
+  <!--achievement Dubai Master-->
+  <string name="achievement_dubai_master" translatable="false">CgkIv638-9oTEAIQDA</string>
+  <!--achievement Singapore Master-->
+  <string name="achievement_singapore_master" translatable="false">CgkIv638-9oTEAIQOg</string>
+  <!--achievement Shanghai Master-->
+  <string name="achievement_shanghai_master" translatable="false">CgkIv638-9oTEAIQAQ</string>
+  <!--achievement Paris Master-->
+  <string name="achievement_paris_master" translatable="false">CgkIv638-9oTEAIQAw</string>
+  <!--achievement Amsterdam Master-->
+  <string name="achievement_amsterdam_master" translatable="false">CgkIv638-9oTEAIQEw</string>
+  <!--achievement Rome Master-->
+  <string name="achievement_rome_master" translatable="false">CgkIv638-9oTEAIQMw</string>
+  <!--achievement Bangkok Master-->
+  <string name="achievement_bangkok_master" translatable="false">CgkIv638-9oTEAIQYw</string>
+  <!--achievement Kuala Lumpur Master-->
+  <string name="achievement_kuala_lumpur_master" translatable="false">CgkIv638-9oTEAIQTA</string>
+  <!--achievement Seoul Master-->
+  <string name="achievement_seoul_master" translatable="false">CgkIv638-9oTEAIQDg</string>
+  <!--achievement Mumbai Master-->
+  <string name="achievement_mumbai_master" translatable="false">CgkIv638-9oTEAIQQA</string>
+  <!--achievement Athens Master-->
+  <string name="achievement_athens_master" translatable="false">CgkIv638-9oTEAIQFw</string>
+  <!--achievement Berlin Master-->
+  <string name="achievement_berlin_master" translatable="false">CgkIv638-9oTEAIQPQ</string>
+  <!--achievement Istanbul Master-->
+  <string name="achievement_istanbul_master" translatable="false">CgkIv638-9oTEAIQDQ</string>
+  <!--achievement Casablanca Master-->
+  <string name="achievement_casablanca_master" translatable="false">CgkIv638-9oTEAIQNQ</string>
+  <!--achievement Osaka Master-->
+  <string name="achievement_osaka_master" translatable="false">CgkIv638-9oTEAIQGg</string>
+  <!--achievement Tashkent Master-->
+  <string name="achievement_tashkent_master" translatable="false">CgkIv638-9oTEAIQYQ</string>
+  <!--achievement Rio Master-->
+  <string name="achievement_rio_master" translatable="false">CgkIv638-9oTEAIQIQ</string>
+  <!--achievement New York Master-->
+  <string name="achievement_new_york_master" translatable="false">CgkIv638-9oTEAIQCQ</string>
+  <!--achievement Moscow Master-->
+  <string name="achievement_moscow_master" translatable="false">CgkIv638-9oTEAIQVQ</string>
+  <!--achievement Silver Medal League-->
+  <string name="achievement_silver_medal_league" translatable="false">CgkIv638-9oTEAIQYA</string>
+  <!--achievement Medal League League-->
+  <string name="achievement_medal_league_league" translatable="false">CgkIv638-9oTEAIQOQ</string>
+  <!--achievement Precise Shot League-->
+  <string name="achievement_precise_shot_league" translatable="false">CgkIv638-9oTEAIQTQ</string>
+  <!--achievement Fast Play League-->
+  <string name="achievement_fast_play_league" translatable="false">CgkIv638-9oTEAIQUg</string>
+  <!--achievement Billiard Master League-->
+  <string name="achievement_billiard_master_league" translatable="false">CgkIv638-9oTEAIQOw</string>
+  <!--achievement Diamond Rack League-->
+  <string name="achievement_diamond_rack_league" translatable="false">CgkIv638-9oTEAIQYg</string>
+  <!--achievement Swift Strike League-->
+  <string name="achievement_swift_strike_league" translatable="false">CgkIv638-9oTEAIQKQ</string>
+  <!--achievement Legendary Champion League-->
+  <string name="achievement_legendary_champion_league" translatable="false">CgkIv638-9oTEAIQNg</string>
+  <!--achievement Nine-Ball Champion League-->
+  <string name="achievement_nineball_champion_league" translatable="false">CgkIv638-9oTEAIQGw</string>
+  <!--achievement Team Player-->
+  <string name="achievement_team_player" translatable="false">CgkIv638-9oTEAIQFQ</string>
+  <!--achievement VIP-->
+  <string name="achievement_vip" translatable="false">CgkIv638-9oTEAIQZg</string>
+  <!--achievement First Game-->
+  <string name="achievement_first_game" translatable="false">CgkIv638-9oTEAIQCA</string>
+  <!--achievement 8-Ball Winner-->
+  <string name="achievement_8ball_winner" translatable="false">CgkIv638-9oTEAIQRA</string>
+  <!--achievement Regular Player-->
+  <string name="achievement_regular_player" translatable="false">CgkIv638-9oTEAIQLw</string>
+  <!--achievement With Friends-->
+  <string name="achievement_with_friends" translatable="false">CgkIv638-9oTEAIQXw</string>
+  <!--achievement Team Game-->
+  <string name="achievement_team_game" translatable="false">CgkIv638-9oTEAIQSw</string>
+  <!--achievement Champion-->
+  <string name="achievement_champion" translatable="false">CgkIv638-9oTEAIQSg</string>
+  <!--achievement Professional-->
+  <string name="achievement_professional" translatable="false">CgkIv638-9oTEAIQRg</string>
+  <!--achievement Master-->
+  <string name="achievement_master" translatable="false">CgkIv638-9oTEAIQLg</string>
+  <!--achievement Win Streak-->
+  <string name="achievement_win_streak" translatable="false">CgkIv638-9oTEAIQHA</string>
+  <!--achievement Precise Shot-->
+  <string name="achievement_precise_shot" translatable="false">CgkIv638-9oTEAIQBg</string>
+  <!--achievement Tough Game-->
+  <string name="achievement_tough_game" translatable="false">CgkIv638-9oTEAIQWg</string>
+  <!--achievement Fighter-->
+  <string name="achievement_fighter" translatable="false">CgkIv638-9oTEAIQJg</string>
+  <!--achievement Star-->
+  <string name="achievement_star" translatable="false">CgkIv638-9oTEAIQHw</string>
+  <!--achievement Friendly Match-->
+  <string name="achievement_friendly_match" translatable="false">CgkIv638-9oTEAIQEA</string>
+  <!--achievement International Match-->
+  <string name="achievement_international_match" translatable="false">CgkIv638-9oTEAIQAg</string>
+  <!--achievement Legend-->
+  <string name="achievement_legend" translatable="false">CgkIv638-9oTEAIQFg</string>
+  <!--achievement Ruthless-->
+  <string name="achievement_ruthless" translatable="false">CgkIv638-9oTEAIQBA</string>
+  <!--achievement Cold Blooded-->
+  <string name="achievement_cold_blooded" translatable="false">CgkIv638-9oTEAIQQg</string>
+  <!--achievement Quick-->
+  <string name="achievement_quick" translatable="false">CgkIv638-9oTEAIQJw</string>
+  <!--achievement On Target-->
+  <string name="achievement_on_target" translatable="false">CgkIv638-9oTEAIQMQ</string>
+  <!--achievement Strong Opponent-->
+  <string name="achievement_strong_opponent" translatable="false">CgkIv638-9oTEAIQTg</string>
+  <!--achievement Rich Player-->
+  <string name="achievement_rich_player" translatable="false">CgkIv638-9oTEAIQCw</string>
+  <!--achievement Great Game-->
+  <string name="achievement_great_game" translatable="false">CgkIv638-9oTEAIQDw</string>
+  <!--achievement Grand Master-->
+  <string name="achievement_grand_master" translatable="false">CgkIv638-9oTEAIQEQ</string>
+  <!--achievement Mid Level-->
+  <string name="achievement_mid_level" translatable="false">CgkIv638-9oTEAIQSA</string>
+  <!--achievement On Time-->
+  <string name="achievement_on_time" translatable="false">CgkIv638-9oTEAIQUA</string>
+  <!--achievement Clean Game-->
+  <string name="achievement_clean_game" translatable="false">CgkIv638-9oTEAIQLQ</string>
+  <!--achievement Elite-->
+  <string name="achievement_elite" translatable="false">CgkIv638-9oTEAIQOA</string>
+  <!--achievement 8-Ball Master-->
+  <string name="achievement_8ball_master" translatable="false">CgkIv638-9oTEAIQVA</string>
+  <!--achievement Legendary-->
+  <string name="achievement_legendary" translatable="false">CgkIv638-9oTEAIQGA</string>
+  <!--achievement Shark-->
+  <string name="achievement_shark" translatable="false">CgkIv638-9oTEAIQBQ</string>
+  <!--achievement Worldly-->
+  <string name="achievement_worldly" translatable="false">CgkIv638-9oTEAIQJA</string>
+  <!--leaderboard Coins Won-->
+  <string name="leaderboard_coins_won" translatable="false">CgkIv638-9oTEAIQaA</string>
+  <!--leaderboard Wins-->
+  <string name="leaderboard_wins" translatable="false">CgkIv638-9oTEAIQaQ</string>
+</resources>

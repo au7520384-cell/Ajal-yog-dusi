@@ -74,6 +74,7 @@ jobs:
               public void onCreate(Bundle savedInstanceState) {
                   registerPlugin(RbAdsPlugin.class);   // the AppLovin MAX ads (android/native/RbAdsPlugin.java), must be registered before super.onCreate
                   registerPlugin(RbAgePlugin.class);   // Play Age Signals (android/native/RbAgePlugin.java)
+                  registerPlugin(RbGamesPlugin.class);   // Google Play Games: achievements + leaderboards (android/native/RbGamesPlugin.java)
                   super.onCreate(savedInstanceState);
               }
 
@@ -115,6 +116,30 @@ jobs:
             bash ../tools/age_pkg.sh "$RUNNER_TEMP/age.aar" "$(dirname "$MA")/RbAgePlugin.java"
           else
             echo "age-signals: the library could not be downloaded here - the plugin keeps its guesses"
+          fi
+          # Google Play Games Services (achievements + 2 leaderboards): own small plugin "RbGames" (it uses the library by name, so a wrong class name cannot break this build), the ids of the Play Console resources, and the APP_ID the library insists on.
+          # Capacitor's own strings.xml already has "package_name": the line is dropped from the copy, or the build would stop on a duplicate resource.
+          sed "1s/.*/$PKG/" native/RbGamesPlugin.java > "$(dirname "$MA")/RbGamesPlugin.java"
+          sed '/package_name/d' native/games-ids.xml > android/app/src/main/res/values/games-ids.xml
+          grep -c 'name="app_id"' android/app/src/main/res/values/games-ids.xml
+          grep -c 'package_name' android/app/src/main/res/values/games-ids.xml || true
+          sed -i 's#</application>#    <meta-data android:name="com.google.android.gms.games.APP_ID" android:value="@string/app_id" />\n    </application>#' android/app/src/main/AndroidManifest.xml
+          grep -c 'com.google.android.gms.games.APP_ID' android/app/src/main/AndroidManifest.xml
+          GV=20.1.2
+          if curl -fsSL --retry 3 -o "$RUNNER_TEMP/games-meta.xml" https://dl.google.com/android/maven2/com/google/android/gms/play-services-games-v2/maven-metadata.xml; then
+            grep -o '<version>[^<]*</version>' "$RUNNER_TEMP/games-meta.xml" | tr '\n' ' '; echo
+            grep -q "<version>$GV</version>" "$RUNNER_TEMP/games-meta.xml" || GV=$(grep -o '<release>[^<]*</release>' "$RUNNER_TEMP/games-meta.xml" | sed 's/<[^>]*>//g')
+          fi
+          echo "play-services-games-v2 version: $GV"
+          sed -i "/^dependencies {/a\\    implementation 'com.google.android.gms:play-services-games-v2:$GV'" android/app/build.gradle
+          grep -c "play-services-games-v2:$GV" android/app/build.gradle
+          grep -c "registerPlugin(RbGamesPlugin.class)" "$MA"
+          # print the real library's classes (the plugin calls them by name): a difference from android/native/RbGamesPlugin.java shows here. Never fails the build.
+          if curl -fsSL --retry 3 -o "$RUNNER_TEMP/games.aar" "https://dl.google.com/android/maven2/com/google/android/gms/play-services-games-v2/$GV/play-services-games-v2-$GV.aar"; then
+            unzip -p "$RUNNER_TEMP/games.aar" classes.jar > "$RUNNER_TEMP/games.jar" || true
+            for C in PlayGamesSdk PlayGames GamesSignInClient AuthenticationResult AchievementsClient LeaderboardsClient; do javap -cp "$RUNNER_TEMP/games.jar" "com.google.android.gms.games.$C" || echo "GAMES CLASS MISSING: $C"; done
+          else
+            echo "games: the library could not be downloaded here - nothing to print"
           fi
           npx cap sync android
           # the billing plugin must be in the project (without it the app says 'not open yet' instead of selling 💎)
