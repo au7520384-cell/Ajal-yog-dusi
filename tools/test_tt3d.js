@@ -1,14 +1,16 @@
 #!/usr/bin/env node
-// TABLE TENNIS IN 3D:  node tools/test_tt3d.js   (B8_ROOT=<repo copy>; about 3 minutes: one browser with SOFTWARE WebGL, a real server for the file check)
-// The owner (Nov 28, with three GLB models and a video): "replace the black table, the racket and the ball with these; the racket must stand like in real table tennis, not just upright; make it like this video".
-// pro_gy_tt3d.js draws the game's state with three.js (the files of tt3d/ made by tools/build_tt3d.py from his models); the rules / physics / finger of pro_g_tennis.js are untouched.
-//  - the scene is built (three.js r159, the table with its net, the bats, the ball), the canvas shows; the flat canvas over it is transparent except for the marks
-//  - the 3D camera is the flat picture's pinhole: eight world points land on the same pixels (< 0.5 px) as tbtProj says (so every ring and the finger mapping fit)
-//  - the models are the game's real size: the table 274 cm, the net 15.25 cm, the bat's blade ~23 cm, the ball 3.8 cm; the racquets and the ball that lay on the model's table are cut out
-//  - the bat is NOT just upright: its handle points to the owner's hand (down and to his right; the further left the bat, the more the handle points right; at the right of him it points left-down), never up;
-//    the red side looks to the owner (the camera sees red on mine), the black side to the opponent; the same bat is posed for the opponent mirrored
-//  - without a real GPU (software GL) or without the files the flat picture of before is drawn (nothing breaks); a slow phone gets a smaller picture, then no shadows
-//  - the server serves the files (the right types); the credits of the three authors (CC BY 4.0) are in the game's Settings and in tt3d/CREDITS.txt
+// TABLE TENNIS IN 3D, over the owner's hall:  node tools/test_tt3d.js   (B8_ROOT=<repo copy>; about 3 minutes: one browser with SOFTWARE WebGL, a real server for the file check)
+// The owner (Nov 28, with GLB models and a video): "the racket must stand like in real table tennis, not just upright; make it like this video"; (Nov 29, two pictures: his golden hall with a blue table, and the 3D pub look
+// of before): "put the 1st in the place of the 2nd, exactly like that".  So the room AND the table are now HIS PICTURE (art/tt_hall.webp, painted on the #tbBg canvas by pro_g_tennis.js), the camera is a pinhole FITTED to the
+// table of that picture (tools/fit_tt_camera.py; a warp tbtWx puts the net where the picture has it), and pro_gy_tt3d.js draws with three.js only what moves: the two bats, the ball and their shadows on the table, on a
+// TRANSPARENT canvas (#tbGl) over the picture (the files of tt3d/: three.min.js, paddle.glb, ball.glb; the table model of before is gone).  The rules / physics / finger of pro_g_tennis.js are untouched.
+//  - the scene is built (three.js r159: lights, an invisible shadow plane, an invisible slab under the table top, two bats, the ball: no room, no table, no net), the canvas is transparent and shows
+//  - the 3D camera is the flat picture's pinhole over the canvas with its margins (the screen's shape): eight world points land on the same pixels (< 0.5 px) as tbtProj says; the table's four corners and the net land
+//    on the picture's own (the corners within 2 px of the 1280 x 720, the net within 4)
+//  - the bat is NOT just upright: its handle points to the owner's hand; the red side looks to the owner, the black side to the opponent; the bats stand in the picture's racket planes (warped); the ball is the game's size
+//  - the 3D canvas is clear where only the picture is, the ball and the bats are solid, a ball under the table top is hidden by the slab; a racket at the very edge is not cut off by the 16:9 box (the canvas has margins)
+//  - without a real GPU (software GL) or without the files the flat bats and ball are drawn over the picture (nothing breaks); a slow phone gets a smaller picture, then no shadows
+//  - the server serves the three files (the right types) and no table model; the credits of the two authors of the bat and the ball (CC BY 4.0) are in the game's Settings and in tt3d/CREDITS.txt
 const { chromium } = require("playwright"), http = require("http"), path = require("path"), fs = require("fs"), os = require("os"), { spawn } = require("child_process");
 const ROOT = process.env.B8_ROOT || path.resolve(__dirname, ".."), sleep = ms => new Promise(r => setTimeout(r, ms));
 let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; console.log("FAIL:", m, x !== undefined ? JSON.stringify(x).slice(0, 700) : ""); } };
@@ -36,23 +38,30 @@ const GL = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swifts
     await p.waitForFunction(() => TB3.st === "ready" || TB3.st === "failed", null, { timeout: 150000 });
     const st = await p.evaluate(() => ({ st: TB3.st, why: TB3.why, three: window.THREE && THREE.REVISION, glShown: document.getElementById("tbGl").style.display !== "none", w: document.getElementById("tbGl").width, h: document.getElementById("tbGl").height }));
     ok(st.st === "ready" && st.three === "159" && st.glShown && st.w >= 1280 && st.h >= 720, "the 3D scene is built (three.js r159), the canvas shows, 1280 x 720 or more", st);
+    const alpha = await p.evaluate(() => { const R = TB3.R, a = R.getContext().getContextAttributes(); return { alpha: a.alpha, clear: R.getClearAlpha(), bg: TB3.S.background, w: document.getElementById("tbGl").width, mx: TBF.mx, my: TBF.my, pr: TB3.pf }; });
+    ok(alpha.alpha === true && alpha.clear === 0 && alpha.bg === null, "the 3D canvas is TRANSPARENT (an alpha context, clear alpha 0, no scene background: the owner's picture shows through it)", alpha);
+    ok(alpha.mx === 160 && alpha.my === 0 && alpha.w === Math.round((1280 + 2 * alpha.mx) * alpha.pr), "on this 20:9 phone the 3D canvas is the field plus the margins of the screen (160 px of the 1280 each side)", alpha);
     await p.evaluate(() => { TBT.tok++; cancelAnimationFrame(TBT.raf); });   // freeze the loop: the test steps the game by hand
 
-    // the camera is the flat picture's pinhole
-    const cam = await p.evaluate(() => { const pts = [[-137, 0, -76], [137, 0, 76], [0, 15.25, 0], [-162, 40, 60], [162, 30, -50], [60, 20, 10], [-200, 5, 0], [100, 60, -30]]; let d = 0, rows = [];
-      for (const [x, y, z] of pts) { const v = new THREE.Vector3(x, y, z).project(TB3.C), a = [(v.x + 1) / 2 * TBT_CW, (1 - v.y) / 2 * TBT_CH], f = tbtProj(x, y, z); d = Math.max(d, Math.abs(a[0] - f[0]), Math.abs(a[1] - f[1])); rows.push([a.map(Math.round), f.map(Math.round)]); } return { d, rows: rows.slice(0, 3) }; });
+    // the camera is the flat picture's pinhole (over the canvas with its margins); the world point is warped like the picture's table (tbtWx)
+    const cam = await p.evaluate(() => { const pts = [[-137, 0, -76], [137, 0, 76], [0, 15.25, 0], [-162, 40, 60], [162, 30, -50], [60, 20, 10], [-200, 5, 0], [100, 60, -30]], mx = TBF.mx, my = TBF.my, W = 1280 + 2 * mx, H = 720 + 2 * my; let d = 0, rows = [];
+      for (const [x, y, z] of pts) { const v = new THREE.Vector3(tbtWx(x), y, z).project(TB3.C), a = [(v.x + 1) / 2 * W - mx, (1 - v.y) / 2 * H - my], f = tbtProj(x, y, z); d = Math.max(d, Math.abs(a[0] - f[0]), Math.abs(a[1] - f[1])); rows.push([a.map(Math.round), f.map(Math.round)]); } return { d, rows: rows.slice(0, 3) }; });
     ok(cam.d < 0.5, "the 3D camera is the flat picture's pinhole: eight points land on the same pixels (max difference < 0.5 px)", cam);
 
-    // the models: real size, nothing left on the table
-    const mod = await p.evaluate(() => { const T = THREE, box = o => new T.Box3().setFromObject(o), tb = TB3.S.children.find(o => o.children && o.children.some(c => c.name === "table")), top = tb.children.find(c => c.name === "table"), net = tb.children.find(c => c.name === "net");
-      tb.updateMatrixWorld(true); const bt = box(top), bn = box(net), bat = box(TB3.pad[0]), bl = box(TB3.ball), pos = top.geometry.attributes.position; let above = 0; const q = new T.Vector3();
-      for (let i = 0; i < pos.count; i++) { q.fromBufferAttribute(pos, i).multiplyScalar(100); if (q.y > 0.8 && Math.abs(q.z) < 78 && Math.abs(q.x) > 3) above++; }
-      return { tableLen: bt.max.x - bt.min.x, tableTop: top.geometry.boundingBox || null, netH: bn.max.y, ballD: bl.max.x - bl.min.x, ballName: TB3.ball.children.length, batSize: bat.getSize(new T.Vector3()).toArray(), above, floorY: bt.min.y }; });
-    ok(Math.abs(mod.tableLen - 274) < 1.5, "the table is 274 cm long (the game's table)", mod.tableLen);
-    ok(mod.netH > 14 && mod.netH < 16.5, "the net is about 15.25 cm", mod.netH);
-    ok(Math.abs(mod.ballD - 7.6) < 0.4, "the ball has a radius of 3.8 cm (a little bigger than the game's 3.2 so that it reads on a phone)", mod.ballD);
-    ok(mod.above === 0, "the racquets and the ball that lay on the model's table are cut out (no vertex above its surface)", mod.above);
-    ok(mod.floorY < -70 && mod.floorY > -78, "the table's legs reach the floor 76 cm down", mod.floorY);
+    // the picture's table: where its four corners and its net are on the 1280 x 720 (measured on the picture, 1672 x 940, by tools/fit_tt_camera.py)
+    const fit = await p.evaluate(() => { const k = 1280 / 1672, E = { nl: [273.1, 823.5, -137, -76.25], nr: [1398.9, 823.5, -137, 76.25], fl: [597.0, 415.5, 137, -76.25], fr: [1075.0, 415.5, 137, 76.25] }; let worst = 0; for (const n in E) { const [px, py, x, z] = E[n], q = tbtProj(x, 0, z); worst = Math.max(worst, Math.hypot(px * k - q[0], py * k - q[1])); }
+      const top = tbtProj(0, 15.25, 0)[1], base = tbtProj(0, 0, 0)[1], xs = []; for (let x = -220; x <= 220; x += 10) xs.push(tbtWx(x)); return { worst, top: top - 497 * k, base: base - 562 * k, a: [tbtWx(-137) + 137, tbtWx(0) - TBT_WM, tbtWx(137) - 137], mono: xs.every((v, i) => !i || v > xs[i - 1]) }; });
+    ok(fit.worst < 2, "the four corners of the picture's table land within 2 px of where the picture has them", fit);
+    ok(Math.abs(fit.top) < 4 && Math.abs(fit.base) < 4, "the net (its top and its foot) lands within 4 px of the picture's net", fit);
+    ok(fit.a.every(v => Math.abs(v) < 1e-6) && fit.mono, "the warp keeps the table's ends, puts the net where the picture has it (-20.5 cm), and is monotone (no fold)", fit);
+
+    // the scene: no room, no table, no net: lights, two invisible helpers, the two bats, the ball
+    const sc = await p.evaluate(() => { const own = new Set(); for (const o of [TB3.pad[0], TB3.pad[1], TB3.ball]) o.traverse(x => own.add(x)); const extra = [], lights = [], names = []; TB3.S.traverse(o => { if (o.name) names.push(o.name); if (o.isMesh && !own.has(o)) extra.push(o.material.type + (o.material.colorWrite === false ? "/depth-only" : "")); if (o.isLight) lights.push(o.type); });
+      const bb = new THREE.Box3().setFromObject(TB3.ball); return { extra: extra.sort(), lights: lights.sort(), names, ballD: bb.max.x - bb.min.x, bats: TB3.pad.filter(Boolean).length }; });
+    ok(JSON.stringify(sc.extra) === JSON.stringify(["MeshBasicMaterial/depth-only", "ShadowMaterial"]) && JSON.stringify(sc.lights) === JSON.stringify(["DirectionalLight", "HemisphereLight"]) && sc.bats === 2 && !sc.names.some(n => /table|net|room|wall|floor/i.test(n)), "the scene holds two lights, the shadow plane, the slab, two bats and the ball: no table, no net, no room", sc);
+    ok(Math.abs(sc.ballD - 6.4) < 0.3, "the ball is the game's size (6.4 cm across: TBT_R 3.2, so it lies ON the table)", sc.ballD);
+    const stand = await p.evaluate(() => { tb3Frame(); return { me: TB3.pad[0].position.x - tbtWx(-TBT_XP), opp: TB3.pad[1].position.x - tbtWx(TBT_XP), ball: TB3.ball.position.x - tbtWx(TBT.b.x) }; });
+    ok(Math.abs(stand.me) < 1e-6 && Math.abs(stand.opp) < 1e-6 && Math.abs(stand.ball) < 1e-6, "the bats stand in the picture's racket planes and the ball in its warped place (tbtWx of the game's X)", stand);
 
     // the bat's pose
     const posed = await p.evaluate(() => { const T = THREE, out = {};
@@ -71,37 +80,55 @@ const GL = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swifts
     ok(posed.opp.red[0] > 0.6, "the opponent's bat shows its BLACK side to me (its red side looks away)", posed.opp);
     ok(posed.opp.h[2] < -0.2 && posed.opp.h[1] < -0.2, "the opponent's handle points to HIS hand (down and to his right = my left)", posed.opp);
 
-    // drawn: the 3D picture is blue at the table, the flat canvas over it is clear there
-    const px = await p.evaluate(() => { tbtReset(0); for (let i = 0; i < 20; i++) tbtStep(1 / 60); tbtDraw(); const gl = document.getElementById("tbGl"), c = document.createElement("canvas"); /* (read in the same task: the buffer of a WebGL canvas is cleared once it is shown) */ c.width = 1280; c.height = 720; const g = c.getContext("2d"); g.drawImage(gl, 0, 0, 1280, 720); const T = tbtProj(-60, 0, 30), t = g.getImageData(Math.round(T[0]), Math.round(T[1]), 1, 1).data, o = tbtProj(0, 0, 0), fl = document.getElementById("tbCv").getContext("2d").getImageData(Math.round(o[0]) + 150, Math.round(o[1]) + 30, 1, 1).data;
-      return { table: [t[0], t[1], t[2]], flatAlpha: fl[3], flatBgAlpha: document.getElementById("tbCv").getContext("2d").getImageData(5, 5, 1, 1).data[3] }; });
-    ok(px.table[2] > px.table[0] + 50 && px.table[2] > 100, "the 3D picture shows the blue table where the table is", px);
-    ok(px.flatAlpha === 0 && px.flatBgAlpha === 0, "the flat canvas over it is clear (only the game's marks are drawn on it)", px);
+    // drawn: the 3D canvas is CLEAR where only the picture is (the table), the ball and the bats are solid, a ball under the table top is hidden; the flat canvas over it is clear
+    const px = await p.evaluate(() => { tbtReset(0); for (let i = 0; i < 20; i++) tbtStep(1 / 60);
+      const shot = () => { tb3Frame(); const gl = document.getElementById("tbGl"), c = document.createElement("canvas"); /* (read in the same task: the buffer of a WebGL canvas is cleared once it is shown) */ c.width = gl.width; c.height = gl.height; const g = c.getContext("2d"); g.drawImage(gl, 0, 0); return { g, sx: gl.width / (1280 + 2 * TBF.mx), sy: gl.height / (720 + 2 * TBF.my) }; };
+      const at = (S, f) => Array.from(S.g.getImageData(Math.round((f[0] + TBF.mx) * S.sx), Math.round((f[1] + TBF.my) * S.sy), 1, 1).data), out = {};
+      Object.assign(TBT.b, { x: 80, y: 60, z: 70, vx: 0, vy: 0, vz: 0 }); TBT.p[0].z = TBT.p[0].tz = -60; TBT.p[0].y = TBT.p[0].ty = 60; TBT.p[1].z = TBT.p[1].tz = 60; TBT.p[1].y = TBT.p[1].ty = 60; for (let i = 0; i < 30; i++) tbtMovePaddles(1 / 60);
+      let S = shot(); out.table = at(S, tbtProj(-60, 0, 30)); out.net = at(S, tbtProj(0, 8, 0));   // (the table and the net are the picture: nothing of the 3D there)
+      Object.assign(TBT.b, { x: 0, y: 25, z: 0 }); S = shot(); out.ballUp = at(S, tbtProj(0, 25, 0));
+      Object.assign(TBT.b, { x: 0, y: -8, z: 0 }); S = shot(); out.ballUnder = at(S, tbtProj(0, -8, 0));
+      Object.assign(TBT.b, { x: 0, y: 25, z: -150 }); S = shot(); out.ballOff = at(S, tbtProj(0, 25, -150));   // (beside the table: no slab there, the ball shows)
+      TBT.p[0].z = TBT.p[0].tz = 0; TBT.p[0].y = TBT.p[0].ty = 35; for (let i = 0; i < 40; i++) tbtMovePaddles(1 / 60); Object.assign(TBT.b, { x: 60, y: 60, z: 70 }); S = shot(); out.bat = at(S, tbtProj(-TBT_XP, TBT.p[0].y, TBT.p[0].z));
+      out.flat = Array.from(document.getElementById("tbCv").getContext("2d").getImageData(Math.round(TBF.mx + 640), Math.round(TBF.my + 360), 1, 1).data)[3]; out.flatCorner = document.getElementById("tbCv").getContext("2d").getImageData(5, 5, 1, 1).data[3]; return out; });
+    ok(px.table[3] === 0 && px.net[3] === 0, "the 3D canvas is clear where the picture's table and net are (the picture shows through)", px);
+    ok(px.ballUp[3] === 255 && px.ballUp[0] > 120, "the ball over the table is solid (orange)", px.ballUp);
+    ok(px.ballUnder[3] === 0, "a ball under the table top is hidden (the invisible slab)", px.ballUnder);
+    ok(px.ballOff[3] === 255, "...but beside the table it shows", px.ballOff);
+    ok(px.bat[3] === 255 && px.bat[0] > 100 && px.bat[0] > px.bat[2] * 1.4, "my bat is solid, its red side to me", px.bat);
+    ok(px.flat === 0 && px.flatCorner === 0, "the flat canvas over it is clear (only the game's marks are drawn on it)", px);
 
+    // a racket at the very edge of the table is not cut off by the 16:9 box: the canvas has margins (a 20:9 phone: 160 px each side)
+    const edge = await p.evaluate(() => { const P = TBT.p[0]; P.z = P.tz = 100; P.y = P.ty = 12; for (let i = 0; i < 60; i++) tbtMovePaddles(1 / 60); Object.assign(TBT.b, { x: 0, y: -50, z: 0 }); tb3Frame(); const gl = document.getElementById("tbGl"), c = document.createElement("canvas"); c.width = gl.width; c.height = gl.height; const g = c.getContext("2d"); g.drawImage(gl, 0, 0);
+      const sx = gl.width / (1280 + 2 * TBF.mx), count = (x0, x1) => { const d = g.getImageData(Math.round((x0 + TBF.mx) * sx), 0, Math.max(1, Math.round((x1 - x0) * sx)), gl.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n; };
+      return { inside: count(1180, 1280), outside: count(1280, 1280 + TBF.mx), farOut: count(1280 + TBF.mx - 6, 1280 + TBF.mx), mx: TBF.mx }; });
+    ok(edge.inside > 500 && edge.outside > 500, "a racket at the right end of the table is drawn on both sides of the 16:9 box's edge (it is not cut at the box)", edge);
     // a rally played in 3D draws without errors (the game's own time stepped by hand)
     const rally = await p.evaluate(() => { TBT.humanServe = false; tbtReset(0); let draws = 0; for (let i = 0; i < 360; i++) { const b = TBT.b, P = TBT.p[0], pr = TBT.st === "rally" && b.vx < 0 ? tbtSim(b, -TBT_XP, -1) : null; if (pr) { const t = (-TBT_XP - b.x) / b.vx; P.ty = pr.y + 2; P.tz = t > 0.16 ? pr.z - 24 : pr.z + 30; } tbtStep(1 / 60); if (i % 6 === 0) { tbtDraw(); draws++; } } return { draws, calls: TB3.R.info.render.calls, bn: TBT.bn, sc: TBT.sc, rally: TBT.rally }; });
-    ok(rally.draws > 50 && rally.calls > 20, "a rally drawn by WebGL (60 frames): the scene renders", rally);
+    ok(rally.draws > 50 && rally.calls >= 3, "a rally drawn by WebGL (60 frames): the scene renders (the slab, the shadow plane, the bats and the ball: a few draw calls a frame, no room to draw any more)", rally);
     ok(errs.length === 0, "no page errors in the 3D scene", errs.slice(0, 4));
 
     // the slow phone: a smaller picture, then no shadows
-    const ad = await p.evaluate(() => { TB3.fa = TB3.fn = 0; const a = TB3.q; for (let i = 0; i < 90; i++) tb3Adapt(40); const q1 = [TB3.q, document.getElementById("tbGl").width]; for (let i = 0; i < 90; i++) tb3Adapt(40); const q2 = [TB3.q, document.getElementById("tbGl").width, TB3.R.shadowMap.enabled]; for (let i = 0; i < 90; i++) tb3Adapt(10); return { a, q1, q2, fast: TB3.q }; });
-    ok(ad.a === 0 && ad.q1[0] === 1 && ad.q1[1] === 960 && ad.q2[0] === 2 && ad.q2[2] === false && ad.fast === 2, "a slow phone (40 ms a frame) gets a smaller picture (960 px), then no shadows; it stops there", ad);
+    const ad = await p.evaluate(() => { TB3.fa = TB3.fn = 0; const a = TB3.q; for (let i = 0; i < 90; i++) tb3Adapt(40); const q1 = [TB3.q, document.getElementById("tbGl").width], w1 = Math.round((1280 + 2 * TBF.mx) * 0.75); for (let i = 0; i < 90; i++) tb3Adapt(40); const q2 = [TB3.q, document.getElementById("tbGl").width, TB3.R.shadowMap.enabled]; for (let i = 0; i < 90; i++) tb3Adapt(10); return { a, q1, w1, q2, fast: TB3.q }; });
+    ok(ad.a === 0 && ad.q1[0] === 1 && ad.q1[1] === ad.w1 && ad.q2[0] === 2 && ad.q2[2] === false && ad.fast === 2, "a slow phone (40 ms a frame) gets a smaller picture (three quarters of the width), then no shadows; it stops there", ad);
     // credits
     const cr = await p.evaluate(() => { buildSettings(); return $("setBody").textContent; });
-    ok(/alixor22/.test(cr) && /ScanWOW/.test(cr) && /AndrewHunt95/.test(cr) && /CC BY 4\.0/.test(cr), "the authors of the three models (CC BY 4.0) are named in the Settings screen");
+    ok(!/alixor22/.test(cr) && /ScanWOW/.test(cr) && /AndrewHunt95/.test(cr) && /CC BY 4\.0/.test(cr), "the authors of the bat and the ball (CC BY 4.0) are named in the Settings screen (the table model is gone, so is its author)", cr.slice(-400));
     await p.context().close();
 
     // ================= software GL (no real GPU): the flat picture, as before
     const q = await page({ force: false });
     await q.evaluate(() => { tbtOpen({ mode: "bot", lv: "mid", to: 7 }); }); await sleep(2500);
-    const fb = await q.evaluate(() => { tbtDraw(); const c = document.getElementById("tbCv").getContext("2d"); return { st: TB3.st, why: TB3.why, glHidden: document.getElementById("tbGl").style.display === "none", bg: c.getImageData(5, 5, 1, 1).data[3] }; });
-    ok(fb.st === "failed" && fb.glHidden && fb.bg === 255, "no real GPU (software GL): the flat picture of before is drawn (opaque background, the 3D canvas stays hidden)", fb);
+    const fb = await q.evaluate(() => { tbtDraw(); const c = document.getElementById("tbCv"), g = c.getContext("2d"), d = g.getImageData(0, 0, c.width, c.height).data; let red = 0; for (let i = 0; i < d.length; i += 4 * 5) if (d[i] > 190 && d[i + 1] < 110 && d[i + 2] < 120 && d[i + 3] > 200) red++;
+      return { st: TB3.st, why: TB3.why, glHidden: document.getElementById("tbGl").style.display === "none", bg: g.getImageData(5, 5, 1, 1).data[3], red, hall: TBF.paints || 0 }; });
+    ok(fb.st === "failed" && fb.glHidden && fb.bg === 0 && fb.red > 100 && fb.hall >= 1, "no real GPU (software GL): the flat bats and ball are drawn over the picture (the flat canvas is clear, my red bat is on it, the hall is painted, the 3D canvas stays hidden)", fb);
     await q.context().close();
 
     // ================= the files missing: the flat picture too
     const m = await page({ force: true, block: true });
     await m.evaluate(() => { tbtOpen({ mode: "bot", lv: "mid", to: 7 }); }); await m.waitForFunction(() => TB3.st === "failed", null, { timeout: 60000 });
-    const fm = await m.evaluate(() => { tbtDraw(); return { why: TB3.why, bg: document.getElementById("tbCv").getContext("2d").getImageData(5, 5, 1, 1).data[3] }; });
-    ok(fm.bg === 255 && /three|table|paddle|ball/.test(fm.why), "the files cannot be fetched: the flat picture is drawn, the game plays", fm);
+    const fm = await m.evaluate(() => { tbtDraw(); const g = document.getElementById("tbCv").getContext("2d"); return { why: TB3.why, bg: g.getImageData(5, 5, 1, 1).data[3], hall: TBF.paints || 0 }; });
+    ok(fm.bg === 0 && fm.hall >= 1 && /three|paddle|ball/.test(fm.why), "the files cannot be fetched: the flat bats are drawn over the picture, the game plays", fm);
     await m.context().close();
     ok(errs.length === 0, "no page errors in the fallbacks", errs.slice(0, 4));
   } catch (e) { fail++; console.log("EXCEPTION", e && e.stack || e); }
@@ -109,12 +136,13 @@ const GL = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swifts
 
   // ================= the files and the real server
   const sz = f => fs.statSync(path.join(ROOT, "tt3d", f)).size;
-  ok(sz("table.glb") < 900e3 && sz("paddle.glb") < 400e3 && sz("ball.glb") < 150e3, "the three models are small (table < 0.9 MB, bat < 0.4 MB, ball < 0.15 MB)", [sz("table.glb"), sz("paddle.glb"), sz("ball.glb")]);
-  const cred = fs.readFileSync(path.join(ROOT, "tt3d", "CREDITS.txt"), "utf8"); ok(/alixor22/.test(cred) && /ScanWOW/.test(cred) && /AndrewHunt95/.test(cred) && /CC BY 4\.0/.test(cred), "tt3d/CREDITS.txt names the three authors and the licence");
+  ok(sz("paddle.glb") < 400e3 && sz("ball.glb") < 150e3 && sz("three.min.js") < 700e3, "the files are small (bat < 0.4 MB, ball < 0.15 MB, three.js < 0.7 MB: 0.9 MB together)", [sz("paddle.glb"), sz("ball.glb"), sz("three.min.js")]);
+  ok(!fs.existsSync(path.join(ROOT, "tt3d", "table.glb")), "the table model of before is gone (the table is the picture)");
+  const cred = fs.readFileSync(path.join(ROOT, "tt3d", "CREDITS.txt"), "utf8"); ok(!/alixor22/.test(cred) && /ScanWOW/.test(cred) && /AndrewHunt95/.test(cred) && /CC BY 4\.0/.test(cred), "tt3d/CREDITS.txt names the two authors and the licence");
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "b8tt3d-")), P = 8397, server = spawn("node", [path.join(ROOT, "server", "server.js")], { env: { ...process.env, PORT: String(P), DATA_DIR: tmp }, stdio: "ignore" }); await sleep(2500);
   try {
-    for (const [f, type] of [["three.min.js", /javascript/], ["table.glb", /gltf-binary/], ["paddle.glb", /gltf-binary/], ["ball.glb", /gltf-binary/]]) { const r = await fetch(`http://localhost:${P}/tt3d/${f}`), n = (await r.arrayBuffer()).byteLength; ok(r.status === 200 && type.test(r.headers.get("content-type") || "") && n > 20000, `the server serves /tt3d/${f} (200, ${type})`, [r.status, r.headers.get("content-type"), n]); }
-    ok((await fetch(`http://localhost:${P}/tt3d/CREDITS.txt`)).status === 404, "...and nothing else of that folder (no directory listing, the credits file is not a route)");
+    for (const [f, type] of [["three.min.js", /javascript/], ["paddle.glb", /gltf-binary/], ["ball.glb", /gltf-binary/]]) { const r = await fetch(`http://localhost:${P}/tt3d/${f}`), n = (await r.arrayBuffer()).byteLength; ok(r.status === 200 && type.test(r.headers.get("content-type") || "") && n > 20000, `the server serves /tt3d/${f} (200, ${type})`, [r.status, r.headers.get("content-type"), n]); }
+    ok((await fetch(`http://localhost:${P}/tt3d/table.glb`)).status === 404 && (await fetch(`http://localhost:${P}/tt3d/CREDITS.txt`)).status === 404, "...and nothing else of that folder (no table model, no directory listing, the credits file is not a route)");
   } finally { server.kill(); try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {} }
   console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

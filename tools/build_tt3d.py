@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Builds the table tennis 3D assets  tt3d/table.glb, tt3d/paddle.glb, tt3d/ball.glb  from the owner's three GLB files (Nov 28):
+"""Builds the table tennis 3D assets  tt3d/paddle.glb, tt3d/ball.glb  (and, only if asked, tt3d/table.glb)  from the owner's GLB files (Nov 28):
 
-    python3 tools/build_tt3d.py --table <ping_pong.glb> --paddle <tennis_racket_01__photogrammetry_3d_scan.glb> --ball <table_tennis_rackets_ping_pong.glb> [--out tt3d]
+    python3 tools/build_tt3d.py --paddle <tennis_racket_01__photogrammetry_3d_scan.glb> --ball <table_tennis_rackets_ping_pong.glb> [--out tt3d] [--table <ping_pong.glb>]
 
- table.glb   "ping pong" (alixor22, CC-BY-4.0): the table with its legs and the net. The model has TWO racquets and a ball lying on it (they are part of its mesh): their triangles are cut out here.
-             Moved so that the playing surface is y = 0 and the middle of the table is x = z = 0; stretched by +-1 % to the exact 274 x 152.5 cm of the game; the net 15.25 cm tall.  (metres)
  paddle.glb  "Tennis Racket 01 - Photogrammetry 3D Scan" (ScanWOW, CC-BY-4.0): a real table tennis bat scanned (red rubber on one side, black on the other).
              Turned so that the blade's middle is the origin, the handle points to -Y, the RED face looks to +Z (the black one to -Z).  (metres: 25 x 15 cm)
  ball.glb    "Table Tennis Rackets (Ping Pong)" (AndrewHunt95, CC-BY-4.0): its ball, 40 mm, orange.  (metres)
-The textures are re-encoded (JPEG, 512 - 1024 px) so that the three files are small (< 1 MB together); the geometry is kept. The models' licence asks for the author's name: tt3d/CREDITS.txt, the game's credits.
+ table.glb   NOT USED since Nov 29 (the owner: "put my picture in place of the 3D pub look, exactly like that": the table and the room are the picture art/tt_hall.webp, three.js draws only the bats, the ball
+             and their shadows) and not shipped; only built with --table. It was "ping pong" (alixor22, CC-BY-4.0): the table with its legs and the net; the model has TWO racquets and a ball lying on it (they are
+             part of its mesh), their triangles were cut out; moved so that the playing surface is y = 0 and the middle of the table is x = z = 0; stretched by +-1 % to the exact 274 x 152.5 cm of the game.  (metres)
+The textures are re-encoded (JPEG, 512 - 1024 px) so that the files are small (< 0.3 MB together without three.js); the geometry is kept. The models' licence asks for the author's name: tt3d/CREDITS.txt, the game's credits.
 """
 import argparse, collections, io, json, os, struct, sys
 import numpy as np
@@ -171,5 +172,7 @@ def build_ball(src, out):
     print("ball.glb %d bytes: radius %.4f m" % (n, np.abs(P).max()))
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("--table", required=True); ap.add_argument("--paddle", required=True); ap.add_argument("--ball", required=True); ap.add_argument("--out", default="tt3d"); a = ap.parse_args()
-    os.makedirs(a.out, exist_ok=True); build_table(a.table, a.out); build_paddle(a.paddle, a.out); build_ball(a.ball, a.out)
+    ap = argparse.ArgumentParser(); ap.add_argument("--table", default=None); ap.add_argument("--paddle", required=True); ap.add_argument("--ball", required=True); ap.add_argument("--out", default="tt3d"); a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    if a.table: build_table(a.table, a.out)
+    build_paddle(a.paddle, a.out); build_ball(a.ball, a.out)

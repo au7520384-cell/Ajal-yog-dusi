@@ -15842,7 +15842,7 @@ ${row("Til", `<button class="btn blue" id="setLang" style="padding:6px 14px">�
 <div class="setrow chanonly"><b>📢 ${T("Rasmiy kanal")}</b><button class="btn blue" id="setChan" style="padding:6px 14px">${T("Ochish")}</button></div>
 <div class="setrow"><b>🎧 ${T("Ovoz sinovi")}</b><button class="btn orange" id="setLab" style="padding:6px 14px">▶ ${T("Ochish")}</button></div>
 ${row("Profil", `<button class="btn purple" data-go="profileScr" style="padding:6px 14px">👤 ${esc(profile.name)}</button>`)}
-<div class="muted" style="text-align:center;margin-top:10px">Royal Billiard 8 · ${Net.acct ? "ID " + esc(Net.acct.code) : T("oflayn")}<span id="setBuild"></span><small style="opacity:.75;font-size:11px;line-height:1.4;display:block;margin-top:6px">3D table tennis models (Sketchfab, CC BY 4.0): "ping pong" by alixor22 · "Tennis Racket 01 — Photogrammetry 3D Scan" by ScanWOW · "Table Tennis Rackets (Ping Pong)" by AndrewHunt95</small><br><a href="/privacy" target="_blank" style="color:#8fc4ff">${T("Maxfiylik siyosati")}</a> · <a href="/terms" target="_blank" style="color:#8fc4ff">${T("Foydalanish shartlari")}</a> · <a href="/refund" target="_blank" style="color:#8fc4ff">${T("Refund")}</a></div>`;
+<div class="muted" style="text-align:center;margin-top:10px">Royal Billiard 8 · ${Net.acct ? "ID " + esc(Net.acct.code) : T("oflayn")}<span id="setBuild"></span><small style="opacity:.75;font-size:11px;line-height:1.4;display:block;margin-top:6px">3D table tennis models (Sketchfab, CC BY 4.0): "Tennis Racket 01 — Photogrammetry 3D Scan" by ScanWOW · "Table Tennis Rackets (Ping Pong)" by AndrewHunt95</small><br><a href="/privacy" target="_blank" style="color:#8fc4ff">${T("Maxfiylik siyosati")}</a> · <a href="/terms" target="_blank" style="color:#8fc4ff">${T("Foydalanish shartlari")}</a> · <a href="/refund" target="_blank" style="color:#8fc4ff">${T("Refund")}</a></div>`;
 { const lb = $("setLab"); if (lb) lb.onclick = openSoundLab; }
 { const cb = $("setChan"); if (cb) cb.onclick = () => { const u = "https://t.me/Royalbilliard8"; Snd.click(); if (TG && TG.openTelegramLink) { try { TG.openTelegramLink(u); return; } catch (e) {} } window.open(u, "_blank", "noopener"); }; }   // the game's public Telegram channel
 { const tb = $("setBuild"); if (tb) { tb.style.cssText = "cursor:pointer;text-decoration:underline dotted"; tb.onclick = runTurnTest; } }
@@ -19421,8 +19421,7 @@ function hkMallet(g, k) {
 }
 function hkDraw() {
   const cv = $("hkCv"); if (!cv || !HK.cam) return; const g = cv.getContext("2d"), P = hkProj, poly = (pts, fill, stroke, lw) => hkPoly(g, pts, fill, stroke, lw), gw = HKGW / 2;
-  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, HKCW, HKCH);
-  const bg = g.createLinearGradient(0, 0, 0, HKCH); bg.addColorStop(0, "#0b0a1c"); bg.addColorStop(1, "#06060f"); g.fillStyle = bg; g.fillRect(0, 0, HKCW, HKCH);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, HKCW, HKCH);   // (no background fill: the screen's own arena shows through, over the whole page, with no frame around the field)
   // the camera zoom after a goal: toward the scorer's mallet and back
   let z = 1, fx = HKCW / 2, fy = HKCH / 2;
   if (HK.st === "goal") { const t = HK.zoom.t, k = t < 0.5 ? t / 0.5 : t < 1.5 ? 1 : Math.max(0, 1 - (t - 1.5) / 0.5), m = HK.ml[HK.zoom.side], c = P(m.x, 5, m.z); z = 1 + 0.7 * k * k * (3 - 2 * k); fx = c[0]; fy = c[1]; }
@@ -19458,7 +19457,9 @@ function hkDraw() {
   for (const [a, b] of [[-57, -gw], [gw, 57]]) { poly([P(-106, 7, a), P(-100, 7, a), P(-100, 7, b), P(-106, 7, b)], "#2f3548", "#6a759a", 1); poly([P(-106, 7, a), P(-106, 7, b), P(-106, -2, b), P(-106, -2, a)], "#1b1f2e", "#3d4560", 1); }
   lamp(-1);
   g.restore();
-  if (HK.st === "goal") { const t = HK.zoom.t; g.fillStyle = `rgba(0,0,0,${Math.min(0.35, t * 0.5)})`; g.fillRect(0, 0, HKCW, HKCH); }
+  const dim = HK.st === "goal" ? Math.min(0.35, HK.zoom.t * 0.5) : 0;
+  if (dim) { g.globalCompositeOperation = "source-atop"; g.fillStyle = `rgba(0,0,0,${dim})`; g.fillRect(0, 0, HKCW, HKCH); g.globalCompositeOperation = "source-over"; }
+  if (dim !== HK.dimSet) { HK.dimSet = dim; const ov = $("hkScr"); if (ov) ov.style.setProperty("--hd", dim); }   // the arena around the field goes darker the same way (a black layer under the field: #hkScr::before)
 }
 function hkHud() {
   const h = $("hkHud"); if (!h) return;
@@ -19481,13 +19482,14 @@ function hkEnsure() {
     return {x: (P[0] * X[0] + P[1] * X[1]) / (X[0] * X[0] + X[1] * X[1]) * HKCW, y: (P[0] * Y[0] + P[1] * Y[1]) / (Y[0] * Y[0] + Y[1] * Y[1]) * HKCH};
   };
   const move = e => { const k = HK.ptr[e.pointerId]; if (k === undefined) return; const c = pt(e), t = hkUnproj(c.x, c.y); HK.ml[k].tx = t.x; HK.ml[k].tz = t.z; };
-  wrap.addEventListener("pointerdown", e => {
-    if (!HK.on || e.target.closest(".hk-x")) return; const c = pt(e), t = hkUnproj(c.x, c.y);
+  /* the handlers are on the whole screen (ov), not on the 16:9 box: on a 20:9 phone the box leaves a strip at each side and a finger there used to do nothing; the marks give the same map outside the box */
+  ov.addEventListener("pointerdown", e => {
+    if (!HK.on || e.target.closest(".hk-x,[data-a]")) return; const c = pt(e), t = hkUnproj(c.x, c.y);
     const k = HK.mode === "local" ? (t.x < 0 ? 0 : 1) : 0; if (Object.values(HK.ptr).includes(k)) return;
-    HK.ptr[e.pointerId] = k; try { wrap.setPointerCapture(e.pointerId); } catch (x) {} move(e); e.preventDefault(); const hn = $("hkHint"); if (hn) hn.classList.remove("on");
+    HK.ptr[e.pointerId] = k; try { ov.setPointerCapture(e.pointerId); } catch (x) {} move(e); e.preventDefault(); const hn = $("hkHint"); if (hn) hn.classList.remove("on");
   });
-  wrap.addEventListener("pointermove", e => { move(e); e.preventDefault(); });
-  for (const ev of ["pointerup", "pointercancel"]) wrap.addEventListener(ev, e => { delete HK.ptr[e.pointerId]; });
+  ov.addEventListener("pointermove", e => { move(e); e.preventDefault(); });
+  for (const ev of ["pointerup", "pointercancel"]) ov.addEventListener(ev, e => { delete HK.ptr[e.pointerId]; });
   return ov;
 }
 function hkOpen(o) {   // o: {mode: "bot" | "local" | "online", lv, to}   (online: the players, the length and the stake come from ARO, pro_gz: the server plays the match)
@@ -19541,8 +19543,9 @@ function hkLength(who) {   // how long the match is: the first goal (like the vi
 }
 (function hkStyle() {
   const st = document.createElement("style");
-  st.textContent = `#hkScr{position:fixed;inset:0;z-index:99983;background:radial-gradient(circle at 50% 40%,#1c1840 0,#0a0a1e 62%,#04040e);display:none;align-items:center;justify-content:center;zoom:var(--uiz,1);color:#fff;-webkit-user-select:none;user-select:none;touch-action:none}
+  st.textContent = `#hkScr{position:fixed;inset:0;z-index:99983;overflow:hidden;background:radial-gradient(ellipse 120% 70% at 50% 108%,#2b4fd666 0,#2b4fd600 62%),radial-gradient(ellipse 34% 90% at 50% 50%,#2a4cc040 0,#2a4cc000 72%),linear-gradient(104deg,#0000 0 9%,#7aa6ff1c 17%,#0000 27%),linear-gradient(256deg,#0000 0 9%,#7aa6ff1c 17%,#0000 27%),linear-gradient(#0d0c24,#06060f);display:none;align-items:center;justify-content:center;zoom:var(--uiz,1);color:#fff;-webkit-user-select:none;user-select:none;touch-action:none}
 #hkScr.on{display:flex}
+#hkScr::before{content:"";position:absolute;inset:0;background:#000;opacity:var(--hd,0);pointer-events:none}   /* (a goal darkens the arena together with the field) */
 body:has(#hkScr.on) #modal{z-index:99990}body:has(#hkScr.on) #toasts{z-index:99991}
 #hkScr .hk-wrap{position:relative;width:min(100%,calc(100 * var(--u-vh,1vh) * 1.7778));aspect-ratio:16/9;container-type:inline-size;touch-action:none}
 #hkScr canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
@@ -19562,6 +19565,14 @@ body:has(#hkScr.on) #modal{z-index:99990}body:has(#hkScr.on) #toasts{z-index:999
 `;
   document.head.appendChild(st);
 })();
+// ---------------------------------------------------------------- THE PICTURE OF THE TABLE TENNIS: the owner's hall (Nov 28)
+// The owner (two pictures: a golden-lit brick hall with a trophy, two framed posters, palms, round tables with red stools, a glossy wooden floor and a blue table with its net; and a screenshot of the game's own 3D pub):
+// "put the 1st in place of the 2nd, exactly like that". TT_HALL = the 1st picture, WebP 1672 x 940, 264 KB (art/tt_hall.webp: his picture with the red x button that was painted in its corner taken away).
+// It is the BACKGROUND of the screen: the room AND the table with its net are the picture; the game draws only what moves (the two bats, the ball, their shadows, the marks), through a camera that is FITTED to the picture's
+// table (pro_g_tennis.js: TBT_CAM, tbtWx; tools/fit_tt_camera.py): the four corners of the table, its two sides and its net lie where the picture has them.
+// TT_HALL_BLUR = the same picture 96 x 54 px (1 KB): the browser scales it up to fill the bars at the sides of a screen wider than 16 : 9 (it is blurred and darkened there).
+const TT_HALL = "img/fad7e729c24518.webp";
+const TT_HALL_BLUR = "data:image/webp;base64,UklGRsoDAABXRUJQVlA4IL4DAABwFQCdASpgADYAPp0+mUgloyIhLBjuYLATiWgAnTlBUl5XZieM93o7Ic7wOem7bizT1aOOj/hj5Zw7XbuFW9xUre03A0quywMtqXqb2Um9MQk28WZnAn3QeTPulgl/UvxUXZ0/drtlfmV0y0QWbdyhoNMZ8wpff60bKXzFJ78hKc706eBWS5rK8ExsGF7nF//dM6ORsKqfstY80UzO7DLm5w6tSPTFrvB3UqjENhMhYDrQFbAA/vuf73jtg4MnfpZIwm5XgMNFTFFQ4Q51AGVjb9/GRvbtlwxAP1KgShC2wdyVPxZYZSLNv1M8+XEWc0TlR9E7d5T2gP9fYcTJmliKsOz0FopT5rNMHvm/8rh3A08rAU7gdusrPynbNK/arw3ReL2y1e2+0NsY3SfdtG/dGKCY/oEnP0OQ/l7WFaDrxNmhiccKhA7HmrZfrUF4yFTQl+Ivst9K6OR/xmz5FZOfO0l1seg+UL/hba6yYEGih8J3AFUZropyc2g785p/MXoW9zN38YyM/0fZgz1myoXqubzKcIgdaidwWWop7iiVfzPtb94NrwgWJ1hA8se8OzPmP+YsHfVyvGJGmbY5bJ5lwdYjxTQ2LnfrOucfZeNhyDdyuKB+qDKct7PJR7WBVtOI/4G3IRBOfTiOSwiJuaqF/YiNE8dkuiotRU+1Zz5dDTK+FSp4R4B+WaihIii1Ex45SqP1qg5tVCUgiQkJsjpuAO9Uymv733eUpo0B4toycsbPQMWT9jCPa6nUwH2Goba+i2Y5/vKcBzsoqOermIlAi/q/QP+yPOssAPPbjTgtAhKgDgSCKq/OccazDzSyQ7UlP7DwoJ9DX60gwocmidZ9WwfewxV39m/es7v3I1vHly6NiPOMFEsVV27sLQsM6fgMLAZ3bB88EdnP5zLJNIlzN1AjtlKbWFX4jS/1uYeORLX9hrJJBoZS12Hvtx2ZEeZB0iwcT6ImmnK38BmPsQrxxXFCq5CpIJhMy3yvTydtONFMFHzGKjcbXBbOqZgK0ZcP8/rRTfdRwtcOudD8qrRf+zDaobZQuq+Jjn4x3+9S7brG7pvmJA4rWo3QMQlqT21fZk9FmDrJHRHlCZKgugd5I8XwADG0qZTAO0q21iqsC1gGlTh3K2mH17y2WTuxIbHj5MvVABDohW4DoWELlaHGSeGuuBIeMF5s0S0Gdd27QwGUT7/aPGqg4lEBVCsxLG0DdMujyvsFoLX/7h5cc6Db/Rw31s0x/JPlprzjob/Yc2+75V9A+rB3rgoLAAAA";
 // ---------------------------------------------------------------- TABLE TENNIS (the owner, Nov 26: where is the table tennis? - the next arcade game after the air hockey)
 // A 3D table seen from behind my end (a pinhole camera over a table of 274 x 152.5 cm, the net 15.25 cm), a ball with a shadow, two paddles with the flag of their player. The finger moves MY paddle in the upright plane at my
 // end of the table (left / right, up / down: it is mapped back through the camera, so it works under any CSS turn of the page); when the ball has bounced once on my half and comes to that plane within reach of the paddle, it is hit:
@@ -19575,22 +19586,28 @@ body:has(#hkScr.on) #modal{z-index:99990}body:has(#hkScr.on) #toasts{z-index:999
 const TBT_CW = 1280, TBT_CH = 720;
 const TBT = {on: false, tok: 0, mode: "bot", lv: "mid", to: 7, sc: [0, 0], b: {x: 0, y: 26, z: 0, vx: 0, vy: 0, vz: 0}, p: [tbtP(), tbtP()], st: "serve", stT: 0, first: 0, srv: 0, last: -1, bn: [0, 0], net: false, raf: 0, lastTs: 0, names: ["", ""], flags: ["", ""], cc: ["", ""],
   ptr: {}, seed: 1, plan: null, trail: [], marks: [], guide: null, aimMk: null, fx: null, rally: 0, cam: null, t: 0, why: "", sfxAt: 0, pt: 0, pointBy: -1, humanServe: false};
-// ---- the camera: a pinhole behind my end of the table, fitted to the canvas
-function tbtCamBuild() {
-  const cam = {x: -262, y: 150, z: 0}, tgt = {x: 24, y: 0, z: 0};
-  let fx = tgt.x - cam.x, fy = tgt.y - cam.y, fz = tgt.z - cam.z; const fl = Math.hypot(fx, fy, fz); fx /= fl; fy /= fl; fz /= fl;
-  let rx = -fz, rz = fx; const rl = Math.hypot(rx, rz); rx /= rl; rz /= rl;   // right = forward x up(Y)
-  const ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;   // up = right x forward
-  const raw = (x, y, z) => { const dx = x - cam.x, dy = y - cam.y, dz = z - cam.z, zc = dx * fx + dy * fy + dz * fz; return [(dx * rx + dz * rz) / zc, (dx * ux + dy * uy + dz * uz) / zc]; };
-  const pts = [[-137, 0, -76], [137, 0, -76], [-137, 0, 76], [137, 0, 76], [-TBT_XP, 0, -104], [-TBT_XP, 84, -104], [-TBT_XP, 84, 104], [-TBT_XP, 0, 104], [TBT_XP, 88, 0], [0, TBT_N + 5, -90], [0, TBT_N + 5, 90], [-137, -14, -76], [-137, -14, 76], [137, 40, 0]].map(p => raw(p[0], p[1], p[2]));
-  const minx = Math.min(...pts.map(p => p[0])), maxx = Math.max(...pts.map(p => p[0])), miny = Math.min(...pts.map(p => p[1])), maxy = Math.max(...pts.map(p => p[1]));
-  const s = Math.min((TBT_CW * 0.96) / (maxx - minx), (TBT_CH * 0.82) / (maxy - miny)), X0 = (TBT_CW - (maxx - minx) * s) / 2, Y0 = TBT_CH * 0.15 + (TBT_CH * 0.82 - (maxy - miny) * s) / 2;
-  TBT.cam = {cam, f: [fx, fy, fz], r: [rx, rz], u: [ux, uy, uz], raw, minx, maxy, s, X0, Y0};
+const TBT_MX = 160, TBT_MY = 190, TBF = {mx: 0, my: 0, img: null, sig: ""};   // (phone only, outside the core) how many canvas px (of the 1280 x 720) the two canvases grow by at each side when the screen is wider / taller than the 16:9 field: a racket at the edge is not cut off by the field's box
+// ---- the camera: the owner's picture (pro_g0_tthall.js) is the room AND the table; the camera is a pinhole FITTED to the table of that picture (tools/fit_tt_camera.py: least squares on the two sides of the table (28 rows)
+// and its near and far edges; the sides are matched within 2.7 px of the picture's 1672, the near / far edges exactly). Units are cm, the table lies in y = 0, my end is -X. Canvas pixels (1280 x 720 = the picture / 1.3063).
+// The pinhole sits 316 cm behind the middle of the table, 93 cm up, looks 13.8 degrees down, focal length 1110 px: the near edge of the table is 7.4 px per cm (of the picture), the far one 3.1.
+const TBT_CAM = {x: -316.29, y: 93.28, pitch: 0.240525, f: 1110.3};
+// The picture's net is NOT in the middle of its table (it is 19 - 22 cm toward my end: the picture is a painting, not a photograph). The game's net is at x = 0, so a position x of the game is shown where the picture-world has
+// tbtWx(x): a smooth monotone map that keeps the two ends (-137, 137) and puts the middle (0) at the painted net (-20.5 cm). Everything that is DRAWN goes through it (tbtProj, tbtUnprojPlane, the 3D bats and ball): the rules never see it.
+const TBT_WM = -20.5, TBT_WS1 = (TBT_WM + 137) / 137, TBT_WS2 = (137 - TBT_WM) / 137, TBT_WD1 = 2 * TBT_WS1 * TBT_WS2 / (TBT_WS1 + TBT_WS2), TBT_WD0 = (3 * TBT_WS1 - TBT_WS2) / 2, TBT_WD2 = (3 * TBT_WS2 - TBT_WS1) / 2;   // (slopes: 0.701 at my end, 0.978 at the net, 1.299 at the far end)
+function tbtWx(x) {
+  const h = (t, p0, p1, m0, m1) => { const t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * p0 + (t3 - 2 * t2 + t) * m0 + (-2 * t3 + 3 * t2) * p1 + (t3 - t2) * m1; };
+  if (x <= -137) return -137 + (x + 137) * TBT_WD0; if (x >= 137) return 137 + (x - 137) * TBT_WD2;
+  return x <= 0 ? h((x + 137) / 137, -137, TBT_WM, TBT_WD0 * 137, TBT_WD1 * 137) : h(x / 137, TBT_WM, 137, TBT_WD1 * 137, TBT_WD2 * 137);
 }
-function tbtProj(x, y, z) { const c = TBT.cam, r = c.raw(x, y, z); return [c.X0 + (r[0] - c.minx) * c.s, c.Y0 + (c.maxy - r[1]) * c.s]; }
+function tbtCamBuild() {
+  const th = TBT_CAM.pitch, cam = {x: TBT_CAM.x, y: TBT_CAM.y, z: 0}, fx = Math.cos(th), fy = -Math.sin(th), fz = 0, rx = 0, rz = 1, ux = Math.sin(th), uy = Math.cos(th), uz = 0;   // forward, right (= +Z), up
+  const raw = (x, y, z) => { const dx = x - cam.x, dy = y - cam.y, dz = z - cam.z, zc = dx * fx + dy * fy + dz * fz; return [(dx * rx + dz * rz) / zc, (dx * ux + dy * uy + dz * uz) / zc]; };
+  TBT.cam = {cam, f: [fx, fy, fz], r: [rx, rz], u: [ux, uy, uz], raw, minx: 0, maxy: 0, s: TBT_CAM.f, X0: TBT_CW / 2, Y0: TBT_CH / 2};   // (the principal point is the middle of the canvas)
+}
+function tbtProj(x, y, z) { const c = TBT.cam, r = c.raw(tbtWx(x), y, z); return [c.X0 + (r[0] - c.minx) * c.s, c.Y0 + (c.maxy - r[1]) * c.s]; }
 function tbtUnprojPlane(sx, sy, px) {   // a point of the screen -> the point (z, y) of the upright plane x = px that it shows
   const c = TBT.cam, rx = (sx - c.X0) / c.s + c.minx, ry = c.maxy - (sy - c.Y0) / c.s;
-  const dx = c.f[0] + rx * c.r[0] + ry * c.u[0], dy = c.f[1] + ry * c.u[1], dz = c.f[2] + rx * c.r[1] + ry * c.u[2], t = (px - c.cam.x) / dx;
+  const dx = c.f[0] + rx * c.r[0] + ry * c.u[0], dy = c.f[1] + ry * c.u[1], dz = c.f[2] + rx * c.r[1] + ry * c.u[2], t = (tbtWx(px) - c.cam.x) / dx;
   return {z: c.cam.z + t * dz, y: c.cam.y + t * dy};
 }
 function tbtSfx(kind, v) {
@@ -19783,39 +19800,55 @@ function tbtPaddle(g, k) {
   hkPoly(g, ring(12.5), gr, "#0006", 1);
   g.save(); g.translate(c[0], c[1]); g.scale(Math.max(0.35, Math.abs(ca)), Math.max(0.5, cb)); g.font = `${Math.max(10, px * 0.9)}px 'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.globalAlpha = 0.95; g.fillText(TBT.flags[k] || "", 0, px * 0.04); g.restore();
 }
-function tbtDraw() {
+function tbtClear(g) {   // everything is drawn in the 1280 x 720 of the field; the canvas is bigger by the margins (TBF), so the origin moves by them
+  const c = g.canvas; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(1, 0, 0, 1, TBF.mx, TBF.my);
+}
+function tbtFit() {   // the shape of the screen -> the margins of the canvases (the 3D canvas follows: tb3Fit) and the hall behind them (tbtBg)
+  const ov = $("tbScr"), full = ov && ov.querySelector(".tb-full"), wrap = $("tbWrap"); if (!full || !wrap || !wrap.offsetWidth || !full.offsetWidth) return;
+  const k = TBT_CW / wrap.offsetWidth, mx = Math.max(0, Math.min(TBT_MX, Math.ceil((full.offsetWidth - wrap.offsetWidth) / 2 * k))), my = Math.max(0, Math.min(TBT_MY, Math.ceil((full.offsetHeight - wrap.offsetHeight) / 2 * k)));
+  if (mx !== TBF.mx || my !== TBF.my || wrap.style.getPropertyValue("--mx") === "") {
+    TBF.mx = mx; TBF.my = my; wrap.style.setProperty("--mx", mx); wrap.style.setProperty("--my", my);
+    const w = TBT_CW + 2 * mx, h = TBT_CH + 2 * my, c = $("tbCv"); if (c && (c.width !== w || c.height !== h)) { c.width = w; c.height = h; }
+    try { if (typeof tb3Fit === "function") tb3Fit(); } catch (e) { console.error("table tennis fit", e); }
+  }
+  tbtBg();
+}
+// the owner's hall over the WHOLE screen, on one canvas in whole pixels (no seam between the pieces, as there is between CSS boxes): the picture where the 16:9 box is, and its mirror images around it (left / right
+// on a wide phone, above / below on a tablet; at the seam they are the same pixels), darker the farther from the box. The box itself has no picture: the score, the buttons and the two canvases of the game lie on this one.
+function tbtBg() {
+  const ov = $("tbScr"), cv = $("tbBg"), full = ov && ov.querySelector(".tb-full"), wrap = $("tbWrap"), img = TBF.img; if (!cv || !full || !wrap || !img || !img.complete || !img.naturalWidth || !wrap.offsetWidth || !full.offsetWidth) return;
+  const z = parseFloat(document.documentElement.style.getPropertyValue("--uiz")) || 1, fw = full.offsetWidth, fh = full.offsetHeight;
+  const s = Math.min(Math.min(2.5, Math.max(1, window.devicePixelRatio || 1)) * z, 3200 / fw, 2400 / fh);   // canvas px per layout px of the (zoomed) screen: the screen's own pixels, at most 3200 x 2400 (one factor for both axes: a big monitor at 2x must not squash the picture)
+  const W = Math.max(2, Math.round(fw * s)), H = Math.max(2, Math.round(fh * s)), kx = W / fw, ky = H / fh, bw = Math.round(wrap.offsetWidth * kx), bh = Math.round(wrap.offsetHeight * ky), bx = Math.round(wrap.offsetLeft * kx), by = Math.round(wrap.offsetTop * ky);
+  const sig = [W, H, bw, bh, bx, by].join(","); if (sig === TBF.sig) return; TBF.sig = sig;
+  if (cv.width !== W) cv.width = W; if (cv.height !== H) cv.height = H;
+  const g = cv.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.imageSmoothingQuality = "high";
+  const pic = (x, y, fx, fy) => {   // one picture at (x, y) in bw x bh, mirrored across (fx) / down (fy); the dark band at its top (the score is read over the bright lamps of the wall) is part of it and mirrors with it
+    g.save(); g.translate(fx ? x + bw : x, fy ? y + bh : y); g.scale(fx ? -1 : 1, fy ? -1 : 1); g.drawImage(img, 0, 0, bw, bh);
+    const bg = g.createLinearGradient(0, 0, 0, bh * 0.21); bg.addColorStop(0, "rgba(0,0,0,0.667)"); bg.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = bg; g.fillRect(0, 0, bw, bh * 0.21); g.restore();
+  };
+  const SIDE = [[0, 0], [0.45, 0.6], [1, 0.85]], ABOVE = [[0, 0], [0.25, 0.5], [0.45, 0.92], [1, 1]], BELOW = [[0, 0], [0.15, 0.9], [0.34, 1]];   // (above / below the box a tall window shows the far end of the mirror image, with the table's own edge again: it goes dark sooner)
+  const fade = (x0, y0, x1, y1, ax, ay, bxx, byy, stops) => {   // dark from nothing at the seam to the far end of the copy: x0, y0, x1, y1 = the copy's rectangle, the line from (ax, ay) at the seam to (bxx, byy) at the far end
+    const lg = g.createLinearGradient(ax, ay, bxx, byy); for (const [t, a] of stops) lg.addColorStop(t, `rgba(0,0,0,${a})`); g.fillStyle = lg; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+  };
+  pic(bx, by, 0, 0);
+  if (bx > 0) { pic(bx - bw, by, 1, 0); pic(bx + bw, by, 1, 0); fade(bx - bw, by, bx, by + bh, bx, 0, bx - bw, 0, SIDE); fade(bx + bw, by, bx + 2 * bw, by + bh, bx + bw, 0, bx + 2 * bw, 0, SIDE); }
+  if (by > 0) { pic(bx, by - bh, 0, 1); pic(bx, by + bh, 0, 1); fade(bx, by - bh, bx + bw, by, 0, by, 0, by - bh, ABOVE); fade(bx, by + bh, bx + bw, by + 2 * bh, 0, by + bh, 0, by + 2 * bh, BELOW); }   // (below the box the copy shows the table's own front edge again: it goes black the soonest)
+  TBF.paints = (TBF.paints || 0) + 1;
+}
+function tbtDraw() {   // the flat picture (no WebGL, or the 3D is not there yet): the room and the table are the picture behind the canvas, only the bats, the ball, its shadow and the marks are drawn
   const cv = $("tbCv"); if (!cv || !TBT.cam) return; const g = cv.getContext("2d"), b = TBT.b;
-  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, TBT_CW, TBT_CH);
-  const bg = g.createLinearGradient(0, 0, 0, TBT_CH); bg.addColorStop(0, "#0c0b20"); bg.addColorStop(1, "#05050d"); g.fillStyle = bg; g.fillRect(0, 0, TBT_CW, TBT_CH);
-  const sp = tbtProj(0, 0, 0), sg = g.createRadialGradient(sp[0], sp[1] - 60, 20, sp[0], sp[1] - 20, 620); sg.addColorStop(0, "#2a3a8a66"); sg.addColorStop(1, "#0000"); g.fillStyle = sg; g.fillRect(0, 0, TBT_CW, TBT_CH);
-  const line = (pts, col, lw) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.strokeStyle = col; g.lineWidth = lw; g.lineCap = "round"; g.stroke(); };
-  // the floor under the table, the legs, the near end of the table
-  hkPoly(g, [tbtProj(-150, -74, -90), tbtProj(150, -74, -90), tbtProj(150, -74, 90), tbtProj(-150, -74, 90)], "#00000044");
-  for (const [x, z] of [[-122, -64], [-122, 64], [122, -64], [122, 64]]) line([tbtProj(x, -5, z), tbtProj(x, -73, z)], "#10131f", Math.abs(tbtProj(x, 0, z + 3)[0] - tbtProj(x, 0, z - 3)[0]));
-  hkPoly(g, [tbtProj(-137, 0, -76), tbtProj(-137, 0, 76), tbtProj(-137, -6, 76), tbtProj(-137, -6, -76)], "#0a1a4a", "#2a4aa0", 1);
-  // the surface and its lines
-  const surf = [tbtProj(-137, 0, -76), tbtProj(137, 0, -76), tbtProj(137, 0, 76), tbtProj(-137, 0, 76)], yFar = tbtProj(137, 0, 0)[1], yNear = tbtProj(-137, 0, 0)[1], tg = g.createLinearGradient(0, yFar, 0, yNear); tg.addColorStop(0, "#2a62d6"); tg.addColorStop(1, "#1238a0");
-  hkPoly(g, surf, tg, "#dfe8ff", 2.5);
-  line([tbtProj(-137, 0, 0), tbtProj(137, 0, 0)], "#ffffff99", 1.6); line([tbtProj(0, 0, -76), tbtProj(0, 0, 76)], "#ffffff55", 1.4);
-  const lt = g.createLinearGradient(0, yNear, 0, yFar); lt.addColorStop(0, "#ffffff2a"); lt.addColorStop(1, "#ffffff00"); hkPoly(g, surf, lt);
+  tbtClear(g);
   for (const m of TBT.marks) { const q = tbtProj(m.x, 0, m.z), r = (5 + m.t * 26) * (tbtProj(m.x + 1, 0, m.z)[0] - q[0] || 1) * 0.5; g.globalAlpha = 0.55 * (1 - m.t / 0.5); g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.ellipse(q[0], q[1], Math.abs(r) * 2.2, Math.abs(r) * 0.8, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
   const ballD = () => {
-    const sh = tbtProj(b.x, 0, b.z), top = tbtProj(b.x, b.y, b.z), edge = tbtProj(b.x, b.y, b.z + TBT_R), r = Math.max(5, Math.abs(edge[0] - top[0]) * 1.7);   // (drawn bigger than it is: on a phone a real-sized ball would be a dot)
+    const sh = tbtProj(b.x, 0, b.z), top = tbtProj(b.x, b.y, b.z), edge = tbtProj(b.x, b.y, b.z + TBT_R), r = Math.max(5, Math.abs(edge[0] - top[0]));
     if (Math.abs(b.x) <= TBT_L / 2 && Math.abs(b.z) <= TBT_W / 2) { g.globalAlpha = 0.45 * Math.max(0.15, 1 - b.y / 110); g.fillStyle = "#000"; g.beginPath(); g.ellipse(sh[0], sh[1], r * 1.05, r * 0.5, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
     for (let i = 0; i < TBT.trail.length; i++) { const t = TBT.trail[i], q = tbtProj(t[0], t[1], t[2]); g.globalAlpha = 0.05 + 0.3 * i / TBT.trail.length; g.fillStyle = "#ffb04a"; g.beginPath(); g.arc(q[0], q[1], r * (0.35 + 0.5 * i / TBT.trail.length), 0, 7); g.fill(); } g.globalAlpha = 1;
     const gr = g.createRadialGradient(top[0] - r * 0.35, top[1] - r * 0.4, r * 0.1, top[0], top[1], r); gr.addColorStop(0, "#fff7e0"); gr.addColorStop(0.35, "#ffb23e"); gr.addColorStop(1, "#c4600a");
     g.beginPath(); g.arc(top[0], top[1], r, 0, 7); g.fillStyle = gr; g.fill();
   };
   tbtPaddle(g, 1);
-  if (b.x >= 0) ballD();
-  // the net: posts, the mesh, the white tape on top
-  const nz = 80, nl = [tbtProj(0, 0, -nz), tbtProj(0, TBT_N, -nz), tbtProj(0, TBT_N, nz), tbtProj(0, 0, nz)];
-  hkPoly(g, nl, "#ffffff1c"); g.lineWidth = 0.8; g.strokeStyle = "#ffffff40";
-  for (let z = -nz; z <= nz; z += 4) { g.beginPath(); const a = tbtProj(0, 0, z), c = tbtProj(0, TBT_N, z); g.moveTo(a[0], a[1]); g.lineTo(c[0], c[1]); g.stroke(); }
-  for (let y = 3; y < TBT_N; y += 3) { g.beginPath(); const a = tbtProj(0, y, -nz), c = tbtProj(0, y, nz); g.moveTo(a[0], a[1]); g.lineTo(c[0], c[1]); g.stroke(); }
-  line([tbtProj(0, TBT_N, -nz), tbtProj(0, TBT_N, nz)], "#ffffff", Math.max(2, Math.abs(tbtProj(0, TBT_N + 1, 0)[1] - tbtProj(0, TBT_N - 1, 0)[1]) * 0.8));
-  for (const z of [-nz, nz]) line([tbtProj(0, -1, z), tbtProj(0, TBT_N + 3, z)], "#8a93b0", 5);
-  if (b.x < 0) ballD();
+  ballD();
   // where the ball would land if my racket hit it now (it moves with the swipe: easy / mid)
   if (TBT.aimMk) { const m = TBT.aimMk, q = tbtProj(m.x, 0, m.z), q2 = tbtProj(m.x, 0, m.z + 6), r = Math.abs(q2[0] - q[0]) || 6; g.save(); g.globalAlpha = 0.62 + 0.25 * Math.sin(TBT.t * 9); g.strokeStyle = "#fff"; g.fillStyle = "#ffffff22"; g.lineWidth = 2.5; g.beginPath(); g.ellipse(q[0], q[1], r * 2.1, r * 0.9, 0, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(q[0] - r * 1.1, q[1]); g.lineTo(q[0] + r * 1.1, q[1]); g.moveTo(q[0], q[1] - r * 0.5); g.lineTo(q[0], q[1] + r * 0.5); g.stroke(); g.restore(); }
   // the flash of a hit: a ring that spreads on the racket's plane
@@ -19834,7 +19867,7 @@ function tbtHud() {
 function tbtEnsure() {
   let ov = $("tbScr"); if (ov) return ov;
   ov = document.createElement("div"); ov.id = "tbScr";
-  ov.innerHTML = `<div class="hk-wrap" id="tbWrap"><canvas id="tbGl" width="${TBT_CW}" height="${TBT_CH}" style="display:none"></canvas><canvas id="tbCv" width="${TBT_CW}" height="${TBT_CH}"></canvas><i class="hk-m" data-m="0"></i><i class="hk-m" data-m="1"></i><i class="hk-m" data-m="2"></i>
+  ov.innerHTML = `<canvas id="tbBg"></canvas><i class="tb-full"></i><div class="hk-wrap" id="tbWrap"><canvas id="tbGl" width="${TBT_CW}" height="${TBT_CH}" style="display:none"></canvas><canvas id="tbCv" width="${TBT_CW}" height="${TBT_CH}"></canvas><i class="hk-m" data-m="0"></i><i class="hk-m" data-m="1"></i><i class="hk-m" data-m="2"></i>
     <div class="hk-hud" id="tbHud"><div class="hk-sc"><span class="hk-l"><span class="hk-f"></span><b>0</b></span><i>:</i><span class="hk-r"><b>0</b><span class="hk-f"></span></span></div><div class="hk-t">TABLE TENNIS</div><div class="hk-v"></div></div>
     <div class="hk-ban tb-ban" id="tbBan"></div><div class="hk-hint" id="tbHint"></div><button class="sh-b red hk-x" data-a="exit" title="">✕</button></div>`;
   document.body.appendChild(ov);
@@ -19845,13 +19878,17 @@ function tbtEnsure() {
     return {x: (P[0] * X[0] + P[1] * X[1]) / (X[0] * X[0] + X[1] * X[1]) * TBT_CW, y: (P[0] * Y[0] + P[1] * Y[1]) / (Y[0] * Y[0] + Y[1] * Y[1]) * TBT_CH};
   };
   const move = e => { const k = TBT.ptr[e.pointerId]; if (k === undefined) return; const c = pt(e); if (!TBT.fg) TBT.fg = [null, null]; const g = TBT.fg[k] = TBT.fg[k] || {x: 0, y: 0, down: true, up: -1, lz: 0, ly: 0}; g.x = c.x; g.y = c.y; g.down = true; g.up = -1; tbtFingerSet(k); };
-  wrap.addEventListener("pointerdown", e => {
-    if (!TBT.on || e.target.closest(".hk-x")) return; const c = pt(e), mid = tbtProj(0, 0, 0)[1] - 40;
+  /* the handlers are on the whole screen (ov), not on the 16:9 box: on a 20:9 phone the box leaves a strip at each side and a finger there used to do nothing; the marks give the same map outside the box */
+  ov.addEventListener("pointerdown", e => {
+    if (!TBT.on || e.target.closest(".hk-x,[data-a]")) return; const c = pt(e), mid = tbtProj(0, 0, 0)[1] - 40;
     const k = TBT.mode === "local" ? (c.y < mid ? 1 : 0) : 0; if (Object.values(TBT.ptr).includes(k)) return;
-    TBT.ptr[e.pointerId] = k; try { wrap.setPointerCapture(e.pointerId); } catch (x) {} move(e); e.preventDefault(); const hn = $("tbHint"); if (hn) hn.classList.remove("on");
+    TBT.ptr[e.pointerId] = k; try { ov.setPointerCapture(e.pointerId); } catch (x) {} move(e); e.preventDefault(); const hn = $("tbHint"); if (hn) hn.classList.remove("on");
   });
-  wrap.addEventListener("pointermove", e => { move(e); e.preventDefault(); });
-  for (const ev of ["pointerup", "pointercancel"]) wrap.addEventListener(ev, e => { const k = TBT.ptr[e.pointerId]; delete TBT.ptr[e.pointerId]; const g = k !== undefined && TBT.fg && TBT.fg[k]; if (g) { g.down = false; g.up = 0; } });
+  ov.addEventListener("pointermove", e => { move(e); e.preventDefault(); });
+  for (const ev of ["pointerup", "pointercancel"]) ov.addEventListener(ev, e => { const k = TBT.ptr[e.pointerId]; delete TBT.ptr[e.pointerId]; const g = k !== undefined && TBT.fg && TBT.fg[k]; if (g) { g.down = false; g.up = 0; } });
+  if (!TBF.img) { const im = new Image(); im.onload = () => { try { tbtBg(); } catch (e) {} }; im.src = TT_HALL; TBF.img = im; }
+  try { const ro = new ResizeObserver(() => tbtFit()); ro.observe(ov.querySelector(".tb-full")); ro.observe(wrap); } catch (e) {}   // (the shape of the screen changes: the phone is turned, Telegram's window is resized ...)
+  addEventListener("resize", () => tbtFit());
   return ov;
 }
 // ---- the finger -> the racket (the phone only: the rules above never see a finger, they get the target (tz, ty) of a racket, from a finger, a bot or the server)
@@ -19913,7 +19950,7 @@ function tbtOpen(o) {   // o: {mode: "bot" | "local" | "online", lv, to}   (onli
   else { const mine = ctryCode({country: profile.country}) || "UZ", all = COUNTRY_CODES.filter(c => c !== mine), other = all[Math.floor(tbtRnd() * all.length)] || "JP";
     TBT.cc = [mine, other]; TBT.flags = [flagEmoji(mine), flagEmoji(other)]; TBT.names = [countryName(mine), countryName(other)]; }
   if (!TBT.cam) tbtCamBuild();
-  TBT.fg = [null, null]; ov.classList.add("on"); tbtReset(tbtRnd() < 0.5 ? 0 : 1); tbtHud(); try { Snd.arcWarm(); } catch (e) {}
+  TBT.fg = [null, null]; ov.classList.add("on"); tbtFit(); tbtReset(tbtRnd() < 0.5 ? 0 : 1); tbtHud(); try { Snd.arcWarm(); } catch (e) {}
   TBT.hinted = false; if (!TBT.humanServe) tbtAimHint();
   cancelAnimationFrame(TBT.raf); TBT.lastTs = 0;
   const tok = TBT.tok, loop = ts => {
@@ -19959,11 +19996,14 @@ function tbtLength(who) {
 }
 (function tbtStyle() {
   const st = document.createElement("style");
-  st.textContent = `#tbScr{position:fixed;inset:0;z-index:99983;background:radial-gradient(circle at 50% 40%,#1c1840 0,#0a0a1e 62%,#04040e);display:none;align-items:center;justify-content:center;zoom:var(--uiz,1);color:#fff;-webkit-user-select:none;user-select:none;touch-action:none}
+  st.textContent = `#tbScr{position:fixed;inset:0;z-index:99983;overflow:hidden;background:url("${TT_HALL_BLUR}") center/cover no-repeat,#05050d;display:none;align-items:center;justify-content:center;zoom:var(--uiz,1);color:#fff;-webkit-user-select:none;user-select:none;touch-action:none}
 #tbScr.on{display:flex}
 body:has(#tbScr.on) #modal{z-index:99990}body:has(#tbScr.on) #toasts{z-index:99991}
+#tbScr .tb-full{position:absolute;inset:0;pointer-events:none;visibility:hidden}   /* (only measured: the size of the whole screen in the same units as the box) */
+#tbScr canvas#tbBg{left:0;top:0;width:100%;height:100%;pointer-events:none}   /* the owner's hall, painted by tbtBg over the whole screen (the box has no picture of its own) */
 #tbScr .hk-wrap{position:relative;width:min(100%,calc(100 * var(--u-vh,1vh) * 1.7778));aspect-ratio:16/9;container-type:inline-size;touch-action:none}
-#tbScr canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+/* the two canvases are as much bigger than the box as the screen is (TBF, tbtFit), at most 160 / 190 px of the 1280 x 720 each side */
+#tbScr canvas{position:absolute;left:calc(-100% * var(--mx,0) / 1280);top:calc(-100% * var(--my,0) / 720);width:calc(100% + 200% * var(--mx,0) / 1280);height:calc(100% + 200% * var(--my,0) / 720);display:block;touch-action:none}
 #tbScr .hk-m{position:absolute;width:0;height:0;pointer-events:none}#tbScr .hk-m[data-m="0"]{left:0;top:0}#tbScr .hk-m[data-m="1"]{left:100%;top:0}#tbScr .hk-m[data-m="2"]{left:0;top:100%}
 #tbScr .hk-hud{position:absolute;left:50%;top:1.2cqw;transform:translateX(-50%);text-align:center;pointer-events:none;text-shadow:0 .2cqw 0 #000c,0 0 1cqw #000}
 #tbScr .hk-sc{display:flex;align-items:center;justify-content:center;gap:1.6cqw;font:400 5.6cqw/1 var(--fh,system-ui);color:#ffe27a}
@@ -20007,17 +20047,18 @@ function miniRow5() {   // under the new-modes picture of the mini-games screen:
 .mr-pan:focus-visible{outline:2px solid #ffe27a;outline-offset:-2px}`;
   document.head.appendChild(st);
 })();
-// ---------------------------------------------------------------- TABLE TENNIS IN 3D (the owner, Nov 28: "we replace the black table, the racket and the ball with these models; the racket must stand like in real table tennis, not just upright; make it like the video")
-// The RULES, the physics and the finger of pro_g_tennis.js are untouched: this part only DRAWS. tbtDraw is wrapped: when the three.js scene is ready, WebGL draws the picture (the canvas #tbGl, under the flat canvas #tbCv) and the flat canvas
-// keeps only the marks (the ring where the ball will come, the aim mark, the flash of a hit, the trail); before that - and when WebGL or the files are missing, or the GL is software (too slow) - the flat picture of before is drawn.
-// The files (tt3d/, made by tools/build_tt3d.py from the owner's three GLB models: the table + net 'ping pong' by alixor22, the bat 'Tennis Racket 01' scan by ScanWOW, the ball of 'Table Tennis Rackets' by AndrewHunt95, CC-BY-4.0, see tt3d/CREDITS.txt)
-// and three.js are fetched when the table tennis list opens (tb3Init). The camera of the 3D scene is the SAME pinhole as the flat picture's (TBT.cam: position, axes, focal length in canvas pixels, principal point), so every flat ring and the finger
-// mapping fit it exactly. Units are cm (the models are metres: x100).
-const TB3 = {st: "idle", p: null, A: null, R: null, S: null, C: null, ball: null, pad: [null, null], last: 0, why: "", q: 0, fa: 0, fn: 0, got: {}, buf: {}, pend: {}, rounds: 0, final: false, hold0: 0, pct: -1};   // st: idle | loading | loaded (files in hand) | ready (scene built) | failed
-const TB3_FILES = [["three.min.js", 668024], ["table.glb", 582544], ["paddle.glb", 192808], ["ball.glb", 48808]];   // [file, bytes]: the sizes only fill the progress bar (a file of another size breaks nothing)
+// ---------------------------------------------------------------- TABLE TENNIS IN 3D (the owner, Nov 28: first "we replace the black table, the racket and the ball with these models; the racket must stand like in real table tennis";
+// then "put the 1st picture in place of the 2nd, exactly like that": his golden hall with its blue table is now the room AND the table, pro_g0_tthall.js)
+// The RULES, the physics and the finger of pro_g_tennis.js are untouched: this part only DRAWS. What WebGL draws is what MOVES: the two bats (the owner's 'Tennis Racket 01' scan by ScanWOW), the ball (the ball of 'Table Tennis Rackets' by
+// AndrewHunt95, CC-BY-4.0, see tt3d/CREDITS.txt), their shadows on the table, on a TRANSPARENT canvas (#tbGl) over the picture (the CSS background of the screen); the flat canvas (#tbCv) over it keeps only the marks (the ring where the ball will come,
+// the aim mark, the flash of a hit, the trail). Before the files are there - and when WebGL or the files are missing, or the GL is software (too slow) - the flat bats and ball are drawn over the same picture (tbtDraw).
+// The camera of the scene is the SAME pinhole as the flat drawing's (TBT.cam, fitted to the picture's table: position, axes, focal length in canvas pixels, principal point), and the positions go through tbtWx (the picture's net is not in the
+// middle of its table), so the bats, the ball and every flat ring stand where the picture's table is. The table itself is not drawn: an invisible slab hides what is below its top, an invisible plane takes the shadows. Units are cm.
+const TB3 = {st: "idle", p: null, A: null, R: null, S: null, C: null, ball: null, pad: [null, null], pf: 1, last: 0, why: "", q: 0, fa: 0, fn: 0, got: {}, buf: {}, pend: {}, rounds: 0, final: false, hold0: 0, pct: -1};   // st: idle | loading | loaded (files in hand) | ready (scene built) | failed
+const TB3_FILES = [["three.min.js", 668024], ["paddle.glb", 192808], ["ball.glb", 48808]];   // [file, bytes]: the sizes only fill the progress bar (a file of another size breaks nothing)
 const TB3_V = 1;   // the version of the files in tt3d/: the address is tt3d/<file>?v=1 and the service worker / the browser keep a file for good, so a CHANGED file needs a new number here
-const TB3_HOLD_MS = 8000;   // how long a match waits for the 3D before it starts on the flat picture (the 3D joins it when it is there)
-const TB3_PS = 1.55, TB3_BS = 1.9;   // the bat is drawn 1.55 x its real size (the game's racket has a 12.5 cm head), the ball 1.9 x (3.8 cm: the game's ball is 3.2 cm, the real one 2 cm; it must read on a phone)
+const TB3_HOLD_MS = 8000;   // how long a match waits for the 3D before it starts on the flat bats (the 3D joins it when it is there)
+const TB3_PS = 1.55, TB3_BS = 1.6;   // the bat is drawn 1.55 x its real size (the game's racket has a 12.5 cm head), the ball 1.6 x (its real diameter is 4 cm: 6.4 cm = the game's ball, TBT_R 3.2, so it lies ON the table)
 
 function tb3Gl() {   // a real (GPU) WebGL? software GL is too slow for a 60 fps game: the flat picture is better there
   if (window.__TB3_OFF || (typeof ON_PORTAL !== "undefined" && ON_PORTAL) || typeof CRAZY_BUILD !== "undefined" || location.protocol === "file:") return false;   // (the portals' zips do not carry the files: the flat picture there)
@@ -20061,7 +20102,7 @@ async function tb3Glb(THREE, buf) {
 }
 // The owner (Nov 28, a screenshot of the flat table): "as soon as I enter the tennis it comes in like this, after 2 minutes it gets better". The 3D files (1.5 MB) were fetched one after the other (the script first, then the models) when the
 // table tennis list opened, with no retry (one failed fetch = the flat picture until the app is reloaded), no timeout, no cache of its own (the service worker asked the network first every time), and the match started on the flat
-// picture at once. Now: the four files are fetched TOGETHER (their bytes counted for the progress bar), a connection that is silent for 20 s is dropped and tried again (3 times, then again at the next entry, 3 rounds in all), they are
+// picture at once. Now: the files are fetched TOGETHER (their bytes counted for the progress bar), a connection that is silent for 20 s is dropped and tried again (3 times, then again at the next entry, 3 rounds in all), they are
 // fetched already when the mini-games screen opens (and 25 s after the page started, on a connection that is not metered / slow), the service worker keeps them for good (sw.js: tt3d/ is cache-first), and a match waits up to
 // 8 s for the 3D behind a loading card with the bar (tb3HoldTick) instead of starting on the flat picture.
 async function tb3Get(f) {   // one file as an ArrayBuffer; TB3.got[f] = the bytes that have come; a connection that is silent for 20 s is dropped
@@ -20090,7 +20131,7 @@ function tb3Init() {   // fetch three.js and the three models (once); the scene 
       try {
         await Promise.all(TB3_FILES.map(([f]) => tb3Need(f)));   // (together; a file that failed is fetched again, the ones that came are kept, the ones on their way are waited for)
         const T = await tb3Script(TB3.buf["three.min.js"]);
-        TB3.A = {table: await tb3Glb(T, TB3.buf["table.glb"]), paddle: await tb3Glb(T, TB3.buf["paddle.glb"]), ball: await tb3Glb(T, TB3.buf["ball.glb"])}; TB3.st = "loaded"; return true;
+        TB3.A = {paddle: await tb3Glb(T, TB3.buf["paddle.glb"]), ball: await tb3Glb(T, TB3.buf["ball.glb"])}; TB3.st = "loaded"; return true;
       } catch (e) { err = e; TB3.why = String(e && e.message || e); console.warn("table tennis 3D: attempt " + attempt + " failed:", TB3.why); if (attempt < 3) await new Promise(r => setTimeout(r, window.__TB3_FAST ? 0 : attempt * 1500)); }
     }
     TB3.st = "failed"; TB3.p = TB3.rounds >= 3 ? TB3.p : null; if (TB3.rounds >= 3) TB3.final = true;   // (the next entry tries again, three rounds in all)
@@ -20120,59 +20161,32 @@ function tb3HoldTick() {   // every frame of the table tennis screen: the loadin
 #tbLoad.small{top:auto;bottom:2.6cqw;left:auto;right:2cqw;transform:none;min-width:0;padding:.7cqw 1.7cqw;font-size:2cqw;border-radius:1.8cqw}#tbLoad.small .tb-lb{display:none}`;
   document.head.appendChild(st);
 })();
-// ---- the room (no files: planks and bricks are drawn on a canvas) and the lights
-function tb3Canvas(T, w, h, draw, rx, ry) { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx || 1, ry || 1); t.anisotropy = 4; return t; }
-function tb3Rand(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
-function tb3Planks(g, w, h) {   // dark worn planks
-  const R = tb3Rand(7); g.fillStyle = "#1c120c"; g.fillRect(0, 0, w, h);
-  for (let y = 0, row = 0; y < h; y += 64, row++) { let x = -R() * 300; while (x < w) { const len = 220 + R() * 300, hue = 22 + R() * 8, l = 15 + R() * 9; g.fillStyle = `hsl(${hue},${34 + R() * 14}%,${l}%)`; g.fillRect(x + 2, y + 2, len - 3, 60);
-    for (let k = 0; k < 9; k++) { g.strokeStyle = `rgba(0,0,0,${0.08 + R() * 0.14})`; g.lineWidth = 1 + R() * 1.5; g.beginPath(); const yy = y + 6 + R() * 52; g.moveTo(x + 2, yy); g.bezierCurveTo(x + len * 0.3, yy + R() * 6 - 3, x + len * 0.7, yy + R() * 6 - 3, x + len, yy + R() * 4 - 2); g.stroke(); }
-    x += len; } }
+// ---- the scene: lights, an invisible table (its shadows, its top as a wall for what falls under it), the two bats, the ball. No room, no table, no background: the picture is behind the canvas.
+function tb3Size() { return [Math.round((TBT_CW + 2 * TBF.mx) * TB3.pf), Math.round((TBT_CH + 2 * TBF.my) * TB3.pf)]; }   // the canvas: the field's 1280 x 720 plus the margins of the screen (TBF), times the picture quality
+function tb3Proj() {   // the flat drawing's pinhole over that canvas: the principal point is where it was in the field, shifted by the margins
+  const c = TBT.cam, C = TB3.C, W = TBT_CW + 2 * TBF.mx, H = TBT_CH + 2 * TBF.my, f = c.s, cx = c.X0 - c.minx * c.s + TBF.mx, cy = c.Y0 + c.maxy * c.s + TBF.my, n = C.near, fa = C.far;
+  C.projectionMatrix.set(2 * f / W, 0, 1 - 2 * cx / W, 0, 0, 2 * f / H, 2 * cy / H - 1, 0, 0, 0, -(fa + n) / (fa - n), -2 * fa * n / (fa - n), 0, 0, -1, 0); C.projectionMatrixInverse.copy(C.projectionMatrix).invert();
 }
-function tb3Bricks(g, w, h) {
-  const R = tb3Rand(11); g.fillStyle = "#1a0f0c"; g.fillRect(0, 0, w, h);
-  for (let y = 0, row = 0; y < h; y += 32, row++) for (let x = -(row % 2) * 48; x < w; x += 96) { g.fillStyle = `hsl(${8 + R() * 12},${38 + R() * 16}%,${18 + R() * 12}%)`; g.fillRect(x + 3, y + 3, 90, 26); g.fillStyle = `rgba(0,0,0,${R() * 0.25})`; g.fillRect(x + 3, y + 3, 90, 26); }
+function tb3Fit() {   // the screen's shape changed (tbtFit): the canvas and the pinhole follow
+  if (!TB3.R || !TB3.C) return; TB3.R.setSize(...tb3Size(), false); tb3Proj();
 }
-function tb3Glow(T, col) { return tb3Canvas(T, 128, 128, (g, w, h) => { const r = g.createRadialGradient(64, 64, 2, 64, 64, 64); r.addColorStop(0, col + "ff"); r.addColorStop(0.25, col + "88"); r.addColorStop(1, col + "00"); g.fillStyle = r; g.fillRect(0, 0, w, h); }); }
 function tb3Build() {
   const T = window.THREE, cv = $("tbGl"); if (!T || !cv || !TBT.cam || !TB3.A) return false;
-  const R = new T.WebGLRenderer({canvas: cv, antialias: true, powerPreference: "high-performance"}), pr = Math.min(window.devicePixelRatio || 1, 1.5);   // (1.5 x the 1280 x 720 of the flat canvas on a sharp screen)
-  R.setPixelRatio(1); R.setSize(Math.round(TBT_CW * pr), Math.round(TBT_CH * pr), false); R.outputColorSpace = T.SRGBColorSpace; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap;
+  const R = new T.WebGLRenderer({canvas: cv, antialias: true, alpha: true, powerPreference: "high-performance"}), pr = Math.min(window.devicePixelRatio || 1, 1.5);   // (1.5 x the 1280 x 720 of the flat canvas on a sharp screen)
+  TB3.pf = pr; R.setPixelRatio(1); R.setSize(...tb3Size(), false); R.setClearColor(0x000000, 0); R.outputColorSpace = T.SRGBColorSpace; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
   cv.addEventListener("webglcontextlost", e => { e.preventDefault(); TB3.st = "failed"; TB3.why = "context lost"; cv.style.display = "none"; });
-  const S = new T.Scene(); S.background = new T.Color(0x0b0807); S.fog = new T.Fog(0x0b0807, 700, 1700);
-  // the camera: the flat picture's pinhole (TBT.cam)
+  const S = new T.Scene();   // (no background and no fog: the picture shows through the transparent canvas)
+  // the camera: the flat drawing's pinhole (TBT.cam)
   const c = TBT.cam, C = new T.PerspectiveCamera(); C.near = 15; C.far = 4000;
   C.position.set(c.cam.x, c.cam.y, c.cam.z); C.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(c.r[0], 0, c.r[1]), new T.Vector3(c.u[0], c.u[1], c.u[2]), new T.Vector3(-c.f[0], -c.f[1], -c.f[2]))); C.updateMatrixWorld(true);
-  { const W = TBT_CW, H = TBT_CH, f = c.s, cx = c.X0 - c.minx * c.s, cy = c.Y0 + c.maxy * c.s, n = C.near, fa = C.far;
-    C.projectionMatrix.set(2 * f / W, 0, 1 - 2 * cx / W, 0, 0, 2 * f / H, 2 * cy / H - 1, 0, 0, 0, -(fa + n) / (fa - n), -2 * fa * n / (fa - n), 0, 0, -1, 0); C.projectionMatrixInverse.copy(C.projectionMatrix).invert(); }
-  // lights: a warm hemisphere, the key light over the table (it casts the shadows of the ball, the bats, the table), two warm lamps on the far wall
-  S.add(new T.HemisphereLight(0xffe6c8, 0x4a2e1c, 1.2));
-  const key = new T.DirectionalLight(0xfff2e0, 2.45); key.position.set(-160, 420, -110); key.target.position.set(10, 0, 0); S.add(key, key.target); key.castShadow = true; key.shadow.mapSize.set(1536, 1536);
-  Object.assign(key.shadow.camera, {left: -240, right: 240, top: 190, bottom: -190, near: 100, far: 900}); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.6; key.shadow.camera.updateProjectionMatrix();
-  for (const z of [-250, 250]) { const l = new T.PointLight(0xff9a50, 0.9, 900, 1.6); l.position.set(430, 150, z); S.add(l); }
-  const L = new T.PointLight(0xff9a50, 0.5, 700, 1.6); L.position.set(-120, 200, 330); S.add(L);
-  // the room: floor, the far wall and the two side walls, a rug under the table, barrels, lamps
-  const FY = -76, floor = new T.Mesh(new T.PlaneGeometry(2400, 2400), new T.MeshStandardMaterial({map: tb3Canvas(T, 1024, 1024, tb3Planks, 12, 12), roughness: 0.6, metalness: 0}));
-  floor.rotation.x = -Math.PI / 2; floor.position.y = FY; floor.receiveShadow = true; S.add(floor);
-  const brick = tb3Canvas(T, 1024, 512, tb3Bricks, 9, 2.4), wmat = new T.MeshStandardMaterial({map: brick, roughness: 0.95, color: 0x9a8070});
-  const back = new T.Mesh(new T.PlaneGeometry(1500, 360), wmat); back.position.set(560, FY + 180, 0); back.rotation.y = -Math.PI / 2; S.add(back);
-  for (const sg of [-1, 1]) { const w = new T.Mesh(new T.PlaneGeometry(1300, 360), wmat); w.position.set(0, FY + 180, sg * 520); w.rotation.y = sg > 0 ? Math.PI : 0; S.add(w); }
-  const rug = new T.Mesh(new T.PlaneGeometry(520, 330), new T.MeshStandardMaterial({color: 0x241a2a, roughness: 1})); rug.rotation.x = -Math.PI / 2; rug.position.set(0, FY + 0.3, 0); rug.receiveShadow = true; S.add(rug);
-  const wood = tb3Canvas(T, 256, 256, (g, w, h) => { tb3Planks(g, w, h); g.fillStyle = "#0006"; for (const y of [40, 110, 180, 236]) g.fillRect(0, y, w, 9); }, 1, 1);
-  for (const [x, z] of [[500, -330], [500, -240], [500, 330], [500, 240], [330, -490], [330, 490]]) { const b = new T.Mesh(new T.CylinderGeometry(34, 30, 92, 20), new T.MeshStandardMaterial({map: wood, roughness: 0.7})); b.position.set(x, FY + 46, z); b.castShadow = true; b.receiveShadow = true; S.add(b); }
-  const glow = tb3Glow(T, "#ffb060");
-  for (const [x, y, z] of [[552, 120, -250], [552, 120, 250], [552, 120, 0], [-60, 130, -512], [-60, 130, 512], [200, 130, -512], [200, 130, 512]]) { const s = new T.Sprite(new T.SpriteMaterial({map: glow, blending: T.AdditiveBlending, depthWrite: false, transparent: true, fog: false})); s.scale.set(120, 120, 1); s.position.set(x, y, z); S.add(s); const bulb = new T.Mesh(new T.SphereGeometry(7, 12, 8), new T.MeshBasicMaterial({color: 0xffe2b0})); bulb.position.copy(s.position); S.add(bulb); }
-  // the bar: two shelves of bottles on the far wall, a round table with stools at each side (a candle on it)
-  { const dark = new T.MeshStandardMaterial({color: 0x2a1a10, roughness: 0.7}), R = tb3Rand(5), cols = [0x2c7a44, 0x8a4514, 0xc58a22, 0x24507e, 0x6d1f2a];
-    for (const y of [FY + 100, FY + 152]) { const sh = new T.Mesh(new T.BoxGeometry(26, 6, 700), dark); sh.position.set(548, y, 0); S.add(sh);
-      for (let i = 0; i < 22; i++) { const h = 20 + R() * 12, m = new T.MeshStandardMaterial({color: cols[(R() * cols.length) | 0], roughness: 0.25, metalness: 0.1, emissive: 0x1a0c00}), b = new T.Mesh(new T.CylinderGeometry(5.2, 5.2, h, 10), m), n = new T.Mesh(new T.CylinderGeometry(2.1, 3, 11, 8), m);
-        b.position.set(548, y + 3 + h / 2, -310 + i * 29.5); n.position.set(548, y + 3 + h + 5, b.position.z); S.add(b, n); } }
-    for (const z of [-390, 390]) { const top = new T.Mesh(new T.CylinderGeometry(46, 46, 4, 28), dark), st = new T.Mesh(new T.CylinderGeometry(4, 6, 68, 10), dark), base = new T.Mesh(new T.CylinderGeometry(24, 26, 3, 20), dark);
-      top.position.set(300, FY + 72, z); st.position.set(300, FY + 36, z); base.position.set(300, FY + 2, z); top.castShadow = top.receiveShadow = true; S.add(top, st, base);
-      for (const [dx, dz] of [[-62, 0], [62, 0], [0, z > 0 ? -66 : 66]]) { const stool = new T.Mesh(new T.CylinderGeometry(19, 17, 5, 18), new T.MeshStandardMaterial({color: 0x6a2418, roughness: 0.6})), leg = new T.Mesh(new T.CylinderGeometry(3, 5, 48, 8), dark); stool.position.set(300 + dx, FY + 52, z + dz); leg.position.set(300 + dx, FY + 26, z + dz); stool.castShadow = true; S.add(stool, leg); }
-      const can = new T.Mesh(new T.SphereGeometry(2.6, 10, 8), new T.MeshBasicMaterial({color: 0xffd890})); can.position.set(300, FY + 78, z); S.add(can); const cs = new T.Sprite(new T.SpriteMaterial({map: glow, blending: T.AdditiveBlending, depthWrite: false, transparent: true, fog: false})); cs.scale.set(46, 46, 1); cs.position.copy(can.position); S.add(cs); } }
-  // the table (metres -> cm), its net, the bats, the ball
-  const table = TB3.A.table; table.scale.setScalar(100); table.traverse(o => { if (!o.isMesh) return; if (o.name === "net") { o.material.depthWrite = false; o.material.side = T.DoubleSide; o.renderOrder = 3; } else { o.castShadow = true; o.receiveShadow = true; } }); S.add(table);
+  TB3.C = C; tb3Proj();
+  // lights: the warm gold of the hall: a hemisphere, and a key light almost overhead (it makes the shadows of the ball and the bats on the table, short and soft)
+  S.add(new T.HemisphereLight(0xfff0d8, 0x6a4422, 1.25));
+  const key = new T.DirectionalLight(0xffe8c4, 2.1); key.position.set(-70, 480, -50); key.target.position.set(0, 0, 0); S.add(key, key.target); key.castShadow = true; key.shadow.mapSize.set(1536, 1536);
+  Object.assign(key.shadow.camera, {left: -230, right: 230, top: 230, bottom: -230, near: 100, far: 900}); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.4; key.shadow.radius = 3; key.shadow.camera.updateProjectionMatrix();
+  // the table (274 x 152.5, its top in y = 0) is the picture: here only an invisible plane that shows the shadows, and an invisible slab that hides what is under the top (a ball that has fallen under the table)
+  const top = new T.Mesh(new T.PlaneGeometry(TBT_L, TBT_W), new T.ShadowMaterial({opacity: 0.5})); top.rotation.x = -Math.PI / 2; top.position.y = 0.06; top.receiveShadow = true; top.renderOrder = 2; S.add(top);
+  const slab = new T.Mesh(new T.BoxGeometry(TBT_L, 40, TBT_W), new T.MeshBasicMaterial({colorWrite: false})); slab.position.y = -20.02; slab.renderOrder = -1; S.add(slab);
   for (let k = 0; k < 2; k++) { const g = new T.Group(), bat = TB3.A.paddle.clone(true); bat.scale.setScalar(100 * TB3_PS); bat.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.add(bat); S.add(g); TB3.pad[k] = g; }
   const ball = TB3.A.ball.clone(true); ball.scale.setScalar(100 * TB3_BS); ball.traverse(o => { if (o.isMesh) o.castShadow = true; }); S.add(ball); TB3.ball = ball;
   TB3.R = R; TB3.S = S; TB3.C = C; TB3.st = "ready"; TB3.last = performance.now(); cv.style.display = ""; return true;
@@ -20188,22 +20202,22 @@ function tb3Pose(k) {
   let th = Math.atan2(dot(h, s), -dot(h, u)); th = Math.max(-0.45, Math.min(1.38, th)) + P.sw * 0.5 * side;   // the angle of the handle from straight down, toward the right; a hit rolls the wrist
   const hd = [-u[0] * Math.cos(th) + s[0] * Math.sin(th), -u[1] * Math.cos(th) + s[1] * Math.sin(th), -u[2] * Math.cos(th) + s[2] * Math.sin(th)];
   const Y = [-hd[0], -hd[1], -hd[2]], Z = [-n[0], -n[1], -n[2]], Xb = [Y[1] * Z[2] - Y[2] * Z[1], Y[2] * Z[0] - Y[0] * Z[2], Y[0] * Z[1] - Y[1] * Z[0]];
-  const g = TB3.pad[k]; g.position.set(X, P.y, P.z); g.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(...Xb), new T.Vector3(...Y), new T.Vector3(...Z)));
+  const g = TB3.pad[k]; g.position.set(tbtWx(X), P.y, P.z); /* (tbtWx: where the picture's table has that place) */ g.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(...Xb), new T.Vector3(...Y), new T.Vector3(...Z)));
 }
 function tb3Adapt(ms) {   // a slow phone: the picture's size goes down (1280 x 720 -> 960 x 540), then the shadows go, until it runs (the game's own time never depends on it)
   if (ms > 250 || TB3.q >= 2) return; TB3.fa += ms; TB3.fn++; if (TB3.fn < 90) return;
   const avg = TB3.fa / TB3.fn; TB3.fa = TB3.fn = 0; if (avg < 24) return;   // 24 ms = under 42 frames a second
-  TB3.q++; const R = TB3.R, f = TB3.q === 1 ? 0.75 : 0.6; R.setSize(Math.round(TBT_CW * f), Math.round(TBT_CH * f), false);
+  TB3.q++; const R = TB3.R, f = TB3.q === 1 ? 0.75 : 0.6; TB3.pf = f; R.setSize(...tb3Size(), false);
   if (TB3.q === 2) { R.shadowMap.enabled = false; TB3.S.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; }); }
 }
 function tb3Frame() {
   const now = performance.now(), dt = Math.min(0.05, (now - TB3.last) / 1000); tb3Adapt(now - TB3.last); TB3.last = now; const b = TBT.b, B = TB3.ball, T = window.THREE;
-  B.position.set(b.x, b.y, b.z); const sp = Math.hypot(b.vx, b.vy, b.vz); if (sp > 1) B.rotateOnWorldAxis(new T.Vector3(-b.vz, 0, b.vx).normalize(), sp * dt / (TBT_R * 1.6));   // it turns as it flies
+  B.position.set(tbtWx(b.x), b.y, b.z); const sp = Math.hypot(b.vx, b.vy, b.vz); if (sp > 1) B.rotateOnWorldAxis(new T.Vector3(-b.vz, 0, b.vx).normalize(), sp * dt / (TBT_R * 1.6));   // it turns as it flies
   tb3Pose(0); tb3Pose(1); TB3.R.render(TB3.S, TB3.C);
 }
 // ---- what stays on the flat canvas over the 3D picture: the marks of the game (rings, the aim mark, the flash of a hit, the trail)
 function tbtDrawMarks() {
-  const cv = $("tbCv"); if (!cv || !TBT.cam) return; const g = cv.getContext("2d"), b = TBT.b; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, TBT_CW, TBT_CH);
+  const cv = $("tbCv"); if (!cv || !TBT.cam) return; const g = cv.getContext("2d"), b = TBT.b; tbtClear(g);
   for (const m of TBT.marks) { const q = tbtProj(m.x, 0, m.z), r = (5 + m.t * 26) * (tbtProj(m.x + 1, 0, m.z)[0] - q[0] || 1) * 0.5; g.globalAlpha = 0.55 * (1 - m.t / 0.5); g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.ellipse(q[0], q[1], Math.abs(r) * 2.2, Math.abs(r) * 0.8, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
   for (let i = 0; i < TBT.trail.length; i++) { const t = TBT.trail[i], q = tbtProj(t[0], t[1], t[2]), r = Math.max(4, Math.abs(tbtProj(t[0], t[1], t[2] + TBT_R)[0] - q[0]) * 1.2); g.globalAlpha = 0.04 + 0.22 * i / TBT.trail.length; g.fillStyle = "#ffb04a"; g.beginPath(); g.arc(q[0], q[1], r * (0.35 + 0.5 * i / TBT.trail.length), 0, 7); g.fill(); } g.globalAlpha = 1;
   if (TBT.aimMk) { const m = TBT.aimMk, q = tbtProj(m.x, 0, m.z), q2 = tbtProj(m.x, 0, m.z + 6), r = Math.abs(q2[0] - q[0]) || 6; g.save(); g.globalAlpha = 0.62 + 0.25 * Math.sin(TBT.t * 9); g.strokeStyle = "#fff"; g.fillStyle = "#ffffff22"; g.lineWidth = 2.5; g.beginPath(); g.ellipse(q[0], q[1], r * 2.1, r * 0.9, 0, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(q[0] - r * 1.1, q[1]); g.lineTo(q[0] + r * 1.1, q[1]); g.moveTo(q[0], q[1] - r * 0.5); g.lineTo(q[0], q[1] + r * 0.5); g.stroke(); g.restore(); }

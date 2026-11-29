@@ -3,7 +3,7 @@
 // The owner (Nov 28, a screenshot of the FLAT table): "as soon as I enter the tennis it comes in like this, after 2 minutes it gets better".  What it was: the 3D files (1.5 MB) were fetched one after the other when
 // the table tennis list opened, with no retry (one failed fetch = the flat picture until the app is reloaded), no timeout, the service worker asked the network first at every entry, and the match started on the
 // flat picture at once.  What is checked (pro_gy_tt3d.js, sw.js):
-//  - the four files are fetched TOGETHER, at a version address (tt3d/<file>?v=1), and as soon as the mini-games screen opens (not only when the list opens)
+//  - the three files are fetched TOGETHER, at a version address (tt3d/<file>?v=1), and as soon as the mini-games screen opens (not only when the list opens)
 //  - a slow connection: the match WAITS behind a loading card with a bar and a percent (the game does not run: its clock stands, nobody can lose a point), the 3D appears, the card goes, the serve banner comes, the game runs
 //  - a connection that never answers: after 8 s the match starts on the flat picture, a small badge says that the 3D is coming
 //  - a failed fetch is tried again (3 times in a round), after a failed round the next entry tries again (3 rounds in all, then never again in this page), a missing GPU is never retried
@@ -40,11 +40,11 @@ const GL = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swifts
   };
   const sel = p => p.evaluate(() => { const e = document.getElementById("tbLoad"); return { st: TB3.st, pct: TB3.pct, now: tb3Pct(), hold: !!TBT.hold, t: +TBT.t.toFixed(2), card: !!e && e.classList.contains("on"), small: !!e && e.classList.contains("small"), txt: e ? e.textContent : null, rounds: TB3.rounds, final: TB3.final, p: !!TB3.p, ts: TBT.st }; });
   try {
-    // ------------------------------------------------------------------ 1) the files are asked for when the mini-games screen opens, all four at once, at a version address
+    // ------------------------------------------------------------------ 1) the files are asked for when the mini-games screen opens, all three at once, at a version address
     { ctl.mode = "slow"; ctl.log = []; const { p, ctx } = await page();
       await p.evaluate(() => toMenu("mini")); await sleep(1500);
       const names = ctl.log.map(l => l.name).sort(), s = await sel(p);
-      ok(names.join() === "ball.glb,paddle.glb,table.glb,three.min.js" && ctl.log.every(l => l.q === "v=1"), "the mini-games screen opening fetches the four 3D files at once, at tt3d/<file>?v=1", { names, q: ctl.log.map(l => l.q) });
+      ok(names.join() === "ball.glb,paddle.glb,three.min.js" && ctl.log.every(l => l.q === "v=1"), "the mini-games screen opening fetches the three 3D files at once, at tt3d/<file>?v=1", { names, q: ctl.log.map(l => l.q) });
       ok(s.st === "loading" && s.now > 0 && s.now < 100, "...and the loading is on its way (a percent between 0 and 100)", s);
       await ctx.close(); }
 
@@ -71,11 +71,11 @@ const GL = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swifts
       await ctx.close(); }
 
     // ------------------------------------------------------------------ 4) a failed fetch is tried again
-    { ctl.mode = "ok"; ctl.fails = { "table.glb": 1, "ball.glb": 2 }; ctl.log = []; const { p, ctx } = await page();
+    { ctl.mode = "ok"; ctl.fails = { "paddle.glb": 1, "ball.glb": 2 }; ctl.log = []; const { p, ctx } = await page();
       await p.evaluate(() => { tbtOpen({ mode: "bot", lv: "mid", to: 7 }); }); await p.waitForFunction(() => TB3.st === "ready" || TB3.st === "failed", null, { timeout: 60000 });
       const s = await sel(p), hits = ctl.log.reduce((m, l) => (m[l.name] = (m[l.name] || 0) + 1, m), {});
       ok(s.st === "ready" && s.rounds === 1, "a file that fails once or twice (500) is fetched again: the 3D comes", { s, hits });
-      ok(hits["ball.glb"] === 3 && hits["table.glb"] === 2 && hits["three.min.js"] === 1 && hits["paddle.glb"] === 1, "...only the files that did not come are fetched again (the others are kept)", hits);
+      ok(hits["ball.glb"] === 3 && hits["paddle.glb"] === 2 && hits["three.min.js"] === 1, "...only the files that did not come are fetched again (the others are kept)", hits);
       await ctx.close(); }
 
     // ------------------------------------------------------------------ 5) a failed round: the next entry tries again, three rounds in all, then never again in this page
@@ -106,7 +106,7 @@ const GL = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swifts
       await p.evaluate(() => { const e = document.getElementById("loginSplash"); if (e) e.remove(); document.getElementById("modal").classList.remove("on"); window.toast = () => {}; });
       ctl.log = []; await p.evaluate(() => { tb3Init(); }); await p.waitForFunction(() => TB3.st === "loaded" || TB3.st === "ready" || TB3.st === "failed", null, { timeout: 60000 });
       const first = await sel(p), n1 = ctl.log.length;
-      ok((first.st === "loaded" || first.st === "ready") && n1 === 4, "the first visit fetches the four files from the server", { first, n1 });
+      ok((first.st === "loaded" || first.st === "ready") && n1 === 3, "the first visit fetches the three files from the server", { first, n1 });
       await sleep(800);   // (the worker puts the copies away)
       await p.reload({ waitUntil: "commit" }); await p.waitForFunction(() => typeof profile !== "undefined" && document.getElementById("home") && !document.getElementById("boot"), null, { timeout: 150000 });
       ctl.mode = "503"; ctl.log = [];   // (the network is cut: the server would answer 503 to every 3D file)

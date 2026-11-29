@@ -1,10 +1,8 @@
 Royal Billiard 8 - the 3D table tennis (tt3d/)
 
-The three models were chosen by the game's owner (Nov 28, 2026) from Sketchfab. All are licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/): you may use and change them
+The two models were chosen by the game's owner (Nov 28, 2026) from Sketchfab. Both are licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/): you may use and change them
 if you name the author, link the licence and say that changes were made.
 
-  table.glb   "ping pong" by alixor22  https://sketchfab.com/3d-models/ping-pong-c954dcfaec2744e381a30d09afbb6e47
-              changes: the two racquets and the ball lying on the table were cut out, the model was moved / scaled to the exact table of the game (274 x 152.5 cm), the textures were reduced.
   paddle.glb  "Tennis Racket 01 - Photogrammetry 3D Scan" by ScanWOW (ScanWOW.com - Free 3D Scans)  https://sketchfab.com/3d-models/tennis-racket-01-photogrammetry-3d-scan-e77266ea46384852aac278ffc9bc4d87
               changes: turned and centred, the red of the rubber made cleaner, the textures reduced.
   ball.glb    the ball of "Table Tennis Rackets (Ping Pong)" by AndrewHunt95  https://sketchfab.com/3d-models/table-tennis-rackets-ping-pong-ad3b85ec56d042af88e4e57db648eacb
@@ -13,3 +11,6 @@ if you name the author, link the licence and say that changes were made.
 three.min.js is three.js r159 (MIT) - the same file as wizard-chess/three.min.js.
 The files are made from the owner's original GLB files by tools/build_tt3d.py.
 The credits are also shown at the bottom of the game's Settings screen.
+
+(Nov 29: the table model of the first version is no longer used and its file was removed: the table and the room are the owner's own picture, art/tt_hall.webp, and three.js draws only
+the two bats, the ball and their shadows over it.)

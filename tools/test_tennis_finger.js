@@ -8,6 +8,8 @@
 // What is checked (pro_g_tennis.js: tbtFingerTarget / tbtMeet / tbtFingerApply): the finger is read against the ball's PATH on the screen: on the path (or 110 px near it) the racket goes to where the ball will
 // come, only the distance from the path moves it from there (a swipe ACROSS the path still steers); 300 px and more from the path it is read in the racket's plane as before; a finger on the ring gives the same
 // as before; the result is never farther from the meeting point than the plain reading; a lifted finger leaves the racket at the middle by itself; two fingers on one phone work the same.
+// (Nov 29: the owner's hall picture replaced the 3D pub look, the camera became flatter (fitted to the picture's table): the plain reading is far less wrong than the numbers above (53 - 75 cm for a ball that comes at
+// 30 - 38 cm; a following finger returns 83 / 70 / 47 % without the assist, 97 / 93 / 97 % with it), so the checks of the plain reading say "clearly worse than the assisted one", not "hopeless".)
 const { chromium } = require("playwright"), http = require("http"), path = require("path"), fs = require("fs");
 const ROOT = process.env.B8_ROOT || path.resolve(__dirname, ".."), sleep = ms => new Promise(r => setTimeout(r, ms));
 let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; console.log("FAIL:", m, x !== undefined ? JSON.stringify(x).slice(0, 900) : ""); } };
@@ -76,7 +78,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
             // the ring: the plane reading is M itself
             const rg = rd(q[0], q[1]); res.ring.push(Math.hypot(rg.z - M.z, rg.y - M.y));
             // on the ball: the assisted target is near M, the old one (noAssist) is where the plane says
-            const on = rd(bp[0], bp[1]); res.ball.push({ d: Math.hypot(on.z - M.z, on.y - M.y), y: +on.y.toFixed(0) }); TBT.noAssist = true; const o = rd(bp[0], bp[1]); TBT.noAssist = false; res.old.push({ d: Math.hypot(o.z - M.z, o.y - M.y), y: +o.y.toFixed(0), unclamped: tbtUnprojPlane(bp[0], bp[1], -TBT_XP).y });
+            const on = rd(bp[0], bp[1]); res.ball.push({ d: Math.hypot(on.z - M.z, on.y - M.y), y: +on.y.toFixed(0) }); TBT.noAssist = true; const o = rd(bp[0], bp[1]); TBT.noAssist = false; res.old.push({ d: Math.hypot(o.z - M.z, o.y - M.y), y: +o.y.toFixed(0), my: M.y, unclamped: tbtUnprojPlane(bp[0], bp[1], -TBT_XP).y });
             // a finger 330 px from the path (the corner of the screen): the plane reading
             const fr = rd(40, 700), t0 = tbtUnprojPlane(40, 700, -TBT_XP); res.far.push(Math.hypot(fr.z - t0.z, fr.y - t0.y)); break; } } }
       return res; });
@@ -84,7 +86,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     ok(far.ring.length >= 8 && far.ring.every(d => d < 1.5), "a finger on the ring (where the ball will come) puts the racket exactly there, as before", far.ring);
     ok(far.ball.length >= 8 && far.ball.every(o => o.d < 12), "a finger ON THE BALL puts the racket within 12 cm of where the ball will come (the reach of the racket is 15.7 cm)", far.ball);
     ok(far.old.length >= 8 && far.old.filter(o => o.d > 40).length >= far.old.length * 0.7, "...the old reading put it 40 cm and more away for most balls (this is the owner's 'the racket goes up')", far.old);
-    ok(far.old.filter(o => o.unclamped > 80).length >= far.old.length * 0.5, "...and (more than half of the time) the plain reading wanted a racket higher than the 80 cm the racket can reach", far.old.map(o => +o.unclamped.toFixed(0)));
+    ok(far.old.filter(o => o.unclamped > o.my + 20).length >= far.old.length * 0.5, "...and (more than half of the time) the plain reading wanted a racket at least 20 cm higher than where the ball will come (with the owner's hall the camera is flatter: 53 - 75 cm for a ball that comes at 30 - 38 cm; it was 100 and more)", far.old.map(o => [+o.unclamped.toFixed(0), +o.my.toFixed(0)]));
 
     // ------------------------------------------------------------------ 3) the assist never makes the target farther from the meeting point than the plain reading
     const never = await p.evaluate(() => {
@@ -106,7 +108,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       return o; });
     if (process.env.VERBOSE) console.log("chase now/old:", JSON.stringify({ easy: [ch.easy.now.rate, ch.easy.old.rate], mid: [ch.mid.now.rate, ch.mid.old.rate], hard: [ch.hard.now.rate, ch.hard.old.rate], laggy: [ch.laggy.easy.rate, ch.laggy.mid.rate] }));
     ok(ch.easy.now.rate >= 0.85 && ch.mid.now.rate >= 0.85 && ch.hard.now.rate >= 0.7, "a finger that follows the ball (0.1 s late, 30 px beside it, lands 0.18 - 0.3 s after the hit) returns 85 % (easy), 85 % (mid), 70 % (hard) of the balls", { easy: ch.easy.now, mid: ch.mid.now, hard: ch.hard.now });
-    ok(ch.easy.old.rate <= 0.15 && ch.mid.old.rate <= 0.15 && ch.hard.old.rate <= 0.15, "...the old reading returned 15 % at most of them (it was 5 / 0 / 0 % when measured)", { easy: ch.easy.old, mid: ch.mid.old, hard: ch.hard.old });
+    ok(["easy", "mid", "hard"].every(lv => ch[lv].now.rate >= ch[lv].old.rate + 0.1) && ch.easy.old.rate <= 0.9 && ch.mid.old.rate <= 0.9 && ch.hard.old.rate <= 0.9, "...the plain reading (no assist) returns clearly fewer: the assist adds 10 points and more at every level (the owner's hall made the camera flatter, so the plain reading is less wrong than the 5 / 0 / 0 % it was: about 83 / 70 / 47 % now)", { easy: ch.easy.old, mid: ch.mid.old, hard: ch.hard.old });
     ok(ch.laggy.easy.rate >= 0.8 && ch.laggy.mid.rate >= 0.6, "...a slower, sloppier finger (0.2 s late, 50 px off) still returns 80 % (easy) and 60 % (mid)", ch.laggy);
     const wait = await p.evaluate(() => ({ easy: T_balls("easy", "ring", 30, 91, 0, 15, false), mid: T_balls("mid", "ring", 30, 92, 0, 15, false), hard: T_balls("hard", "ring", 30, 93, 0, 15, false), oldMid: T_balls("mid", "ring", 30, 92, 0, 15, true) }));
     if (process.env.VERBOSE) console.log("ring:", JSON.stringify({ easy: wait.easy.rate, mid: wait.mid.rate, hard: wait.hard.rate, oldMid: wait.oldMid.rate }));
