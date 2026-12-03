@@ -3,7 +3,7 @@
 // The owner (Nov 26: "Stol tennis qani"): the arcade game after the air hockey (pro_g_tennis.js). Here the SCREEN, the CAMERA, the RULES and the BOT:
 //  - the Arcade row has the Table tennis key over the owner's picture (Nov 27); it opens the list (3 bot levels, two on one phone) and the length of the match (3 / 7 / 11 points)
 //  - a point of the paddle's plane -> the screen -> the same point (the finger is mapped back, also on the turned page); a finger moves the paddle, which has a speed limit
-//  - the flight a hit gives (tbtShot) clears the net and lands on the other half for every ball and every swipe; the ball bounces on the table, is stopped by the net, is hit only after its bounce and only within reach
+//  - the physics (Dec 3: nothing is aimed for the player): the face the wrist finds clears the net and the ball lands where the prediction said; a gentle swipe returns the ball, a violent one does not; the ball bounces on the table, is stopped by the net, is hit only after its bounce and only within reach
 //  - the rules: a double bounce, a ball on your own half, the net, a ball out, a missed ball are points for the other side; the serve changes every 2 points; the match ends at the limit
 //  - the bot: its paddle is as fast as its level says, it returns a serve more often the better it is, an idle human loses to it; two on one phone: each finger has its own paddle
 const { chromium } = require("playwright"), http = require("http"), path = require("path"), fs = require("fs");
@@ -30,6 +30,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
   // the page's own loop is stopped: the tests step the game by hand
   const fresh = (p, o) => p.evaluate(o => { tbtOpen(o); TBT.tok++; cancelAnimationFrame(TBT.raf); TBT.seed = o.seed || 4242; tbtReset(0); TBT.marks = []; return true; }, o);
   const put = (p, s) => p.evaluate(s => { TBT.sfxAt = 0; TBT.st = "rally"; TBT.plan = null; TBT.net = false; TBT.last = s.last; TBT.bn = s.bn || [0, 0]; Object.assign(TBT.b, { x: 0, y: 30, z: 0, vx: 0, vy: 0, vz: 0 }, s.b); for (const k of [0, 1]) if (s.p && s.p[k]) { const P = TBT.p[k], q = s.p[k]; P.z = P.tz = q[0]; P.y = P.ty = q[1]; P.vz = P.vy = 0; } TBT.sc = s.sc || [0, 0]; return true; }, s);
+  const swipe = (p, k, hz, hy) => p.evaluate(([k, hz, hy]) => { const P = TBT.p[k], S = Math.hypot(hz, hy); P.hz = hz; P.hy = hy; P.hs = 5; P.sz = hz; P.sy = hy; P.pkZ = hz; P.pkY = hy; P.pkM = S; P.pkT = 0.16; return true; }, [k, hz, hy]);   // (the hand of racket k moves at (hz, hy) cm/s: that is the swipe)
   const run = (p, secs) => p.evaluate(secs => { const n = Math.round(secs * 120); for (let i = 0; i < n && TBT.st === "rally"; i++) tbtStep(1 / 120); return { st: TBT.st, sc: TBT.sc.slice(), why: TBT.why, last: TBT.last, bn: TBT.bn.slice(), net: TBT.net, b: { ...TBT.b } }; }, secs);
   try {
     // ------------------------------------------------------------------ the way in
@@ -71,14 +72,16 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     const lim = await p.evaluate(() => { TBT.p[0].tz = 400; TBT.p[0].ty = -50; for (let i = 0; i < 60; i++) tbtMovePaddles(1 / 60); return { z: TBT.p[0].z, y: TBT.p[0].y }; });
     ok(lim.z <= 100.01 && lim.y >= 2.99, "the paddle stays in its reach (|z| <= 100, height >= 3)", lim);
 
-    // ------------------------------------------------------------------ the flight a hit gives: it must clear the net and land on the other half, for every ball and every swipe
-    const shots = await p.evaluate(() => { let bad = [], n = 0; TBT.seed = 99; for (let i = 0; i < 400; i++) { const k = i % 2, hx = (k === 0 ? -1 : 1) * TBT_XP, hy = 4 + tbtRnd() * 60, hz = (tbtRnd() - 0.5) * 190, xt = 36 + tbtRnd() * 84, zt = (tbtRnd() - 0.5) * 130, ha = TBT_N + TBT_R + 8 + tbtRnd() * 50, v = tbtShot(k, hx, hy, hz, xt, zt, ha);
-        // fly it: it must be above the net at x = 0 and its first bounce must be on the other half, inside the table
-        let x = hx, y = hy, z = hz, vx = v.vx, vy = v.vy, vz = v.vz, over = null, land = null; const h = 1 / 480; n++;
-        for (let t = 0; t < 4 && !land; t += h) { const px = x; vy -= TBT_G * h; x += vx * h; y += vy * h; z += vz * h; if (((px < 0 && x >= 0) || (px > 0 && x <= 0)) && over === null) over = y; if (y <= TBT_R && vy < 0) land = { x, z }; }
-        const side = k === 0 ? 1 : -1; if (!(over !== null && over > TBT_N + TBT_R + 0.5 && land && land.x * side > 0 && Math.abs(land.x) < TBT_L / 2 && Math.abs(land.z) < TBT_W / 2)) bad.push({ k, hy: +hy.toFixed(1), hz: +hz.toFixed(0), xt: +xt.toFixed(0), zt: +zt.toFixed(0), over, land }); }
-      return { n, bad: bad.length, first: bad[0] || null }; });
-    ok(shots.n === 400 && shots.bad === 0, "every one of 400 hits (both sides, any height 4-64, any lateral spot, any depth and aim) clears the net and lands inside the other half", shots);
+    // ------------------------------------------------------------------ the physics in the page (Dec 3: nothing is aimed for the player any more): the face the wrist finds clears the net, and the ball lands where the prediction said
+    const shots = await p.evaluate(() => { let bad = [], n = 0, fails = 0, worst = 0, ins = 0; TBT.seed = 99;
+      for (let i = 0; i < 300; i++) { const k = i % 2, dir = k === 0 ? 1 : -1, b = { x: -dir * (TBT_XP - 30 - tbtRnd() * 50), y: 6 + tbtRnd() * 50, z: (tbtRnd() - 0.5) * 120, vx: dir * -(250 + tbtRnd() * 250), vy: (tbtRnd() - 0.5) * 120, vz: (tbtRnd() - 0.5) * 100, wx: 0, wy: 0, wz: (tbtRnd() - 0.5) * 300 };
+        const S = tbtRnd() * 450, a = (tbtRnd() - 0.5) * 3, sz = S * Math.sin(a), sy = S * Math.cos(a), zt = Math.max(-150, Math.min(150, 66 * sz / 380));
+        const pre = tbtStroke(k, Object.assign({}, b), sz, sy, zt, { c: TBT_K.cl, pre: true }); if (pre.fail) { fails++; continue; } n++;
+        const t = pre.t; if (!t || !(t.yn > TBT_N + TBT_R)) { bad.push({ i, yn: t && t.yn }); continue; }
+        const c = Object.assign({}, b); tbtStroke(k, c, sz, sy, zt, { c: TBT_K.cl, nz: 0 }); let lx = null, lz = null, touched = 0; for (let s = 0; s < 1200 && lx === null; s++) tbtMove(c, 1 / 240, { table: () => { lx = c.x; lz = c.z; return false; }, net: () => { touched++; } });
+        if (t.how === "in" && !touched && lx !== null) { ins++; worst = Math.max(worst, Math.hypot(lx - t.xl, lz - t.zl)); } }
+      return { n, fails, bad: bad.length, first: bad[0] || null, ins, worst: +worst.toFixed(2) }; });
+    ok(shots.n >= 250 && shots.bad === 0 && shots.ins >= 80 && shots.worst < 3, "300 swipes at 300 different balls (any height, side, speed, spin): the wrist finds a face that clears the net (a ball that is too low is a net fault), and the ball lands where the prediction said (within 3 cm; a real swing adds its own execution noise: nz: 0 here)", shots);
 
     // ------------------------------------------------------------------ the ball, the net, the rules
     await fresh(p, { mode: "bot", lv: "mid", to: 7 });
@@ -95,7 +98,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     r = await put(p, { last: 0, bn: [0, 1], b: { x: 100, y: 25, z: 0, vx: 300 }, p: { 1: [90, 70] } }) && await run(p, 2);
     ok(r.st === "point" && r.sc.join() === "1,0" && r.why === "miss", "a ball that bounced on the other half and was not returned: a point for the one who hit it ('Missed')", r);
     // a hit
-    r = await put(p, { last: 1, bn: [1, 0], b: { x: -140, y: 20, z: 10, vx: -300 }, p: { 0: [12, 19] } }) && await p.evaluate(() => { for (let i = 0; i < 20; i++) tbtStep(1 / 120); return { last: TBT.last, vx: TBT.b.vx, bn: TBT.bn.slice(), st: TBT.st, snd: window.__s.filter(x => x === "paddle").length }; });
+    r = await put(p, { last: 1, bn: [1, 0], b: { x: -140, y: 20, z: 10, vx: -300 }, p: { 0: [12, 19] } }) && await swipe(p, 0, 30, 250) && await p.evaluate(() => { for (let i = 0; i < 20; i++) tbtStep(1 / 120); return { last: TBT.last, vx: TBT.b.vx, bn: TBT.bn.slice(), st: TBT.st, snd: window.__s.filter(x => x === "paddle").length }; });
     ok(r.last === 0 && r.vx > 100 && r.st === "rally" && r.snd >= 1, "the ball that has bounced once on my half and comes within reach of my paddle is hit: it goes back toward the other end (with a sound)", r);
     r = await p.evaluate(() => { for (let i = 0; i < 480 && TBT.st === "rally" && TBT.last === 0 && TBT.bn[1] === 0; i++) tbtStep(1 / 240); return { st: TBT.st, last: TBT.last, bn: TBT.bn.slice(), net: TBT.net, x: +TBT.b.x.toFixed(0) }; });
     ok(r.st === "rally" && r.last === 0 && r.bn[1] === 1 && r.bn[0] === 0 && r.x > 0, "...it clears the net and lands on the other half (and the point goes on)", r);
@@ -104,14 +107,17 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     r = await run(p, 2); ok(r.st === "point" && r.sc.join() === "1,0" && r.why === "out", "...and, never having landed on my half, it is out: a point for me", r);
     r = await put(p, { last: 1, bn: [1, 0], b: { x: -140, y: 20, z: 0, vx: -300 }, p: { 0: [40, 19] } }) && await run(p, 2);
     ok(r.st === "point" && r.sc.join() === "0,1" && r.why === "miss", "a paddle too far from the ball (40 cm) does not touch it: a point for the other side", r);
-    // 80 balls, 80 hits: every hit is a legal return, whatever the paddle does
-    const rets = await p.evaluate(() => { let bad = [], n = 0; for (let i = 0; i < 80; i++) { TBT.seed = 700 + i; tbtReset(0); TBT.st = "rally"; TBT.sc = [0, 0]; TBT.plan = null; TBT.net = false; TBT.last = 1; TBT.bn = [1, 0];
-        const y = 8 + tbtRnd() * 42, z = (tbtRnd() - 0.5) * 150; Object.assign(TBT.b, { x: -150, y, z, vx: -260 - tbtRnd() * 200, vy: (tbtRnd() - 0.5) * 80, vz: (tbtRnd() - 0.5) * 120 });
-        const P = TBT.p[0]; P.z = P.tz = z + (tbtRnd() - 0.5) * 20; P.y = P.ty = y + (tbtRnd() - 0.5) * 14; P.vz = (tbtRnd() - 0.5) * 1600; P.vy = (tbtRnd() - 0.5) * 1000;
+    // 140 balls, 140 swipes: a gentle swipe and a moderate loop return the ball legally; a violent swipe to the side goes wide, a violent chop flies long; a violent loop can go into the net (the harder, the riskier) but still lands often: nothing is aimed for the player
+    const rets = await p.evaluate(() => { const g = { gentle: [0, 0], loop: [0, 0], side: [0, 0], chop: [0, 0], wild: [0, 0] }; let n = 0; for (let i = 0; i < 140; i++) { TBT.seed = 700 + i; tbtReset(0); TBT.st = "rally"; TBT.sc = [0, 0]; TBT.plan = null; TBT.net = false; TBT.last = 1; TBT.bn = [1, 0];
+        const y = 12 + tbtRnd() * 36, z = (tbtRnd() - 0.5) * 120; Object.assign(TBT.b, { x: -150, y, z, vx: -260 - tbtRnd() * 200, vy: (tbtRnd() - 0.5) * 60, vz: (tbtRnd() - 0.5) * 80 });
+        const kind = i < 30 ? "gentle" : i < 60 ? "loop" : i < 80 ? "side" : i < 100 ? "chop" : "wild", P = TBT.p[0]; let hz, hy;
+        if (kind === "gentle") { const S = 150 + tbtRnd() * 150, a = (tbtRnd() - 0.5) * 1.2; hz = S * Math.sin(a); hy = S * Math.cos(a); } else if (kind === "loop") { const S = 300 + tbtRnd() * 150, a = (tbtRnd() - 0.5) * 0.8; hz = S * Math.sin(a); hy = S * Math.cos(a); } else if (kind === "side") { hz = (tbtRnd() < 0.5 ? -1 : 1) * (700 + tbtRnd() * 200); hy = 100; } else if (kind === "chop") { hz = 0; hy = -(700 + tbtRnd() * 200); } else { hz = (tbtRnd() - 0.5) * 100; hy = 750 + tbtRnd() * 150; }
+        P.z = P.tz = z; P.y = P.ty = y; P.hz = hz; P.hy = hy; P.hs = 5; P.sz = hz; P.sy = hy; P.pkZ = hz; P.pkY = hy; P.pkM = Math.hypot(hz, hy); P.pkT = 0.16;
         for (let k = 0; k < 600 && TBT.st === "rally" && TBT.last === 1; k++) tbtStep(1 / 240); if (TBT.last !== 0) continue; n++;
-        for (let k = 0; k < 960 && TBT.st === "rally" && TBT.bn[1] === 0; k++) tbtStep(1 / 240); if (!(TBT.st === "rally" && TBT.bn[1] === 1)) bad.push({ i, st: TBT.st, why: TBT.why }); }
-      return { n, bad: bad.length, first: bad[0] || null }; });
-    ok(rets.n >= 60 && rets.bad === 0, "80 different balls hit with 80 different swipes: every hit that connects is a legal return (over the net, on the other half)", rets);
+        for (let k = 0; k < 960 && TBT.st === "rally" && TBT.bn[1] === 0; k++) tbtStep(1 / 240); const good = TBT.st === "rally" && TBT.bn[1] === 1; g[kind][0]++; if (good) g[kind][1]++; }
+      return { n, g }; });
+    const fr = k => rets.g[k][1] / Math.max(1, rets.g[k][0]);
+    ok(rets.n >= 130 && fr("gentle") >= 0.9 && fr("loop") >= 0.9 && fr("side") <= 0.15 && fr("chop") <= 0.4 && fr("wild") >= 0.35 && fr("wild") <= 0.95, "a gentle swipe (90%+) and a moderate loop (90%+) are legal returns; a violent swipe to the side goes wide (85%+ not in), a violent chop flies long (60%+ not in); a violent loop is risky (35-95% in): nothing is aimed for the player", rets);
 
     // ------------------------------------------------------------------ the serve and the match
     const sv = await p.evaluate(() => { const o = []; for (const sc of [[0, 0], [1, 0], [1, 1], [2, 1], [2, 2], [3, 2], [3, 3]]) { TBT.first = 0; TBT.sc = sc.slice(); tbtServe(); o.push(TBT.srv); } TBT.first = 1; TBT.sc = [0, 0]; tbtServe(); o.push(TBT.srv); return o; });
@@ -127,13 +133,13 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     const spd = lv => p.evaluate(lv => { tbtOpen({ mode: "bot", lv, to: 99 }); TBT.tok++; cancelAnimationFrame(TBT.raf); TBT.seed = 11; tbtReset(1); let top = 0, pts = 0; for (let i = 0; i < 3600; i++) { tbtStep(1 / 60); top = Math.max(top, Math.hypot(TBT.p[1].vz, TBT.p[1].vy)); } return { top, pts: TBT.sc.join() }; }, lv);
     const se = await spd("easy"), sm = await spd("mid"), sh = await spd("hard");
     ok(se.top <= 330 * 1.01 && sm.top <= 540 * 1.01 && sh.top <= 840 * 1.01 && se.top > 100 && sh.top > sm.top && sm.top > se.top, "the bot's paddle is as fast as its level says (easy 330, mid 540, hard 840 cm/s at most) and it moves", [se, sm, sh]);
-    const ret = lv => p.evaluate(lv => { let back = 0, N = 30; for (let i = 0; i < N; i++) { tbtOpen({ mode: "bot", lv, to: 99 }); TBT.tok++; cancelAnimationFrame(TBT.raf); TBT.seed = 1000 + i * 7; tbtReset(0); TBT.first = 0; TBT.sc = [0, 0]; tbtServe(); for (let k = 0; k < 600 && TBT.st !== "point" && TBT.rally < 1; k++) tbtStep(1 / 60); if (TBT.rally >= 1) back++; } return { back, N }; }, lv);
+    const ret = lv => p.evaluate(lv => { let back = 0, N = 30; for (let i = 0; i < N; i++) { tbtOpen({ mode: "bot", lv, to: 99 }); TBT.tok++; cancelAnimationFrame(TBT.raf); TBT.seed = 1000 + i * 7; tbtReset(0); TBT.first = 0; TBT.sc = [0, 0]; tbtServe(); for (let k = 0; k < 600 && TBT.st !== "point" && TBT.rally < 2; k++) tbtStep(1 / 60); if (TBT.rally >= 2) back++; } return { back, N }; }, lv);
     const re = await ret("easy"), rm = await ret("mid"), rh = await ret("hard");
     ok(rh.back >= 26 && rm.back >= 22 && re.back >= 15 && rh.back > re.back && rm.back > re.back - 1, "the bot returns my serve: hard almost always, mid mostly, easy less often", [re, rm, rh]);
     const idle = lv => p.evaluate(lv => { let won = 0, over = 0; const N = 10; for (let g = 1; g <= N; g++) { tbtOpen({ mode: "bot", lv, to: 5 }); TBT.tok++; cancelAnimationFrame(TBT.raf); TBT.seed = 31 * g; tbtReset(0); for (let i = 0; i < 60 * 240 && TBT.st !== "over"; i++) tbtStep(1 / 60); if (TBT.st === "over") over++; if (TBT.sc[0] > TBT.sc[1]) won++; } return { won, over, N }; }, lv);
     const ie = await idle("easy"), im = await idle("mid"), ih = await idle("hard");
     ok(ie.over === 10 && im.over === 10 && ih.over === 10 && ie.won <= 3 && im.won === 0 && ih.won === 0, "a human who does not move loses to the bot (the easy bot can lose a match to its own missed serves, 3 in 10 at most; mid and hard never)", [ie, im, ih]);
-    const oracle = lv => p.evaluate(lv => { let w = 0, rallyMax = 0, N = 4; for (let g = 0; g < N; g++) { tbtOpen({ mode: "bot", lv, to: 5 }); TBT.tok++; cancelAnimationFrame(TBT.raf); TBT.seed = 50 + g * 13; tbtReset(g % 2); for (let i = 0; i < 60 * 400 && TBT.st !== "over"; i++) { if (TBT.last === 1 && TBT.b.vx < 0 && TBT.st === "rally") { const pr = tbtSim(TBT.b, -TBT_XP, -1); if (pr) { TBT.p[0].tz = pr.z; TBT.p[0].ty = pr.y; } } rallyMax = Math.max(rallyMax, TBT.rally); tbtStep(1 / 60); } if (TBT.sc[0] > TBT.sc[1]) w++; } return { w, N, rallyMax }; }, lv);
+    const oracle = lv => p.evaluate(lv => { let w = 0, rallyMax = 0, N = 4; for (let g = 0; g < N; g++) { tbtOpen({ mode: "bot", lv, to: 5 }); TBT.tok++; cancelAnimationFrame(TBT.raf); TBT.seed = 50 + g * 13; tbtReset(g % 2); for (let i = 0; i < 60 * 400 && TBT.st !== "over"; i++) { if (TBT.last === 1 && TBT.b.vx < 0 && TBT.st === "rally") { const pr = tbtSim(TBT.b, -TBT_XP + 40, -1, TBT.bn[0]); if (pr) { const P = TBT.p[0]; P.tz = pr.z; P.ty = Math.max(5, pr.y); P.hz = 40; P.hy = 250; P.hs = 0.1; } } rallyMax = Math.max(rallyMax, TBT.rally); tbtStep(1 / 60); } if (TBT.sc[0] > TBT.sc[1]) w++; } return { w, N, rallyMax }; }, lv);
     const oe = await oracle("easy"), oh = await oracle("hard");
     ok(oe.w >= 3 && oe.rallyMax >= 4 && oh.rallyMax >= 4, "a human who goes where the ring says beats the easy bot, and long rallies happen even with the hard one", [oe, oh]);
     const guide = await p.evaluate(() => { const o = {}; for (const lv of ["easy", "hard"]) { tbtOpen({ mode: "bot", lv, to: 99 }); TBT.tok++; cancelAnimationFrame(TBT.raf); TBT.seed = 77; tbtReset(0); let seen = 0; for (let i = 0; i < 60 * 12; i++) { tbtStep(1 / 60); if (TBT.guide) seen++; } o[lv] = seen; } return o; });

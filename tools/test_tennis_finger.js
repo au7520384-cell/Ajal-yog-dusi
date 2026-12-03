@@ -46,7 +46,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
           if (pending && TBT.t >= react) { pending = false; const bb = TBT.b; let sx, sy;
             if (model === "chase") { const q = tbtProj(bb.x, bb.y, bb.z); sx = q[0] + offs[0]; sy = q[1] + offs[1]; fing = {}; }
             else if (model === "ring") { const pr = tbtSim(TBT.b, -TBT_XP, -1); if (pr) { const q = tbtProj(-TBT_XP, pr.y, pr.z); sx = q[0] + offs[0]; sy = q[1] + offs[1]; fing = { rx: sx, ry: sy }; } }
-            else { sx = 60; sy = 690; fing = { rx: sx, ry: sy }; }
+            else { const pr = tbtSim(TBT.b, -TBT_XP, -1); sx = pr && pr.z > 0 ? 60 : 1220; sy = 690; fing = { rx: sx, ry: sy }; }   // (parked in the corner on the side opposite to where the ball comes)
             if (fing) { pos = [sx, sy]; T_ev("pointerdown", 77, sx, sy); } }
           const l0 = TBT.last, s0 = TBT.st; tbtFingerApply(dt); tbtStep(dt);
           if (TBT.st === "rally" && TBT.last === 1 && l0 !== 1) { st.balls++; pending = true; react = TBT.t + 0.18 + rnd() * 0.12; offs = [(rnd() - 0.5) * 2 * off, (rnd() - 0.5) * 2 * off]; if (fing) { T_ev("pointerup", 77, pos[0], pos[1]); fing = null; } }
@@ -79,8 +79,8 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
             const rg = rd(q[0], q[1]); res.ring.push(Math.hypot(rg.z - M.z, rg.y - M.y));
             // on the ball: the assisted target is near M, the old one (noAssist) is where the plane says
             const on = rd(bp[0], bp[1]); res.ball.push({ d: Math.hypot(on.z - M.z, on.y - M.y), y: +on.y.toFixed(0) }); TBT.noAssist = true; const o = rd(bp[0], bp[1]); TBT.noAssist = false; res.old.push({ d: Math.hypot(o.z - M.z, o.y - M.y), y: +o.y.toFixed(0), my: M.y, unclamped: tbtUnprojPlane(bp[0], bp[1], -TBT_XP).y });
-            // a finger 330 px from the path (the corner of the screen): the plane reading
-            const fr = rd(40, 700), t0 = tbtUnprojPlane(40, 700, -TBT_XP); res.far.push(Math.hypot(fr.z - t0.z, fr.y - t0.y)); break; } } }
+            // a finger far from the path (the corner of the screen on the side OPPOSITE to where the ball comes): the plane reading
+            const cx = M.z > 0 ? 40 : 1240, fr = rd(cx, 700), t0 = tbtUnprojPlane(cx, 700, -TBT_XP); res.far.push(Math.hypot(fr.z - t0.z, fr.y - t0.y)); break; } } }
       return res; });
     ok(far.far.length >= 8 && far.far.every(d => d < 0.6), "a finger far from the ball's path (the corner of the screen) is read in the racket's plane as before", far.far);
     ok(far.ring.length >= 8 && far.ring.every(d => d < 1.5), "a finger on the ring (where the ball will come) puts the racket exactly there, as before", far.ring);
@@ -123,8 +123,9 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
         T_fresh({ mode: "bot", lv: "mid", to: 99 }, 21); TBT.st = "rally"; TBT.plan = null; TBT.net = false; TBT.last = 1; TBT.bn = [1, 0]; TBT.sc = [0, 0]; Object.assign(TBT.b, { x: -60, y: 27, z: 0, vx: -250, vy: 160, vz: 0 });
         const M = tbtMeet(-TBT_XP, 1, TBT.b), ring = tbtProj(-TBT_XP, M.y, M.z), bp = tbtProj(TBT.b.x, TBT.b.y, TBT.b.z), row = rowOf === "ball" ? bp[1] : ring[1], px = c => c[0];
         const at = (dz) => [ring[0] + dz, row];   // the finger sweeps along a row of the screen: the ring's row, or the ball's own row (higher on the screen)
-        T_ev("pointerdown", 31, at(-dir * 150)[0], row); for (let i = 0; i < 8; i++) { tbtFingerApply(1 / 60); tbtStep(1 / 60); }
-        let hit = false; for (let i = 0; i < 40 && TBT.last === 1; i++) { T_ev("pointermove", 31, at(-dir * 150 + dir * 26 * (i + 1))[0], row); tbtFingerApply(1 / 60); tbtStep(1 / 60); if (TBT.last === 0) hit = true; }
+        const near = tbtSim(TBT.b, -TBT_XP + 30, -1, 1, -TBT_XP), lead = Math.max(0, Math.round((near ? near.t : 0.3) * 60) - 8);   // (the finger rests 150 px beside the ring and sweeps (18 px a frame, about 300 cm/s) through it as the ball is 30 cm in front of the plane)
+        T_ev("pointerdown", 31, at(-dir * 150)[0], row); for (let i = 0; i < lead; i++) { tbtFingerApply(1 / 60); tbtStep(1 / 60); }
+        let hit = false; for (let i = 0; i < 40 && TBT.last === 1; i++) { T_ev("pointermove", 31, at(-dir * 150 + dir * 18 * (i + 1))[0], row); tbtFingerApply(1 / 60); tbtStep(1 / 60); if (TBT.last === 0) hit = true; }
         T_ev("pointerup", 31, 0, 0); let l = null; if (hit) { let x = TBT.b.x, y = TBT.b.y, z = TBT.b.z, vx = TBT.b.vx, vy = TBT.b.vy, vz = TBT.b.vz; for (let i = 0; i < 4000; i++) { vy -= TBT_G / 480; x += vx / 480; y += vy / 480; z += vz / 480; if (y <= TBT_R && vy < 0) { l = { x: +x.toFixed(0), z: +z.toFixed(0) }; break; } } }
         return { hit, land: l }; };
       return { ringR: run(1, "ring"), ringL: run(-1, "ring"), ballR: run(1, "ball"), ballL: run(-1, "ball") }; });

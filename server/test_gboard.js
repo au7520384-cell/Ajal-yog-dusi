@@ -167,7 +167,7 @@ const iso = t => new Date(t).toISOString().slice(0, 10);
 
     // ------------------------------------------------------------------ table tennis: the server's score (two racquets that swing make points)
     await room(D, E, "tennis"); m = await start(D, E); let wave = true;
-    const waver = c => (async () => { let i = 0; while (wave) { c.send({ t: "ainp", z: (i++ % 2 ? 1 : -1) * 70, y: 30 }); await sleep(90); } })();
+    const waver = c => (async () => { let i = 0; while (wave) { const sd = i++ % 2 ? 1 : -1; c.send({ t: "ainp", z: sd * 70, y: 30, hz: sd * 150, hy: 200 }); await sleep(90); } })();
     waver(D); waver(E); const et = await D.wait(m => m.t === "bend", 60000); wave = false; await sleep(300);
     ok(et && et.why === "score" && et.winner >= 0, "tennis: two racquets that swing make a point; the server ends the match", et);
     const tw = et ? (et.winner === 0 ? "Dan" : "Eve") : "";
