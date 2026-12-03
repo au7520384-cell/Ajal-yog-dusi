@@ -6,6 +6,7 @@
 //  - for 6 windows (a question, a defeat, the Scratch & Win window, the medals, a victory with the picture, a victory in a small phone) x 2 phone shapes (landscape, the turned page): the middle of the window's colour is bluish and
 //    not dark (median luminance >= 0.085, blue above red), and the lower third of a victory window (under the picture) is not black
 //  - the hollow of the victory picture (the middle of its lower half) is lifted well above black
+//  - the same again with the script-made rules removed (pro_i_glam.js did not run: the plain CSS alone must keep every window violet, Dec 2: the owner's phone still showed the black window)
 //  - the layouts are as before: the window fits the screen, the text and the keys are readable (their colours are untouched), the 'glam' windows (lists of the games, the wallet) keep their own look
 const { chromium } = require("playwright"), http = require("http"), path = require("path"), fs = require("fs"), zlib = require("zlib");
 const ROOT = process.env.B8_ROOT || path.resolve(__dirname, ".."), sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -40,7 +41,8 @@ function stats(im, x0, y0, x1, y1) {
     ["a victory (the picture of the pool hall)", () => openModal({ icon: "img:laurel8", title: "VICTORY!", text: "1 : 0", buttons: [{ label: "Play again", cls: "green", fn() {} }, { label: "Menu", cls: "gray", fn() {} }], scene: "room" })],
   ];
   try {
-    for (const [shape, vp] of [["landscape", { width: 915, height: 412 }], ["the turned page", { width: 412, height: 915 }], ["a small landscape phone", { width: 740, height: 360 }]]) {
+    for (const noScript of [false, true]) for (const [shape0, vp] of [["landscape", { width: 915, height: 412 }], ["the turned page", { width: 412, height: 915 }], ["a small landscape phone", { width: 740, height: 360 }]]) {
+      const shape = shape0 + (noScript ? ", without pro_i_glam.js" : "");
       const ctx = await b.newContext({ viewport: vp, locale: "en-US", hasTouch: true, isMobile: true, deviceScaleFactor: 1 }), p = await ctx.newPage();
       p.on("pageerror", e => errs.push(e.message.slice(0, 200)));
       await p.addInitScript(() => { window.__WZ_OFF = true; localStorage.setItem("b8guest", "1"); localStorage.setItem("billiard8v2", JSON.stringify({ name: "Azizjon", tutDone: true, games: 30, lang: "en", coins: 100000, genderAsked: true, country: "UZ" })); });
@@ -49,6 +51,7 @@ function stats(im, x0, y0, x1, y1) {
       await p.waitForFunction(() => typeof profile !== "undefined" && document.getElementById("home") && !document.getElementById("boot"), null, { timeout: 150000 });
       await p.evaluate(() => { const e = document.getElementById("loginSplash"); if (e) e.remove(); document.getElementById("modal").classList.remove("on"); const st = document.createElement("style"); st.textContent = "#toasts{display:none!important}"; document.head.appendChild(st); });
       await sleep(1500);
+      if (noScript) await p.evaluate(() => { const g = document.getElementById("glamStyle"); if (g) g.remove(); });
       for (const [name, fn] of WIN) {
         await p.evaluate(() => { try { toMenu("mini"); } catch (e) {} }); await sleep(250); await p.evaluate(fn); await sleep(800);
         const box = await p.evaluate(() => { const r = document.querySelector("#modal .panel").getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, scened: document.querySelector("#modal .panel").classList.contains("scened"), vw: innerWidth, vh: innerHeight }; });
@@ -66,9 +69,9 @@ function stats(im, x0, y0, x1, y1) {
         await p.evaluate(() => { document.getElementById("modal").classList.remove("on"); }); await sleep(150);
       }
       // the glass windows keep their own look: the list of a game and the wallet are as dark-blue starry as before (their own rule wins)
-      await p.evaluate(() => { try { toMenu("mini"); } catch (e) {} hkPick(); }); await sleep(800);
+      if (!noScript) { await p.evaluate(() => { try { toMenu("mini"); } catch (e) {} hkPick(); }); await sleep(800);
       const gl = await p.evaluate(() => { const pn = document.querySelector("#modal .panel"); return { glam: pn.classList.contains("glam"), bg: getComputedStyle(pn).backgroundImage.slice(0, 60) }; });
-      ok(gl.glam && /url\(/.test(gl.bg), `a list of a game still wears the glass window (${shape})`, gl);
+      ok(gl.glam && /url\(/.test(gl.bg), `a list of a game still wears the glass window (${shape})`, gl); }
       await ctx.close();
     }
   } catch (e) { fail++; console.log("EXCEPTION", e && e.stack || e); }

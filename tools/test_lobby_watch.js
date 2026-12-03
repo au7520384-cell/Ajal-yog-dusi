@@ -40,6 +40,17 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     const sp = await W.evaluate(() => ({ spec: !!(game && game.net && game.net.spec), mic: !!document.getElementById("specMic"), balls: game && game.balls ? game.balls.length : 0, lb: !!LB }));
     ok(sp.spec && sp.balls === 16 && sp.lb, "the eye button takes him into the match as a watcher (the lobby stays)", sp);
     ok(sp.mic, "the lobby voice mic button is on the watching screen");
+    // the owner (Dec 2, a picture with two orange marks): the chat key and the mic key of a watcher stand in the TOP-left corner, under the "Spectating" tag, not over the table's bottom-left
+    await sleep(600);
+    const pos = await W.evaluate(() => { const R = id => { const e = document.getElementById(id); if (!e) return null; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return { l: r.left, t: r.top, r: r.right, b: r.bottom, vis: cs.display !== "none" && cs.visibility !== "hidden" && r.width > 8 }; };
+      const hit = id => { const e = document.getElementById(id); if (!e) return false; const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return t === e || e.contains(t); };
+      return { chat: R("lbChatG"), mic: R("specMic"), tag: R("specTag"), eye: R("specEye"), zin: R("zIn"), chatHit: hit("lbChatG"), micHit: hit("specMic"), vh: innerHeight, vw: innerWidth }; });
+    ok(pos.chat && pos.chat.vis && pos.mic && pos.mic.vis, "the watcher's chat key and mic key are both shown", pos);
+    ok(pos.chat.l < pos.vw * 0.2 && pos.mic.l < pos.vw * 0.2 && pos.chat.t < pos.vh * 0.4 && pos.mic.b < pos.vh * 0.55, "both keys stand in the top-left corner (not over the table's bottom-left)", pos);
+    ok(pos.tag && pos.chat.t >= pos.tag.b - 1 && pos.mic.t >= pos.tag.b - 1, "both keys are under the 'Spectating' tag, not on it", pos);
+    ok(pos.chat.b <= pos.mic.t + 1 || pos.mic.b <= pos.chat.t + 1 || pos.chat.r <= pos.mic.l + 1 || pos.mic.r <= pos.chat.l + 1, "the two keys do not overlap each other", pos);
+    ok(pos.chatHit && pos.micHit, "a tap on the centre of each key reaches it (nothing covers them)", pos);
+    ok(!(pos.eye && pos.chat.b > pos.eye.t && pos.chat.t < pos.eye.b && pos.chat.r > pos.eye.l && pos.chat.l < pos.eye.r) && !(pos.zin && pos.mic.b > pos.zin.t && pos.mic.t < pos.zin.b && pos.mic.r > pos.zin.l && pos.mic.l < pos.zin.r), "the keys are not on the eye key or the zoom keys", pos);
     // the match ends: the watcher is taken to his own match (the final)
     await playing[0].evaluate(() => endGame(0, "test")); await playing[1].evaluate(() => endGame(1, "test"));
     const own = await W.waitForFunction(() => game && game.net && !game.net.spec && !game.over && mode === "game", null, { timeout: 25000 }).then(() => true, () => false);

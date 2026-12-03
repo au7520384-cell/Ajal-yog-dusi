@@ -223,8 +223,8 @@ box-shadow:inset 0 2px 0 #ffffff22,0 20px 60px #000c;width:100%;max-width:1000px
 .tab.on{background:linear-gradient(#4a9bff,#1450c8 55%,#0b2f8a);border-color:#ffd96a;color:#fff;box-shadow:inset 0 1px 0 #ffffff77,0 0 14px #3b8cffcc,0 2px 6px #000a;text-shadow:0 1px 2px #0008}
 .avx{display:inline-block;border-radius:10px;overflow:hidden;flex:none;vertical-align:middle;background:#0003}
 .avx img{width:100%;height:100%;display:block}
-.avx.avp{position:relative;overflow:visible;background:none;margin:min(12%,calc(var(--s,40px) * .2))}.avx.avp>img:first-child{border-radius:10px}   /* (a percentage margin is a share of the CONTAINER's width: in a wide row an avatar with a frame pushed the row to several times its height - the weekly results, the owner Nov 23. It is capped at the frame's own reserve: --s is the avatar's size, set by avHTML) */
-.avx.avp.avi.avj{margin:min(36%,calc(var(--s,40px) * .36))}.avx.avp.avi.avj>img:first-child{border-radius:9%;clip-path:none}.avx.avp.avi.avj .avfr{left:-86%;top:-86%;width:272%;height:272%;animation:none}
+.avx.avp{position:relative;overflow:visible;background:none;margin:calc(var(--s,40px) * .2)}.avx.avp>img:first-child{border-radius:10px}   /* (a percentage margin is a share of the CONTAINER's width: in a wide row an avatar with a frame pushed the row to several times its height - the weekly results, the owner Nov 23. It is capped at the frame's own reserve: --s is the avatar's size, set by avHTML) */
+.avx.avp.avi.avj{margin:calc(var(--s,40px) * .36)}.avx.avp.avi.avj>img:first-child{border-radius:9%;clip-path:none}.avx.avp.avi.avj .avfr{left:-86%;top:-86%;width:272%;height:272%;animation:none}
 .avx.avp.avi>img:first-child{border-radius:0;clip-path:ellipse(35% 43% at 50% 50%)}.avx.avp.avi .avfr{left:-11.5%;top:-23.6%;width:123%;height:140%}
 .avx.avp .avfr{position:absolute;left:-19.5%;top:-19.5%;width:139%;height:139%;pointer-events:none;animation:fshine 2.6s ease-in-out infinite}
 .avx.avp.avfa>img:first-child{transform:scale(var(--afs,.9))}
@@ -321,6 +321,9 @@ background:linear-gradient(#31c24a,#12822a);border:3px solid #6ff08a;box-shadow:
 .flag{vertical-align:middle;border-radius:3px;box-shadow:0 0 0 1px #0006}
 /* ratings: the owner's mockup (ornate tabs, an emblem header with a crown and laurels, laurel medals, framed rows) in a compact size, so that about ten rows are on a phone's page; everything is sized from the page's own height (vh) */
 #leader{padding:60px 10px 6px;--lbrow:clamp(22px,5.7vh,42px);--lbmd:calc(var(--lbrow) * 1.22);--lbav:calc(var(--lbrow) - 5px);--lbst:calc(var(--lbrow) * .74);--lbfl:calc(var(--lbrow) * .5);--lbnm:calc(var(--lbrow) * .5);--lbsb:calc(var(--lbrow) * .36)}
+:root{--lbrow:clamp(22px,5.7vh,42px);--lbmd:calc(var(--lbrow) * 1.22);--lbav:calc(var(--lbrow) - 5px);--lbst:calc(var(--lbrow) * .74);--lbfl:calc(var(--lbrow) * .5);--lbnm:calc(var(--lbrow) * .5);--lbsb:calc(var(--lbrow) * .36)}   /* (the defaults of the .lbr row: it is used far from the ratings screen too) */
+#wfFriends{--lbrow:46px;--lbmd:56px;--lbav:40px;--lbst:30px;--lbfl:22px;--lbnm:20px;--lbsb:14px}#wfFriends .lbr .btn{padding:4px 10px;font-size:14px}
+#clubsScr,#sdList{--lbrow:clamp(22px,5.7vh,42px);--lbmd:calc(var(--lbrow) * 1.22);--lbav:calc(var(--lbrow) - 5px);--lbst:calc(var(--lbrow) * .74);--lbfl:calc(var(--lbrow) * .5);--lbnm:calc(var(--lbrow) * .5);--lbsb:calc(var(--lbrow) * .36)}   /* (the .lbr row is a grid of these sizes: outside #leader it had none and fell apart into one tall column - the club's members, the owner Dec 2) */
 #leader .head{margin-bottom:clamp(3px,1vh,8px);gap:clamp(5px,1.4vw,12px);max-width:1120px}
 #leader .head .back{width:clamp(28px,8.2vh,46px)!important;height:clamp(28px,8.2vh,46px)!important;flex:none}
 .lbtabs{flex:1;margin:0;gap:clamp(4px,1.1vw,10px)}
@@ -1004,7 +1007,7 @@ background:linear-gradient(#5a8a4a,#2e5a26);box-shadow:inset 0 2px 0 #fff4,0 3px
 #lbChatLog{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:6px 2px;-webkit-overflow-scrolling:touch;scrollbar-width:thin;min-height:0}#lbChatLog .muted{text-align:center;margin:auto 0}
 #lbChatEmoRow{display:none;flex-wrap:wrap;gap:4px;padding:4px 0}#lbChatEmoRow.on{display:flex}#lbChatEmoRow button{border:0;background:#1b2543;border-radius:8px;font-size:22px;padding:3px 6px;cursor:pointer}
 #lbChatG{position:fixed;left:calc(max(2px,env(safe-area-inset-left)) + 64px / var(--uiz,1));bottom:calc(38px / var(--uiz,1) - 15px);z-index:17;width:40px;height:40px;border-radius:50%;border:2px solid #ffd45a;background:linear-gradient(#2d6cdf,#123a8e);color:#fff;font-size:19px;line-height:1;cursor:pointer;padding:0;display:none;zoom:var(--uiz,1);box-shadow:0 3px 8px #0009}#lbChatG.on{display:block}   /* the owner (marked on his Telegram screenshot): the round "write a message" key stands just beyond the zoom + / - keys at the table's bottom-left corner, centred on them, not on top of the + (a watcher keeps the old corner above his microphone key); the corner feed of new lines starts after it */
-#lbChatG.spec{left:12px;bottom:122px}
+#lbChatG.spec{left:12px;top:36px;bottom:auto}   /* a watcher of a lobby match: the chat key and the mic key (#specMic) stand in the top-left corner under the "Spectating" tag (the owner, Dec 2, marked it on a picture); they were over the table's bottom-left */
 body:has(#lbChatG.on:not(.spec)) #liveFeed{left:calc(42px + 70px / var(--uiz,1))}
 .lbprz{text-align:center;font-weight:700;color:#ffe27a}
 .mh520 #lbBody{padding:6px 8px;max-height:calc(100% - 52px)}.mh520 .lbt{flex-basis:148px;padding:0 0 5px}.mh520 .lbart{aspect-ratio:2.3/1;background-position:center 35%}.mh520 .lbt .lbnm{margin:-15px 4px 0}.mh520 .lbt .lbnm b{font-size:clamp(14px,12cqw,17px)}.mh520 .lbt .lbtp,.mh520 .lbt .lbtf{margin:3px 6px 0;padding:2px 4px;font-size:clamp(10px,7.6cqw,12px);white-space:nowrap}.mh520 .lbt .lbtk{font-size:11px;padding:1px 6px}
@@ -1344,7 +1347,7 @@ background:linear-gradient(90deg,#1b2645 0,#1b2645 44%,#1b264500 76%),var(--art)
 
 
 /* achievements-v2 look everywhere: blurred scene background, ribbon section headers, art cards */
-#modal .panel.achp{background:linear-gradient(#050a1cb8,#050a1ce6),var(--ach2-bg-g) center/cover,#050a1c!important;background-clip:padding-box!important}
+#modal .panel.achp{background:radial-gradient(ellipse 88% 42% at 50% 108%,#9a50ff88,#0000 72%),radial-gradient(ellipse 60% 28% at 50% -2%,#ffd24d34,#0000 74%),linear-gradient(#1a3aa8d4,#26157aea),var(--ach2-bg-g) center/cover,#171d70!important;background-clip:padding-box!important}   /* (the owner, Nov 28 and Dec 2: "the windows are black and dull": a deep blue-violet fill with a violet bloom at the bottom and a gold one at the top; the stars on top of it come from pro_i_glam.js - this plain rule keeps the window violet even if that script has not run) */
 .screen>.panel{background:linear-gradient(#050a1cb0,#050a1cdd),var(--ach2-bg-g) center/cover,#050a1c!important;background-clip:padding-box!important}
 .setsec,.chh{position:relative;display:block;text-align:center;font-family:Philosopher,Georgia,serif;font-weight:700;font-size:clamp(15px,1.7vw,21px);color:#fff;text-shadow:0 2px 3px #000;padding:clamp(7px,1.2vw,12px) 52px;margin:12px auto 8px;width:max-content;min-width:56%;max-width:100%;box-sizing:border-box;white-space:nowrap;background:var(--ach-rib-g) 0 0/100% 114% no-repeat;border:0}
 .chh i{display:none}
@@ -1413,9 +1416,9 @@ h1,h2,h3,.btn,.tab,b{letter-spacing:.2px}
 #modal .dm{background:linear-gradient(#10204f,#08112c);border:1px solid #234b9e;border-radius:10px}#modal .dm.rdy{border-color:#c9951e;box-shadow:0 0 10px #ffb30033}
 #modal .avs button{background:linear-gradient(#0f1b44,#08102a);border:2px solid #c9951e55;border-radius:12px}#modal .avs button.on{border-color:#ffcf3d;box-shadow:0 0 12px #ffb300aa}
 #modal .name,#modal input.name{background:#060c24;border:1px solid #2a4690;color:#fff}
-#modal .panel.scened{min-height:min(300px,100%);padding-top:calc(var(--shd,120px) - 62px);background:linear-gradient(180deg,#0000 0,#0000 calc(var(--shd,120px) - 46px),#060a1c calc(var(--shd,120px) + 6px)),var(--scene) top center/100% auto no-repeat,#060a1c!important}
+#modal .panel.scened{min-height:min(300px,100%);padding-top:calc(var(--shd,120px) - 62px);background:radial-gradient(ellipse 94% 46% at 50% 106%,#9a50ffa8,#0000 72%),radial-gradient(ellipse 72% 28% at 50% 62%,#4a72f044,#0000 72%),linear-gradient(180deg,#0000 0,#0000 calc(var(--shd,120px) - 46px),#16286e calc(var(--shd,120px) + 6px)),radial-gradient(ellipse 58% 64% at 50% 88%,#6a4ce6f0,#3a56c8aa 46%,#0000 88%) top center/100% calc(var(--shd,120px) + 8px) no-repeat,var(--scene) top center/100% auto no-repeat,#16286e!important;background-blend-mode:normal,normal,normal,screen,normal,normal!important}   /* (the bottom of the victory window was near-black: the same deep blue-violet fill as the other windows, in plain CSS so that it does not depend on pro_i_glam.js) */
 #modal .panel.scened #mIcon{display:none}
-#modal .panel.scened #mTitle{display:inline-block;background:#050a1ccc;border:1px solid #2f4a9a55;border-radius:14px;padding:2px 18px;margin-top:0}
+#modal .panel.scened #mTitle{display:inline-block;background:#1a1a64cc;border:1px solid #6a7ae066;border-radius:14px;padding:2px 18px;margin-top:0}
 #modal .panel.scened #mTitle{font-size:34px;letter-spacing:.5px;text-shadow:0 3px 0 #2a1a00,0 0 20px #000,0 0 18px #ffb300aa}
 #modal .mgart{height:92px;max-width:42%;object-fit:contain;filter:drop-shadow(0 4px 10px #000a);float:left;margin:0 10px 4px 0}
 
@@ -1950,7 +1953,7 @@ html.mh460 .ibmd .ibd-ban{height:23%}html.mh460 .ibmd h3{margin-top:.9cqw}
 #wLobList{flex:1;overflow:auto;display:flex;flex-direction:column;gap:7px;min-height:0;-webkit-overflow-scrolling:touch;scrollbar-width:thin}#wLobList .muted{text-align:center;margin:auto 0;font-size:13px}
 .wlc{background:linear-gradient(135deg,#17306a,#0d1c42);border:1px solid #3b6fd0;border-radius:12px;padding:6px 8px;display:flex;flex-direction:column;gap:5px;flex:none}.wlc.off{opacity:.55}
 .wlt{display:flex;align-items:baseline;gap:6px;color:#fff}.wlt b{font-size:14px}.wlt em{font-style:normal;color:#7ee08a;font-weight:700;font-size:13px}.wlt span{margin-left:auto;color:#ffd45a;font-size:12px;white-space:nowrap}
-.wlh{display:flex;align-items:center;gap:7px}.wlh .wln{flex:1;min-width:0;line-height:1.25}.wln b{display:block;color:#e8eefc;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wln small{color:#9fb4d8;font-size:11px}
+.wlh{display:flex;align-items:center;gap:7px}.wlh .wln{flex:1;min-width:0;line-height:1.25}.wlh .wlav{flex:none;width:44px;height:40px;display:grid;place-items:center}.wlh .wlav .avx{margin:0!important}.wlh .wlav .avx.avp{transform:scale(.8)}.wlh .wlav .avx.avp.avj{transform:scale(.46)}.wln b{display:block;color:#e8eefc;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wln small{color:#9fb4d8;font-size:11px}
 .wlc .btn{align-self:flex-end;padding:5px 14px;font-size:13px}.wlc .btn:disabled{opacity:.6}
 .wrf{padding-top:6px;flex:none}.wrf .btn{width:100%;padding:7px 8px;font-size:14px}
 #wChatEmoRow{display:none;flex-wrap:wrap;gap:4px;padding:4px 0;max-height:96px;overflow:auto;flex:none}#wChatEmoRow.on{display:flex}#wChatEmoRow button{border:0;background:#1b2543;border-radius:8px;font-size:22px;padding:3px 6px;cursor:pointer}#wChatEmoRow .stkimg{height:34px;display:block}
@@ -11082,6 +11085,7 @@ const lbRibbonURL = i => lbUrl("p" + i, () => { const m = LB_METAL[i]; return `<
 const lbEmblemURL = () => lbUrl("emb", () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs>${lbGrad("g", LB_METAL[0])}<radialGradient id="o" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#58b0ff"/><stop offset=".6" stop-color="#1a58c8"/><stop offset="1" stop-color="#0a2468"/></radialGradient></defs>${lbLaurel(50, 56, 37, 8, 18, 152, "url(#g)", 1.45)}<circle cx="50" cy="56" r="27" fill="url(#o)" stroke="#e9b838" stroke-width="2"/>${lbCrown(50, 3, 30, "url(#g)", "#9a6200")}</svg>`);
 const lbSideURL = side => lbUrl("s" + side, () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 50"><defs>${lbGrad("g", LB_METAL[0])}</defs>${lbLaurel(side < 0 ? 22 : -2, 25, 22, 6, 20, 150, "url(#g)", 0.8, [side < 0 ? -1 : 1])}</svg>`);
 const lbBallURL = () => lbUrl("ball", () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 120"><defs>${lbGrad("g", LB_METAL[0])}<radialGradient id="b" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="#6a7390"/><stop offset=".28" stop-color="#1a1d2c"/><stop offset="1" stop-color="#000"/></radialGradient></defs>${lbLaurel(110, 88, 56, 9, 14, 120, "url(#g)", 1.9)}<circle cx="110" cy="84" r="40" fill="url(#b)"/><circle cx="110" cy="80" r="15" fill="#fff"/><text x="110" y="87" text-anchor="middle" font-family="Georgia,serif" font-weight="900" font-size="21" fill="#111">8</text><ellipse cx="94" cy="62" rx="13" ry="7" transform="rotate(-30 94 62)" fill="#ffffff55"/></svg>`);
+const lbMedalCell = i => i < 3 ? `<i class="lbmd" style="background-image:${lbMedalURL(i)}"></i>` : `<span class="rkn">${fmt(i + 1)}</span>`;   // the rank cell of a rating-like row: laurel medals for places 1-3, a round number after them
 function lbDecoFit() { const d = $("lbDeco"); if (d) d.style.display = $("lbList").querySelectorAll(".lbr").length > 4 ? "none" : ""; }   // the 8 ball in laurels at the bottom shows only where the list is short (it would shine through the rows otherwise)
 function lbArtInit() { const st = $("leader").style; if (st.getPropertyValue("--lb-emb")) return; st.setProperty("--lb-emb", lbEmblemURL()); st.setProperty("--lb-l", lbSideURL(-1)); st.setProperty("--lb-r", lbSideURL(1)); st.setProperty("--lb-ball", lbBallURL()); }
 function buildLeader() {
@@ -11089,7 +11093,7 @@ lbArtInit();
 document.querySelectorAll("[data-lb]").forEach(t => t.classList.toggle("on", t.dataset.lb === lbScope));
 const clTab = document.querySelector("[data-lb=clubs]"); if (clTab) clTab.textContent = "🛡 " + T("Klub ligalari");
 $("lbFlag").innerHTML = profile.country ? flagHTML(profile.country, 16) : "🏳️";
-const medal = i => i < 3 ? `<i class="lbmd" style="background-image:${lbMedalURL(i)}"></i>` : `<span class="rkn">${fmt(i + 1)}</span>`;
+const medal = lbMedalCell;
 const row = (u, rank, me, cls = "") => `<div class="lbr${me ? " me" : ""} ${cls}${rank < 3 ? " r" + (rank + 1) : ""}"><div class="rk">${medal(rank)}</div>
 <div class="avc">${avHTML(u.avatar, u.frame, 40)}</div>${lbStar(u.level)}<span>${flagHTML(u.country)}</span>
 <div class="nm"><div><b>${esc(u.name)}</b>${clubTag(u, 16)}${tableBadge(me ? profile.tableSkin : u.tbl, me ? (profile.editions || {})[profile.tableSkin] : u.tblNo)}${me ? ` <small class="muted">(${T("siz")})</small>` : ""}<small class="sub">${leagueName(u.league)}${u.club ? ` · 🛡 ${esc(u.club)}` : ""}</small></div></div>
@@ -12043,7 +12047,7 @@ function lbWatch(room) { if (!LB || !room) return; Snd.click(); joinSpectate(roo
 // the lobby's voice room goes on while I watch (talk with the others in the lobby): a round mic button on the watching screen
 function specMicOn() {
 if (!LB || $("specMic")) return;
-const b = document.createElement("button"); b.id = "specMic"; b.className = "gbtn gv"; b.style.cssText = "position:fixed;left:12px;bottom:76px;z-index:70;display:grid;place-items:center";
+const b = document.createElement("button"); b.id = "specMic"; b.className = "gbtn gv"; b.style.cssText = "position:fixed;left:12px;top:84px;z-index:70;display:grid;place-items:center";
 b.onclick = () => { LobbyVoice.micTap(); specMicPaint(); };
 $("gameUi").appendChild(b); specMicPaint(); b._t = setInterval(specMicPaint, 700);
 }
@@ -13373,8 +13377,9 @@ box.innerHTML = `<div class="evhead"><button class="btn gray" id="evBack">‹ ${
 $("evBack").onclick = buildEvents;
 box.querySelectorAll("[data-sdc]").forEach(b => b.onclick = () => { const i = +b.dataset.sdc; if (s.got[i]) return; s.got[i] = 1; giveReward2(SD_MILESTONES[i][1]); Snd.coin(6); showdownScreen(); });
 Net.sync().then(() => Net.api("/api/leaderboard?scope=showdown")).then(r => {
-const row = (u, i, me) => `<div class="lbr${me ? " me" : ""}"><div class="rk">${i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}</div>${avHTML(u.avatar, u.frame, 40)}
-<div class="nm">${lbStar(u.level)}${flagHTML(u.country)}<b>${esc(u.name)}</b>${clubTag(u)}${tableBadge(u.tbl, u.tblNo)}</div><div class="h" style="color:#ffe27a">♞ ${fmt(u.sd)}</div></div>`;
+const row = (u, i, me) => `<div class="lbr${me ? " me" : ""}${i < 3 ? " r" + (i + 1) : ""}"><div class="rk">${lbMedalCell(i)}</div>
+<div class="avc">${avHTML(u.avatar, u.frame, 40)}</div>${lbStar(u.level)}<span>${flagHTML(u.country)}</span>
+<div class="nm"><div><b>${esc(u.name)}</b>${clubTag(u)}${tableBadge(u.tbl, u.tblNo)}</div></div><div class="amt">♞ ${fmt(u.sd)}</div></div>`;
 $("sdList").innerHTML = r.top.map((u, i) => row(u, i, u.id === r.me.id)).join("") + (r.top.some(u => u.id === r.me.id) ? "" : row(r.me, r.me.rank - 1, true));
 }).catch(() => { $("sdList").innerHTML = `<div class="muted" style="text-align:center">📡 ${T("Server bilan aloqa yo'q. Internetni tekshiring.")}</div>`; });
 }
@@ -13627,8 +13632,8 @@ buttons: [{label: T("Qo'shilish"), cls: "green", fn: () => { try { codeJoin($("l
 pvp: () => startMatch("pvp", CITIES[1]), practice: () => startMatch("practice", CITIES[0])};
 box.querySelectorAll(".mgc").forEach(el => el.onclick = () => acts[el.dataset.act]());
 Net.api("/api/friends").then(r => {
-$("wfFriends").innerHTML = r.friends.length ? r.friends.map(f => `<div class="lbr"><div class="rk">${f.online ? '<span style="color:#3fe052">●</span>' : "○"}</div>${avHTML(f.avatar, f.frame, 40)}
-<div class="nm">${lbStar(f.level)}${flagHTML(f.country)}<b>${esc(f.name)}</b>${clubTag(f)}</div><button class="btn green" data-chal="${f.id}" ${f.online ? "" : "disabled"}>⚔️ ${T("Chaqirish")}</button></div>`).join("")
+$("wfFriends").innerHTML = r.friends.length ? r.friends.map(f => `<div class="lbr" style="grid-template-columns:30px calc(var(--lbav) + 8px) 1fr auto"><div class="rk">${f.online ? '<span style="color:#3fe052">●</span>' : "○"}</div><div class="avc">${avHTML(f.avatar, f.frame, 40)}</div>
+<div class="nm"><div>${lbStar(f.level)}${flagHTML(f.country)}<b>${esc(f.name)}</b>${clubTag(f)}</div></div><button class="btn green" data-chal="${f.id}" ${f.online ? "" : "disabled"}>⚔️ ${T("Chaqirish")}</button></div>`).join("")
 : `<div style="text-align:center;padding:10px">${T("Hali do'stlaringiz yo'q. Kodingizni ulashing!")} <button class="btn blue" data-go="friendsScr">${T("Do'stlar")}</button></div>`;
 box.querySelectorAll("[data-chal]").forEach(b => b.onclick = () => lobbyCreate(null, [b.dataset.chal]));
 }).catch(() => { $("wfFriends").textContent = "📡 " + T("Server bilan aloqa yo'q. Internetni tekshiring."); });
@@ -14171,7 +14176,7 @@ function sync() {   // the log belongs to ONE lobby; the round chat button on th
 const c = LB ? LB.code : "";
 if (c !== code) { code = c; log = []; unread = 0; if (!c) close(); badge(); }
 const g = $("lbChatG"), on = inMatch() && !isOpen();
-g.classList.toggle("on", on); g.classList.toggle("spec", !!(on && game.net && game.net.spec)); g.style.bottom = "";   // (a watcher has the lobby's mic button in the old corner: the chat button sits above it, see #lbChatG.spec)
+g.classList.toggle("on", on); g.classList.toggle("spec", !!(on && game.net && game.net.spec)); g.style.bottom = "";   // (a watcher: the chat key and the mic key stand in the top-left corner, under the tag - see #lbChatG.spec and specMicOn)
 }
 function draw() {
 const el = $("lbChatLog"); if (!el) return;
@@ -14255,7 +14260,7 @@ $("wLobT").textContent = `🎱 ${T("Lobbilar")}${list.length ? " · " + list.len
 el.innerHTML = list.length ? list.map(o => { const me = o.uid === mine;
 const G = o.kind === "board" ? ({shashka: ["♟️", "Shashka"], magic: ["✨", "Sehrli shaxmat"], mafia: ["🕵️", "Mafiya"], hockey: ["🏒", "Aeroxokkey"], tennis: ["🏓", "Stol tennisi"]}[o.game] || ["🎲", "Shashka"]) : null;   // (a BOARD room: the game instead of the table, no entry fee)
 return `<div class="wlc${o.open ? "" : " off"}"><div class="wlt">${G ? `<b>${G[0]} ${esc(T(G[1]))}</b><em>${o.n}/${o.max}</em><span>${o.stake ? "🎲 " + fmt(o.stake) + (o.game === "mafia" ? "/" + fmt(o.stake * 3) : "") : "🌐"}</span>` : `<b>${esc(cityName(o.city))}${o.rule === "nine" ? " · 9-ball" : ""}</b><em>${o.n}/${o.max}</em><span>${esc(TT("Kirish to'lovi: {0}", fmt(o.fee)))} 🪙</span>`}</div>
-<div class="wlh">${avHTML(normAv(o.avatar | 0), o.frame | 0, 34)}<div class="wln"><b>${esc(pname(o.name))}</b><small>${esc(lgName(o.league))}</small></div>${leagueImg(o.league | 0, 28)}</div>
+<div class="wlh"><div class="wlav">${avHTML(normAv(o.avatar | 0), o.frame | 0, 34)}</div><div class="wln"><b>${esc(pname(o.name))}</b><small>${esc(lgName(o.league))}</small></div>${leagueImg(o.league | 0, 28)}</div>
 ${me ? "" : `<button class="btn green" data-w="${esc(o.wid)}" ${o.open ? "" : "disabled"}>${o.open ? T("Qo'shilish") + " ➜" : T("Yopilgan")}</button>`}</div>`; }).join("") : `<p class="muted">${T("Hozircha ochiq lobbi yo'q")}</p>`;
 el.scrollTop = sc;
 const hosting = !!(LB && LB.role === "host" && LB.state === "open" && !LB.pending);
@@ -16003,9 +16008,10 @@ box.innerHTML = `<div style="display:flex;gap:14px;align-items:center;flex-wrap:
 <button class="btn red" id="clubLeave" style="padding:6px 14px">${T("Klubdan chiqish")}</button></div>
 ${chestHTML(r.chest)}
 <div class="tabs subtabs"><button class="tab${clubTab === "members" ? " on" : ""}" data-ct="members">👥 ${T("A'zolar")}</button><button class="tab${clubTab === "chat" ? " on" : ""}" data-ct="chat">💬 Chat</button></div>
-${clubTab === "members" ? r.members.map((u, i) => `<div class="lbr${u.id === me ? " me" : ""}"><div class="rk">${i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}</div>${avHTML(u.avatar, u.frame, 44)}
-<div class="nm">${lbStar(u.level)}${flagHTML(u.country)}<div style="min-width:0"><b>${esc(u.name)}</b>${tableBadge(u.tbl, u.tblNo)} ${u.role === "owner" ? "👑" : ""}${u.online ? ' <span style="color:#3fe052">●</span>' : ""}<small class="sub">${leagueName(u.league)}</small></div></div>
-<div class="h" style="color:#ffe27a;font-size:18px">${fmtS(u.weekWon)} <span class="coin"></span></div></div>`).join("")
+${clubTab === "members" ? r.members.map((u, i) => `<div class="lbr${u.id === me ? " me" : ""}${i < 3 ? " r" + (i + 1) : ""}"><div class="rk">${lbMedalCell(i)}</div>
+<div class="avc">${avHTML(u.avatar, u.frame, 40)}</div>${lbStar(u.level)}<span>${flagHTML(u.country)}</span>
+<div class="nm"><div><b>${esc(u.name)}</b>${tableBadge(u.tbl, u.tblNo)}${u.role === "owner" ? " 👑" : ""}${u.online ? ' <span style="color:#3fe052">●</span>' : ""}<small class="sub">${leagueName(u.league)}</small></div></div>
+<div class="amt">${fmtS(u.weekWon)} <span class="coin"></span></div></div>`).join("")
 : `<div class="chatbox" id="clubChat">${chatHTML(r.chat)}</div><div style="display:flex;gap:8px;margin-top:8px"><input class="name" id="clubMsg" maxlength="140" placeholder="${T("Xabar yozing…")}"><button class="btn green" id="clubSend">➤</button></div>`}`;
 box.querySelectorAll("[data-ct]").forEach(b => b.onclick = () => { clubTab = b.dataset.ct; clubHome(r); });
 box.querySelectorAll("[data-chest]").forEach(b => b.onclick = () => { b.disabled = true; Net.api("/api/clubs/chest", {tier: +b.dataset.chest}).then(() => { Snd.coin(6); burst(); return Net.sync(); }).then(() => buildClubs()).catch(e => { toast("⚠️", errText(e), T("Klub sandig'i")); buildClubs(); }); });
