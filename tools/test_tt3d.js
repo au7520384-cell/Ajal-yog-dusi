@@ -4,6 +4,7 @@
 // of before): "put the 1st in the place of the 2nd, exactly like that".  So the room AND the table are now HIS PICTURE (art/tt_hall.webp, painted on the #tbBg canvas by pro_g_tennis.js), the camera is a pinhole FITTED to the
 // table of that picture (tools/fit_tt_camera.py; a warp tbtWx puts the net where the picture has it), and pro_gy_tt3d.js draws with three.js only what moves: the two bats, the ball and their shadows on the table, on a
 // TRANSPARENT canvas (#tbGl) over the picture (the files of tt3d/: three.min.js, paddle.glb, ball.glb; the table model of before is gone).  The rules / physics / finger of pro_g_tennis.js are untouched.
+// (Dec 3: the owner's dark wooden hall replaced the golden one: a new picture, measured by tools/measure_tt_hall.py, a new fit: TBT_CAM, TBT_WM; the checks below are the same.)
 //  - the scene is built (three.js r159: lights, an invisible shadow plane, an invisible slab under the table top, two bats, the ball: no room, no table, no net), the canvas is transparent and shows
 //  - the 3D camera is the flat picture's pinhole over the canvas with its margins (the screen's shape): eight world points land on the same pixels (< 0.5 px) as tbtProj says; the table's four corners and the net land
 //    on the picture's own (the corners within 2 px of the 1280 x 720, the net within 4)
@@ -48,12 +49,12 @@ const GL = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swifts
       for (const [x, y, z] of pts) { const v = new THREE.Vector3(tbtWx(x), y, z).project(TB3.C), a = [(v.x + 1) / 2 * W - mx, (1 - v.y) / 2 * H - my], f = tbtProj(x, y, z); d = Math.max(d, Math.abs(a[0] - f[0]), Math.abs(a[1] - f[1])); rows.push([a.map(Math.round), f.map(Math.round)]); } return { d, rows: rows.slice(0, 3) }; });
     ok(cam.d < 0.5, "the 3D camera is the flat picture's pinhole: eight points land on the same pixels (max difference < 0.5 px)", cam);
 
-    // the picture's table: where its four corners and its net are on the 1280 x 720 (measured on the picture, 1672 x 940, by tools/fit_tt_camera.py)
-    const fit = await p.evaluate(() => { const k = 1280 / 1672, E = { nl: [273.1, 823.5, -137, -76.25], nr: [1398.9, 823.5, -137, 76.25], fl: [597.0, 415.5, 137, -76.25], fr: [1075.0, 415.5, 137, 76.25] }; let worst = 0; for (const n in E) { const [px, py, x, z] = E[n], q = tbtProj(x, 0, z); worst = Math.max(worst, Math.hypot(px * k - q[0], py * k - q[1])); }
-      const top = tbtProj(0, 15.25, 0)[1], base = tbtProj(0, 0, 0)[1], xs = []; for (let x = -220; x <= 220; x += 10) xs.push(tbtWx(x)); return { worst, top: top - 497 * k, base: base - 562 * k, a: [tbtWx(-137) + 137, tbtWx(0) - TBT_WM, tbtWx(137) - 137], mono: xs.every((v, i) => !i || v > xs[i - 1]) }; });
+    // the picture's table: where its four corners and its net are on the 1280 x 720 (measured on the picture, 1672 x 940, by tools/measure_tt_hall.py)
+    const fit = await p.evaluate(() => { const k = 1280 / 1672, E = { nl: [297.2, 794.0, -137, -76.25], nr: [1380.3, 794.0, -137, 76.25], fl: [593.2, 415.8, 137, -76.25], fr: [1077.1, 415.8, 137, 76.25] }; let worst = 0; for (const n in E) { const [px, py, x, z] = E[n], q = tbtProj(x, 0, z); worst = Math.max(worst, Math.hypot(px * k - q[0], py * k - q[1])); }
+      const top = tbtProj(0, 15.25, 0)[1], base = tbtProj(0, 0, 0)[1], xs = []; for (let x = -220; x <= 220; x += 10) xs.push(tbtWx(x)); return { worst, top: top - 497.7 * k, base: base - 560.0 * k, a: [tbtWx(-137) + 137, tbtWx(0) - TBT_WM, tbtWx(137) - 137], mono: xs.every((v, i) => !i || v > xs[i - 1]) }; });
     ok(fit.worst < 2, "the four corners of the picture's table land within 2 px of where the picture has them", fit);
     ok(Math.abs(fit.top) < 4 && Math.abs(fit.base) < 4, "the net (its top and its foot) lands within 4 px of the picture's net", fit);
-    ok(fit.a.every(v => Math.abs(v) < 1e-6) && fit.mono, "the warp keeps the table's ends, puts the net where the picture has it (-20.5 cm), and is monotone (no fold)", fit);
+    ok(fit.a.every(v => Math.abs(v) < 1e-6) && fit.mono, "the warp keeps the table's ends, puts the net where the picture has it (-24.6 cm), and is monotone (no fold)", fit);
 
     // the scene: no room, no table, no net: lights, two invisible helpers, the two bats, the ball
     const sc = await p.evaluate(() => { const own = new Set(); for (const o of [TB3.pad[0], TB3.pad[1], TB3.ball]) o.traverse(x => own.add(x)); const extra = [], lights = [], names = []; TB3.S.traverse(o => { if (o.name) names.push(o.name); if (o.isMesh && !own.has(o)) extra.push(o.material.type + (o.material.colorWrite === false ? "/depth-only" : "")); if (o.isLight) lights.push(o.type); });

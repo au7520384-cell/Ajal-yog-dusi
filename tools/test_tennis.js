@@ -50,12 +50,12 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     const fit = await p.evaluate(() => { const r = document.getElementById("tbWrap").getBoundingClientRect(); return { fits: r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, ratio: +(r.width / r.height).toFixed(3) }; });
     ok(fit.fits && Math.abs(fit.ratio - 16 / 9) < 0.02, "the picture fits the screen with its own proportions (16:9)", fit);
     await sleep(1800); if (SHOT) await p.screenshot({ path: path.join(SHOT, "01_table.png") });
-    // the owner's hall (Nov 29: "like that picture") is the background, painted on its own canvas (#tbBg: the box has no picture of its own); the flat canvas over it holds only my red paddle, the ball and the marks
+    // the owner's hall (Nov 29: "like that picture"; Dec 3: the dark wooden hall: a deep blue table, thin white lines, brown wood and brick) is the background, painted on its own canvas (#tbBg: the box has no picture of its own); the flat canvas over it holds only my red paddle, the ball and the marks
     const painted = await p.evaluate(() => { const bg = document.getElementById("tbBg"), gb = bg.getContext("2d"), [W, H, bw, bh, bx, by] = TBF.sig.split(",").map(Number), d = gb.getImageData(bx, by, bw, bh).data; let blue = 0, white = 0, warm = 0, n = 0;
-      for (let i = 0; i < d.length; i += 4 * 7) { const r = d[i], gg = d[i + 1], bb = d[i + 2]; n++; if (bb > 140 && bb > r + 60 && bb > gg + 30) blue++; if (r > 215 && gg > 215 && bb > 215) white++; if (r > 60 && r > bb * 1.8 && r > gg) warm++; }
+      for (let i = 0; i < d.length; i += 4 * 7) { const r = d[i], gg = d[i + 1], bb = d[i + 2]; n++; if (bb > 100 && bb > r + 60 && bb > gg + 30) blue++; if (r > 170 && gg > 170 && bb > 190) white++; if (r > 45 && r > bb * 1.5 && r > gg) warm++; }
       const c = document.getElementById("tbCv"), g = c.getContext("2d"), f = g.getImageData(0, 0, c.width, c.height).data; let red = 0, solid = 0; for (let i = 0; i < f.length; i += 4 * 7) { const r = f[i], gg = f[i + 1], bb = f[i + 2]; if (r > 190 && gg < 110 && bb < 120) red++; if (f[i + 3] > 0) solid++; }
       return { blue, white, warm, n, red, solid, flatCorner: g.getImageData(3, 3, 1, 1).data[3], bgOpaque: gb.getImageData(bx + 5, by + 5, 1, 1).data[3] }; });
-    ok(painted.blue > 3000 && painted.warm > 0.3 * painted.n && painted.white > 60 && painted.bgOpaque === 255, "the hall is painted behind the field (the blue table, the white lines and net, the warm brick and floor), on its own canvas", painted);
+    ok(painted.blue > 3000 && painted.warm > 0.25 * painted.n && painted.white > 60 && painted.bgOpaque === 255, "the hall is painted behind the field (the blue table, the white lines and net, the warm brick and floor), on its own canvas", painted);
     ok(painted.red > 150 && painted.flatCorner === 0 && painted.solid < painted.n * 0.2, "the flat canvas over it is clear except my red paddle, the ball and the marks", painted);
 
     // ------------------------------------------------------------------ the camera and the finger
