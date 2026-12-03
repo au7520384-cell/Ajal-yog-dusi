@@ -387,6 +387,7 @@ function rollWeek() {
   clubRank.slice(0, CLUB_PRIZES.length).forEach((x, i) => x.c.members.forEach(id => db.users[id] && grant(db.users[id], {cash: CLUB_PRIZES[i], coins: 0, kind: "club", from: x.c.name})));
   clubRank.forEach((x, i) => { x.c.lastWeek = {rank: i + 1, score: x.score}; x.c.league = Math.min(6, Math.floor(Math.log10(x.score + 1) / 1.4)); });
   state.lastWeek = {week: prev, countries, top: played.slice(0, 20).map(u => ({name: u.name, avatar: u.avatar, frame: u.frame || 0, country: u.country || "", level: u.level, won: u.weekWon}))};
+  try { gwRoll(prev); } catch (e) { console.error("game boards:", e.message); }
   state.week = curWeek();
   lbCache.clear(); markDirty();
   try { chanQueueWeek(prev, played); } catch (e) { console.error("chan week:", e.message); }
@@ -394,6 +395,73 @@ function rollWeek() {
 }
 setInterval(rollWeek, 60000);
 function grant(u, g) { (u.grants = u.grants || []).push({...g, at: Date.now()}); markDirty(); }
+// ---------------------------------------------------------------- the weekly boards of the other games
+// The owner (Dec 2): "shashka / chess / mafia / air hockey / table tennis each get their own rating, a 7-day contest like the billiard one, prizes 1st 150, 2nd 100, 3rd 50 (cash), announced after the 7 days".
+// A board counts WINS against real people that the SERVER itself saw: an arcade match is played by the server, so is a Mafia match; a shashka / chess match is replayed move by move on the server's own copy of the rules
+// (or a resignation after enough moves). A win by leaving, by the clock, a draw, or a win over a bot counts nothing, and the same two accounts can give each other at most GW_PAIR_CAP wins a week (no trading wins).
+const GW_GAMES = ["shashka", "magic", "mafia", "hockey", "tennis"], GW_PRIZES = [150, 100, 50], GW_PAIR_CAP = 3, GW_MIN_MOVES = 16, GW_MAFIA_MIN = 3;
+const gwCache = new Map();   // game -> {w, at, list}
+const gwWins = (u, game, week = curWeek()) => u && u.gw && u.gw.week === week ? u.gw.w[game] | 0 : 0;
+function gwCount(u, game, vsUid) {   // one counted win for `u` (vsUid: the loser of a 1-on-1 match, for the pair limit)
+  if (!u || !GW_GAMES.includes(game)) return false;
+  rollWeek();   // (the old week is closed first: its board must not be wiped by the first win of the new one)
+  const w = curWeek(); let g = u.gw;
+  if (!g || g.week !== w) g = u.gw = {week: w, w: {}, at: {}, vs: {}};
+  if (vsUid) { const k = game + ":" + vsUid; if ((g.vs[k] | 0) >= GW_PAIR_CAP) return false; g.vs[k] = (g.vs[k] | 0) + 1; }
+  g.w[game] = (g.w[game] | 0) + 1; g.at[game] = Date.now();
+  gwCache.delete(game); markDirty(); return true;
+}
+function gwList(game, week = curWeek()) {   // everybody with at least one counted win in that week, the best first (the earlier win breaks a tie)
+  return Object.values(db.users).filter(u => gwWins(u, game, week) > 0).sort((a, b) => gwWins(b, game, week) - gwWins(a, game, week) || (a.gw.at[game] | 0) - (b.gw.at[game] | 0));
+}
+function gwRoll(prev) {   // the week is over: the top 3 of every game's board get TABLE COINS (the games' own currency, u.tc: the owner's golden coin); the top ten and every player's own place are kept for "O'tgan hafta"
+  const st = db.meta.state, last = {week: prev, games: {}};
+  for (const game of GW_GAMES) {
+    const list = gwList(game, prev);
+    list.forEach((u, i) => {
+      if (!u.gLast || u.gLast.week !== prev) u.gLast = {week: prev, g: {}};
+      u.gLast.g[game] = {rank: i + 1, won: gwWins(u, game, prev), prize: i < GW_PRIZES.length ? GW_PRIZES[i] : 0};
+      if (i < GW_PRIZES.length) {   // (the coins go straight to the wallet - the push moves the balance on an open phone; the grant only tells the player: `tc` is not added again on the phone)
+        tcAdd(u, GW_PRIZES[i], "gweekly", `#${i + 1} ${game}`);
+        grant(u, {cash: 0, coins: 0, tc: GW_PRIZES[i], kind: "gweekly", from: `#${i + 1} ${game}`});
+      }
+    });
+    last.games[game] = list.slice(0, 10).map(u => ({name: u.name, avatar: u.avatar, frame: u.frame || 0, country: u.country || "", level: u.level, won: gwWins(u, game, prev)}));
+    gwCache.delete(game);
+  }
+  st.gLast = last;
+}
+function gwWin(r, w) {   // seat `w` of a 1-on-1 room has won a match the server vouches for
+  const uw = r.uids[w], ul = r.uids[1 - w];
+  if (!uw || !ul || uw === ul || String(uw).startsWith("bot:") || String(ul).startsWith("bot:") || r.gwDone === r.id) return;
+  r.gwDone = r.id; gwCount(db.users[uw], r.game, ul);
+}
+function gwBoard(r, winner, why) {   // a 1-on-1 match is decided by the server (bSettle): an arcade score, or a board match on the server's own rules
+  if (r.max !== 2 || (winner !== 0 && winner !== 1) || !GW_GAMES.includes(r.game) || r.game === "mafia") return;
+  const natural = r.arc ? why === "score" && !!r.arc.over : r.g ? !!r.g.over || (why === "resign" && r.moves.length >= GW_MIN_MOVES) : false;
+  if (natural) gwWin(r, winner);
+}
+function gwOver(r, seat, why) {   // a phone says a board match without a stake is over: it counts only when the server's shadow copy of the rules agrees, or the phone resigns after enough moves (the winner is the OTHER seat then)
+  if (r.max !== 2 || !r.sg || r.sgBad || r.stake) return;
+  let w = -1;
+  if (r.sg.over) { const o = r.sg.over; w = o.winner === 0 ? -1 : o.winner > 0 ? r.first : 1 - r.first; }
+  else if (String(why) === "resign" && r.moves.length >= GW_MIN_MOVES) w = 1 - seat;
+  if (w === 0 || w === 1) gwWin(r, w);
+}
+function gwShadow(r, path) {   // the server's shadow copy of a board match without a stake: every move the phones relay is played on it; one illegal move and the match no longer counts for the board
+  if (!r.sg || r.sgBad) return;
+  try {
+    const magic = r.game === "magic", mv = magic ? BR_RULES.mcFind(r.sg, path) : BR_RULES.shFind(r.sg, path);
+    if (!mv) { r.sgBad = true; return; }
+    if (magic) BR_RULES.mcPlay(r.sg, mv); else BR_RULES.shPlay(r.sg, mv);
+  } catch (e) { r.sgBad = true; }
+}
+function mfCount(r) {   // a Mafia match is decided: every real player who stayed to the end and was on the winning side gets a win (at least GW_MAFIA_MIN real players: nobody climbs the board against bots alone)
+  const mf = r.mf; if (!mf || mf.counted || !mf.g.over) return; mf.counted = true;
+  const g = mf.g, win = g.over.winner;
+  if (!mf.hum || mf.hum.length < GW_MAFIA_MIN) return;
+  for (const x of mf.hum) if (!mf.gone.has(x.uid) && (g.role[x.i] === "mafia") === (win === "mafia")) gwCount(db.users[x.uid], "mafia", "");
+}
 const QUIZ_COINS = 300, QUIZ_BONUS_CASH = 1, QUIZ_SET = 5, QUIZ_DAY_CAP = 10;   // a right answer = 300 coins, all five of the day right = +1 cash, at most 10 paid answers a day
 const quizState = (u, day) => {
   const q = u.qz = u.qz || {done: {}, set: {day: "", ids: [], bonus: false}, paid: 0, pd: ""};
@@ -1323,7 +1391,7 @@ const routes = {
     if (u.week !== curWeek()) { u.week = curWeek(); u.weekWon = 0; }
     const grants = u.grants || []; u.grants = [];
     markDirty();
-    return {me: publicUser(u), tc: tcOf(u), chest: chestOf(u), grants, inbox: u.inbox || [], referredBy: u.referredBy, referrals: u.referrals.length, lastWeek: u.lastWeek || null, bought: u.bought || {}, cheer: u.cheer || {got: {}, sent: 0}, notify: notifyInfo(u), tgOff: !!(u.tg && u.tg.off), pic: picInfo(u)};
+    return {me: publicUser(u), tc: tcOf(u), chest: chestOf(u), grants, inbox: u.inbox || [], referredBy: u.referredBy, referrals: u.referrals.length, lastWeek: u.lastWeek || null, gLast: u.gLast || null, bought: u.bought || {}, cheer: u.cheer || {got: {}, sent: 0}, notify: notifyInfo(u), tgOff: !!(u.tg && u.tg.off), pic: picInfo(u)};
   },
 
   // my photo is no longer used in the game: the picture, its address and its number are forgotten (the avatar goes back to a game one)
@@ -1615,6 +1683,21 @@ const routes = {
       demote: scope === "league" && lg > 0 && n >= 5 ? Math.floor(n * 0.2) : 0,
       instant: LEAGUE_INSTANT(lg), lgPrize: LEAGUE_PRIZE_1ST[Math.min(lg, LEAGUE_PRIZE_1ST.length - 1)],
       top: all.slice(0, 100).map(publicUser), me: {...publicUser(u), rank: rank < 0 ? null : rank + 1}, total: n};
+  },
+  "GET /api/gboard"(req, u) {   // the weekly board of one of the other games
+    const game = new URL(req.url, "http://x").searchParams.get("game") || "";
+    if (!GW_GAMES.includes(game)) return [400, {error: "bad_game"}];
+    const w = curWeek(), c = gwCache.get(game); let list;
+    if (c && c.w === w && Date.now() - c.at < 15000) list = c.list; else { list = gwList(game, w); gwCache.set(game, {w, at: Date.now(), list}); }
+    const row = x => ({...publicUser(x), gw: gwWins(x, game, w)}), rank = list.indexOf(u);
+    return {game, week: w, endsAt: weekEndsAt(), prizes: GW_PRIZES, top: list.slice(0, 100).map(row), me: {...row(u), rank: rank < 0 ? null : rank + 1}, total: list.length};
+  },
+  "GET /api/gboard/lastweek"(req, u) {   // "O'tgan hafta" of one game (?game=): the top ten of the week that ended, and this player's own place and prize; without ?game= all five games at once (the window with the five tabs)
+    const game = new URL(req.url, "http://x").searchParams.get("game") || "";
+    if (game && !GW_GAMES.includes(game)) return [400, {error: "bad_game"}];
+    const s = (db.meta && db.meta.state) || {}, gl = s.gLast, mine = gl && u.gLast && u.gLast.week === gl.week ? u.gLast.g || {} : {};
+    if (!game) return {prizes: GW_PRIZES, week: gl && gl.week || null, games: Object.fromEntries(GW_GAMES.map(k => [k, ((gl && gl.games) || {})[k] || []])), me: mine};
+    return {game, prizes: GW_PRIZES, lastWeek: gl && gl.week ? {week: gl.week, top: (gl.games || {})[game] || []} : null, me: mine[game] || null};
   },
   "GET /api/leaderboard/lastweek"(req, u) {
     const s = (db.meta && db.meta.state) || {};
@@ -2641,12 +2724,13 @@ function bGiveBack(r) { if (!r.stake || !r.id) return; for (const uid of new Set
 function bClose(r) { for (const x of r.timers) clearTimeout(x); clearTimeout(r.tt); if (r.mf) mfStop(r); arcStop(r); if (r.state === "run") bGiveBack(r); brooms.delete(r.code); for (const w of r.seats) if (w && w.broom === r.code) w.broom = null; }
 function bEnd(r, winner, why, extra) {   // the match is over (a phone reported it, or a player left / timed out): the room is a waiting room again
   if (r.state !== "run") return;
-  const id = r.id; clearTimeout(r.tt); r.tt = null; r.tdl = 0; arcStop(r); r.state = "open"; r.id = ""; r.rem = {}; r.lastFirst = r.first; r.g = null; r.drawBy = -1;
+  const id = r.id; clearTimeout(r.tt); r.tt = null; r.tdl = 0; arcStop(r); r.state = "open"; r.id = ""; r.rem = {}; r.lastFirst = r.first; r.g = null; r.sg = null; r.drawBy = -1;
   bToAll(r, {t: "bend", room: id, winner, why: String(why || "").slice(0, 12), ...(extra || {})});
   bBroadcast(r);
 }
 function bSettle(r, winner, why) {   // a 1-on-1 match is decided (winner: a seat, -1 a draw): with a stake the coins move now, then the room is told
   if (r.state !== "run") return;
+  try { gwBoard(r, winner, why); } catch (e) { console.error("game board:", e.message); }
   if (!r.stake) return bEnd(r, winner, why);
   const S = r.stake, id = r.id, seats = [0, 1], held = seats.map(i => { const u = r.uids[i] && db.users[r.uids[i]]; return u && u.tcHold && u.tcHold[id] ? u : null; });
   const natural = why === "mate" || why === "stuck" || why === "score", played = r.arc ? r.arc.points() : r.moves.length;
@@ -2715,6 +2799,8 @@ function bStartMatch(r) {
     if (bad >= 0) { r.rem = {}; bToAll(r, {t: "berr", why: "coins", seat: bad, need: r.stake}); return false; }
     if (!ARC.ARC_GAMES.has(r.game)) { r.g = r.game === "magic" ? BR_RULES.mcNew() : BR_RULES.shNew(); r.drawBy = -1; }
   }
+  r.sg = null; r.sgBad = false;
+  if (!r.stake && r.max === 2 && BR_RULES.ok && (r.game === "shashka" || r.game === "magic")) { try { r.sg = r.game === "magic" ? BR_RULES.mcNew() : BR_RULES.shNew(); } catch (e) { r.sg = null; } }
   r.state = "run"; r.id = id; r.moves = []; r.rem = {}; r.at = Date.now();
   r.first = r.lastFirst === undefined ? crypto.randomInt(r.max) : (r.lastFirst + 1) % r.max;   // (the colours swap in a rematch)
   r.turn = r.first; bTurnClock(r);
@@ -2746,7 +2832,7 @@ function mfStart(r) {
   r.seats = seats; r.uids = uids; r.prof = prof; r.away = away; r.timers = timers; r.host = uids.indexOf(host);
   const sc = k => Math.max(40, Math.round(MAFIA.TIMES[k] * MF_SCALE)), mn = k => Math.max(20, Math.round(MAFIA.MIN[k] * MF_SCALE));
   const g = MAFIA.create(n, Array.from({length: n}, (_, i) => bots.includes(i)), {times: {reveal: sc("reveal"), night: sc("night"), day: sc("day"), vote: sc("vote")}, min: {night: mn("night"), day: mn("day"), vote: mn("vote")}});
-  r.mf = {g, timer: null, bots: [], planned: ""}; r.state = "run"; r.id = crypto.randomUUID(); r.at = Date.now();
+  r.mf = {g, timer: null, bots: [], planned: "", hum: Array.from({length: hs.length}, (_, i) => ({i, uid: r.uids[i]})), gone: new Set()}; r.state = "run"; r.id = crypto.randomUUID(); r.at = Date.now();
   if (r.stake) {   // the roles are dealt: a mafioso puts in 3 stakes, anybody else one; the pool is shared by the winning team at the end
     r.mf.st = []; r.mf.left = new Set(); r.mf.pay = null; r.mf.settled = false;
     for (let i = 0; i < n; i++) r.mf.st[i] = g.role[i] === "mafia" ? 3 * r.stake : r.stake;
@@ -2781,7 +2867,7 @@ function mfSettle(r) {   // the game is over: the winning team (the players who 
   mf.pay = pay;
 }
 function mfPush(r) {   // something changed: everybody gets its view, the next timer is set, the bots plan
-  const g = r.mf.g; if (g.over) mfSettle(r); mfSendAll(r);
+  const g = r.mf.g; if (g.over) { mfSettle(r); try { mfCount(r); } catch (e) { console.error("mafia board:", e.message); } } mfSendAll(r);
   clearTimeout(r.mf.timer); if (g.over) { r.mf.timer = setTimeout(() => mfEnd(r), 400); return; }
   r.mf.timer = setTimeout(() => { MAFIA.tick(g, Date.now()); mfPush(r); }, Math.max(20, g.until - Date.now()) + 5);
   mfPlan(r);
@@ -2792,7 +2878,7 @@ function mfEnd(r) {   // the match is over (the last view with every role has be
   r.state = "open"; r.id = ""; r.at = Date.now(); bBroadcast(r);
 }
 function mfToBot(r, i) {   // a human gave up his seat in a running match: a bot plays it (the match goes on); with no human left the room is closed
-  const g = r.mf.g; if (r.mf.left && r.uids[i]) r.mf.left.add(r.uids[i]); r.uids[i] = "bot:" + i; r.prof[i] = mfBotProfile(i); g.bot[i] = true; if (g.phase === "day" && g.alive[i]) g.ready[i] = true;
+  const g = r.mf.g; if (r.mf.left && r.uids[i]) r.mf.left.add(r.uids[i]); if (r.mf.gone && r.uids[i]) r.mf.gone.add(r.uids[i]); r.uids[i] = "bot:" + i; r.prof[i] = mfBotProfile(i); g.bot[i] = true; if (g.phase === "day" && g.alive[i]) g.ready[i] = true;
   if (!mfHumans(r).length) return bClose(r);
   if (r.host === i) r.host = mfHumans(r)[0];
   r.mf.planned = ""; bBroadcast(r); mfPush(r);
@@ -2876,7 +2962,7 @@ function boardMessage(ws, m, u) {
       if (!mv) return wsSend(ws, {t: "bsync", room: r.id, moves: r.moves});
       if (magic) BR_RULES.mcPlay(r.g, mv); else BR_RULES.shPlay(r.g, mv);
     }
-    r.moves.push(m.path.slice()); r.turn = (r.turn + 1) % r.max; r.drawBy = -1;
+    r.moves.push(m.path.slice()); r.turn = (r.turn + 1) % r.max; r.drawBy = -1; gwShadow(r, m.path);
     bToAll(r, {t: "bmove", path: m.path.slice(), from: seat, n: r.moves.length, room: r.id, tl: r.stake ? BROOM_TURN : 0}, seat);
     if (r.stake && r.g) {
       if (r.g.over) { const o = r.g.over; return bSettle(r, o.winner === 0 ? -1 : o.winner > 0 ? r.first : 1 - r.first, o.why); }
@@ -2897,6 +2983,7 @@ function boardMessage(ws, m, u) {
     if (m.room && String(m.room) !== r.id) return;
     if (r.stake) { if (String(m.why) === "resign") return bSettle(r, 1 - seat, "resign"); return; }   // (a stake match: only a resignation is taken from a phone - and only against its own sender)
     const w = Number.isInteger(m.winner) && m.winner >= 0 && m.winner < r.max ? m.winner : -1;
+    try { gwOver(r, seat, m.why); } catch (e) { console.error("game board:", e.message); }
     return bEnd(r, w, m.why);
   }
 }
@@ -3130,6 +3217,9 @@ const WORLD_CONTACT = /(https?:|www\.|\b[a-z0-9-]{2,}\.(com|net|org|uz|ru|io|me|
 const lobbyByWid = wid => { if (!wid) return null; for (const L of lobbies.values()) if (L.wid === wid) return L; return null; };
 const broomByWid = wid => { if (!wid) return null; for (const r of brooms.values()) if (r.wid === wid) return r; return null; };   // a BOARD room (shashka / chess / mafia) posted to the world chat
 const broomHost = r => { const w = r && r.seats[r.host]; return w && r.uids[r.host] && !r.away[r.host] && w.readyState === 1 ? w : null; };
+const teamByWid = wid => { if (!wid) return null; for (const r of trooms.values()) if (r.wid === wid) return r; return null; };   // a 2v2 room posted to the world chat
+const teamHost = r => { const w = r && r.seats[r.host]; return w && r.uids[r.host] && !r.gone[r.host] && !r.away[r.host] && w.readyState === 1 ? w : null; };
+const teamFree = r => [0, 1, 2, 3].some(i => !r.uids[i] || r.gone[i]);
 const broomFree = r => r.uids.filter(x => !x).length;
 function worldAdd(u, kind, text, extra) {
   const m = {id: ++worldSeq, at: Date.now(), uid: u.id, name: cleanChat(String(u.name || "Player").slice(0, 16)), avatar: u.avatar | 0, frame: u.frame | 0, level: u.level | 0, league: u.league | 0, country: String(u.country || "").slice(0, 3), kind, text, ...extra};
@@ -3146,6 +3236,12 @@ function worldLobbies() {   // the posted lobbies as they are NOW: the seats, wh
       const R = broomByWid(wid), hs = R ? R.uids.filter(Boolean).length : 0;
       if (!R || R.state !== "open" || !hs || R.uids[R.host] !== w.uid || now - w.at > 30 * 60e3) { worldPosts.delete(wid); continue; }
       out.push({wid, kind: "board", game: R.game, uid: w.uid, name: w.name, avatar: w.avatar, frame: w.frame, level: w.level, league: w.league, country: w.country, n: hs, max: R.max, stake: R.stake | 0, open: hs < R.max && !!broomHost(R), at: w.at});
+      continue;
+    }
+    if (w.kind === "team") {   // a 2v2 room: the card says it is 2v2 and the seats taken; its code is not here either
+      const R = teamByWid(wid), hs = R ? tHumans(R).length : 0;
+      if (!R || R.state !== "open" || !hs || R.uids[R.host] !== w.uid || now - w.at > 30 * 60e3) { worldPosts.delete(wid); continue; }
+      out.push({wid, kind: "team", game: "team", uid: w.uid, name: w.name, avatar: w.avatar, frame: w.frame, level: w.level, league: w.league, country: w.country, n: hs, max: 4, stake: 0, open: teamFree(R) && !!teamHost(R), at: w.at});
       continue;
     }
     const L = lobbyByWid(wid), ps = L ? L.players.filter(p => seatKept(p)) : [];
@@ -3213,6 +3309,16 @@ Object.assign(routes, {
       worldPosts.set(R.wid, {wid: R.wid, kind: "board", game: R.game, uid: u.id, name: cleanChat(String(u.name || "Player").slice(0, 16)), avatar: u.avatar | 0, frame: u.frame | 0, level: u.level | 0, league: u.league | 0, country: String(u.country || "").slice(0, 3), at: Date.now()});
       return {ok: true, lobbies: worldLobbies()};
     }
+    if (b && b.team) {   // the host of an open 2v2 room posts it
+      const wst = clients.get(u.id), R = wst && wst.troom && trooms.get(wst.troom);
+      if (!R || R.state !== "open" || R.uids[R.host] !== u.id) return [409, {error: "nolobby"}];
+      if (!teamFree(R)) return [409, {error: "full"}];
+      if (R.wpost && Date.now() - R.wpost < 45e3) return [429, {error: "wait", left: Math.ceil((45e3 - (Date.now() - R.wpost)) / 1000)}];
+      if (!ubucket(u.id, "wlobby", 3, 120e3)) return [429, {error: "slow"}];
+      R.wpost = Date.now(); R.wid = R.wid || crypto.randomBytes(5).toString("hex");
+      worldPosts.set(R.wid, {wid: R.wid, kind: "team", game: "team", uid: u.id, name: cleanChat(String(u.name || "Player").slice(0, 16)), avatar: u.avatar | 0, frame: u.frame | 0, level: u.level | 0, league: u.league | 0, country: String(u.country || "").slice(0, 3), at: Date.now()});
+      return {ok: true, lobbies: worldLobbies()};
+    }
     const ws = clients.get(u.id), L = ws && ws.lobby && lobbies.get(ws.lobby);
     if (!L || L.host !== ws || L.state !== "open") return [409, {error: "nolobby"}];
     if (L.players.filter(p => seatKept(p)).length >= L.max) return [409, {error: "full"}];
@@ -3240,6 +3346,18 @@ Object.assign(routes, {
       wsSend(hw, {t: "wreq", rid, ttl: WORLD_REQ_MS, from: {uid: u.id, name: cleanChat(String(u.name || "Player").slice(0, 16)), avatar: u.avatar | 0, frame: u.frame | 0, level: u.level | 0, league: u.league | 0, country: String(u.country || "").slice(0, 3)}});
       return {state: "wait", rid};
     }
+    if (post && post.kind === "team") {   // a 2v2 room
+      const R = teamByWid(wid), hw = R && teamHost(R);
+      if (!R || R.state !== "open" || !hw) return {state: "gone"};
+      const mine = R.uids.indexOf(u.id); if (mine >= 0 && !R.gone[mine]) return {state: "in", code: R.code, team: 1};
+      if (!teamFree(R)) return {state: "full"};
+      for (const r of worldReq.values()) if (r.uid === u.id && r.wid === wid && r.state === "wait" && Date.now() - r.at < WORLD_REQ_MS) return {state: "wait", rid: r.rid};
+      if ([...worldReq.values()].filter(r => r.host === hw.uid && r.state === "wait" && Date.now() - r.at < WORLD_REQ_MS).length >= WORLD_PENDING_MAX) return {state: "busy"};
+      const rid = crypto.randomBytes(6).toString("hex");
+      worldReq.set(rid, {rid, uid: u.id, host: hw.uid, code: R.code, wid, at: Date.now(), state: "wait", team: 1});
+      wsSend(hw, {t: "wreq", rid, ttl: WORLD_REQ_MS, from: {uid: u.id, name: cleanChat(String(u.name || "Player").slice(0, 16)), avatar: u.avatar | 0, frame: u.frame | 0, level: u.level | 0, league: u.league | 0, country: String(u.country || "").slice(0, 3)}});
+      return {state: "wait", rid};
+    }
     const L = post ? lobbyByWid(wid) : null;
     if (!L || L.state !== "open" || !L.host || L.host.readyState !== 1) return {state: "gone"};
     if (L.host.uid === u.id || L.players.some(p => p.uid === u.id)) return {state: "in", code: L.code};
@@ -3253,20 +3371,20 @@ Object.assign(routes, {
   },
   "GET /api/world/req"(req, u) {   // ?rid=: the asking player's answer (the code only comes with "yes")
     const r = worldReq.get(String(new URL(req.url, "http://x").searchParams.get("rid") || "")); if (!r || r.uid !== u.id) return {state: "gone"};
-    const L = r.board ? brooms.get(r.code) : lobbies.get(r.code);
+    const L = r.board ? brooms.get(r.code) : r.team ? trooms.get(r.code) : lobbies.get(r.code);
     if (r.state === "wait" && Date.now() - r.at > WORLD_REQ_MS) r.state = "timeout";   // the host did not answer in time (not the same as "no")
     if (r.state === "yes" && (!L || L.state !== "open")) return {state: "gone"};
-    return r.state === "yes" ? {state: "yes", code: r.code, game: r.board || undefined} : {state: r.state};
+    return r.state === "yes" ? {state: "yes", code: r.code, game: r.board || undefined, team: r.team ? 1 : undefined} : {state: r.state};
   },
   async "POST /api/world/answer"(req, u) {   // the host: {rid, ok}
     const b = await jsonBody(req), r = worldReq.get(String(b.rid || ""));
     if (!r || r.host !== u.id) return [404, {error: "none"}];
     if (r.state === "wait" && Date.now() - r.at > WORLD_REQ_MS) r.state = "timeout";
     if (r.state !== "wait") return {ok: true, state: r.state};
-    const L = r.board ? brooms.get(r.code) : lobbies.get(r.code);
+    const L = r.board ? brooms.get(r.code) : r.team ? trooms.get(r.code) : lobbies.get(r.code);
     if (!b.ok) { r.state = "no"; return {ok: true, state: "no"}; }
     if (!L || L.state !== "open") { r.state = "no"; return {ok: true, state: "gone"}; }
-    if (r.board ? !broomFree(L) : L.players.filter(p => seatKept(p)).length >= L.max) { r.state = "full"; return {ok: true, state: "full"}; }
+    if (r.board ? !broomFree(L) : r.team ? !teamFree(L) : L.players.filter(p => seatKept(p)).length >= L.max) { r.state = "full"; return {ok: true, state: "full"}; }
     r.state = "yes"; return {ok: true, state: "yes"};
   },
   async "POST /api/world/report"(req, u) {   // {mid}: a player reports a message; three different players within an hour mute its sender for 30 minutes
