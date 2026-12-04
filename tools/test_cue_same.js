@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // The cue on the table, the one in the power bar and the one on the picker button are the SAME cue (the player's equipped one, or the one being tried out), even when the match's own player record holds a stale copy:  node tools/test_cue_same.js
+// (Since Nov 12, f5fcc45, the picker KEY is the owner's mockup picture of two cues: no stick is drawn on it any more, so the key can only be checked not to show ANOTHER cue; table and power bar are checked for the right one.)
 const { chromium } = require("playwright"), { spawn } = require("child_process"), path = require("path"), fs = require("fs"), os = require("os");
 const sleep = ms => new Promise(r => setTimeout(r, ms)), ROOT = path.resolve(__dirname, ".."), P = 8666;
 let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; console.log("FAIL:", m, x !== undefined ? JSON.stringify(x).slice(0, 400) : ""); } };
@@ -22,7 +23,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       await sleep(300);
       const s = await p.evaluate(() => ({ table: [...__seen.table], bar: [...__seen.bar], btn: [...__seen.btn] }));
       ok(s.table.length === 1 && s.table[0] === want && s.bar.length === 1 && s.bar[0] === want, label + ": the cue on the table and the one in the power bar are both " + want, s);
-      ok(s.btn.includes(want), label + ": the picker button shows it too", s.btn);
+      ok(s.btn.every(x => x === want), label + ": the picker key never shows another cue (since Nov 12 the key is the owner's mockup picture, no stick is drawn on it: the list may be empty)", s.btn);
     };
     await run("normal", ids.own);
     // a stale copy in the match's player record (the equipped cue changed after the match began / a late cloud save)
@@ -48,7 +49,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       await sleep(300);
       const t = await p.evaluate(() => ({ table: [...__seen.table], bar: [...__seen.bar], btn: [...__seen.btn] }));
       ok(t.table.length === 1 && t.table[0] === want && t.bar.length === 1 && t.bar[0] === want, "spectator, player " + cur + " shoots: the table and the power bar both show his cue " + want + " (not the spectator's " + sp.own + ")", t);
-      ok(t.btn.includes(want) && !t.btn.includes(sp.own), "spectator: the picker button shows the shooter's cue, not the spectator's " + sp.own, t.btn);
+      ok(!t.btn.includes(sp.own) && t.btn.every(x => x === want), "spectator: the picker key never shows the spectator's own cue " + sp.own + " (the key is a picture since Nov 12: the list may be empty)", t.btn);
     }
     ok(errs.length === 0, "no page errors", errs);
   } finally { srv.kill(); await b.close(); fs.rmSync(tmp, { recursive: true, force: true }); }
