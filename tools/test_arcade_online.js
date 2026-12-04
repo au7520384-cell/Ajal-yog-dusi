@@ -27,12 +27,12 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
   const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n + ".png") }) : 0;
   const modal = p => p.evaluate(() => document.getElementById("modal").classList.contains("on") ? { t: document.getElementById("mTitle").textContent, txt: (document.getElementById("mText") || {}).textContent || "", btns: [...document.querySelectorAll("#mBtns button")].map(x => x.textContent) } : null);
   const clickBtn = (p, re) => p.evaluate(r => { const bt = [...document.querySelectorAll("#mBtns button")].find(x => new RegExp(r, "i").test(x.textContent)); if (bt) bt.click(); return !!bt; }, re);
-  // a finger on a screen's table: (x, z) of the table (hockey) / (z, y) of the racket plane (tennis) -> a pointer event at the point of the screen it shows (the phone maps it back through the picture's own corners)
+  // a finger on a screen's table: (x, z) of the table (hockey) / (z, lx) of the table (tennis: across, and how far in front of the racket's base line toward the net; the finger is on the table's plane at the racket head's height) -> a pointer event at the point of the screen it shows (the phone maps it back through the picture's own corners)
   const finger = (p, game, type, a, bb) => p.evaluate(([game, type, a, bb]) => {
-    const w = document.getElementById(game === "hockey" ? "hkWrap" : "tbWrap"), c = game === "hockey" ? hkProj(a, 0, bb) : tbtProj(-TBT_XP, bb, a), m = [...w.querySelectorAll(".hk-m")].map(i => i.getBoundingClientRect());
+    const w = document.getElementById(game === "hockey" ? "hkWrap" : "tbWrap"), c = game === "hockey" ? hkProj(a, 0, bb) : tbtProj(-TBT_XP + bb, TBT_K.hr, a), m = [...w.querySelectorAll(".hk-m")].map(i => i.getBoundingClientRect());
     const x = m[0].left + c[0] / 1280 * (m[1].left - m[0].left) + c[1] / 720 * (m[2].left - m[0].left), y = m[0].top + c[0] / 1280 * (m[1].top - m[0].top) + c[1] / 720 * (m[2].top - m[0].top);
     w.dispatchEvent(new PointerEvent(type, { pointerId: 51, clientX: x, clientY: y, bubbles: true, cancelable: true })); return true; }, [game, type, a, bb]);
-  const st = (p, game) => p.evaluate(game => game === "hockey" ? { on: HK.on, mode: HK.mode, st: HK.st, sc: HK.sc.join(), to: HK.to, names: HK.names.join("|"), ml: HK.ml.map(m => [+m.x.toFixed(1), +m.z.toFixed(1)]), pk: [+HK.pk.x.toFixed(1), +HK.pk.z.toFixed(1)], q: ARO.q.length, my: ARO.my, hud: document.getElementById("hkHud").textContent.replace(/\s+/g, " ") } : { on: TBT.on, mode: TBT.mode, st: TBT.st, sc: TBT.sc.join(), to: TBT.to, names: TBT.names.join("|"), p: TBT.p.map(x => [+x.z.toFixed(1), +x.y.toFixed(1)]), b: [+TBT.b.x.toFixed(1), +TBT.b.y.toFixed(1), +TBT.b.z.toFixed(1)], q: ARO.q.length, my: ARO.my, srv: TBT.srv, hud: document.getElementById("tbHud").textContent.replace(/\s+/g, " ") }, game);
+  const st = (p, game) => p.evaluate(game => game === "hockey" ? { on: HK.on, mode: HK.mode, st: HK.st, sc: HK.sc.join(), to: HK.to, names: HK.names.join("|"), ml: HK.ml.map(m => [+m.x.toFixed(1), +m.z.toFixed(1)]), pk: [+HK.pk.x.toFixed(1), +HK.pk.z.toFixed(1)], q: ARO.q.length, my: ARO.my, hud: document.getElementById("hkHud").textContent.replace(/\s+/g, " ") } : { on: TBT.on, mode: TBT.mode, st: TBT.st, sc: TBT.sc.join(), to: TBT.to, names: TBT.names.join("|"), p: TBT.p.map(x => [+x.z.toFixed(1), +x.y.toFixed(1), +x.lx.toFixed(1)]), b: [+TBT.b.x.toFixed(1), +TBT.b.y.toFixed(1), +TBT.b.z.toFixed(1)], q: ARO.q.length, my: ARO.my, srv: TBT.srv, hud: document.getElementById("tbHud").textContent.replace(/\s+/g, " ") }, game);
   try {
     const A = await mk("Alice"), B = await mk("Bob");
 
@@ -137,6 +137,11 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     await finger(rcvP, "tennis", "pointerdown", 35, 30); await sleep(700);
     const pr = await st(rcvP, "tennis"), po = await st(srvP, "tennis");
     ok(Math.abs(pr.p[0][0] - 35) < 4 && Math.abs(po.p[1][0] + 35) < 6, "a finger moves my racket, and the other phone shows it mirrored (z 35 -> -35)", [pr.p, po.p]);
+    ok(Math.abs(pr.p[0][2] - 30) < 6 && Math.abs(po.p[1][2] - 30) < 6 && pr.p[0][1] < 26 && po.p[1][1] < 26, "...along the table too: 30 cm in front of its base line on both phones, and its height is its own (22 cm: a finger does not lift it)", [pr.p, po.p]);
+    await finger(rcvP, "tennis", "pointermove", -20, 110); await sleep(700); const pf = await st(rcvP, "tennis"), pg = await st(srvP, "tennis");
+    ok(Math.abs(pf.p[0][2] - 110) < 8 && Math.abs(pg.p[1][2] - 110) < 8 && Math.abs(pf.p[0][0] + 20) < 4 && pf.p[0][1] < 26, "a finger pushed up the screen (toward the net) takes the racket toward the net along the table (lx 30 -> 110), on both phones, and it does not rise", [pf.p, pg.p]);
+    await finger(rcvP, "tennis", "pointermove", -20, 15); await sleep(700); const ph = await st(rcvP, "tennis"), pi = await st(srvP, "tennis");
+    ok(Math.abs(ph.p[0][2] - 15) < 8 && Math.abs(pi.p[1][2] - 15) < 8, "...and pulled down the screen it goes back, away from the net (lx 110 -> 15)", [ph.p, pi.p]);
     // the serve (Dec 4): a TAP of the server's finger tosses the ball (the server decides it: both phones see the ball in the air), a swipe of the racket at the FALLING ball serves it (a racket that is not swung does not strike it:
     // the ball falls on and is tossed again; after two missed tosses the server serves for the player, so a real swipe has to work within two tries)
     await sleep(600);

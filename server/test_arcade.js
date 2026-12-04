@@ -110,11 +110,14 @@ function client(acct, name) {
     B2.send({ t: "bjoin", code: rt.code, cue: "start", tbl: "" }); await B2.wait(m => m.t === "broom" && m.seats.every(Boolean)); A.send({ t: "bstart" });
     const mt = await A.wait(m => m.t === "bmatch"); await B2.wait(m => m.t === "bmatch"); await sleep(1500);
     const ts = A.lastAst(); ok(ts && ts.g === "tennis" && ts.b.length === 9 && ts.p.length === 2 && ts.p[0].length >= 8 && [0, 1].includes(ts.ts) && ["serve", "rally", "point", "let"].includes(ts.s) && ts.sc.join() === "0,0", "the table tennis state: the ball [x y z vx vy vz wx wy wz] (position, velocity, spin), both racquets [z y tilt nod swing swipe reach out], tossed, the score", ts);
-    A.ast.length = 0; A.send({ t: "ainp", z: 40, y: 25 }); B2.send({ t: "ainp", z: -30, y: 45 }); await sleep(900);
-    const tl = A.lastAst(); ok(Math.abs(tl.p[0][0] - 40) < 2.5 && Math.abs(tl.p[0][1] - 25) < 2.5 && Math.abs(tl.p[1][0] + 30) < 2.5 && Math.abs(tl.p[1][1] - 45) < 2.5, "each finger moves its own racquet (seat 0 the near one, seat 1 the far one)", tl.p);
+    A.ast.length = 0; A.send({ t: "ainp", z: 40, d: 60 }); B2.send({ t: "ainp", z: -30, d: 90 }); await sleep(900);
+    const tl = A.lastAst(), rv = 1 - tl.sv, fz = [40, -30], fd = [60, 90];   // (Dec 4, later: a finger gives z across and d along the table, toward the net; the racquet's height is its own; the server's racquet waits beside the palm)
+    ok(tl.s === "serve" && Math.abs(tl.p[rv][0] - fz[rv]) < 2.5 && Math.abs(tl.p[rv][7] - fd[rv]) < 2.5 && Math.abs(tl.p[rv][1] - 22) < 2.5, "the receiver's finger moves its own racquet along the table (z across, d toward the net: seat 0 the near one, seat 1 the far one); its height is its own (22 cm)", tl.p);
+    ok(Math.abs(tl.p[tl.sv][0] - (tl.sv === 0 ? 46 : -46)) < 2.5 && Math.abs(tl.p[tl.sv][7] - 12) < 2.5, "the server's racquet waits beside the palm (46 cm to the side, at its base line) whatever its finger says", tl.p);
+    (rv === 0 ? A : B2).send({ t: "ainp", z: 5, y: 30 }); await sleep(300); ok(Math.abs(A.lastAst().p[rv][0] - fz[rv]) < 2.5, "an old client that sends a height `y` instead of `d` is refused: the racquet stays where it was (z " + fz[rv] + ")", A.lastAst().p[rv]);
     // swipes serve and hit: wave both racquets until points are made (a point: the server rules, the event goes with the state)
     let wave = true, pts = 0, evs = [];
-    const waver = (c, seat) => (async () => { let i = 0; while (wave) { const sd = i++ % 2 ? 1 : -1; c.send({ t: "ainp", z: sd * 70, y: 30, hz: sd * 150, hy: 200, tp: 1 }); await sleep(90); } })();
+    const waver = (c, seat) => (async () => { let i = 0; while (wave) { const sd = i++ % 2 ? 1 : -1; c.send({ t: "ainp", z: sd * 70, d: 40, hz: sd * 150, hy: 200, tp: 1 }); await sleep(90); } })();
     waver(A, 0); waver(B2, 1); const t0 = Date.now(); let sc = [0, 0];
     while (Date.now() - t0 < 40000) { const l = A.lastAst(); if (l) { sc = l.sc; } if (sc[0] + sc[1] >= 2) break; await sleep(100); }
     for (const s of A.ast) for (const e of s.ev || []) evs.push(e[0]);

@@ -19,10 +19,10 @@ ok(A.lengthOf("hockey", 3) === 3 && A.lengthOf("hockey", 7) === 7 && A.lengthOf(
   ok(snaps.length > 30 && snaps.every(s => s.g === "hockey" && s.ml.length === 2) && Math.abs(snaps.length - sim.n / 2) <= 1, "hockey: a state goes out every 2nd step (30 a second)", [snaps.length, sim.n]); }
 // the inputs: a word, null, a huge number, NaN and an unknown seat are refused
 { const sim = A.create("hockey", 0, 3); ok(sim.input(0, { x: -50, z: 10 }) && !sim.input(0, { x: "5", z: 1 }) && !sim.input(0, { x: null, z: 1 }) && !sim.input(0, { x: 1e9, z: 0 }) && !sim.input(0, { x: NaN, z: 0 }) && !sim.input(2, { x: 0, z: 0 }) && !sim.input(0, {}), "hockey: only two finite numbers are a finger"); }
-{ const sim = A.create("tennis", 0, 3); ok(sim.input(1, { z: 20, y: 30 }) && !sim.input(1, { z: "1", y: 1 }) && !sim.input(1, { z: null, y: 1 }) && !sim.input(1, { z: 1e9, y: 0 }) && !sim.input(5, { z: 0, y: 0 }), "tennis: only two finite numbers are a finger"); }
+{ const sim = A.create("tennis", 0, 3); ok(sim.input(1, { z: 20, d: 30 }) && !sim.input(1, { z: "1", d: 1 }) && !sim.input(1, { z: null, d: 1 }) && !sim.input(1, { z: 1e9, d: 0 }) && !sim.input(1, { z: 0, d: 1e9 }) && !sim.input(1, { z: 20, y: 30 }) && !sim.input(5, { z: 0, d: 0 }), "tennis: only two finite numbers are a finger: z across and d along the table (a message with a height instead of d is refused)"); }
 // tennis, wild: two racquets that jump from side to side every 0.1 s (a swipe of 1300 cm/s: far too hard, the balls fly out): no NaN, points, the end of a match
 { const sim = A.create("tennis", 1, 3), seen = {}, snaps = []; let bad = 0, i = 0, ws = 5; const wr = () => (ws = (ws * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;   // (a seeded jump: the match needs two clear points, strictly alternating players would never end it)
-  while (i < 60 * 900 && !sim.over) { if (i % 6 === 0) for (const k of [0, 1]) sim.input(k, { z: (wr() < 0.5 ? 1 : -1) * 70, y: 30, tp: 1 }); i++; A.advance(sim, sim.last + 1000 / 60, s => snaps.push(s)); }
+  while (i < 60 * 900 && !sim.over) { if (i % 6 === 0) for (const k of [0, 1]) sim.input(k, { z: (wr() < 0.5 ? 1 : -1) * 70, d: wr() * 150 - 20, tp: 1 }); i++; A.advance(sim, sim.last + 1000 / 60, s => snaps.push(s)); }
   for (const s of snaps) { for (const e of s.ev || []) seen[e[0]] = (seen[e[0]] || 0) + 1; if (!s.b.every(Number.isFinite) || s.b.length !== 9 || !s.p.every(p => p.length === 8 && p.every(Number.isFinite)) || ![0, 1].includes(s.ts)) bad++; }
   ok(bad === 0, "tennis: the state is always a number (the ball with its spin, the rackets with their reach)", bad);
   ok(seen.paddle >= 3 && seen.point >= 3 && seen.serve >= 1 && seen.pt >= 3, "tennis: a serve, a paddle and a point are events of the state", seen);
@@ -32,9 +32,9 @@ ok(A.lengthOf("hockey", 3) === 3 && A.lengthOf("hockey", 7) === 7 && A.lengthOf(
 { const sim = A.create("tennis", 0, 7), T = sim.core, TB = T.TBT, seen = {}, snaps = [], rl = []; let bad = 0, last = 0, rs = 11; const rnd = () => (rs = (rs * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, side = [0, 0], cur = [0, 0];   // (cur: the side of the swipe of each racket, drawn once for each ball: they aim at random, some go wide)
   for (let i = 0; i < 60 * 900 && !sim.over; i++) {
     for (const k of [0, 1]) {
-      const P = TB.p[k], dir = k === 0 ? 1 : -1, h = { z: P.tz, y: P.ty, hz: 0, hy: 0 };
-      if (TB.st === "serve" && TB.srv === k) { h.tp = 1; h.hz = 40; h.hy = 230; if (TB.tossed) { h.z = TB.b.z; h.y = TB.b.y; } }   // (a tap tosses the ball, the swipe is at it as it falls)
-      else if (TB.st === "rally" && TB.last === 1 - k && TB.b.vx * dir < 0 && TB.bn[k] <= 1) { const pr = T.tbtSim(TB.b, dir * -(T.TBT_XP - 40), -dir, TB.bn[k]); if (pr) { h.z = pr.z; h.y = Math.max(5, pr.y); } if (side[k] !== TB.rally) { side[k] = TB.rally; cur[k] = (rnd() - 0.5) * 1000; } h.hz = cur[k]; h.hy = 250; }
+      const P = TB.p[k], dir = k === 0 ? 1 : -1, h = { z: P.tz, d: P.tlx, hz: 0, hy: 0 };
+      if (TB.st === "serve" && TB.srv === k) { h.tp = 1; h.hz = 40; h.hy = 230; if (TB.tossed) h.z = TB.b.z; }   // (a tap tosses the ball, the swipe is at it as it falls)
+      else if (TB.st === "rally" && TB.last === 1 - k && TB.b.vx * dir < 0 && TB.bn[k] <= 1) { const c = TB.path && TB.pathK === k ? T.tbtNear(TB.path, k, 25) : null; if (c) { h.z = c.z; h.d = 25; } if (side[k] !== TB.rally) { side[k] = TB.rally; cur[k] = (rnd() - 0.5) * 1000; } h.hz = cur[k]; h.hy = 250; }   // (the finger puts the racket where the ball will come: 25 cm in front of its base line)
       sim.input(k, h);
     }
     const r0 = TB.rally; A.advance(sim, sim.last + 1000 / 60, s => snaps.push(s)); if (TB.st === "point" && r0 > 0 && TB.rally !== last) { rl.push(TB.rally); last = TB.rally; } if (TB.st === "serve") last = 0;
@@ -44,9 +44,9 @@ ok(A.lengthOf("hockey", 3) === 3 && A.lengthOf("hockey", 7) === 7 && A.lengthOf(
   const longest = Math.max(0, ...rl); ok(rl.length >= 5 && longest >= 3, "tennis, sane players: there are real rallies (a ball is returned at least twice)", { rallies: rl.length, longest });
   ok(sim.over && Math.max(...sim.sc()) >= 7 && Math.abs(sim.sc()[0] - sim.sc()[1]) >= 2, "tennis, sane players: the match ends at 7 points with two clear", [sim.over, sim.sc()]); }
 // tennis: the hand's speed (hz hy) of an input is the swipe; non-finite ones are ignored (the racket's own speed is then the swing)
-{ const sim = A.create("tennis", 0, 3), P = sim.core.TBT.p[1]; ok(sim.input(1, { z: 10, y: 30, hz: 300, hy: -120 }) && P.hz === 300 && P.hy === -120 && P.hs > 0, "tennis: hz hy are the hand's speed", [P.hz, P.hy, P.hs]);
-  ok(sim.input(1, { z: 10, y: 30, hz: NaN, hy: 5 }) && P.hs === 0, "tennis: a hand speed that is not a number is ignored", P.hs);
-  ok(sim.input(1, { z: 10, y: 30, hz: 1e9, hy: -1e9 }) && P.hz === 3000 && P.hy === -3000, "tennis: a huge hand speed is capped", [P.hz, P.hy]); }
+{ const sim = A.create("tennis", 0, 3), P = sim.core.TBT.p[1]; ok(sim.input(1, { z: 10, d: 30, hz: 300, hy: -120 }) && P.hz === 300 && P.hy === -120 && P.hs > 0, "tennis: hz hy are the hand's speed", [P.hz, P.hy, P.hs]);
+  ok(sim.input(1, { z: 10, d: 30, hz: NaN, hy: 5 }) && P.hs === 0, "tennis: a hand speed that is not a number is ignored", P.hs);
+  ok(sim.input(1, { z: 10, d: 30, hz: 1e9, hy: -1e9 }) && P.hz === 3000 && P.hy === -3000, "tennis: a huge hand speed is capped", [P.hz, P.hy]); }
 // a stalled server does not run the match in a burst: at most 0.1 s of catching up
 { const sim = A.create("hockey", 0, 3); sim.last = 1000; const out = []; A.advance(sim, 61000, s => out.push(s)); ok(sim.n <= 7 && out.length <= 4, "a minute of stall is 0.1 s of game", [sim.n, out.length]); }
 console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);

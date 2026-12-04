@@ -81,10 +81,10 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
           const R = [];
           for (const [x, y, nm] of pts) {
             await p.mouse.move(x, y); await p.mouse.down(); await sleep(120);
-            const s = await p.evaluate(g => { if (g === "tt") return { n: Object.keys(TBT.ptr).length, z: TBT.p[0].tz, y: TBT.p[0].ty }; const m = HK.ml[0], c = hkClampMallet(0, m.tx, m.tz); return { n: Object.keys(HK.ptr).length, z: c.z, x: c.x, rawZ: m.tz, lim: HKW / 2 - HKMR }; }, g);   // (the target is the point under the finger; the clamp of the mallet's half is what the mallet obeys)
+            const s = await p.evaluate(g => { if (g === "tt") return { n: Object.keys(TBT.ptr).length, z: TBT.p[0].tz, l: TBT.p[0].tlx }; const m = HK.ml[0], c = hkClampMallet(0, m.tx, m.tz); return { n: Object.keys(HK.ptr).length, z: c.z, x: c.x, rawZ: m.tz, lim: HKW / 2 - HKMR }; }, g);   // (the target is the point under the finger; the clamp of the mallet's half is what the mallet obeys)
             await p.mouse.up(); await sleep(60);
             const e = await p.evaluate(g => g === "hk" ? Object.keys(HK.ptr).length : Object.keys(TBT.ptr).length, g);
-            ok(s.n === 1 && Number.isFinite(s.z) && (g === "hk" ? Number.isFinite(s.x) : Number.isFinite(s.y)), `${label}: a finger at the ${nm} strip (outside the box) moves the ${g === "hk" ? "mallet" : "racket"}`, s);
+            ok(s.n === 1 && Number.isFinite(s.z) && (g === "hk" ? Number.isFinite(s.x) : Number.isFinite(s.l)), `${label}: a finger at the ${nm} strip (outside the box) moves the ${g === "hk" ? "mallet" : "racket"}`, s);
             ok(e === 0, `${label}: ...and lifting it lets go`, e); R.push(s);
           }
           if (sideBars && G.vw > G.vh) {   // (not on the turned page: there the sides are turned too)
