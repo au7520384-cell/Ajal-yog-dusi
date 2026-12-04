@@ -27,7 +27,7 @@ function create(game, first, to) {
     sim.snap = () => { const HK = H.HK, p = HK.pk; return {g: "hockey", s: HK.st, sc: HK.sc.slice(), gf: HK.goalFor, to: HK.to, pk: [r1(p.x), r1(p.z), r1(p.vx), r1(p.vz)], ml: HK.ml.map(m => [r1(m.x), r1(m.z), r1(m.vx), r1(m.vz)]), zt: r2(HK.zoom.t)}; };
   } else if (game === "tennis") {
     const T = CORES.tennis({
-      sfx: (kind, v) => { const b = T.TBT.b; if (ev.length < 40) ev.push([kind, Math.round(v), r1(b.x), r1(b.y), r1(b.z)]); },
+      sfx: (kind, v, z, sp) => { const b = T.TBT.b; if (ev.length < 40) { const e = [kind, Math.round(v), r1(b.x), r1(b.y), r1(b.z)]; if (kind === "net") e.push(Math.round(sp || 0)); ev.push(e); } },   // (a net event also says how fast the ball hit the net, cm/s: the phone shakes the net by it)
       point: (winner, why) => { ev.push(["pt", winner, why]); },
       serve: lt => { ev.push(lt ? ["serve", T.TBT.srv, lt] : ["serve", T.TBT.srv]); },   // (lt: 1 a let, 2 the ball fell past the racket and is tossed again)
       launch: () => {},
@@ -36,8 +36,10 @@ function create(game, first, to) {
     T.TBT.mode = "online"; T.TBT.to = to; T.TBT.seed = (Math.random() * 1e9 | 0) + 1; T.tbtReset(first === 0 || first === 1 ? first : 0);
     sim.core = T; sim.sc = () => T.TBT.sc;
     sim.step = dt => T.tbtStep(dt);
-    sim.input = (seat, m) => {   // z d = where the finger wants the racket ON THE TABLE (across; d = how far in front of its base line toward the net: finger up = toward the net) - its height is its own business; hz hy (optional) = the speed of the finger itself, cm/s, hy = forward: the swipe (valid for 0.15 s, then the racket's own speed is the swing); tp = the player's tap: the toss of his serve
-      const P = T.TBT.p[seat], z = m.z, d = m.d; if (P && m.tp && T.TBT.st === "serve" && !T.TBT.tossed && T.TBT.srv === seat) P.ask = 1; if (!P || typeof z !== "number" || typeof d !== "number" || !Number.isFinite(z) || !Number.isFinite(d) || Math.abs(z) > 400 || Math.abs(d) > 400) return false; P.tz = z; P.tlx = d;
+    sim.input = (seat, m) => {   // z d = where the finger wants the racket ON THE TABLE (across; d = how far in front of its base line toward the net: finger up = toward the net) - its height is its own business; hz hy (optional) = the speed of the finger itself, cm/s, hy = forward: the swipe (valid for 0.15 s, then the racket's own speed is the swing); tp = the player's tap: the toss of his serve; hit = his tap on the ball in the air (it is struck as it falls)
+      const P = T.TBT.p[seat], z = m.z, d = m.d; if (P && m.tp && T.TBT.st === "serve" && !T.TBT.tossed && T.TBT.srv === seat) P.ask = 1;
+      if (P && m.hit && T.TBT.st === "serve" && T.TBT.tossed && T.TBT.srv === seat) P.hit = T.TBT_K.hit;   // (hit: his tap on the ball in the air: the racket strikes it as it falls, a plain serve; armed for TBT_K.hit seconds)
+      if (!P || typeof z !== "number" || typeof d !== "number" || !Number.isFinite(z) || !Number.isFinite(d) || Math.abs(z) > 400 || Math.abs(d) > 400) return false; P.tz = z; P.tlx = d;
       if (typeof m.hz === "number" && typeof m.hy === "number" && Number.isFinite(m.hz) && Number.isFinite(m.hy)) { P.hz = Math.max(-3000, Math.min(3000, m.hz)); P.hy = Math.max(-3000, Math.min(3000, m.hy)); P.hs = 0.15; } else P.hs = 0;
       return true;
     };

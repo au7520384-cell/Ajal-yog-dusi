@@ -2948,7 +2948,7 @@ function boardMessage(ws, m, u) {
   if (r.state !== "run") return;
   if (m.t === "mact") return r.game === "mafia" ? mfAct(r, seat, m) : undefined;
   if (m.t === "ainp") {   // an arcade match: where the finger wants the mallet / the racket (the server moves it, with the same speed limit as the phone)
-    if (!r.arc || !bucket(ws, "ainp", 100, 1000)) return; r.arc.input(seat, m); return;
+    if (!r.arc || !bucket(ws, "ainp", 90, 12)) return; r.arc.input(seat, m); return;   // (a phone sends at most one every 33 ms = 30 a second: the limit is 90 at once, then one more every 12 ms = 83 a second. It was "100, 1000" = ONE a second after the first 100: a finger that moved for 4 seconds used the 100 up and every later message - the racket, the toss, the strike - was thrown away)
   }
   if (r.game === "mafia") return;
   if (r.arc) {   // an arcade match has no moves and no draw offers; the only thing a phone may say is that it gives up

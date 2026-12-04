@@ -155,7 +155,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       await finger(srvP, "tennis", "pointerup", 0, 50);
       if (!served) await sleep(2800);   // (the ball fell on the palm again: the next tap tosses it again)
     }
-    ok(tossA && /Swipe the racket as the ball falls/.test(tossA.hint) && tossA.on, "a tap of the server's finger tosses the ball and the hint becomes 'Swipe the racket as the ball falls'", tossA);
+    ok(tossA && /Tap the screen or swipe the racket as the ball falls/.test(tossA.hint) && tossA.on, "a tap of the server's finger tosses the ball and the hint becomes 'Tap the screen or swipe the racket as the ball falls' (a tap on the falling ball strikes it: Dec 4)", tossA);
     ok(!!tossB, "the other phone sees the ball in the air too (the toss is the server's)", tossB);
     ok(served, "a swipe of the racket at the falling ball serves it: the rally begins (the server decided it), within " + tries + " tries");
     await sleep(900); const t1 = await st(rcvP, "tennis"), t2 = await st(srvP, "tennis");

@@ -6,7 +6,7 @@
 //    travel axis kicks sideways, a rolling ball is not changed, nothing gains energy); the net (the mesh holds the ball, the cord throws it up and it may fall over; the posts are not in the way)
 //  - the racket: a face with a normal meets the ball at its own velocity (a block gives back 0.8, a racket that comes adds its speed, a closed face sends the ball down, an open one up, a brush up gives top spin,
 //    down back spin, sideways side spin, a ball that goes away from the face is not hit, nothing is faster than 1450 cm/s or spins faster than 900 rad/s)
-//  - the stroke (the swipe -> the racket's velocity -> the wrist -> the ball): a gentle swipe is a legal return, a moderate loop too, a swipe too hard to the side goes wide, a chop that is too hard flies long, a loop that
+//  - the stroke (the swipe -> the racket's velocity -> the wrist -> the ball): a gentle swipe is a legal return, a moderate loop too, a swipe too hard to the side goes wide, a chop that is too hard dies short or flies long, a loop that
 //    is too hard goes into the net more and more often (the hand is less true the faster it moves), the landing the game predicts (the aim ring) is the landing of the ball, a wrist that cannot clear the net says so
 //  - the player can lose a point in every way a player can: in, net, out (tens of random swipes of every strength and direction)
 const fs = require("fs"), path = require("path");
@@ -106,7 +106,9 @@ function rate(kind, S, N, o) {
   ok(gentle.inRate >= 0.95, "a gentle swipe (220 cm/s, any direction up to 70 degrees) is a legal return (95 %+ of 200 balls)", gentle);
   ok(loopM.inRate >= 0.97, "a moderate loop (400 cm/s) is a legal return (97 %+): a top spin ball is a safe shot", loopM);
   ok(side.inRate <= 0.1 && side.g.out >= 0.85 * 200, "a swipe to the side that is too hard (800 cm/s) sends the ball out wide (85 %+ out, at most 10 % in)", side);
-  ok(chop.inRate <= 0.4 && chop.g.out >= 0.6 * 200, "a chop that is too hard (800 cm/s down) flies long (60 %+ out, at most 40 % in)", chop);
+  ok(chop.inRate <= 0.6 && chop.g.own >= 0.1 * 200 && chop.g.out >= 0.08 * 200, "a chop that is too hard (800 cm/s down) is risky (at most 60 % in): the back spin ball dies short on its own half (10 %+) or flies long (8 %+), both happen (the racket's forward speed in a chop is capped, so a normal chop of up to 450 cm/s is safe)", chop);
+  const chop450 = rate("chop", 450, 200), chop600 = rate("chop", 600, 200);
+  ok(chop450.inRate >= 0.9 && chop600.inRate >= 0.65 && chop600.inRate < chop450.inRate && chop.inRate < chop600.inRate, "a chop that a hand really makes is legal: 450 cm/s down 90 %+ in, 600 cm/s 65 %+ in, and the harder the chop the riskier (the owner, Dec 4: the spin comes from the racket's own movement, by physics)", [chop450.inRate, chop600.inRate, chop.inRate]);
   ok(loopH.inRate >= 0.5 && loopH.inRate <= 0.92 && loopH.g.net + loopH.g.own >= 0.08 * 300 && loopH.g.out <= 0.05 * 300, "a loop that is too hard (850 cm/s) goes into the net or short in 8 %+ and is still in more than half of the time (50 - 92 % in); it never flies long (a top spin ball dives)", loopH);
   ok(loop600.inRate > loopH.inRate + 0.05 && loop600.inRate < loopM.inRate + 0.001, "the faster the hand, the less true: top spin loops at 400 / 600 / 850 cm/s are in more often the slower they are", [loopM.inRate, loop600.inRate, loopH.inRate]);
   const noNz = rate("loop", 850, 300, { nz: 0 });
@@ -139,8 +141,8 @@ function rate(kind, S, N, o) {
 // every way of losing a point is possible: random swipes of every strength and direction at random balls
 {
   TBT.seed = 8; const g = { in: 0, net: 0, own: 0, out: 0 }; let n = 0, outWide = 0, outLong = 0;
-  for (let i = 0; i < 800; i++) { const b = incoming(i % 2), S = rnd() * 900, a = rnd() * 6.2832, sz = S * Math.sin(a), sy = S * Math.cos(a), r = land(i % 2, b, sz, sy); g[r.how]++; n++; if (r.out === "wide") outWide++; else if (r.out === "long") outLong++; }
-  ok(g.in >= 0.3 * n && g.net >= 1 && g.out >= 0.1 * n && g.own >= 5, "800 random swipes at random balls (every direction, 0 - 900 cm/s): the ball is in, in the net, short and out: every way of losing a point happens (and 30 %+ are good)", g);
-  ok(outWide >= 0.03 * n && outLong >= 0.03 * n, "...out wide (off the side of the table) and out long (past the end) both happen", { outWide, outLong });
+  for (let i = 0; i < 2000; i++) { const b = incoming(i % 2), S = rnd() * 900, a = rnd() * 6.2832, sz = S * Math.sin(a), sy = S * Math.cos(a), r = land(i % 2, b, sz, sy); g[r.how]++; n++; if (r.out === "wide") outWide++; else if (r.out === "long") outLong++; }
+  ok(g.in >= 0.3 * n && g.net >= 1 && g.out >= 0.1 * n && g.own >= 5, "2000 random swipes at random balls (every direction, 0 - 900 cm/s): the ball is in, in the net, short and out: every way of losing a point happens (and 30 %+ are good)", g);
+  ok(outWide >= 0.03 * n && outLong >= 0.01 * n, "...out wide (off the side of the table: 3 %+) and out long (past the end: 1 %+, a hard chop) both happen", { outWide, outLong });
 }
 console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);

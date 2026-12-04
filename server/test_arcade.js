@@ -113,7 +113,7 @@ function client(acct, name) {
     A.ast.length = 0; A.send({ t: "ainp", z: 40, d: 60 }); B2.send({ t: "ainp", z: -30, d: 90 }); await sleep(900);
     const tl = A.lastAst(), rv = 1 - tl.sv, fz = [40, -30], fd = [60, 90];   // (Dec 4, later: a finger gives z across and d along the table, toward the net; the racquet's height is its own; the server's racquet waits beside the palm)
     ok(tl.s === "serve" && Math.abs(tl.p[rv][0] - fz[rv]) < 2.5 && Math.abs(tl.p[rv][7] - fd[rv]) < 2.5 && Math.abs(tl.p[rv][1] - 22) < 2.5, "the receiver's finger moves its own racquet along the table (z across, d toward the net: seat 0 the near one, seat 1 the far one); its height is its own (22 cm)", tl.p);
-    ok(Math.abs(tl.p[tl.sv][0] - (tl.sv === 0 ? 46 : -46)) < 2.5 && Math.abs(tl.p[tl.sv][7] - 12) < 2.5, "the server's racquet waits beside the palm (46 cm to the side, at its base line) whatever its finger says", tl.p);
+    ok(Math.abs(tl.p[tl.sv][0] - (tl.sv === 0 ? 34 : -34)) < 2.5 && Math.abs(tl.p[tl.sv][7] - 36) < 2.5, "the server's racquet waits over its own end of the table (34 cm to the side, 36 cm from its base line = 11 cm in front of the end line: never outside the table) whatever its finger says (Dec 4: it used to wait 46 cm out, beside a hand that is gone)", tl.p);
     (rv === 0 ? A : B2).send({ t: "ainp", z: 5, y: 30 }); await sleep(300); ok(Math.abs(A.lastAst().p[rv][0] - fz[rv]) < 2.5, "an old client that sends a height `y` instead of `d` is refused: the racquet stays where it was (z " + fz[rv] + ")", A.lastAst().p[rv]);
     // swipes serve and hit: wave both racquets until points are made (a point: the server rules, the event goes with the state)
     let wave = true, pts = 0, evs = [];
@@ -124,6 +124,56 @@ function client(acct, name) {
     ok(sc[0] + sc[1] >= 2 && evs.includes("point") && evs.includes("paddle") && evs.includes("bounce"), "two racquets that swing make points: the events go with the states (paddle, bounce, point)", { sc, ev: [...new Set(evs)] });
     // a leaver after the 2nd point loses (no stake here: the room just ends)
     wave = false; await sleep(200); A.send({ t: "bleave" }); const bt = await B2.wait(m => m.t === "bend", 3000); ok(bt && bt.winner >= 0, "a player who leaves a table tennis match gives it up", bt); B2.send({ t: "bleave" }); await sleep(200);
+
+    // ------------------------------------------------------------------ the spin comes from the SWIPE (there is no spin pad: the owner, Dec 4, "the buttons are not needed, the racquet spins the ball, by the law of physics") and the tap that strikes the tossed ball (`hit`)
+    // A phone sends the speed of its finger as `hz hy` (cm/s; hy = forward = up the screen): the serve is struck by a racquet that moves like that. A swipe UP brushes the ball up = top spin (the ball rolls forward: wz < 0 for the near seat,
+    // > 0 for the far one), a swipe DOWN brushes it down = back spin (a chop: the other way), a swipe to the side aims the ball to that side AND turns it about the vertical (wy > 0 for the right of both seats); a tap `hit` is a plain serve.
+    // The server's ball must carry exactly that spin out of the serve, whichever seat serves. (An old phone's `sp` is not read any more.)
+    A.clear(); B2.clear(); A.send({ t: "bcreate", game: "tennis", to: 11, cue: "start", tbl: "" }); const rsp = await A.wait(m => m.t === "broom" && m.game === "tennis");
+    B2.send({ t: "bjoin", code: rsp.code, cue: "start", tbl: "" }); await B2.wait(m => m.t === "broom" && m.seats.every(Boolean)); A.send({ t: "bstart" });
+    await A.wait(m => m.t === "bmatch"); await B2.wait(m => m.t === "bmatch"); await sleep(1500);
+    const SC = [A, B2];
+    const waitServe = async () => { const t0 = Date.now(); while (Date.now() - t0 < 15000) { const l = A.lastAst(); if (l && l.s === "serve" && !l.ts) return l; await sleep(40); } return null; };
+    // one serve of the seat that serves: the tap that tosses (tp), then the swipe `sw` = [hz, hy] (sent every 25 ms while the ball falls, as a moving finger is) or the tap on the ball in the air (hit); `opts.noHit` leaves the ball alone,
+    // `opts.sp` is what an OLD phone sends (the pad number it used to have), `opts.flood` is a finger that moves for that many ms first
+    const serveSw = async (sw, opts = {}) => {
+      const l0 = await waitServe(); if (!l0) return { err: "no serve" };
+      const seat = l0.sv, c = SC[seat], z = 0, d = 36, sp = opts.sp === undefined ? {} : { sp: opts.sp }; SC[1 - seat].send({ t: "ainp", z: 70, d: 36 });   // (the receiver stands aside: a racquet that is only held in the ball's way returns it with a soft push, and the point would never end)
+      if (opts.flood) { const tf = Date.now(); let k = 0; while (Date.now() - tf < opts.flood) { c.send({ t: "ainp", z: k++ % 2 ? 8 : -8, d: 36 }); await sleep(33); } }   // (a finger that is moving: one message every 33 ms, as the phone sends them)
+      c.send({ t: "ainp", z, d, ...sp }); await sleep(150); A.ast.length = 0;
+      c.send({ t: "ainp", z, d, tp: 1, ...sp });
+      let t1 = Date.now(), l = null; while (Date.now() - t1 < 3000) { l = A.lastAst(); if (l && l.ts) break; await sleep(15); }
+      if (!l || !l.ts) return { err: "no toss", seat };
+      const swv = typeof sw === "function" ? sw(seat) : sw;   // (a function of the seat: the swipe's hz is in the TABLE's own frame, so the far seat's right is -hz)
+      if (swv) { t1 = Date.now(); while (Date.now() - t1 < 3500 && !A.ast.find(x => x.s === "rally")) { c.send({ t: "ainp", z, d, hz: swv[0], hy: swv[1], ...sp }); await sleep(25); } }
+      else if (!opts.noHit) c.send({ t: "ainp", z, d, hit: 1, ...sp });
+      t1 = Date.now(); let r = null; while (Date.now() - t1 < (opts.noHit ? 700 : 3500)) { r = A.ast.find(x => x.s === "rally"); if (r) break; await sleep(15); }
+      return { seat, rally: r, w: r ? r.b.slice(6, 9) : null, b: r ? r.b : null, st: A.lastAst().s, dbg: r ? undefined : A.ast.filter((x, i) => i % 4 === 0).slice(0, 16).map(x => [x.s, x.ts, x.b[1], x.sv]) };
+    };
+    const dirOf = x => x.seat === 0 ? 1 : -1;
+    // the stream must not run out: a phone sends a message every 33 ms while a finger moves (30 a second). The server let 100 through and then ONE a second (`bucket(ws, "ainp", 100, 1000)`): after 4 seconds of play every later
+    // message - the racquet, the toss `tp`, the strike `hit` - was thrown away, and the first serve of this block (after the long matches above) never happened. So the first serve comes after 6 s of that stream.
+    const plain = await serveSw(null, { flood: 6000 });
+    ok(plain.rally && plain.st !== undefined && Math.abs(plain.w[1]) < 40 && Math.abs(plain.w[2]) < 120, "after 6 s of the phone's usual stream (30 messages a second) the toss and the tap on the tossed ball still get through: the racquet strikes it as it falls, and a tap is the plain serve (no side spin, a light roll)", plain);
+    const top = await serveSw([0, 300]), back = await serveSw([0, -450]);
+    ok(top.rally && top.w[2] * dirOf(top) < -80 && Math.abs(top.w[1]) < 40, "a swipe UP (hy +300) = top spin: the ball leaves the serve rolling forward (the roll, signed for the seat, is under -80; no side spin)", [top.w, plain.w]);
+    ok(back.rally && back.w[2] * dirOf(back) > 60 && Math.abs(back.w[1]) < 40, "a swipe DOWN (hy -450) = back spin: a chop, the ball turns the OTHER way (the roll, signed for the seat, is over +60)", [back.w, plain.w]);
+    ok(top.rally && back.rally && back.w[2] * dirOf(back) - top.w[2] * dirOf(top) > 150, "...the two swipes are clearly different serves: back spin minus top spin is over 150 rad/s (a swipe's direction decides the spin, by the racquet's own movement)", [top.w, back.w]);
+    const right = await serveSw(seat => [seat === 0 ? 250 : -250, 150]), left = await serveSw(seat => [seat === 0 ? -250 : 250, 150]);   // (the player's right / left: hz is the table's own z, the far seat's right is -z)
+    ok(right.rally && right.w[1] > 25 && left.rally && left.w[1] < -25, "a swipe to the player's right = side spin to the right (wy > 25), to the left = the other way (wy < -25): the same for both seats (the far seat's right is -z of the table)", [right.w, left.w]);
+    ok([plain, top, back, right, left].some(x => x.seat === 0) && [plain, top, back, right, left].some(x => x.seat === 1), "...whichever seat serves (the serve passed from one seat to the other in these five)", [plain, top, back, right, left].map(x => x.seat));
+    // an old phone still sends its pad as `sp`: it is not read any more - the serve is the plain one, not a top spin
+    const old = await serveSw(null, { sp: 7 });
+    ok(old.rally && Math.abs(old.w[2] * dirOf(old) - plain.w[2] * dirOf(plain)) < 15 && Math.abs(old.w[1]) < 40, "an old phone's `sp: 7` (its top spin key) is ignored: the tap serve is the plain one (the roll is the plain serve's, within 15 rad/s)", [old.w, plain.w]);
+    // a tap on the ball that has not been tossed does not toss it or strike it; a tap from the receiver does not strike the server's ball
+    const l1 = await waitServe(); const sv1 = l1 ? l1.sv : 0; SC[1 - sv1].send({ t: "ainp", z: 70, d: 36 }); SC[sv1].send({ t: "ainp", z: 0, d: 36, hit: 1 }); SC[1 - sv1].send({ t: "ainp", z: 70, d: 36, hit: 1 }); await sleep(600);
+    const l2 = A.lastAst(); ok(l1 && l2.s === "serve" && !l2.ts, "a hit before any toss does nothing: the ball is still on the palm (a tap tosses it with `tp`, `hit` only strikes a ball that is in the air)", l2);
+    SC[sv1].send({ t: "ainp", z: 0, d: 36, tp: 1 }); const t3 = Date.now(); while (Date.now() - t3 < 3000 && !A.lastAst().ts) await sleep(15);
+    SC[1 - sv1].send({ t: "ainp", z: 70, d: 36, hit: 1 }); await sleep(250); const l3 = A.lastAst();
+    ok(l3.ts === 1 && l3.s === "serve", "the receiver's hit does not strike the server's ball (only the seat that serves can: the ball is still in the air, the serve is still on)", l3);
+    SC[sv1].send({ t: "ainp", z: 0, d: 36, hit: 1 }); const t4 = Date.now(); while (Date.now() - t4 < 3500 && A.lastAst().s === "serve") await sleep(15);
+    ok(A.lastAst().s !== "serve", "...and the server's own hit does (the rally begins)", A.lastAst());
+    A.send({ t: "bleave" }); await B2.wait(m => m.t === "bend", 3000); B2.send({ t: "bleave" }); await sleep(300); A.clear(); B2.clear();
 
     // ------------------------------------------------------------------ a stake match of table tennis, to the first point, then the settlement
     A.clear(); B2.clear(); const wb = [(await A.bal()).tc, (await B2.bal()).tc];

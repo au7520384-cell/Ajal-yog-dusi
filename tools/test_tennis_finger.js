@@ -84,14 +84,14 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       T_fresh({ mode: "bot", lv: "mid", to: 99 }, 5); TBT.st = "point"; TBT.stT = 1e9; TBT.b = { x: 0, y: -80, z: 0, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0 };   // (no rules: the racket just follows the finger)
       const P = TBT.p[0], settle = n => { for (let i = 0; i < n; i++) { tbtFingerApply(1 / 60); tbtStep(1 / 60); } }, o = { pts: [], row: [], loc: [] };
       const at = (k, lx, z, id) => { const c = T_tab(k, lx, z), Q = TBT.p[k]; T_ev("pointerdown", id, c[0], c[1]); settle(40); const r = { want: [lx, z], lx: +Q.lx.toFixed(1), z: +Q.z.toFixed(1), y: +Q.y.toFixed(1), cy: +c[1].toFixed(0) }; T_ev("pointerup", id, c[0], c[1]); settle(2); return r; };
-      for (const [lx, z] of [[-10, -60], [12, 0], [40, 55], [80, -70], [120, 30], [148, 0]]) o.pts.push(at(0, lx, z, 41));
-      for (const lx of [0, 30, 60, 90, 120]) o.row.push(at(0, lx, 20, 42));   // (the same line across, farther and farther toward the net)
+      for (const [lx, z] of [[20, -60], [36, 0], [40, 55], [80, -70], [120, 30], [148, 0]]) o.pts.push(at(0, lx, z, 41));
+      for (const lx of [20, 40, 60, 90, 120]) o.row.push(at(0, lx, 20, 42));   // (the same line across, farther and farther toward the net)
       // two on one phone: the far racket's base line is at the far end: its lx counts from there toward the net, so a finger LOWER on the screen is farther toward the net for it
       T_fresh({ mode: "local", to: 99 }, 6); TBT.st = "point"; TBT.stT = 1e9; TBT.b = { x: 0, y: -80, z: 0, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0 };
-      for (const [lx, z] of [[12, 0], [50, -30], [100, 45]]) o.loc.push(at(1, lx, z, 43));
+      for (const [lx, z] of [[24, 0], [50, -30], [100, 45]]) o.loc.push(at(1, lx, z, 43));
       return o; });
-    ok(map.pts.every(r => Math.abs(r.lx - r.want[0]) < 1.5 && Math.abs(r.z - r.want[1]) < 1.5 && Math.abs(r.y - 22) < 0.5), "a finger on a spot of the table (-10 .. 148 cm in front of the base line, -70 .. 55 across) takes the racket exactly there and its height stays 22 cm", map.pts);
-    ok(map.row.every((r, i) => Math.abs(r.lx - [0, 30, 60, 90, 120][i]) < 1.5) && map.row.every((r, i) => i === 0 || (r.cy < map.row[i - 1].cy && r.lx > map.row[i - 1].lx)), "up the screen = toward the net: five fingers on one line across, each higher on the screen than the one before, put the racket 0, 30, 60, 90, 120 cm along the table", map.row);
+    ok(map.pts.every(r => Math.abs(r.lx - r.want[0]) < 1.5 && Math.abs(r.z - r.want[1]) < 1.5 && Math.abs(r.y - 22) < 0.5), "a finger on a spot of the table (20 .. 148 cm in front of the base line, -70 .. 55 across) takes the racket exactly there and its height stays 22 cm", map.pts);
+    ok(map.row.every((r, i) => Math.abs(r.lx - [20, 40, 60, 90, 120][i]) < 1.5) && map.row.every((r, i) => i === 0 || (r.cy < map.row[i - 1].cy && r.lx > map.row[i - 1].lx)), "up the screen = toward the net: five fingers on one line across, each higher on the screen than the one before, put the racket 20, 40, 60, 90, 120 cm along the table", map.row);
     ok(map.loc.every(r => Math.abs(r.lx - r.want[0]) < 1.5 && Math.abs(r.z - r.want[1]) < 1.5 && Math.abs(r.y - 22) < 0.5), "two on one phone: a finger on a spot of the table moves the FAR racket there the same way (its lx counts from the far end toward the net)", map.loc);
     const lift = await p.evaluate(() => {
       // a ball is coming (the bot has just hit it, it is still on his half 0.2 s later): wherever the finger is on the screen, the racket's height is the ball's height where the racket stands, never the finger's
@@ -107,13 +107,14 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     // ------------------------------------------------------------------ 2) a finger that FOLLOWS the ball's picture returns it
     const ch = await p.evaluate(() => { const o = {};
       for (const lv of ["easy", "mid", "hard"]) o[lv] = T_balls(lv, "chase", 30, 5000 + lv.length, 0.1, 30, 0);
-      o.laggy = { easy: T_balls("easy", "chase", 30, 77, 0.15, 40, 0), mid: T_balls("mid", "chase", 30, 78, 0.15, 40, 0) };
+      const lag2 = lv => { const a = T_balls(lv, "chase", 60, 78, 0.15, 40, 0), c = T_balls(lv, "chase", 60, 178, 0.15, 40, 0); return { balls: a.balls + c.balls, returned: a.returned + c.returned, rate: +((a.returned + c.returned) / (a.balls + c.balls)).toFixed(2) }; };   // (120 balls: 30 are too few for a rate near the line - the rate of one seed of 30 swings 53 - 73 %)
+      o.laggy = { easy: lag2("easy"), mid: lag2("mid") };
       o.above = { easy: T_balls("easy", "chase", 30, 81, 0.1, 20, -45), mid: T_balls("mid", "chase", 30, 82, 0.1, 20, -45) };
       o.below = { easy: T_balls("easy", "chase", 30, 83, 0.1, 20, 45), mid: T_balls("mid", "chase", 30, 84, 0.1, 20, 45) };
       return o; });
     if (process.env.VERBOSE) console.log("chase:", JSON.stringify({ easy: ch.easy.rate, mid: ch.mid.rate, hard: ch.hard.rate, laggy: [ch.laggy.easy.rate, ch.laggy.mid.rate], above: [ch.above.easy.rate, ch.above.mid.rate], below: [ch.below.easy.rate, ch.below.mid.rate] }));
     ok(ch.easy.rate >= 0.85 && ch.mid.rate >= 0.85 && ch.hard.rate >= 0.7, "a finger that follows the ball (0.1 s late, 30 px beside it, lands 0.18 - 0.3 s after the hit) returns 85 % (easy), 85 % (mid), 70 % (hard) of the balls", { easy: ch.easy, mid: ch.mid, hard: ch.hard });
-    ok(ch.laggy.easy.rate >= 0.6 && ch.laggy.mid.rate >= 0.6, "...a slower, sloppier finger (0.15 s late, 40 px off) still returns 60 % (easy) and 60 % (mid); measured 73 / 73 %, 0.2 s late and 50 px off: 70 / 43 % (the finger must really follow: the racket obeys it, nothing aims for the player)", ch.laggy);
+    ok(ch.laggy.easy.rate >= 0.65 && ch.laggy.mid.rate >= 0.55, "...a slower, sloppier finger (0.15 s late, 40 px off) still returns 65 % (easy) and 55 % (mid) of 120 balls; measured over 240 balls 77 / 63 % (the same as before the racket was kept over the table); 0.2 s late and 50 px off: 70 / 43 % (the finger must really follow: the racket obeys it, nothing aims for the player)", ch.laggy);
     ok(ch.above.easy.rate >= 0.8 && ch.above.mid.rate >= 0.8 && ch.below.easy.rate >= 0.8 && ch.below.mid.rate >= 0.8, "...and a thumb 45 px ABOVE or BELOW the ball's picture (a depth error of 40 cm and more: the racket is kept where the ball can be played) returns 80 % and more", { above: ch.above, below: ch.below });
 
     // ------------------------------------------------------------------ 3) a finger that waits at the table spot where the ball will come returns it; a parked finger returns nothing
@@ -133,10 +134,10 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
         let hit = false, ymax = 0, at0 = null; for (let i = 0; i < 40 && TBT.last === 1; i++) { c = at(-dir * 40 + dir * 5 * (i + 1)); T_ev("pointermove", 31, c[0], c[1]); tbtFingerApply(1 / 60); tbtStep(1 / 60); ymax = Math.max(ymax, P.y); if (TBT.last === 0) { hit = true; at0 = P.ex; } }
         T_ev("pointerup", 31, 0, 0); let l = null; if (hit) { let x = TBT.b.x, y = TBT.b.y, z = TBT.b.z, vx = TBT.b.vx, vy = TBT.b.vy, vz = TBT.b.vz; for (let i = 0; i < 4000; i++) { vy -= TBT_G / 480; x += vx / 480; y += vy / 480; z += vz / 480; if (y <= TBT_R && vy < 0) { l = { x: +x.toFixed(0), z: +z.toFixed(0) }; break; } } }
         return { hit, land: l, depth: at0 === null ? null : +at0.toFixed(0), ymax: +ymax.toFixed(0) }; };
-      return { r12: run(1, 12), l12: run(-1, 12), r40: run(1, 40), l40: run(-1, 40), r70: run(1, 70), l70: run(-1, 70) }; });
-    ok(sw.r12.hit && sw.r12.land && sw.r12.land.z > 25 && sw.l12.hit && sw.l12.land && sw.l12.land.z < -25, "a finger swept right / left across the ball's line, 12 cm in front of the base line (where the racket waits), sends the ball right / left", sw);
+      return { r20: run(1, 20), l20: run(-1, 20), r40: run(1, 40), l40: run(-1, 40), r70: run(1, 70), l70: run(-1, 70) }; });
+    ok(sw.r20.hit && sw.r20.land && sw.r20.land.z > 25 && sw.l20.hit && sw.l20.land && sw.l20.land.z < -25, "a finger swept right / left across the ball's line, 20 cm in front of the base line (the racket's furthest back: 7 cm behind the table's end), sends the ball right / left", sw);
     ok(sw.r40.hit && sw.r40.land && sw.r40.land.z > 20 && sw.l40.hit && sw.l40.land && sw.l40.land.z < -20 && sw.r70.hit && sw.r70.land && sw.r70.land.z > 20 && sw.l70.hit && sw.l70.land && sw.l70.land.z < -20, "...and swept at 40 cm and at 70 cm along the table (the racket meets the ball there) the swipe still steers", sw);
-    ok(Math.abs(sw.r12.depth - 12) < 3 && Math.abs(sw.r40.depth - 40) < 8 && Math.abs(sw.r70.depth - 70) < 8 && sw.r12.ymax < 45 && sw.r40.ymax < 45 && sw.r70.ymax < 45, "...the ball was struck at the depth of the finger, give or take the 6 cm the racket keeps in front of the ball's own depth (the racket stands where the finger is) and the racket stayed at the ball's height (a swipe across is not a lift)", sw);
+    ok(Math.abs(sw.r20.depth - 20) < 5 && Math.abs(sw.r40.depth - 40) < 8 && Math.abs(sw.r70.depth - 70) < 8 && sw.r20.ymax < 45 && sw.r40.ymax < 45 && sw.r70.ymax < 45, "...the ball was struck at the depth of the finger, give or take the 6 cm the racket keeps in front of the ball's own depth (the racket stands where the finger is) and the racket stayed at the ball's height (a swipe across is not a lift)", sw);
 
     // ------------------------------------------------------------------ 5) a lifted finger leaves the racket at the middle by itself
     const nr = await p.evaluate(() => {
@@ -153,7 +154,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       return o; });
     ok(Math.abs(nr.held[0] - 60) < 1.5 && Math.abs(nr.held[1] - 90) < 1.5, "a finger that is down holds the racket where it points on the table", nr);
     ok(Math.abs(nr.at0_33[0] - 60) < 1.5 && Math.abs(nr.at0_33[1] - 90) < 1.5, "...after the finger is lifted the racket stays for 0.45 s (a flick that ends a moment before the ball comes still counts)", nr);
-    ok(nr.at0_66[0] < 58 && nr.at0_66[1] < 88 && nr.later[0] < 1 && nr.later[0] > -1 && Math.abs(nr.later[1] - 12) < 1, "...and then eases back to the middle of its end (z 0, 12 cm in front of the base line) at a calm speed", nr);
+    ok(nr.at0_66[0] < 58 && nr.at0_66[1] < 88 && nr.later[0] < 1 && nr.later[0] > -1 && Math.abs(nr.later[1] - 36) < 1, "...and then eases back to the middle of its end (z 0, 36 cm in front of the base line: over the table, its end is the table's end line) at a calm speed", nr);
     ok(nr.other[0] === 40 && nr.other[1] === 50, "...but a target that something else has set since is left alone", nr);
     ok(Math.abs(nr.held2[0] - 60) < 1.5 && Math.abs(nr.held2[1] - 90) < 1.5, "...and a finger that is held for 2 s without moving does not go back", nr);
 

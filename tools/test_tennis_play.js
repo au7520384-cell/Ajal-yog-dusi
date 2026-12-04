@@ -38,7 +38,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       // my serve when it is my turn (a human serves with a tap and a swipe at the falling ball): the finger taps, then swipes at the ball as it falls; the racket comes to the ball by itself
       window.T_hs = (sz, sy) => { if (TBT.st !== "serve" || !TBT.humanServe) return; const P = TBT.p[TBT.srv]; P.tz = 0; if (!TBT.tossed) { P.ask = 1; return; }
         if (TBT.b.vy < 0) { P.hz = sz || 0; P.hy = sy === undefined ? 220 : sy; P.hs = 0.1; P.pkZ = P.hz; P.pkY = P.hy; P.pkM = Math.hypot(P.hz, P.hy); P.pkT = 0.16; } };
-      // a ball (bounced once on my half, y0 cm up: default 22) comes to the plane of my racket and is there at te seconds, by cm over the table (default 30) and bz cm across. The racket stands lx cm in front of its base line (default 12: where it waits)
+      // a ball (bounced once on my half, y0 cm up: default 22) comes to the plane of my racket and is there at te seconds, by cm over the table (default 30) and bz cm across. The racket stands lx cm in front of its base line (default TBT_K.pl = 36: where it waits)
       // with its middle pz cm across (default 0: under the ball). The finger sweeps with (sz, sy) cm/s through the ball's line during [from, until] (default: until the ball is there) and then rests: it moves the racket across and
       // is the hand's swipe (hz, hy), as the page's tbtHand makes it; the racket's height is its own. The game is stepped through the real tbtStep. Returns the first hit:
       // where it was (rel = how far in front of the base line, py = the racket's height), where the ball lands, how fast and how high it flies
@@ -75,8 +75,9 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     ok(up.land.apex > dn.land.apex + 3, "the loop makes an arc, the chop a lower flatter flight", [up.land, dn.land]);
 
     // Dec 4, later (the owner: 'it rises instead of going next to it'): the racket is where it is - the ball is met at the depth the racket STANDS at, and the racket's height is the ball's, never the finger's
-    const d12 = await C({ sweep: false }), d45 = await C({ sweep: false, lx: 45 }), d100 = await C({ sweep: false, lx: 100 });
-    ok(d12.hit && d45.hit && d100.hit && Math.abs(d12.rel - 12) < 2 && Math.abs(d45.rel - 45) < 2 && Math.abs(d100.rel - 100) < 2, "a racket that is only held meets the ball where it STANDS: at its own depth (12, 45 or 100 cm in front of its base line), not at some other place", [d12.rel, d45.rel, d100.rel]);
+    const d36 = await C({ sweep: false }), d28 = await C({ sweep: false, lx: 28 }), d45 = await C({ sweep: false, lx: 45 }), d100 = await C({ sweep: false, lx: 100 }), back = await C({ sweep: false, lx: 18 });
+    ok(d36.hit && d28.hit && d45.hit && d100.hit && Math.abs(d36.rel - 36) < 2 && Math.abs(d28.rel - 28) < 2 && Math.abs(d45.rel - 45) < 2 && Math.abs(d100.rel - 100) < 2, "a racket that is only held meets the ball where it STANDS: at its own depth (its rest depth 36, or 28, 45 or 100 cm in front of its base line), not at some other place", [d36.rel, d28.rel, d45.rel, d100.rel]);
+    ok(back.hit && back.rel > 21 && back.rel < 26.5, "...a racket that stands furthest back (18 cm: 7 cm behind the table's end line) meets the ball at the table's end (25 cm: the ball is not played further back than the table's end line)", back.rel);
     const h55 = await C({ sweep: false, by: 55 }), h12 = await C({ sweep: false, by: 12 }), s450 = await C({ sz: 0, sy: 450 }), s450d = await C({ sz: 0, sy: -450 });
     ok(h55.hit && h12.hit && Math.abs(h55.py - 55) < 6 && Math.abs(h12.py - 12) < 6, "the racket's height is the ball's: it rises to a ball 55 cm up and goes down to one 12 cm over the table by itself", [h55.py, h12.py]);
     ok(s450.hit && s450d.hit && Math.abs(s450.py - 30) < 6 && Math.abs(s450d.py - 30) < 6, "a swipe up or down is a stroke, it never lifts or lowers the racket (the ball is 30 cm up, so is the racket)", [s450.py, s450d.py]);
@@ -146,7 +147,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       return o;
     });
     ok(sv.human && sv.state === "serve" && sv.hint.on && /Tap the screen to toss the ball/.test(sv.hint.text) && sv.palm.x < -140 && sv.palm.y > 25, "my serve waits for a tap, says so, and the ball lies on my palm behind the end of the table", sv);
-    ok(Math.abs(Math.abs(sv.beside.z) - 46) < 4 && Math.abs(sv.beside.lx - 12) < 2, "...the racket waits beside the palm (46 cm to the side, 12 cm in front of the base line), not in the way of the toss", sv.beside);
+    ok(Math.abs(Math.abs(sv.beside.z) - 34) < 4 && Math.abs(sv.beside.lx - 36) < 2, "...the racket waits beside the palm, over the table (34 cm to the side, 36 cm in front of the base line: its end is the table's end line, never past it), not in the way of the toss", sv.beside);
     ok(sv.waits, "...it waits as long as I like (8 s: the ball is not served for me, and it does not move)", sv);
     ok(sv.toss.tossed && sv.toss.up > 200 && sv.toss.up < 260 && sv.missed, "a tap tosses the ball straight up; a racket that is only held under it does not hit it (a touch is not a stroke): it falls past and is tossed again", sv);
     ok(/Toss again/.test(sv.hintRe.text) && sv.hintRe.on, "...and the hint says to toss again", sv.hintRe);
@@ -228,9 +229,9 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
         T_fresh({ mode: "bot", lv: "mid", to: 99 }, 21); TBT.st = "rally"; TBT.plan = null; TBT.net = false; TBT.last = 1; TBT.rally = 5; TBT.bn = [1, 0]; TBT.sc = [0, 0];
         Object.assign(TBT.b, { x: -60, y: 27, z: 0, vx: -250, vy: 160, vz: 0 }); const P = TBT.p[0];
         const ta = tbtCross(tbtPath(0), 0, TBT_K.pl), lead = Math.max(0, Math.round((ta ? ta.t : 0.3) * 60) - 8);   // (the finger rests 40 cm beside the ball's line, and sweeps through it (5 cm a step) so that it is on it when the ball comes to the racket)
-        ev("pointerdown", TBT_K.pl, -dir * 40); for (let i = 0; i < lead; i++) { tbtFingerApply(1 / 60); tbtStep(1 / 60); }
-        const early = TBT.last === 0; let hitAt = null, maxY = 0; for (let i = 0; i < 40 && TBT.last === 1; i++) { ev("pointermove", TBT_K.pl, -dir * 40 + dir * 5 * (i + 1)); tbtFingerApply(1 / 60); tbtStep(1 / 60); maxY = Math.max(maxY, P.y); if (TBT.last === 0) hitAt = i; }
-        ev("pointerup", 0, 0); const l = TBT.last === 0 ? T_land(TBT.b) : null; return { hit: TBT.last === 0, early, at: hitAt, lead, maxY: +maxY.toFixed(1), land: l && { x: +l.x.toFixed(0), z: +l.z.toFixed(0) } };
+        let bMax = 0; ev("pointerdown", TBT_K.pl, -dir * 40); for (let i = 0; i < lead; i++) { tbtFingerApply(1 / 60); tbtStep(1 / 60); bMax = Math.max(bMax, TBT.b.y); }
+        const early = TBT.last === 0; let hitAt = null, maxY = 0; for (let i = 0; i < 40 && TBT.last === 1; i++) { ev("pointermove", TBT_K.pl, -dir * 40 + dir * 5 * (i + 1)); tbtFingerApply(1 / 60); tbtStep(1 / 60); maxY = Math.max(maxY, P.y); bMax = Math.max(bMax, TBT.b.y); if (TBT.last === 0) hitAt = i; }
+        ev("pointerup", 0, 0); const l = TBT.last === 0 ? T_land(TBT.b) : null; return { hit: TBT.last === 0, early, at: hitAt, lead, maxY: +maxY.toFixed(1), bMax: +bMax.toFixed(1), land: l && { x: +l.x.toFixed(0), z: +l.z.toFixed(0) } };
       };
       // the owner's complaint (Dec 4): a short ball in front of the net; the finger is pushed up the screen (= along the table toward the net) to it: the racket must go ALONG the table to it and not rise; the ball is returned
       const short = () => {
@@ -243,7 +244,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     });
     ok(fin.right.hit && !fin.right.early && fin.right.land && fin.right.land.z > 25 && fin.right.land.x > 20, "a real finger swiped to the right through the ball sends it to the right", fin);
     ok(fin.left.hit && !fin.left.early && fin.left.land && fin.left.land.z < -25 && fin.left.land.x > 20, "...and swiped to the left, to the left", fin);
-    ok(fin.right.maxY < 40 && fin.left.maxY < 40, "...the racket stayed at the ball's height (the ball is low: under 40 cm); a swipe across is not a lift", [fin.right.maxY, fin.left.maxY]);
+    ok(fin.right.maxY <= fin.right.bMax + 4 && fin.left.maxY <= fin.left.bMax + 4 && fin.right.maxY < 50 && fin.left.maxY < 50, "...the racket stayed at the ball's height (it never rose above the ball's own highest point: the swipe across is not a lift)", [fin.right.maxY, fin.right.bMax, fin.left.maxY, fin.left.bMax]);
     ok(fin.short.hit && fin.short.st === "rally" && fin.short.maxL > 35 && fin.short.maxY < 40, "a real finger pushed up the screen to a short ball takes the racket along the table toward the net (35+ cm in front of its base line) WITHOUT lifting it (under 40 cm: the ball is that low), and the ball is returned", fin.short);
 
     // ------------------------------------------------------------------ 11) a gentle swipe (any direction, up to 250 cm/s) at any ball that connects is a legal return (over the net, on the other half); the violent ones are the player's risk (tools/test_tennis.js)

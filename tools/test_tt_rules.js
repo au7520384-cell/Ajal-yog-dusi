@@ -32,11 +32,11 @@ function fresh(o) {
   F.pt = () => F.ev("pt")[0] || null;   // the first point of the scenario: ["pt", winner, why]
   return F;
 }
-const racket = (F, k, z, lx) => { const P = F.TB.p[k]; P.z = P.tz = z; P.lx = P.lxp = P.tlx = lx === undefined ? 12 : lx; };   // (across, and how far in front of its base line toward the net; the racket's height is its own: it rises to the ball by itself)
+const racket = (F, k, z, lx) => { const P = F.TB.p[k]; P.z = P.tz = z; P.lx = P.lxp = P.tlx = lx === undefined ? F.T.TBT_K.pl : lx; };   // (across, and how far in front of its base line toward the net; the racket's height is its own: it rises to the ball by itself)
 const swipe = (F, k, hz, hy) => { const P = F.TB.p[k]; P.hz = hz; P.hy = hy; P.hs = 0.15; };   // (what the server's `ainp` does with the finger's speed)
 function rally(F, o) {   // the match is in a rally: last = who struck the ball, bn = the bounces on each half so far, rally = the strikes so far (1 = a serve)
   const TB = F.TB; TB.st = "rally"; TB.last = o.last; TB.bn = o.bn.slice(); TB.rally = o.rally; TB.net = !!o.net; TB.plan = null; TB.tossed = false; TB.stT = 1e9;
-  Object.assign(TB.b, { vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0 }, o.b); racket(F, 0, 0, 12); racket(F, 1, 0, 12);
+  Object.assign(TB.b, { vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0 }, o.b); racket(F, 0, 0); racket(F, 1, 0);
 }
 const over = F => F.TB.st !== "rally";
 
@@ -129,13 +129,14 @@ function incoming(o) {
   return { c, hit, st: TB.st, pt: F.pt(), F, ymax };
 }
 { const F = fresh(), P = F.TB.p[0]; ok(!("ty" in P) && "tlx" in P && "tz" in P, "the racket has two inputs, `tz` (across) and `tlx` (along the table): there is no input for its height", Object.keys(P));
-  ok(F.T.TBT_LX0 < 0 && F.T.TBT_LX1 >= 140 && F.T.TBT_LX1 <= 162, "the racket can stand from just behind its base line to the net's side (lx " + F.T.TBT_LX0 + " .. " + F.T.TBT_LX1 + ")", [F.T.TBT_LX0, F.T.TBT_LX1]); }
+  ok(F.T.TBT_LX0 >= 10 && F.T.TBT_LX0 <= 25 && F.T.TBT_LX1 >= 140 && F.T.TBT_LX1 <= 162, "a player's racket can stand from just behind the END LINE (lx 25) - not 47 cm behind it, off the table (the owner, Dec 4) - to the net's side (lx " + F.T.TBT_LX0 + " .. " + F.T.TBT_LX1 + ")", [F.T.TBT_LX0, F.T.TBT_LX1]);
+  ok(F.T.TBT_ZM >= 70 && F.T.TBT_ZM <= 85 && F.T.TBT_K.pl >= 25 && F.T.TBT_K.pl <= 45 && F.T.TBT_LXB < 0, "...at most " + F.T.TBT_ZM + " cm to either side (the table is 76), it waits OVER the table (lx " + F.T.TBT_K.pl + "); only the bot's racket may go further back (lx " + F.T.TBT_LXB + ")", [F.T.TBT_ZM, F.T.TBT_K.pl, F.T.TBT_LXB]); }
 // where the racket stands, it plays the ball that comes to its face: at its base line, over the end line, over the table; the swipe or not, it is struck at the racket's own depth
-for (const lx of [12, 35, 60, 90]) for (const sw of [0, 300]) {
+for (const lx of [26, 40, 60, 90]) for (const sw of [0, 300]) {
   const r = incoming({ lx, swing: sw }); ok(r && r.hit && Math.abs(r.hit.lx - lx) <= 3 && r.F.TB.last === 0, `a racket ${lx} cm in front of its base line ${sw ? "swung" : "held"}: the ball that comes to its face is struck there (at lx ${r && r.hit ? r.hit.lx.toFixed(1) : "?"})`, r && [r.c, r.hit, r.st]);
 }
 // a racket that is only HELD returns the ball with a soft push: over the net, onto his half (the wrist makes the face): no fault of its own
-for (const lx of [12, 35, 60]) {
+for (const lx of [20, 35, 60]) {
   const r = incoming({ lx }); if (!r || !r.hit) { ok(false, "held racket at " + lx + ": no hit", r); continue; } const F = r.F; F.until(f => f.TB.bn[1] >= 1 || over(f), 300);
   ok(F.TB.bn[1] >= 1 && F.TB.st === "rally" && !F.pt(), `a racket that is only held (lx ${lx}) returns the ball with a soft push: it lands on his half, no fault`, [F.TB.bn, F.TB.st, F.pt()]);
 }
@@ -144,7 +145,7 @@ for (const [what, off, hit] of [["14 cm beside the ball", 14, true], ["-14 cm be
   const r = incoming({ lx, z: off, swing: 300 }); ok(r && (r.hit !== null) === hit, `a swing with the racket ${what}, at lx ${lx}: ${hit ? "the ball is struck" : "the racket misses it"}`, r && [r.c, r.hit]);
 }
 { // the HEIGHT is the racket's own: the ball crosses the racket's plane at about 40 cm, the racket (waiting at 22) has risen to it when the ball comes: at the hit its height is the ball's height (+- 2 cm)
-  for (const lx of [12, 35, 70]) { const F = fresh({ first: 1 }), T = F.T, TB = F.TB, P = TB.p[0]; rally(F, { last: 1, bn: [1, 0], rally: 3, b: { x: -45, y: 36, z: 0, vx: -320, vy: 120 } });
+  for (const lx of [20, 35, 70]) { const F = fresh({ first: 1 }), T = F.T, TB = F.TB, P = TB.p[0]; rally(F, { last: 1, bn: [1, 0], rally: 3, b: { x: -45, y: 36, z: 0, vx: -320, vy: 120 } });
     const c = T.tbtCross(T.tbtPath(0), 0, lx); racket(F, 0, c.z, lx); P.y = 22; let py = null, by = null; for (let i = 0; i < 200 && TB.st === "rally"; i++) { const l0 = TB.last; F.step(); if (TB.last === 0 && l0 === 1) { py = P.y; by = TB.fx.y; break; } }
     ok(py !== null && Math.abs(py - by) <= 2.5 && Math.abs(by - c.y) < 3, `the racket at lx ${lx} rises by itself from 22 cm to the ball (${c.y.toFixed(1)} cm there): at the hit it is at ${py !== null ? py.toFixed(1) : "?"} cm`, [py, by, c.y]); }
 }
@@ -158,9 +159,10 @@ for (const [what, off, hit] of [["14 cm beside the ball", 14, true], ["-14 cm be
 // push the racket toward the net and it goes toward the net, pull down and it goes away from the net; make it easy for me, but like a real championship')
 { // the finger's two numbers drive the racket along the table and across it: toward the net (tlx up) and back (tlx down); its height never follows a finger: it stays where it waits (22 cm) while no ball comes
   const F = fresh({ mode: "online", first: 1 }), TB = F.TB, P = TB.p[0]; let ymax = 0, ymin = 99; const run = n => { for (let i = 0; i < n; i++) { F.step(); ymax = Math.max(ymax, P.y); ymin = Math.min(ymin, P.y); } };
-  P.tlx = 100; run(60); const a = P.lx; P.tlx = 30; run(60); const b = P.lx; P.tlx = 150; P.tz = 40; run(60); const c = [P.lx, P.z]; P.tlx = -40; run(60); const d = P.lx;
-  ok(near(a, 100, 1) && near(b, 30, 1) && near(c[0], 150, 1) && near(c[1], 40, 1), "the finger's `tlx` moves the racket along the table (up the screen = toward the net: 12 -> 100 -> 30 -> 150 cm in front of its base line), `tz` across", [a, b, c]);
-  ok(near(d, F.T.TBT_LX0, 1), "pulled right back, the racket stops just behind its base line (lx " + F.T.TBT_LX0 + "), it does not go on to the screen's edge", d);
+  P.tlx = 100; run(60); const a = P.lx; P.tlx = 30; run(60); const b = P.lx; P.tlx = 150; P.tz = 40; run(60); const c = [P.lx, P.z]; P.tlx = -40; run(60); const d = P.lx; P.tz = 500; run(60); const e = P.z; P.tz = -500; run(60); const e2 = P.z;
+  ok(near(a, 100, 1) && near(b, 30, 1) && near(c[0], 150, 1) && near(c[1], 40, 1), "the finger's `tlx` moves the racket along the table (up the screen = toward the net: 100 -> 30 -> 150 cm in front of its base line), `tz` across", [a, b, c]);
+  ok(near(e, F.T.TBT_ZM, 0.5) && near(e2, -F.T.TBT_ZM, 0.5), "a finger far to the side of the table keeps the racket at most " + F.T.TBT_ZM + " cm from the middle (it does not leave the table's side)", [e, e2]);
+  ok(near(d, F.T.TBT_LX0, 1), "pulled right back, the racket stops just behind the end line (lx " + F.T.TBT_LX0 + "), it does not go on to the screen's edge", d);
   ok(ymax - 22 < 0.01 && 22 - ymin < 0.01, "while no ball comes the racket's height stays at its waiting height (22 cm) wherever it stands on the table: pushing it toward the net does not lift it", [ymin, ymax]);
   P.tlx = 1000; run(60); ok(P.lx <= F.T.TBT_LX1 + 1e-9, "a finger far beyond the table's end cannot take the racket past the net's side (lx <= " + F.T.TBT_LX1 + ")", P.lx);
 }
@@ -196,7 +198,7 @@ for (const lx of [12, 60, 100, 125, 150]) { const r = drop({ lx });
     const path = T.tbtPath(0), sr = T.tbtStretch(path, 0), nr = T.tbtNear(path, 0, 12); TB.path = path; TB.pathK = 0; n++;
     const g = T.tbtGoal(0).l, L0 = T.TBT_LX0, L1 = T.TBT_LX1;
     if ((sr && (sr.hi > L1 || sr.lo < L0)) || (nr && (nr.x < -T.TBT_XP + L0 - 1e-9 || nr.x > -T.TBT_XP + L1 + 1e-9)) || g < L0 - 1e-9 || g > L1 + 1e-9) bad++; }
-  ok(n === 300 && bad === 0, "for 300 random balls the stretch, the nearest crossing and the racket's goal depth are always inside the racket's own range of depths (lx -22 .. 150)", { n, bad }); }
+  ok(n === 300 && bad === 0, "for 300 random balls the stretch, the nearest crossing and the racket's goal depth are always inside the racket's own range of depths (lx 18 .. 150)", { n, bad }); }
 // a racket that stands where the ball CAN'T come (in front of its bounce) is not helped by the assist from a ball that is not coming to it
 { const F = fresh({ mode: "online", first: 1 }), T = F.T, TB = F.TB, P = TB.p[0]; P.tlx = 90; F.step(2); ok(near(T.tbtGoal(0).l, 90, 1e-9), "with no ball coming to it the racket stands where the finger says (no assist)", T.tbtGoal(0).l); }
 // the contact is a SWEPT crossing of the racket's plane: a ball so fast that it jumps over the 10 cm window between two checks (here a slow phone: 15 frames a second, 23 cm per check) is still played
@@ -239,26 +241,26 @@ function human(o) {
 // ---------------------------------------------------------------------------------------------- the serve, as a human plays it (two humans: the online room's rules)
 { const F = fresh({ mode: "online", first: 0 }), TB = F.TB, T = F.T;
   ok(TB.st === "serve" && TB.srv === 0 && TB.humanServe === true && !TB.tossed, "a match starts in a SERVE, the first server is the one chosen", [TB.st, TB.srv]);
-  ok(near(TB.b.x, -150, 1e-6) && near(TB.b.y, 34, 1e-6) && near(TB.b.z, 0, 1e-6) && TB.b.vx === 0 && TB.b.vy === 0, "the ball lies on the server's palm: behind his end line (x < -137), above the table (34 cm), at rest", TB.b);
+  ok(near(TB.b.x, T.tbtPalm(0).x, 1e-6) && TB.b.x < -137 && TB.b.x > -150 && near(TB.b.y, 34, 1e-6) && near(TB.b.z, 0, 1e-6) && TB.b.vx === 0 && TB.b.vy === 0, "the ball is held at the server's free hand: just behind his end line (x < -137, the Laws), above the table (34 cm), at rest", TB.b);
   F.step(60 * 10); ok(TB.st === "serve" && !TB.tossed && F.ev("paddle").length === 0, "nobody is hurried (10 s): the ball stays on the palm until a tap", [TB.st, TB.tossed]);
   TB.p[1].ask = 1; F.step(5); ok(!TB.tossed, "a tap of the OTHER player does not toss my ball (the server's tap tosses)", TB.tossed);
   TB.p[0].ask = 1; F.step(1);
   ok(TB.tossed && near(TB.b.vy, Math.sqrt(2 * T.TBT_G * T.TBT_K.tosh), 8) && TB.b.vx === 0 && TB.b.vz === 0 && TB.b.wx === 0 && TB.b.wy === 0 && TB.b.wz === 0, "a tap tosses the ball straight up (no sideways speed, no spin) at the speed that lifts it 34 cm", [TB.tossed, TB.b]);
   let top = 0, stayed = true; for (let i = 0; i < 40 && TB.b.vy > 30; i++) { swipe(F, 0, 0, 300); racket(F, 0, TB.b.z); F.step(); top = Math.max(top, TB.b.y); if (TB.st !== "serve") stayed = false; }   // (a swipe at every step of the climb, the racket right at the ball: the ball is not struck until it turns and falls)
-  ok(stayed && top - 34 >= 16 && top - 34 < 40 && near(TB.b.x, -150, 0.5), `the toss rises ${(top - 34).toFixed(1)} cm (the Laws: at least 16) and a swipe while the ball is still RISING does not strike it (it is struck as it falls)`, [top, stayed, TB.st]);
+  ok(stayed && top - 34 >= 16 && top - 34 < 40 && near(TB.b.x, T.tbtPalm(0).x, 0.5), `the toss rises ${(top - 34).toFixed(1)} cm (the Laws: at least 16) and a swipe while the ball is still RISING does not strike it (it is struck as it falls)`, [top, stayed, TB.st]);
   let y0 = null; for (let i = 0; i < 80 && TB.st === "serve"; i++) { swipe(F, 0, 40, 260); racket(F, 0, TB.b.z); F.step(); if (TB.st === "rally" && y0 === null) y0 = F.ev("paddle")[0]; }
-  ok(TB.st === "rally" && TB.last === 0 && TB.rally === 1 && y0 && y0[3] >= 36 && y0[3] <= 72, `the swipe at the FALLING ball is the serve: struck ${y0 ? y0[3] : "?"} cm above the table (between 36 and 72) and it is serve number 1 of the rally`, [TB.st, TB.last, TB.rally, y0]);
+  ok(TB.st === "rally" && TB.last === 0 && TB.rally === 1 && y0 && y0[3] >= 20 && y0[3] <= 72, `the swipe at the FALLING ball is the serve: struck ${y0 ? y0[3] : "?"} cm above the table (between 20 and 72) and it is serve number 1 of the rally`, [TB.st, TB.last, TB.rally, y0]);
 }
 // a toss that is not struck: tossed again (no point); after two, the serve is made for the player
 { const F = fresh({ mode: "online", first: 0 }), TB = F.TB; let re = 0;
-  for (let k = 0; k < 3; k++) { TB.p[0].ask = 1; const tn = TB.tossN; F.step(1); const wasAuto = TB.auto; F.until(f => !f.TB.tossed || f.TB.st !== "serve", 200); if (k < 2) { re += TB.tossN > tn ? 1 : 0; ok(wasAuto === false && TB.st === "serve" && !TB.tossed && near(TB.b.x, -150, 1e-6) && near(TB.b.y, 34, 1e-6) && F.TB.sc[0] + F.TB.sc[1] === 0, `toss ${k + 1} falls past the racket: the ball is back on the palm, no point, no fault`, [wasAuto, TB.st, TB.b]); } else ok(wasAuto === true, "the third toss (after two that were not struck) is served FOR the player", wasAuto); }
+  for (let k = 0; k < 3; k++) { TB.p[0].ask = 1; const tn = TB.tossN; F.step(1); const wasAuto = TB.auto; F.until(f => !f.TB.tossed || f.TB.st !== "serve", 200); if (k < 2) { re += TB.tossN > tn ? 1 : 0; ok(wasAuto === false && TB.st === "serve" && !TB.tossed && near(TB.b.x, F.T.tbtPalm(0).x, 1e-6) && near(TB.b.y, 34, 1e-6) && F.TB.sc[0] + F.TB.sc[1] === 0, `toss ${k + 1} falls past the racket: the ball is back at the server's hand, no point, no fault`, [wasAuto, TB.st, TB.b]); } else ok(wasAuto === true, "the third toss (after two that were not struck) is served FOR the player", wasAuto); }
   F.until(f => f.TB.st === "rally", 200); ok(re === 2 && F.ev("serve").filter(e => e[2] === 2).length === 2 && TB.st === "rally" && TB.last === 0 && TB.rally === 1, "two re-tosses are announced to the players (event ['serve', seat, 2]) and the third serve is made: a soft serve of the game's own", [re, F.ev("serve"), TB.st]);
-  const fl = F.ev("paddle")[0]; ok(fl && fl[3] >= 36 && fl[3] <= 72, "...and it too strikes the falling ball between 36 and 72 cm", fl); }
+  const fl = F.ev("paddle")[0]; ok(fl && fl[3] >= 20 && fl[3] <= 72, "...and it too strikes the falling ball between 20 and 72 cm", fl); }
 // a swing at the falling ball: the racket goes to the ball by itself (the finger only decides on which side of it, up to 12 cm: a deliberate leniency: a toss falls where it falls and the finger cannot see the depth); a racket that is not swung does not strike it
 { const F = fresh({ mode: "online", first: 0 }), TB = F.TB, P = TB.p[0]; TB.p[0].ask = 1; F.step(1); let dz = null; for (let i = 0; i < 80 && TB.st === "serve" && TB.tossed; i++) { swipe(F, 0, 40, 300); P.tz = 45; F.step(); if (TB.st === "rally" && dz === null) dz = Math.abs(P.z - TB.fx.z); }   // (the finger is 45 cm to the side: only P.tz says so, the racket itself walks)
   ok(F.ev("paddle").length === 1 && TB.st === "rally" && dz !== null && dz <= 12.5 && dz > 3, `a swing with the finger 45 cm beside the falling ball: the racket comes to the ball by itself and serves (it is ${dz === null ? "?" : dz.toFixed(1)} cm beside it, at most 12)`, [F.ev("paddle"), TB.st, dz]); }
 { const F = fresh({ mode: "online", first: 0 }), TB = F.TB, P = TB.p[0]; F.step(60);
-  ok(near(P.z, 46, 0.5) && near(P.lx, 12, 0.5) && P.pkM === 0 && P.vz === 0, "the server's racket waits beside the palm (46 cm to the side, at its base line) and its own walk there is no stroke (no swipe is remembered)", [P.z, P.lx, P.pkM]);
+  ok(near(P.z, F.T.TBT_K.rz, 0.5) && near(P.lx, F.T.TBT_K.pl, 0.5) && P.lx > 25 && P.pkM === 0 && P.vz === 0, "the server's racket waits beside the ball, OVER the table (" + F.T.TBT_K.rz + " cm to the side, lx " + F.T.TBT_K.pl + ": in front of the end line, not behind it) and its own walk there is no stroke (no swipe is remembered)", [P.z, P.lx, P.pkM]);
   TB.p[0].ask = 1; F.step(120); ok(TB.st === "serve" && F.ev("paddle").length === 0 && TB.tossN === 1, "a toss made at once, with no finger swipe at all, falls past the racket: the racket's own moving is not mistaken for a stroke (it is tossed again)", [TB.st, TB.tossN, F.ev("paddle")]); }
 // an online player who does nothing for 22 s is served for
 { const F = fresh({ mode: "online", first: 0 }), TB = F.TB; F.step(60 * 21); const a = !TB.tossed && TB.st === "serve"; F.step(60 * 2); const b = TB.tossed || TB.st === "rally"; F.until(f => f.TB.st === "rally", 200);
@@ -282,7 +284,8 @@ function serveWith(sz, sy, o) {
   ok(good >= n - 1, "a serve with any of 15 swipes (side -300..300, up 150..320 cm/s) is LEGAL: first on the server's own half, then over the net onto the receiver's half", { good, n, bad: bad.slice(0, 2) });
   ok(sp.length === n && Math.min(...sp) > 150 && Math.max(...sp) < 650, "...and the serve leaves the racket at a human's speed (150 - 650 cm/s), not as a smash", [Math.min(...sp) | 0, Math.max(...sp) | 0]);
   const gentle = serveWith(0, 150).sp, hard = serveWith(0, 320).sp; ok(gentle > 0 && hard > 0 && Math.abs(hard - gentle) < 120, "a gentle and a hard swipe both give a serve of a human's speed (the legal serve has little room: the faster the ball, the fewer faces are legal, so the wrist eases the speed)", [gentle | 0, hard | 0]);
-  const held = serveWith(0, 80); ok(held.st === "serve", "a swipe of only 80 cm/s is a racket that is held, not a stroke: it does not strike the falling ball (it is tossed again)", held); }
+  const held = serveWith(0, 40); ok(held.st === "serve", "a swipe of only 40 cm/s is a racket that is held, not a stroke: it does not strike the falling ball (it is tossed again)", held);
+  const slow = serveWith(0, 85); ok(slow.st === undefined && slow.own && (slow.in || slow.let), "...but a slow swipe of 85 cm/s IS a serve (the owner, Dec 4: 'I cannot hit': a real finger's flick is slower and shorter than 140 cm/s; a rally stroke still needs the full swipe), and a legal one", slow); }
 // the bot's serves are legal too (40 serves, 4 seeds of the toss and of the aim)
 { let good = 0, n = 0; for (const lv of ["easy", "mid", "hard"]) for (let seed = 1; seed <= 14; seed++) { const F = fresh({ mode: "bot", lv, first: 1, seed: seed * 7919 }), TB = F.TB; let fault = null, letIt = false, ret = false;
     F.until(f => f.TB.st === "rally" || f.TB.st === "point", 200); for (let i = 0; i < 240 && !fault && !ret; i++) { racket(F, 0, 0, 12); F.step(); const p = F.pt(); if (p) fault = p[2]; if (TB.st === "let") { letIt = true; break; } if (TB.last === 0 && F.ev("paddle").length > 1) ret = true; }
