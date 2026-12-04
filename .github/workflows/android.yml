@@ -37,7 +37,11 @@ jobs:
         run: |
           npm install
           npx cap add android
-          npx capacitor-assets generate --android --iconBackgroundColor '#0b1030' --iconBackgroundColorDark '#0b1030'
+          # the launcher icon IS the Play listing's icon (Dec 4: Play rejected the update, "Misleading Claims policy - App store listing mismatch": the installed icon was Capacitor's default blue X). The resources are made from
+          # store/play/icon-512.png by tools/make_android_icons.py, committed in android/res-icons/, copied over the template's, and tools/check_android_icons.py stops the build if anything else is left (README, "Android: the launcher icon")
+          rm -rf android/app/src/main/res/mipmap-* android/app/src/main/res/drawable/ic_launcher_background.xml android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml
+          cp -r res-icons/. android/app/src/main/res/
+          python3 ../tools/check_android_icons.py res-icons android/app/src/main/res
           # voice chat (lobby room + in-match 🎤): the WebView may use the microphone - Android asks the player once, the game then keeps the microphone open
           sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />#' android/app/src/main/AndroidManifest.xml
           grep -c "RECORD_AUDIO" android/app/src/main/AndroidManifest.xml
@@ -173,6 +177,8 @@ jobs:
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
           KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: ./gradlew bundleRelease --no-daemon
+      - name: The launcher icons inside the bundle (what Play shows as the installed icon)
+        run: unzip -l android/android/app/build/outputs/bundle/release/*.aab | grep -E "ic_launcher" || true
       - uses: actions/upload-artifact@v4
         with:
           name: royal-billiard-8-aab
