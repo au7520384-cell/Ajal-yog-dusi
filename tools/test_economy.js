@@ -39,7 +39,8 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     }
     const withCash = tabs.filter(t => !cashSeen.includes(t));
     ok(["offers", "money", "tables", "frames", "stickers", "boxes"].every(t => cashSeen.includes(t)), "cash is priced on the Special offers, Coins & Cash, tables, frames, stickers and boxes pages", cashSeen);
-    ok(!cashSeen.includes("avatars") && !cashSeen.includes("cues"), "...but NOT on the avatars page and the cues page (premium / horror / country cues are 💎 / real money only)", cashSeen);
+    // (the cues page: since Nov 20 its Premium list also holds the 29 `nc_` cues that are sold for 💵 ONLY, the owner's rule, tools/test_new_cues.js; every other cue row is still 💎 / real money only: checked row by row below)
+    ok(!cashSeen.includes("avatars"), "...but NOT on the avatars page (premium avatars are 💎 / real money only)", cashSeen);
     // the shop's first page (⭐ Special offers) shows the same six gold-framed 💎 cards as the big store, each with a height of its own (the art must not run over the amount)
     await p.evaluate(() => buildShop("offers")); await sleep(500);
     const off = await p.evaluate(() => ({ cards: [...document.querySelectorAll("#shopBody .dsc")].map(k => (k.querySelector("[data-sku]") || {}).dataset.sku), old: document.querySelectorAll("#shopBody .packgrid.g3").length, hs: [...document.querySelectorAll("#shopBody .dsc")].map(k => Math.round(k.getBoundingClientRect().height)) }));
@@ -63,7 +64,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       for (const t of EXTRA_TABLES) if (t.tier) { chk("table", t.id, t.usd, t.gems); n.t++; }
       for (const c of PREMIUM_CUES) { chk("cue", c.id, c.usd, c.gems); n.c++; }
       for (const f of PREMIUM_FRAMES) { chk("frame", f.id, f.usd, f.gems); n.f++; }
-      const cashCues = CUES.filter(c => c.cur === "cash" && c.price > 0 && ["standard", "horror", "premium", "country"].includes(c.cat)); for (const c of cashCues) chk("cue", c.id, c.usd, c.gems);
+      const cashCues = CUES.filter(c => !c.nc && c.cur === "cash" && c.price > 0 && ["standard", "horror", "premium", "country"].includes(c.cat)); for (const c of cashCues) chk("cue", c.id, c.usd, c.gems);   // (the 29 nc_ cues are 💵-only by the owner's rule of Nov 20: they have no 💎 / $ price)
       return { bad, n, ex: [EXTRA_TABLES.find(t => t.id === "l_brz").gems, EXTRA_TABLES.find(t => t.id === "l_opl").gems, SKUS.gems_250.gems, diaFor(4.99), diaFor(1.99), cashCues.length] };
     });
     ok(pr.bad.length === 0 && pr.n.t >= 30 && pr.n.c >= 12 && pr.n.f >= 12, "every premium table / cue / frame / country cue costs dollars x 50 in 💎", pr);
@@ -87,7 +88,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     ok(fr.i > 0 && fb.r === true && fb.cash === 7 && fb.own, "buying a frame with 💵 takes exactly its cash price and gives the frame", { fr, fb });
     const fs2 = await p.evaluate(async ({ i, v }) => { toastQ.length = 0; profile.cash = v - 1; profile.frames = [0]; const r = await buyFrame(FRAMES[i], i, "cash", v); return { r, cash: profile.cash, own: profile.frames.includes(i), t: document.getElementById("toasts").innerText }; }, fr);
     ok(fs2.r === false && fs2.cash === fr.v - 1 && !fs2.own && /Not enough money/i.test(fs2.t), "with too little 💵 nothing is bought and the player is told so", fs2);
-    for (const cat of ["premium", "horror", "country"]) { await p.evaluate(c => { cueCat = c; buildShop("cues"); }, cat); await sleep(700); ok(await p.evaluate(() => document.querySelectorAll('#shopBody [data-p="cash"]').length) === 0, `the ${cat} cue rows have no 💵 button`); }
+    for (const cat of ["premium", "horror", "country"]) { await p.evaluate(c => { cueCat = c; buildShop("cues"); }, cat); await sleep(700); ok(await p.evaluate(() => document.querySelectorAll('#shopBody .tpay [data-p="cash"]').length) === 0, `the ${cat} cue rows (the 💎 / $ ladder) have no 💵 button (the nc_ cards, 💵 only, have their own button outside .tpay)`); }
     await p.evaluate(() => buildShop("tables")); await sleep(900);
     const tb = await p.evaluate(() => { const out = { prem: 0, premCash: 0, elite: 0, eliteCash: 0 }; document.querySelectorAll("#shopBody .tblcard").forEach(c => { if (!c.querySelector('[data-p="try"]')) return; const b = (c.querySelector("b") || {}).textContent || "", has = !!c.querySelector('[data-p="cash"]'); if (/^\s*👑/.test(b)) { out.prem++; if (has) out.premCash++; } else if (/^\s*✨/.test(b)) { out.elite++; if (has) out.eliteCash++; } }); return out; });
     ok(tb.prem > 5 && tb.premCash === 0 && tb.elite > 5 && tb.eliteCash === tb.elite, "premium tables have no 💵 button, elite tables do", tb);
