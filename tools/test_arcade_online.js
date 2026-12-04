@@ -131,15 +131,28 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     ok(ta.q > 10 && tb.q > 10 && ta.to === 7 && ta.names === "Alice|Bob" && tb.names === "Bob|Alice" && /First to 7 points/.test(ta.hud), "states come from the server; the default is first to 7; each phone shows its own player first", [ta, tb]);
     ok(ta.srv + tb.srv === 1, "exactly one of them serves (on a phone the server is 0 = me, 1 = the other)", [ta.srv, tb.srv]);
     const srvP = ta.srv === 0 ? A : B, rcvP = ta.srv === 0 ? B : A;
-    ok(await srvP.evaluate(() => /Swipe the racket to serve/.test(document.getElementById("tbHint").textContent) && document.getElementById("tbHint").classList.contains("on")), "the server's phone says 'Swipe the racket to serve'");
+    ok(await srvP.evaluate(() => /Tap the screen to toss the ball/.test(document.getElementById("tbHint").textContent) && document.getElementById("tbHint").classList.contains("on")), "the server's phone says 'Tap the screen to toss the ball'");
+    ok(await rcvP.evaluate(() => !document.getElementById("tbHint").classList.contains("on")), "the receiver's phone shows no serve hint");
     // a racket follows the finger, and shows on the other phone mirrored (z -> -z)
     await finger(rcvP, "tennis", "pointerdown", 35, 30); await sleep(700);
     const pr = await st(rcvP, "tennis"), po = await st(srvP, "tennis");
     ok(Math.abs(pr.p[0][0] - 35) < 4 && Math.abs(po.p[1][0] + 35) < 6, "a finger moves my racket, and the other phone shows it mirrored (z 35 -> -35)", [pr.p, po.p]);
-    // the swipe serve: a quick move of the server's finger sends the ball
+    // the serve (Dec 4): a TAP of the server's finger tosses the ball (the server decides it: both phones see the ball in the air), a swipe of the racket at the FALLING ball serves it (a racket that is not swung does not strike it:
+    // the ball falls on and is tossed again; after two missed tosses the server serves for the player, so a real swipe has to work within two tries)
     await sleep(600);
-    for (let i = 0; i < 10; i++) { await finger(srvP, "tennis", i ? "pointermove" : "pointerdown", -50 + i * 11, 30); await sleep(25); }
-    ok(await until(async () => (await st(srvP, "tennis")).st === "rally", 4000), "a swipe of the server's finger serves: the rally begins (the server decided it)");
+    const tossSeen = p => p.evaluate(() => new Promise(res => { const t0 = Date.now(), iv = setInterval(() => { if (TBT.tossed) { clearInterval(iv); const h = document.getElementById("tbHint"); res({ hint: h.textContent, on: h.classList.contains("on") }); } else if (Date.now() - t0 > 3000) { clearInterval(iv); res(null); } }, 8); }));
+    let served = false, tries = 0, tossA = null, tossB = null;
+    for (; tries < 2 && !served; tries++) {
+      await finger(srvP, "tennis", "pointerdown", 0, 50); await finger(srvP, "tennis", "pointerup", 0, 50);   // a tap
+      const seen = await Promise.all([tossSeen(srvP), tossSeen(rcvP)]); if (!tries) { tossA = seen[0]; tossB = seen[1]; }
+      for (let i = 0; i < 40 && !served; i++) { await finger(srvP, "tennis", i ? "pointermove" : "pointerdown", Math.round(45 * Math.sin(i * 0.5)), 50); await sleep(20); if (i % 4 === 3) served = (await st(srvP, "tennis")).st === "rally"; }
+      if (!served) served = await until(async () => (await st(srvP, "tennis")).st === "rally", 700);
+      await finger(srvP, "tennis", "pointerup", 0, 50);
+      if (!served) await sleep(2800);   // (the ball fell on the palm again: the next tap tosses it again)
+    }
+    ok(tossA && /Swipe the racket as the ball falls/.test(tossA.hint) && tossA.on, "a tap of the server's finger tosses the ball and the hint becomes 'Swipe the racket as the ball falls'", tossA);
+    ok(!!tossB, "the other phone sees the ball in the air too (the toss is the server's)", tossB);
+    ok(served, "a swipe of the racket at the falling ball serves it: the rally begins (the server decided it), within " + tries + " tries");
     await sleep(900); const t1 = await st(rcvP, "tennis"), t2 = await st(srvP, "tennis");
     ok(Math.abs(t1.b[0] - t2.b[0]) > 0.1 || t1.st !== "serve", "the ball flies on both phones", [t1.b, t2.b]);
     await shot(A, "06_tennis_A"); await shot(B, "07_tennis_B");

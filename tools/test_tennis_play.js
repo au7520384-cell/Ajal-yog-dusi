@@ -6,9 +6,10 @@
 //  - a short ball bounced twice before it came to the paddle's plane (the plane is 25 cm behind the table end), so it was "a double bounce" the player could not touch
 //  - the bots sent balls that crossed in 0.45 s (hard) with no ring: no time to answer
 //  - my serve was automatic (the ball went by itself)
-// What is checked here (pro_g_tennis.js): the swing (the strongest swipe of the last 0.16 s) aims and powers the return, the side of the racket the ball touches steers it, the ball is met anywhere in a tube
-// in front of the paddle's plane, my serve is a swipe (and still happens by itself after 3.6 s), the face of the racket turns toward the swing, the bots' balls leave a human time to answer, a perfect player never loses a legal ball,
-// a human-like player (reaction 0.2-0.32 s, a noisy aim, a finger of 1000 cm/s) returns what the bots send, and a REAL finger (pointer events) swiped through the ball steers it.
+// What is checked here (pro_g_tennis.js): the swing (the strongest swipe of the last 0.16 s) aims and powers the return, a racket reaches the ball only where it really is (Dec 4: a held racket 25 cm in front of its plane = the end line of the table,
+// a swipe reaches out to the ball, up to 56 cm; no 'touch = hit' from afar), a racket that is only held gives a soft legal push, my serve is the real one (tap to toss the ball, swipe at it as it falls; a ball that is not
+// struck is tossed again), the face of the racket turns toward the swing, the bots' balls leave a human time to answer, a perfect player never loses a legal ball, a human-like player (reaction 0.2-0.32 s, a noisy aim,
+// a finger of 1000 cm/s) returns what the bots send, and a REAL finger (pointer events) swiped through the ball steers it.
 const { chromium } = require("playwright"), http = require("http"), path = require("path"), fs = require("fs");
 const ROOT = process.env.B8_ROOT || path.resolve(__dirname, ".."), sleep = ms => new Promise(r => setTimeout(r, ms));
 let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; console.log("FAIL:", m, x !== undefined ? JSON.stringify(x).slice(0, 700) : ""); } };
@@ -30,29 +31,34 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     await p.evaluate(() => {
       window.T_fresh = (o, seed) => { tbtOpen(o); TBT.tok++; cancelAnimationFrame(TBT.raf); TBT.seed = seed || 4242; tbtReset(0); TBT.marks = []; TBT.sfxAt = 0; };
       window.T_land = bb => { let x = bb.x, y = bb.y, z = bb.z, vx = bb.vx, vy = bb.vy, vz = bb.vz, apex = y; for (let i = 0; i < 4000; i++) { vy -= TBT_G / 480; x += vx / 480; y += vy / 480; z += vz / 480; apex = Math.max(apex, y); if (y <= TBT_R && vy < 0) return { x, z, apex, speed: Math.hypot(bb.vx, bb.vy, bb.vz) }; } return null; };
-      // a slow ball (bounced once on my half) enters the tube in front of my paddle after te seconds; the finger sweeps with (sz, sy) cm/s through the ball's line during [from, until] (default: until the ball is there) and then rests;
-      // the swing goes through the real tbtMovePaddles. Returns the first hit: where it was, where the ball lands, how fast and how high it flies
+      // a ball (bounced once on my half) comes to my racket and is where the racket's FACE reaches it at te seconds: lc cm in front of the plane (default: as far as a racket that is swung that hard reaches, T_reach; 12 cm for a held one).
+      // The finger sweeps with (sz, sy) cm/s through the ball's line during [from, until] (default: until the ball is there) and then rests; the swing goes through the real tbtMovePaddles. Returns the first hit:
+      // where it was (rel = cm in front of the plane), where the ball lands, how fast and how high it flies
+      // my serve when it is my turn (a human serves with a tap and a swipe at the falling ball): the racket goes under the ball, the finger taps, then swipes at it as it falls
+      window.T_hs = (sz, sy) => { if (TBT.st !== "serve" || !TBT.humanServe) return; const P = TBT.p[TBT.srv]; P.tz = 0; P.ty = 52; if (!TBT.tossed) { P.ask = 1; return; }
+        if (TBT.b.vy < 0) { P.hz = sz || 0; P.hy = sy === undefined ? 220 : sy; P.hs = 0.1; P.pkZ = P.hz; P.pkY = P.hy; P.pkM = Math.hypot(P.hz, P.hy); P.pkT = 0.16; } };
+      window.T_reach = (sz, sy) => TBT_K.rp + (TBT_RX - TBT_K.rp) * tbtSm(TBT_K.sw0, TBT_K.sw1, Math.hypot(sz || 0, sy || 0));
       window.T_contact = o => {
-        T_fresh({ mode: "bot", lv: o.lv || "mid", to: 99 }, 7); TBT.st = "rally"; TBT.plan = null; TBT.net = false; TBT.last = 1; TBT.bn = [1, 0]; TBT.sc = [0, 0];
-        const P = TBT.p[0], dt = 1 / 120, te = o.te || 0.2, vx = -250, y0 = 22, yE = o.by === undefined ? 30 : o.by, vy = (yE - y0 + 380 * te * te) / te;
-        Object.assign(TBT.b, { x: -(TBT_XP - TBT_RX) + 0 - vx * te + 0, y: y0, z: o.bz || 0, vx, vy, vz: 0 });   // enters the tube (56 cm in front of the plane) at te
+        T_fresh({ mode: "bot", lv: o.lv || "mid", to: 99 }, 7); TBT.st = "rally"; TBT.plan = null; TBT.net = false; TBT.last = 1; TBT.bn = [1, 0]; TBT.sc = [0, 0]; TBT.rally = 5;
+        const P = TBT.p[0], dt = 1 / 120, te = o.te || 0.2, vx = -250, y0 = 22, yE = o.by === undefined ? 30 : o.by, vy = (yE - y0 + 380 * te * te) / te, lc = o.lc === undefined ? T_reach(o.sz, o.sy) : o.lc;
+        Object.assign(TBT.b, { x: -(TBT_XP - lc) - vx * te, y: y0, z: o.bz || 0, vx, vy, vz: 0 });   // is lc cm in front of the plane at te
         const sz = o.sz || 0, sy = o.sy || 0, from = o.from || 0, until = o.until === undefined ? te + 0.05 : o.until, move = o.sweep !== false && (sz || sy);
         // the finger is at its start so that it is at (pz, py) when the sweep ends or when the ball comes
         const endAt = Math.min(until, te); P.z = P.tz = (o.pz || 0) - (move ? sz * (endAt - from) : 0); P.y = P.ty = (o.py === undefined ? 30 : o.py) - (move ? sy * (endAt - from) : 0);
         let t = 0, hit = null;
         while (t < 1.2 && TBT.st === "rally") {
           if (move && t >= from && t < until) { P.tz += sz * dt; P.ty += sy * dt; }
-          tbtStep(dt); t += dt; if (TBT.last === 0) { hit = { t, ball: { ...TBT.b }, tl: TBT.p[0].tl }; break; }
+          tbtStep(dt); t += dt; if (TBT.last === 0) { hit = { t, ball: { ...TBT.b }, tl: TBT.p[0].tl, rel: TBT.fx.x + TBT_XP }; break; }
         }
         if (!hit) return { hit: false, st: TBT.st, why: TBT.why, t: +t.toFixed(2) };
-        const land = T_land(hit.ball); return { hit: true, t: +hit.t.toFixed(3), land: land && { x: +land.x.toFixed(1), z: +land.z.toFixed(1), apex: +land.apex.toFixed(1), speed: +land.speed.toFixed(0) }, tl: +hit.tl.toFixed(2), wz: +hit.ball.wz.toFixed(0), ball: { x: +hit.ball.x.toFixed(1), y: +hit.ball.y.toFixed(1), z: +hit.ball.z.toFixed(1) } };
+        const land = T_land(hit.ball); return { hit: true, t: +hit.t.toFixed(3), rel: +hit.rel.toFixed(1), land: land && { x: +land.x.toFixed(1), z: +land.z.toFixed(1), apex: +land.apex.toFixed(1), speed: +land.speed.toFixed(0) }, tl: +hit.tl.toFixed(2), wz: +hit.ball.wz.toFixed(0), ball: { x: +hit.ball.x.toFixed(1), y: +hit.ball.y.toFixed(1), z: +hit.ball.z.toFixed(1) } };
       };
     });
     const C = o => p.evaluate(o => T_contact(o), o);
 
     // ------------------------------------------------------------------ 1) the swing aims the ball, its speed is the power
     const L = {}; for (const v of [-500, -300, -150, 0, 150, 300, 500]) L[v] = await C({ sz: v });
-    ok(Object.values(L).every(r => r.hit && r.land), "a ball that comes within reach of a moving racket is hit every time", L);
+    ok(Object.values(L).every(r => r.hit && r.land), "a ball that comes to a moving racket is hit every time", L);
     ok(L[-500].land.z <= -50 && L[500].land.z >= 50, "a strong swipe to the left sends the ball to the left side, to the right to the right (the corners of the table)", [L[-500].land, L[500].land]);
     ok(L[-300].land.z < -30 && L[300].land.z > 30 && L[-150].land.z < -12 && L[150].land.z > 12, "a medium swipe steers it clearly, a small one a little", [L[-300].land.z, L[300].land.z, L[-150].land.z, L[150].land.z]);
     ok(Math.abs(L[0].land.z) <= 6, "a racket that only waits under the ball sends it straight back", L[0].land);
@@ -62,52 +68,83 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     const up = await C({ sz: 0, sy: 450 }), dn = await C({ sz: 0, sy: -450 });
     ok(up.hit && dn.hit && up.wz < -40 && dn.wz > 40, "a swipe upward puts TOP spin on the ball (it rolls forward: wz < 0), a swipe downward BACK spin (a chop: wz > 0)", [up.wz, dn.wz]);
     ok(up.land.apex > dn.land.apex + 3, "the loop makes an arc, the chop a lower flatter flight", [up.land, dn.land]);
+    // Dec 4 (the owner: 'as soon as the ball touches the racket it is knocked away'): the racket is where it is - it reaches the ball only as far as its arm / its swing does
+    ok(L[0].rel <= 27 && L[500].rel >= 50 && L[300].rel > L[150].rel + 15, "a racket that is only held meets the ball at the end line of the table (25 cm in front of its plane), a hard swipe reaches out to it (50+ cm), a medium one in between", [L[0].rel, L[150].rel, L[300].rel, L[500].rel]);
+    const afar = await C({ sweep: false, lc: 55 }), beside = await C({ sweep: false, pz: 30 }), over = await C({ sweep: false, pz: 0, py: 75 });
+    ok(afar.hit && afar.rel <= 27, "a ball that is 55 cm in front of a held racket is NOT hit from there: it is hit when it has come to the racket (at the end line of the table, 25 cm)", afar);
+    ok(!beside.hit && beside.st === "point" && !over.hit && over.st === "point", "a racket that is not where the ball goes (30 cm to the side, or 45 cm above it) does not hit it: it is the other side's point", [beside, over]);
 
     // ------------------------------------------------------------------ 2) the swing is the strongest swipe of the last 0.16 s: a flick that ends just before the ball comes still steers it
     const late = await C({ sz: -500, from: 0.1, until: 0.2, te: 0.3 });   // the finger stops at 0.2 s, the ball comes at 0.3 s
-    const stale = await C({ sz: -500, from: 0.0, until: 0.12, te: 0.5 });   // the swipe ended 0.38 s before the ball: forgotten
+    const stale = await C({ sz: -500, from: 0.0, until: 0.12, te: 0.5, lc: 25 });   // the swipe ended 0.38 s before the ball: forgotten (the racket is only held: the ball must come to it)
     ok(late.hit && late.land.z < -20, "a flick of the finger that ended 0.1 s before the ball came still steers it", late);
     ok(stale.hit && Math.abs(stale.land.z) < 12, "a swipe that was over long before the ball came is forgotten", stale);
 
-    // ------------------------------------------------------------------ 3) where on the racket the ball touches
+    // ------------------------------------------------------------------ 3) a racket that is only held gives a soft push: legal, straight back, wherever on its face the ball touches
     const offR = await C({ sweep: false, pz: 0, bz: 11 }), offL = await C({ sweep: false, pz: 0, bz: -11 });
-    ok(offR.hit && offL.hit && offR.land.z >= 8 && offL.land.z <= -8 && Math.abs(offR.land.z + offL.land.z) < 5, "the side of the racket the ball touches steers it: the right side sends it right, the left side left", [offR.land, offL.land]);
+    ok(offR.hit && offL.hit && Math.abs(offR.land.z) < 6 && Math.abs(offL.land.z) < 6 && offR.land.x > 20 && offL.land.x > 20, "a racket that is only held gives a soft push straight back to the other half, wherever on its face the ball touches (the aim is the swipe, not the spot)", [offR.land, offL.land]);
 
-    // ------------------------------------------------------------------ 4) the tube: a short, slow ball is met before its second bounce
+    // ------------------------------------------------------------------ 4) a short, slow ball: a racket that is at it (swung, or only held) steps in to it before its second bounce; a racket that is not at it does not
     const sh = await p.evaluate(() => {
-      const run = (rx, ry) => { T_fresh({ mode: "bot", lv: "hard", to: 99 }, 9); TBT.st = "rally"; TBT.plan = null; TBT.net = false; TBT.last = 1; TBT.bn = [1, 0]; TBT.sc = [0, 0];
+      const run = (rx, ry, swing) => { T_fresh({ mode: "bot", lv: "hard", to: 99 }, 9); TBT.st = "rally"; TBT.plan = null; TBT.net = false; TBT.last = 1; TBT.bn = [1, 0]; TBT.sc = [0, 0]; TBT.rally = 5;
         Object.assign(TBT.b, { x: -70, y: 10, z: 0, vx: -120, vy: 150, vz: 0 }); const P = TBT.p[0]; P.z = P.tz = rx; P.y = P.ty = ry;
-        for (let i = 0; i < 600 && TBT.st === "rally" && TBT.last === 1; i++) tbtStep(1 / 240); return { last: TBT.last, st: TBT.st, why: TBT.why, bn: TBT.bn.slice(), x: +TBT.b.x.toFixed(0) }; };
-      return { near: run(0, 21), far: run(50, 21) };
+        for (let i = 0; i < 600 && TBT.st === "rally" && TBT.last === 1; i++) { if (swing) { P.hz = 0; P.hy = 220; P.hs = 0.1; P.pkZ = 0; P.pkY = 220; P.pkM = 220; P.pkT = 0.16; } tbtStep(1 / 240); } return { last: TBT.last, st: TBT.st, why: TBT.why, bn: TBT.bn.slice(), x: +TBT.b.x.toFixed(0) }; };
+      return { near: run(0, 21, true), held: run(0, 21, false), far: run(50, 21, true), farHeld: run(50, 21, false) };
     });
-    ok(sh.near.last === 0 && sh.near.st === "rally", "a slow ball that would bounce a second time before it reaches the paddle's plane is returned if the racket is there (the old plane could not)", sh);
-    ok(sh.far.st === "point" && sh.far.why === "double", "...and if the racket is far from it, it is the double bounce (a point for the other side), as the rules say", sh.far);
+    ok(sh.near.last === 0 && sh.near.st === "rally", "a slow ball that would bounce a second time before it reaches the paddle's plane is returned if the racket is swung at it where the ball is (it steps in to the short ball)", sh);
+    ok(sh.held.last === 0 && sh.held.st === "rally", "...a racket that is only held and is at the ball steps in as well (a soft push)", sh.held);
+    ok(sh.far.st === "point" && sh.far.why === "double" && sh.farHeld.st === "point" && sh.farHeld.why === "double", "...but a racket that is not at the ball (50 cm away), swung or held, does not reach it: the second bounce is the double bounce (a point for the other side, as the rules say)", [sh.far, sh.farHeld]);
 
-    // ------------------------------------------------------------------ 5) the serve is a swipe
+    // ------------------------------------------------------------------ 5) the serve, as the law has it (Dec 4): tap to toss the ball up from the open palm, swipe the racket at it as it falls
     const sv = await p.evaluate(() => {
-      const o = {}; T_fresh({ mode: "bot", lv: "mid", to: 99 }, 5); TBT.first = 0; TBT.sc = [0, 0]; tbtServe(); const P = TBT.p[0];
-      o.human = TBT.humanServe; o.state = TBT.st; o.hintOn = document.getElementById("tbHint").classList.contains("on"); o.hintText = document.getElementById("tbHint").textContent;
-      for (let i = 0; i < 60 * 3; i++) tbtStep(1 / 60); o.stillWaiting = TBT.st === "serve";   // 3 s without a swipe: the ball waits
-      for (let i = 0; i < 60 * 1; i++) tbtStep(1 / 60); o.byItself = TBT.st === "rally" && TBT.last === 0;   // after 3.6 s it is served for him
-      // a swipe to the left serves toward the left
-      T_fresh({ mode: "bot", lv: "mid", to: 99 }, 5); TBT.hinted = false; /* (tbtOpen draws who serves FIRST at random; when the bot did, it had already shown the aim hint and this check was a coin toss) */ TBT.first = 0; TBT.sc = [0, 0]; tbtServe(); const Q = TBT.p[0]; Q.z = Q.tz = 20; for (let i = 0; i < 40; i++) tbtStep(1 / 60);   // 0.67 s
-      for (let i = 0; i < 30 && TBT.st === "serve"; i++) { Q.tz -= 8; tbtStep(1 / 60); } o.swiped = TBT.st === "rally" && TBT.last === 0; const l = T_land(TBT.b); o.land = l && { x: +l.x.toFixed(0), z: +l.z.toFixed(0) };
-      o.aimHint = /Swipe the racket fast/.test(document.getElementById("tbHint").textContent) && document.getElementById("tbHint").classList.contains("on");
-      // a swipe at the very start is not taken for a serve (it belongs to the last point)
-      T_fresh({ mode: "bot", lv: "mid", to: 99 }, 5); TBT.first = 0; TBT.sc = [0, 0]; tbtServe(); const R = TBT.p[0]; for (let i = 0; i < 6; i++) { R.tz -= 10; tbtStep(1 / 60); } o.earlyIgnored = TBT.st === "serve";
-      // the bot serves by itself
-      T_fresh({ mode: "bot", lv: "mid", to: 99 }, 5); TBT.first = 1; TBT.sc = [0, 0]; tbtServe(); o.botHuman = TBT.humanServe; for (let i = 0; i < 100; i++) tbtStep(1 / 60); o.botServed = TBT.st === "rally" && TBT.last === 1 || TBT.rally > 0 || TBT.st === "point";
-      // two on one phone: the far player serves with his own swipe
-      T_fresh({ mode: "local", to: 99 }, 5); TBT.first = 1; TBT.sc = [0, 0]; tbtServe(); const F = TBT.p[1]; o.localHuman = TBT.humanServe; for (let i = 0; i < 40; i++) tbtStep(1 / 60); for (let i = 0; i < 30 && TBT.st === "serve"; i++) { F.tz += 8; tbtStep(1 / 60); } o.farServed = TBT.st === "rally" && TBT.last === 1; const lf = T_land(TBT.b); o.farLand = lf && { x: +lf.x.toFixed(0), z: +lf.z.toFixed(0) };
+      const o = {}, hint = () => { const h = document.getElementById("tbHint"); return { on: h.classList.contains("on"), text: h.textContent }; };
+      const swipe = (P, sz, sy) => { P.hz = sz; P.hy = sy; P.hs = 0.1; P.pkZ = sz; P.pkY = sy; P.pkM = Math.hypot(sz, sy); P.pkT = 0.16; };
+      // one serve of server k: tap (ask), the ball goes up, the finger swipes (sz, sy) at it as it falls (the racket is under it, y cm high); r.land = where it first came down on the receiver's half
+      const serve = (k, sz, sy, y) => {
+        const P = TBT.p[k], rec = 1 - k, r = { tossed: false, up: 0, hit: false, own: false, land: null, st: "", why: "", auto: false };
+        P.ask = 1; tbtStep(1 / 60); r.tossed = TBT.tossed; r.up = +TBT.b.vy.toFixed(0); r.auto = TBT.auto; P.z = P.tz = 0; P.y = P.ty = y === undefined ? 52 : y;
+        for (let i = 0; i < 600; i++) {
+          if (sz !== null && TBT.st === "serve" && TBT.tossed && TBT.b.vy < 0) swipe(P, sz, sy);
+          tbtStep(1 / 120);
+          if (TBT.st === "rally" && TBT.last === k) r.hit = true;
+          if (r.hit && TBT.bn[k] >= 1) r.own = true;
+          if (r.hit && TBT.bn[rec] >= 1 && !r.land) { r.land = { x: +TBT.b.x.toFixed(0), z: +TBT.b.z.toFixed(0) }; break; }
+          if (TBT.st === "point" || (TBT.st === "serve" && !TBT.tossed)) break;
+        }
+        r.st = TBT.st; r.why = TBT.why; return r;
+      };
+      T_fresh({ mode: "bot", lv: "mid", to: 99 }, 5); TBT.first = 0; TBT.sc = [0, 0]; TBT.hinted = false; tbtServe();
+      o.human = TBT.humanServe; o.state = TBT.st; o.hint = hint(); o.palm = { x: +TBT.b.x.toFixed(0), y: +TBT.b.y.toFixed(0) };
+      for (let i = 0; i < 60 * 8; i++) tbtStep(1 / 60); o.waits = TBT.st === "serve" && !TBT.tossed && TBT.b.vy === 0;   // 8 s without a tap: the ball lies on the palm and the match waits for me
+      // a tap tosses it straight up; a racket that is only held under the falling ball does not hit it (a touch is not a stroke): it falls past and is tossed again
+      const miss = serve(0, null, 0, 52); o.toss = { tossed: miss.tossed, up: miss.up }; o.missed = miss.st === "serve" && !TBT.tossed && TBT.tossN === 1 && !miss.hit; o.hintRe = hint();
+      // a swipe to the left (the racket is under the ball), then to the right
+      const Lf = serve(0, -300, 0, 52); o.left = Lf; o.aimHint = hint();
+      tbtServe(); const Rt = serve(0, 300, 0, 52); o.right = Rt;
+      tbtServe(); const Up = serve(0, 0, 400, 52); o.up = Up;
+      // a swipe at any height of the falling ball, a low one too, is a legal serve (the law: it touches my half first, then the other)
+      let legal = 0, n = 0, bad = []; for (const sz of [-420, -200, 0, 200, 420]) for (const sy of [-200, 160, 300]) for (const y of [40, 52, 64]) { tbtServe(); const r = serve(0, sz, sy, y); n++; if (r.hit && r.own && r.land && r.st === "rally") legal++; else if (bad.length < 3) bad.push([sz, sy, y, r.st, r.why]); } o.legal = { n, legal, bad };
+      // two missed tosses: the third serve is made for me (a soft one, never a point for nothing)
+      tbtServe(); const m1 = serve(0, null, 0, 52), m2 = serve(0, null, 0, 52), m3 = serve(0, null, 0, 52); o.auto = { n: TBT.tossN, third: { auto: m3.auto, hit: m3.hit, own: m3.own, land: m3.land, st: m3.st } };
+      // the bot serves by itself (after a moment) and legally
+      let botOk = 0; for (let s = 0; s < 9; s++) { T_fresh({ mode: "bot", lv: ["easy", "mid", "hard"][s % 3], to: 99 }, 30 + s); TBT.first = 1; TBT.sc = [0, 0]; tbtServe(); const hum = TBT.humanServe; let landed = false, own = false;
+        for (let i = 0; i < 60 * 6 && TBT.st !== "point" && !landed; i++) { tbtStep(1 / 60); if (TBT.last === 1 && TBT.bn[1] >= 1) own = true; if (TBT.last === 1 && TBT.bn[0] >= 1) landed = true; } if (!hum && landed && own && TBT.st === "rally") botOk++; } o.botOk = botOk;
+      // two on one phone: the far player serves with his own tap and swipe, to the side he swipes
+      T_fresh({ mode: "local", to: 99 }, 5); TBT.first = 1; TBT.sc = [0, 0]; tbtServe(); o.localHuman = TBT.humanServe; const Far = serve(1, 300, 0, 52); o.far = Far;
       return o;
     });
-    ok(sv.human && sv.state === "serve" && sv.hintOn && /Swipe the racket to serve/.test(sv.hintText), "my serve waits for a swipe and says so", sv);
-    ok(sv.stillWaiting && sv.byItself, "...it waits for 3.6 s and then the ball is served for me (the match never stalls)", sv);
-    ok(sv.swiped && sv.land && sv.land.x > 20 && sv.land.z < -20, "a swipe to the left serves the ball to the left side of the other half", sv);
-    ok(sv.aimHint, "after the serve the hint says what the swipe does: speed = power, side = direction, up = topspin", sv);
-    ok(sv.earlyIgnored, "a swipe in the first moments after a point is not taken for the serve", sv);
-    ok(sv.botHuman === false && sv.botServed, "the bot serves by itself", sv);
-    ok(sv.localHuman && sv.farServed && sv.farLand && sv.farLand.x < -20 && sv.farLand.z > 20, "two on one phone: the far player serves with his own swipe, to the side he swipes", sv);
+    ok(sv.human && sv.state === "serve" && sv.hint.on && /Tap the screen to toss the ball/.test(sv.hint.text) && sv.palm.x < -140 && sv.palm.y > 25, "my serve waits for a tap, says so, and the ball lies on my palm behind the end of the table", sv);
+    ok(sv.waits, "...it waits as long as I like (8 s: the ball is not served for me, and it does not move)", sv);
+    ok(sv.toss.tossed && sv.toss.up > 200 && sv.toss.up < 260 && sv.missed, "a tap tosses the ball straight up; a racket that is only held under it does not hit it (a touch is not a stroke): it falls past and is tossed again", sv);
+    ok(/Toss again/.test(sv.hintRe.text) && sv.hintRe.on, "...and the hint says to toss again", sv.hintRe);
+    ok(sv.left.hit && sv.left.own && sv.left.st === "rally" && sv.left.land && sv.left.land.x > 20 && sv.left.land.z < -20, "a swipe at the falling ball to the left is a serve: it touches my half first, then the left side of the other half (the law)", sv.left);
+    ok(sv.right.hit && sv.right.own && sv.right.st === "rally" && sv.right.land && sv.right.land.x > 20 && sv.right.land.z > 20, "...to the right, to the right", sv.right);
+    ok(sv.up.hit && sv.up.own && sv.up.st === "rally" && sv.up.land && sv.up.land.x > 20, "...an upward swipe (spin) is a legal serve as well", sv.up);
+    ok(/Swipe the racket fast/.test(sv.aimHint.text) && sv.aimHint.on, "after the serve the hint says what the swipe does: speed = power, side = direction, up = topspin", sv.aimHint);
+    ok(sv.legal.legal >= sv.legal.n, "every serve (45 swipes of every side, speed and spin, the ball struck at 40 - 64 cm) is a legal one: my half first, then over the net onto the other half", sv.legal);
+    ok(sv.auto.n === 2 && sv.auto.third.auto && sv.auto.third.hit && sv.auto.third.own && sv.auto.third.land && sv.auto.third.st === "rally", "after two missed tosses the serve is made for me (a soft legal one): the match never stalls, nobody loses a point for a serve he could not hit", sv.auto);
+    ok(sv.botOk === 9, "the bot tosses and serves by itself, legally, at every level", sv.botOk);
+    ok(sv.localHuman && sv.far.hit && sv.far.own && sv.far.st === "rally" && sv.far.land && sv.far.land.x < -20 && sv.far.land.z > 20, "two on one phone: the far player serves with his own tap and swipe, to the side he swipes", sv.far);
 
     // ------------------------------------------------------------------ 6) the face of the racket turns toward the swing
     const face = await p.evaluate(() => {
@@ -129,7 +166,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
 
     // ------------------------------------------------------------------ 7) the aim mark on the other half follows the swipe (easy / mid)
     const mk = await p.evaluate(() => {
-      T_fresh({ mode: "bot", lv: "mid", to: 99 }, 12); TBT.st = "rally"; TBT.last = 1; TBT.bn = [1, 0]; TBT.net = false; TBT.plan = null; Object.assign(TBT.b, { x: -60, y: 30, z: 0, vx: -420, vy: 20, vz: 0 }); const P = TBT.p[0]; P.z = P.tz = 0; P.y = P.ty = 26;
+      T_fresh({ mode: "bot", lv: "mid", to: 99 }, 12); TBT.st = "rally"; TBT.last = 1; TBT.rally = 5; TBT.bn = [1, 0]; TBT.net = false; TBT.plan = null; Object.assign(TBT.b, { x: -60, y: 30, z: 0, vx: -420, vy: 20, vz: 0 }); const P = TBT.p[0]; P.z = P.tz = 0; P.y = P.ty = 26;
       tbtStep(1 / 240); const a = TBT.aimMk && { ...TBT.aimMk }; P.pkZ = -500; P.pkM = 500; P.pkT = 1; P.sz = -500; for (let i = 0; i < 4; i++) tbtStep(1 / 240); const b2 = TBT.aimMk && { ...TBT.aimMk };
       return { rest: a, left: b2, guide: !!TBT.guide };
     });
@@ -140,6 +177,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       const o = {}; for (const lv of ["easy", "mid", "hard"]) { T_fresh({ mode: "bot", lv, to: 99999 }, 99); let hits = 0, tmin = 9, steps = 0;
         while (hits < 150 && steps < 300000) { steps++; if (TBT.st === "rally" && TBT.last === 1 && TBT.b.vx < 0) { const pr = tbtSim(TBT.b, -TBT_XP, -1); if (pr) { TBT.p[0].tz = pr.z; TBT.p[0].ty = pr.y; } }
           { const P = TBT.p[0]; P.hz = 0; P.hy = 220; P.hs = 0.1; P.pkZ = 0; P.pkY = 220; P.pkM = 220; P.pkT = 0.16; }   // (a gentle swipe: his returns are legal, the rally goes on)
+          T_hs(0, 220);   // (and his serve: a tap, a swipe at the falling ball)
           const last0 = TBT.last; tbtStep(1 / 60); if (TBT.st === "rally" && TBT.last === 1 && last0 !== 1) { hits++; const pr = tbtSim(TBT.b, -TBT_XP, -1); if (pr) tmin = Math.min(tmin, pr.t); } if (TBT.st === "over") break; }
         o[lv] = { hits, tmin: +tmin.toFixed(3) }; } return o; });
     ok(tm.easy.hits >= 100 && tm.easy.tmin >= 0.62 && tm.mid.tmin >= 0.53 && tm.hard.tmin >= 0.48, "a human has at least 0.62 s (easy), 0.53 s (mid), 0.48 s (hard) between the bot's hit and the ball at his racket (Dec 3 new physics, a receiver who swipes gently: 0.74 / 0.65 / 0.53 s; before the cap on the bots' speed it was 0.55 / 0.49 / 0.45 s)", tm);
@@ -148,27 +186,28 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     const play = await p.evaluate(() => {
       let rs = 12345; const rnd = () => { rs = (rs * 1103515245 + 12345) & 0x7fffffff; return rs / 0x7fffffff; }, gauss = () => { let a = 0; for (let i = 0; i < 6; i++) a += rnd(); return (a - 3) / 0.7071; };
       const game = (lv, human, N) => {
-        T_fresh({ mode: "bot", lv, to: 99999 }, 4242); const st = { balls: 0, returned: 0, my: 0, bot: 0 }; let steps = 0, react = 0, tgt = null; const fin = { z: 0, y: 32 };
+        T_fresh({ mode: "bot", lv, to: 99999 }, 4242); const st = { balls: 0, returned: 0, my: 0, bot: 0, why: {} }; let steps = 0, react = 0, tgt = null, swp = null; const fin = { z: 0, y: 32 };
         while (st.balls < N && steps < 600000) { steps++; const dt = 1 / 60, P = TBT.p[0];
-          if (TBT.st === "serve" && TBT.srv === 0 && TBT.stT < 3.6 - 0.6 && P.pkM < 100) fin.z = P.z + 40;   // a swipe serves
+          if (TBT.st === "serve" && TBT.srv === 0) { fin.z = 0; fin.y = 52; T_hs(0, 220); }   // my serve: a tap, then a swipe at the falling ball
           if (tgt && TBT.t >= react) { fin.z = tgt.z; fin.y = tgt.y; }
-          if (!human) { P.hz = 0; P.hy = 220; P.hs = 0.1; P.pkZ = 0; P.pkY = 220; P.pkM = 220; P.pkT = 0.16; }   // (a perfect player swipes gently: the swipe is the player's job now, nothing is aimed for him)
+          if (!human) { const S = tgt && tgt.rel > 14 ? 360 : 220; P.hz = 0; P.hy = S; P.hs = 0.1; P.pkZ = 0; P.pkY = S; P.pkM = S; P.pkT = 0.16; }   // (a perfect player swipes gently, and harder at a short ball to reach it: the swipe is the player's job now, nothing is aimed for him)
+          if (human && TBT.st === "rally" && TBT.last === 1 && TBT.bn[0] === 1 && TBT.b.vx < 0 && TBT.b.x + TBT_XP < 95) { if (!swp) swp = { z: gauss() * 90, y: 200 + rnd() * 200 }; P.hz = swp.z; P.hy = swp.y; P.hs = 0.1; P.pkZ = swp.z; P.pkY = swp.y; P.pkM = Math.hypot(swp.z, swp.y); P.pkT = 0.16; } else if (TBT.last !== 1) swp = null;   // (a human swipes at the ball as it comes: 200 - 400 cm/s, a little to a side)
           { const dz = fin.z - P.tz, dy = fin.y - P.ty, d = Math.hypot(dz, dy), cap = (human ? 1000 : 3000) * dt; if (d > cap) { P.tz += dz * cap / d; P.ty += dy * cap / d; } else { P.tz = fin.z; P.ty = fin.y; } }
           const s0 = TBT.st, l0 = TBT.last; tbtStep(dt);
-          if (TBT.st === "rally" && TBT.last === 1 && l0 !== 1) { st.balls++; const pr = tbtSim(TBT.b, -TBT_XP, -1); react = TBT.t + (human ? 0.2 + rnd() * 0.12 : 0); tgt = pr ? { z: pr.z + (human ? gauss() * (lv === "hard" ? 12 : 6) : 0), y: Math.max(3, pr.y) + (human ? gauss() * (lv === "hard" ? 9 : 5) : 0) } : null; }   // (a new ball: the bot has just hit it)
+          if (TBT.st === "rally" && TBT.last === 1 && l0 !== 1) { st.balls++; const pr = tbtSim(TBT.b, -TBT_XP, -1); react = TBT.t + (human ? 0.2 + rnd() * 0.12 : 0); tgt = pr ? { z: pr.z + (human ? gauss() * (lv === "hard" ? 12 : 6) : 0), y: Math.max(3, pr.y) + (human ? gauss() * (lv === "hard" ? 9 : 5) : 0), rel: pr.st ? pr.st.x + TBT_XP : 0 } : null; }   // (a new ball: the bot has just hit it)
           if (s0 === "rally" && TBT.last === 0 && l0 === 1) st.returned++;
-          if (s0 === "rally" && TBT.st === "point") { if (TBT.pointBy === 0) st.my++; else st.bot++; tgt = null; }
+          if (s0 === "rally" && TBT.st === "point") { if (TBT.pointBy === 0) st.my++; else { st.bot++; st.why[TBT.why] = (st.why[TBT.why] || 0) + 1; } tgt = null; }
           if (TBT.st === "over") break; }
         st.rate = +(st.returned / Math.max(1, st.balls)).toFixed(2); return st; };
       return { perfect: { easy: game("easy", false, 120), mid: game("mid", false, 120), hard: game("hard", false, 120) }, human: { easy: game("easy", true, 150), mid: game("mid", true, 150), hard: game("hard", true, 150) } };
     });
-    ok(["easy", "mid", "hard"].every(l => play.perfect[l].balls >= 100 && play.perfect[l].bot <= (l === "hard" ? 2 : 0)), "a perfect player (goes exactly where the ball will be, swipes gently) loses no point on easy and mid, and at most 2 of 120 on hard (an angled ball with side spin that bounces out of every racket's reach)", play.perfect);
-    ok(play.human.easy.rate >= 0.95 && play.human.mid.rate >= 0.95 && play.human.hard.rate >= 0.7, "a human-like player (answers after 0.2-0.32 s, a finger of 1000 cm/s, an aim off by a few cm; no ring on hard) returns what the bots send: easy and mid almost every ball, hard most of them", play.human);
+    ok(["easy", "mid", "hard"].every(l => play.perfect[l].balls >= 100 && !play.perfect[l].why.double && play.perfect[l].bot <= 8), "a perfect player (goes exactly where the ball will be, swipes gently and harder at a short ball to reach it) is never beaten by a double bounce (every short ball can be reached by a swing) and loses at most 8 of 120 balls on any level (a wide ball that curves out of every racket's reach, a very low ball that is too hard to return legally)", play.perfect);
+    ok(play.human.easy.rate >= 0.9 && play.human.mid.rate >= 0.9 && play.human.hard.rate >= 0.7, "a human-like player (answers after 0.2-0.32 s, a finger of 1000 cm/s, an aim off by a few cm, a swipe of 200 - 400 cm/s at the ball; no ring on hard) returns what the bots send: easy and mid nine balls of ten, hard most of them", play.human);
 
     // ------------------------------------------------------------------ 10) the whole chain with a REAL finger: pointer events swiped through the ball (Dec 3: the swipe is the finger's own speed, 300 cm/s here: the ball goes 52 cm to that side)
     const fin = await p.evaluate(() => {
       const run = dir => {
-        T_fresh({ mode: "bot", lv: "mid", to: 99 }, 21); TBT.st = "rally"; TBT.plan = null; TBT.net = false; TBT.last = 1; TBT.bn = [1, 0]; TBT.sc = [0, 0];
+        T_fresh({ mode: "bot", lv: "mid", to: 99 }, 21); TBT.st = "rally"; TBT.plan = null; TBT.net = false; TBT.last = 1; TBT.rally = 5; TBT.bn = [1, 0]; TBT.sc = [0, 0];
         Object.assign(TBT.b, { x: -60, y: 27, z: 0, vx: -250, vy: 160, vz: 0 }); const w = document.getElementById("tbWrap"), P = TBT.p[0];
         const pt = (y, z) => { const c = tbtProj(-TBT_XP, y, z), m = [...w.querySelectorAll(".hk-m")].map(i => i.getBoundingClientRect()); return [m[0].left + c[0] / 1280 * (m[1].left - m[0].left) + c[1] / 720 * (m[2].left - m[0].left), m[0].top + c[0] / 1280 * (m[1].top - m[0].top) + c[1] / 720 * (m[2].top - m[0].top)]; };
         const ev = (type, y, z) => { const q = pt(y, z); w.dispatchEvent(new PointerEvent(type, { pointerId: 31, clientX: q[0], clientY: q[1], bubbles: true, cancelable: true })); };
@@ -183,7 +222,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     ok(fin.left.hit && !fin.left.early && fin.left.land && fin.left.land.z < -25 && fin.left.land.x > 20, "...and swiped to the left, to the left", fin);
 
     // ------------------------------------------------------------------ 11) a gentle swipe (any direction, up to 250 cm/s) at any ball that connects is a legal return (over the net, on the other half); the violent ones are the player's risk (tools/test_tennis.js)
-    const fz = await p.evaluate(() => { let bad = [], n = 0; for (let i = 0; i < 160; i++) { T_fresh({ mode: "bot", lv: ["easy", "mid", "hard"][i % 3], to: 99 }, 900 + i); TBT.st = "rally"; TBT.plan = null; TBT.net = false; TBT.last = 1; TBT.bn = [1, 0]; TBT.sc = [0, 0];
+    const fz = await p.evaluate(() => { let bad = [], n = 0; for (let i = 0; i < 160; i++) { T_fresh({ mode: "bot", lv: ["easy", "mid", "hard"][i % 3], to: 99 }, 900 + i); TBT.st = "rally"; TBT.plan = null; TBT.net = false; TBT.last = 1; TBT.rally = 5; TBT.bn = [1, 0]; TBT.sc = [0, 0];
         const y = 8 + tbtRnd() * 42, z = (tbtRnd() - 0.5) * 150; Object.assign(TBT.b, { x: -TBT_XP + 20 + tbtRnd() * 50, y, z, vx: -200 - tbtRnd() * 380, vy: (tbtRnd() - 0.5) * 120, vz: (tbtRnd() - 0.5) * 140 });
         const P = TBT.p[0]; P.z = P.tz = z + (tbtRnd() - 0.5) * 20; P.y = P.ty = y + (tbtRnd() - 0.5) * 14; const S = 120 + tbtRnd() * 130, a = (tbtRnd() - 0.5) * 2.4, sz = S * Math.sin(a), sy = S * Math.cos(a);
         for (let k = 0; k < 480 && TBT.st === "rally" && TBT.last === 1; k++) { P.hz = sz; P.hy = sy; P.hs = 0.1; P.pkZ = sz; P.pkY = sy; P.pkM = S; P.pkT = 0.16; tbtStep(1 / 240); } if (TBT.last !== 0) continue; n++;   // (the hand of the racket moves at (sz, sy): that is the swipe)

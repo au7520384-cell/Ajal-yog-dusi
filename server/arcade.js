@@ -29,19 +29,19 @@ function create(game, first, to) {
     const T = CORES.tennis({
       sfx: (kind, v) => { const b = T.TBT.b; if (ev.length < 40) ev.push([kind, Math.round(v), r1(b.x), r1(b.y), r1(b.z)]); },
       point: (winner, why) => { ev.push(["pt", winner, why]); },
-      serve: lt => { ev.push(lt ? ["serve", T.TBT.srv, 1] : ["serve", T.TBT.srv]); },
+      serve: lt => { ev.push(lt ? ["serve", T.TBT.srv, lt] : ["serve", T.TBT.srv]); },   // (lt: 1 a let, 2 the ball fell past the racket and is tossed again)
       launch: () => {},
       over: () => { sim.over = {winner: T.TBT.sc[0] > T.TBT.sc[1] ? 0 : 1}; ev.push(["over"]); },
     });
     T.TBT.mode = "online"; T.TBT.to = to; T.TBT.seed = (Math.random() * 1e9 | 0) + 1; T.tbtReset(first === 0 || first === 1 ? first : 0);
     sim.core = T; sim.sc = () => T.TBT.sc;
     sim.step = dt => T.tbtStep(dt);
-    sim.input = (seat, m) => {   // z y = where the finger wants the racket; hz hy (optional) = the speed of the finger itself, cm/s: the swipe (valid for 0.15 s, then the racket's own speed is the swing)
-      const P = T.TBT.p[seat], z = m.z, y = m.y; if (!P || typeof z !== "number" || typeof y !== "number" || !Number.isFinite(z) || !Number.isFinite(y) || Math.abs(z) > 400 || Math.abs(y) > 400) return false; P.tz = z; P.ty = y;
+    sim.input = (seat, m) => {   // z y = where the finger wants the racket; hz hy (optional) = the speed of the finger itself, cm/s: the swipe (valid for 0.15 s, then the racket's own speed is the swing); tp = the player's tap: the toss of his serve
+      const P = T.TBT.p[seat], z = m.z, y = m.y; if (P && m.tp && T.TBT.st === "serve" && !T.TBT.tossed && T.TBT.srv === seat) P.ask = 1; if (!P || typeof z !== "number" || typeof y !== "number" || !Number.isFinite(z) || !Number.isFinite(y) || Math.abs(z) > 400 || Math.abs(y) > 400) return false; P.tz = z; P.ty = y;
       if (typeof m.hz === "number" && typeof m.hy === "number" && Number.isFinite(m.hz) && Number.isFinite(m.hy)) { P.hz = Math.max(-3000, Math.min(3000, m.hz)); P.hy = Math.max(-3000, Math.min(3000, m.hy)); P.hs = 0.15; } else P.hs = 0;
       return true;
     };
-    sim.snap = () => { const TB = T.TBT, b = TB.b; return {g: "tennis", s: TB.st, sc: TB.sc.slice(), sv: TB.srv, to: TB.to, la: TB.last, why: TB.why, pb: TB.pointBy, ry: TB.rally, b: [r1(b.x), r1(b.y), r1(b.z), r1(b.vx), r1(b.vy), r1(b.vz), Math.round(b.wx || 0), Math.round(b.wy || 0), Math.round(b.wz || 0)], p: TB.p.map(P => [r1(P.z), r1(P.y), r2(P.tl), r2(P.tp), r2(P.sw), r1(P.sz), r1(P.ex)])}; };
+    sim.snap = () => { const TB = T.TBT, b = TB.b; return {g: "tennis", s: TB.st, sc: TB.sc.slice(), sv: TB.srv, to: TB.to, la: TB.last, why: TB.why, pb: TB.pointBy, ry: TB.rally, ts: TB.tossed ? 1 : 0, b: [r1(b.x), r1(b.y), r1(b.z), r1(b.vx), r1(b.vy), r1(b.vz), Math.round(b.wx || 0), Math.round(b.wy || 0), Math.round(b.wz || 0)], p: TB.p.map(P => [r1(P.z), r1(P.y), r2(P.tl), r2(P.tp), r2(P.sw), r1(P.sz), r1(P.ex), r1(P.lx)])}; };
   } else throw new Error("no such arcade game: " + game);
   sim.points = () => sim.sc()[0] + sim.sc()[1];
   return sim;

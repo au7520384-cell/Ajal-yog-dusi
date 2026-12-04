@@ -24,7 +24,7 @@ ${cut(src, "HK")}
   }`;
   const tennis = `  tennis: function (hooks) {
     const TBT = {mode: "online", lv: "mid", to: 7, sc: [0, 0], b: {x: 0, y: 26, z: 0, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0}, p: [tbtP(), tbtP()], st: "serve", stT: 0, first: 0, srv: 0, last: -1, bn: [0, 0], net: false, ptr: {}, seed: 1, plan: null, trail: [], marks: [], guide: null, aimMk: null, fx: null, rally: 0, t: 0, why: "", pt: 0, pointBy: -1, humanServe: false};
-    const tbtSfx = (kind, v) => hooks.sfx(kind, v), tbtOnPoint = (winner, why) => hooks.point(winner, why), tbtOnServe = lt => hooks.serve(lt), tbtOnLaunch = () => hooks.launch(), tbtOnOver = () => hooks.over();
+    const tbtSfx = (kind, v) => hooks.sfx(kind, v), tbtOnPoint = (winner, why) => hooks.point(winner, why), tbtOnServe = lt => hooks.serve(lt), tbtOnLaunch = () => hooks.launch(), tbtOnToss = () => { if (hooks.toss) hooks.toss(); }, tbtOnOver = () => hooks.over();
 ${cut(src, "TBT")}
     return {TBT, TBT_L, TBT_W, TBT_N, TBT_R, TBT_G, TBT_XP, TBT_PR, TBT_RX, TBT_RX2, TBT_K, tbtReset, tbtStep, tbtServe, tbtRnd, tbtStroke, tbtSim, tbtTry, tbtMove, tbtTableBounce, tbtStrike, tbtNorm, tbtAir};
   }`;

@@ -33,6 +33,9 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       window.T_ev = (type, id, cx, cy) => { const w = document.getElementById("tbWrap"), m = [...w.querySelectorAll(".hk-m")].map(i => i.getBoundingClientRect());
         const x = m[0].left + cx / 1280 * (m[1].left - m[0].left) + cy / 720 * (m[2].left - m[0].left), y = m[0].top + cx / 1280 * (m[1].top - m[0].top) + cy / 720 * (m[2].top - m[0].top);
         w.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: x, clientY: y, bubbles: true, cancelable: true })); };
+      // my serve when it is my turn (Dec 4: a human serves with a tap that tosses the ball and a swipe at it as it falls; the match waits for him): the racket goes under the ball, the finger taps, then swipes at it as it falls
+      window.T_hs = () => { if (TBT.st !== "serve" || !TBT.humanServe) return; const P = TBT.p[TBT.srv]; P.tz = 0; P.ty = 52; if (!TBT.tossed) { P.ask = 1; return; }
+        if (TBT.b.vy < 0) { P.hz = 0; P.hy = 220; P.hs = 0.1; P.pkZ = 0; P.pkY = 220; P.pkM = 220; P.pkT = 0.16; } };
       // N balls of the bot against a finger of a model: "chase" (lands on the ball after 0.18 - 0.30 s and follows it lag seconds late, off px beside it), "ring" (waits on the ring), "far" (rests at the corner of the screen)
       window.T_balls = (lv, model, N, seed, lag, off, noAssist) => {
         let rs = 777 + seed; const rnd = () => { rs = (rs * 1103515245 + 12345) & 0x7fffffff; return rs / 0x7fffffff; };
@@ -48,7 +51,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
             else if (model === "ring") { const pr = tbtSim(TBT.b, -TBT_XP, -1); if (pr) { const q = tbtProj(-TBT_XP, pr.y, pr.z); sx = q[0] + offs[0]; sy = q[1] + offs[1]; fing = { rx: sx, ry: sy }; } }
             else { const pr = tbtSim(TBT.b, -TBT_XP, -1); sx = pr && pr.z > 0 ? 60 : 1220; sy = 690; fing = { rx: sx, ry: sy }; }   // (parked in the corner on the side opposite to where the ball comes)
             if (fing) { pos = [sx, sy]; T_ev("pointerdown", 77, sx, sy); } }
-          const l0 = TBT.last, s0 = TBT.st; tbtFingerApply(dt); tbtStep(dt);
+          const l0 = TBT.last, s0 = TBT.st; T_hs(); tbtFingerApply(dt); tbtStep(dt);
           if (TBT.st === "rally" && TBT.last === 1 && l0 !== 1) { st.balls++; pending = true; react = TBT.t + 0.18 + rnd() * 0.12; offs = [(rnd() - 0.5) * 2 * off, (rnd() - 0.5) * 2 * off]; if (fing) { T_ev("pointerup", 77, pos[0], pos[1]); fing = null; } }
           if (s0 === "rally" && TBT.last === 0 && l0 === 1) { st.returned++; if (fing) { T_ev("pointerup", 77, pos[0], pos[1]); fing = null; } pending = false; }
           if (s0 === "rally" && TBT.st === "point") { if (fing) { T_ev("pointerup", 77, pos[0], pos[1]); fing = null; } pending = false; }
@@ -70,8 +73,8 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     const far = await p.evaluate(() => {
       const res = { far: [], ring: [], ball: [], old: [] };
       for (let s = 0; s < 12; s++) {
-        T_fresh({ mode: "bot", lv: ["easy", "mid", "hard"][s % 3], to: 99999 }, 300 + s); TBT.humanServe = false; let n = 0;
-        while (n < 3 && TBT.st !== "over") { const l0 = TBT.last; tbtStep(1 / 60); if (TBT.st === "rally" && TBT.last === 1 && l0 !== 1) { n++; for (let i = 0; i < 14; i++) tbtStep(1 / 60);   // (a ball that the bot hit 0.23 s ago: coming)
+        T_fresh({ mode: "bot", lv: ["easy", "mid", "hard"][s % 3], to: 99999 }, 300 + s); let n = 0;
+        while (n < 3 && TBT.st !== "over") { const l0 = TBT.last; T_hs(); tbtStep(1 / 60); if (TBT.st === "rally" && TBT.last === 1 && l0 !== 1) { n++; for (let i = 0; i < 14; i++) tbtStep(1 / 60);   // (a ball that the bot hit 0.23 s ago: coming)
             if (!(TBT.st === "rally" && TBT.last === 1 && TBT.b.vx < 0)) break;
             const b = TBT.b, M = tbtMeet(-TBT_XP, 1, b); if (!M) continue; const q = tbtProj(-TBT_XP, M.y, M.z), bp = tbtProj(b.x, b.y, b.z);
             const rd = (cx, cy) => { T_ev("pointerdown", 43, cx, cy); const r = { z: TBT.p[0].tz, y: TBT.p[0].ty }; T_ev("pointerup", 43, cx, cy); return r; };
@@ -91,8 +94,8 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     // ------------------------------------------------------------------ 3) the assist never makes the target farther from the meeting point than the plain reading
     const never = await p.evaluate(() => {
       let rs = 99; const rnd = () => { rs = (rs * 1103515245 + 12345) & 0x7fffffff; return rs / 0x7fffffff; }; let n = 0, worse = 0, worst = 0;
-      for (let s = 0; s < 14; s++) { T_fresh({ mode: "bot", lv: ["easy", "mid", "hard"][s % 3], to: 99999 }, 500 + s); TBT.humanServe = false; let hits = 0;
-        while (hits < 2 && TBT.st !== "over") { const l0 = TBT.last; tbtStep(1 / 60); if (TBT.st === "rally" && TBT.last === 1 && l0 !== 1) { hits++; for (let i = 0; i < 10 && TBT.st === "rally" && TBT.last === 1; i++) tbtStep(1 / 60);
+      for (let s = 0; s < 14; s++) { T_fresh({ mode: "bot", lv: ["easy", "mid", "hard"][s % 3], to: 99999 }, 500 + s); let hits = 0;
+        while (hits < 2 && TBT.st !== "over") { const l0 = TBT.last; T_hs(); tbtStep(1 / 60); if (TBT.st === "rally" && TBT.last === 1 && l0 !== 1) { hits++; for (let i = 0; i < 10 && TBT.st === "rally" && TBT.last === 1; i++) tbtStep(1 / 60);
           for (let f = 0; f < 5 && TBT.st === "rally" && TBT.last === 1 && TBT.b.vx < 0; f++) { const M = tbtMeet(-TBT_XP, 1, TBT.b); if (!M) break;
             for (let j = 0; j < 12; j++) { const sx = rnd() * 1280, sy = 150 + rnd() * 560, a = tbtFingerTarget(0, sx, sy); TBT.noAssist = true; const o = tbtFingerTarget(0, sx, sy); TBT.noAssist = false;
               const da = Math.hypot(a.z - M.z, a.y - M.y), dO = Math.hypot(o.z - M.z, o.y - M.y); n++; if (da > dO + 3) { worse++; worst = Math.max(worst, da - dO); } }
@@ -134,7 +137,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
 
     // ------------------------------------------------------------------ 6) a lifted finger leaves the racket at the middle by itself
     const nr = await p.evaluate(() => {
-      T_fresh({ mode: "bot", lv: "mid", to: 99 }, 5); const P = TBT.p[0], c = tbtProj(-TBT_XP, 70, 80), o = {};
+      T_fresh({ mode: "bot", lv: "mid", to: 99 }, 5); TBT.humanServe = false; const P = TBT.p[0], c = tbtProj(-TBT_XP, 70, 80), o = {};   // (a tap in my serve would toss the ball and a ball that falls hands the finger back: this part is about the racket's target only)
       T_ev("pointerdown", 51, c[0], c[1]); for (let i = 0; i < 30; i++) { tbtFingerApply(1 / 60); tbtStep(1 / 60); } o.held = [+P.tz.toFixed(1), +P.ty.toFixed(1)];
       T_ev("pointerup", 51, c[0], c[1]); for (let i = 0; i < 20; i++) { tbtFingerApply(1 / 60); tbtStep(1 / 60); } o.at0_33 = [+P.tz.toFixed(1), +P.ty.toFixed(1)];   // (0.33 s after the finger left: still there)
       for (let i = 0; i < 20; i++) { tbtFingerApply(1 / 60); tbtStep(1 / 60); } o.at0_66 = [+P.tz.toFixed(1), +P.ty.toFixed(1)];   // (it is going back now)
@@ -173,8 +176,10 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
 
     // ------------------------------------------------------------------ 9) the real loop (requestAnimationFrame) runs it: a finger that follows the ball, in the page, returns it
     const live = await p.evaluate(() => new Promise(res => {
-      tbtOpen({ mode: "bot", lv: "easy", to: 99999 }); TBT.noAssist = false; TBT.seed = 31; tbtReset(1); TBT.humanServe = false; let balls = 0, ret = 0, fing = false, last = -2, tEnd = performance.now() + 32000, pos = null;
+      tbtOpen({ mode: "bot", lv: "easy", to: 99999 }); TBT.noAssist = false; TBT.seed = 31; tbtReset(1); let balls = 0, ret = 0, fing = false, last = -2, tEnd = performance.now() + 32000, pos = null;
       const tick = () => { const b = TBT.b;
+        if (TBT.st === "serve" && TBT.srv === 0) { const P = TBT.p[0]; if (!TBT.tossed) T_ev("pointerdown", 87, 640, 360), T_ev("pointerup", 87, 640, 360);   // (a real tap tosses the ball; then the finger swipes at it as it falls)
+          else { P.tz = 0; P.ty = 52; if (b.vy < 0) { P.hz = 0; P.hy = 220; P.hs = 0.1; P.pkZ = 0; P.pkY = 220; P.pkM = 220; P.pkT = 0.16; } } }
         if (TBT.st === "rally" && TBT.last === 1 && last !== 1) { balls++; fing = false; }
         if (TBT.last === 0 && last === 1) { ret++; if (fing) { T_ev("pointerup", 88, pos[0], pos[1]); fing = false; } }
         last = TBT.last;
@@ -182,7 +187,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
         if (performance.now() < tEnd && TBT.st !== "over") setTimeout(tick, 16); else { if (fing) T_ev("pointerup", 88, pos[0], pos[1]); res({ balls, ret, st: TBT.st }); } };
       tick(); }));
     if (process.env.VERBOSE) console.log("live:", JSON.stringify(live));
-    ok(live.balls >= 4 && live.ret >= live.balls * 0.6, "in the live page (the real frame loop) a finger that sits on the ball returns most of the balls the easy bot sends", live);
+    ok(live.balls >= 4 && live.ret >= live.balls * 0.6, "in the live page (the real frame loop) a finger that sits on the ball returns most of the balls the easy bot sends (my own serves are a real tap and a swipe at the falling ball)", live);
   } catch (e) { fail++; console.log("EXCEPTION", e && e.stack || e); }
   ok(errs.length === 0, "no page errors", errs.slice(0, 5));
   console.log(`pass ${pass}, fail ${fail}`); try { await b.close(); } catch (e) {} srv.close(); process.exit(fail ? 1 : 0);

@@ -57,10 +57,19 @@ const GL = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swifts
     ok(fit.a.every(v => Math.abs(v) < 1e-6) && fit.mono, "the warp keeps the table's ends, puts the net where the picture has it (-24.6 cm), and is monotone (no fold)", fit);
 
     // the scene: no room, no table, no net: lights, two invisible helpers, the two bats, the ball
-    const sc = await p.evaluate(() => { const own = new Set(); for (const o of [TB3.pad[0], TB3.pad[1], TB3.ball]) o.traverse(x => own.add(x)); const extra = [], lights = [], names = []; TB3.S.traverse(o => { if (o.name) names.push(o.name); if (o.isMesh && !own.has(o)) extra.push(o.material.type + (o.material.colorWrite === false ? "/depth-only" : "")); if (o.isLight) lights.push(o.type); });
+    const sc = await p.evaluate(() => { const own = new Set(); for (const o of [TB3.pad[0], TB3.pad[1], TB3.ball, TB3.palm]) if (o) o.traverse(x => own.add(x)); /* (the open palm of the server's free hand is the scene's own: it is tested below) */ const extra = [], lights = [], names = []; TB3.S.traverse(o => { if (o.name) names.push(o.name); if (o.isMesh && !own.has(o)) extra.push(o.material.type + (o.material.colorWrite === false ? "/depth-only" : "")); if (o.isLight) lights.push(o.type); });
       const bb = new THREE.Box3().setFromObject(TB3.ball); return { extra: extra.sort(), lights: lights.sort(), names, ballD: bb.max.x - bb.min.x, bats: TB3.pad.filter(Boolean).length }; });
-    ok(JSON.stringify(sc.extra) === JSON.stringify(["MeshBasicMaterial/depth-only", "ShadowMaterial"]) && JSON.stringify(sc.lights) === JSON.stringify(["DirectionalLight", "HemisphereLight"]) && sc.bats === 2 && !sc.names.some(n => /table|net|room|wall|floor/i.test(n)), "the scene holds two lights, the shadow plane, the slab, two bats and the ball: no table, no net, no room", sc);
+    ok(JSON.stringify(sc.extra) === JSON.stringify(["MeshBasicMaterial/depth-only", "ShadowMaterial"]) && JSON.stringify(sc.lights) === JSON.stringify(["DirectionalLight", "HemisphereLight"]) && sc.bats === 2 && !sc.names.some(n => /table|net|room|wall|floor/i.test(n)), "the scene holds two lights, the shadow plane, the slab, two bats, the ball and the server's palm: no table, no net, no room", sc);
     ok(Math.abs(sc.ballD - 6.4) < 0.3, "the ball is the game's size (6.4 cm across: TBT_R 3.2, so it lies ON the table)", sc.ballD);
+    // the open palm (Dec 4: the ball lies on the open palm of the server's free hand, behind the end line, and is tossed from it): drawn only before the toss and for a moment after it, under the ball of whoever serves
+    const palm = await p.evaluate(() => { const g = TB3.palm; if (!g) return null; let n = 0, skin = true; g.traverse(o => { if (o.isMesh) { n++; if (o.material.color.getHex() !== 0xe8b48c) skin = false; } });
+      const vis = (st, tossed, tossT, srv) => { TBT.st = st; TBT.tossed = tossed; TBT.tossT = tossT; TBT.srv = srv; tb3PalmPlace(); return g.visible; };
+      const out = { n, skin, serve: vis("serve", false, 0, 0), tossedEarly: vis("serve", true, 0.1, 0), tossedLate: vis("serve", true, 0.4, 0), rally: vis("rally", false, 0, 0) };
+      vis("serve", false, 0, 0); out.x0 = g.position.x - tbtWx(tbtPalm(0).x); out.y0 = g.position.y; out.sx0 = g.scale.x; vis("serve", false, 0, 1); out.x1 = g.position.x - tbtWx(tbtPalm(1).x); out.sx1 = g.scale.x;
+      const bb = new THREE.Box3().setFromObject(g); out.w = bb.max.x - bb.min.x; out.h = bb.max.y - bb.min.y; tbtReset(0); return out; });
+    ok(palm && palm.n === 7 && palm.skin && palm.serve && palm.tossedEarly && !palm.tossedLate && !palm.rally, "the open palm (skin: a palm, four fingers, a thumb, a wrist) shows before the toss and for 0.25 s after it, never in a rally", palm);
+    ok(palm && Math.abs(palm.x0) < 1e-6 && Math.abs(palm.x1) < 1e-6 && palm.sx0 === 1 && palm.sx1 === -1 && palm.y0 > 20 && palm.y0 < 40, "the palm is under the ball of whoever serves (his end of the table, at the height of the toss) and faces the net from either end", palm);
+    ok(palm && palm.w < 30 && palm.h < 20, "the palm is a hand, not an arm: it is less than 30 cm long and 20 cm high, tipped up 0.3 rad in front (the old arm of 34 cm showed its flat end to the camera like a can)", palm);
     const stand = await p.evaluate(() => { tb3Frame(); return { me: TB3.pad[0].position.x - tbtWx(-TBT_XP), opp: TB3.pad[1].position.x - tbtWx(TBT_XP), ball: TB3.ball.position.x - tbtWx(TBT.b.x) }; });
     ok(Math.abs(stand.me) < 1e-6 && Math.abs(stand.opp) < 1e-6 && Math.abs(stand.ball) < 1e-6, "the bats stand in the picture's racket planes and the ball in its warped place (tbtWx of the game's X)", stand);
 
@@ -82,7 +91,8 @@ const GL = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swifts
     ok(posed.opp.h[2] < -0.2 && posed.opp.h[1] < -0.2, "the opponent's handle points to HIS hand (down and to his right = my left)", posed.opp);
 
     // drawn: the 3D canvas is CLEAR where only the picture is (the table), the ball and the bats are solid, a ball under the table top is hidden; the flat canvas over it is clear
-    const px = await p.evaluate(() => { tbtReset(0); for (let i = 0; i < 20; i++) tbtStep(1 / 60);
+    const px = await p.evaluate(() => { tbtReset(0); for (let i = 0; i < 20; i++) tbtStep(1 / 60); TBT.st = "rally";   // (a rally: the server's palm is not drawn, only the table, the ball and the bats are looked at here)
+
       const shot = () => { tb3Frame(); const gl = document.getElementById("tbGl"), c = document.createElement("canvas"); /* (read in the same task: the buffer of a WebGL canvas is cleared once it is shown) */ c.width = gl.width; c.height = gl.height; const g = c.getContext("2d"); g.drawImage(gl, 0, 0); return { g, sx: gl.width / (1280 + 2 * TBF.mx), sy: gl.height / (720 + 2 * TBF.my) }; };
       const at = (S, f) => Array.from(S.g.getImageData(Math.round((f[0] + TBF.mx) * S.sx), Math.round((f[1] + TBF.my) * S.sy), 1, 1).data), out = {};
       Object.assign(TBT.b, { x: 80, y: 60, z: 70, vx: 0, vy: 0, vz: 0 }); TBT.p[0].z = TBT.p[0].tz = -60; TBT.p[0].y = TBT.p[0].ty = 60; TBT.p[1].z = TBT.p[1].tz = 60; TBT.p[1].y = TBT.p[1].ty = 60; for (let i = 0; i < 30; i++) tbtMovePaddles(1 / 60);
@@ -104,9 +114,9 @@ const GL = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swifts
       const sx = gl.width / (1280 + 2 * TBF.mx), count = (x0, x1) => { const d = g.getImageData(Math.round((x0 + TBF.mx) * sx), 0, Math.max(1, Math.round((x1 - x0) * sx)), gl.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n; };
       return { inside: count(1180, 1280), outside: count(1280, 1280 + TBF.mx), farOut: count(1280 + TBF.mx - 6, 1280 + TBF.mx), mx: TBF.mx }; });
     ok(edge.inside > 500 && edge.outside > 500, "a racket at the right end of the table is drawn on both sides of the 16:9 box's edge (it is not cut at the box)", edge);
-    // a rally played in 3D draws without errors (the game's own time stepped by hand)
-    const rally = await p.evaluate(() => { TBT.humanServe = false; tbtReset(0); let draws = 0; for (let i = 0; i < 360; i++) { const b = TBT.b, P = TBT.p[0], pr = TBT.st === "rally" && b.vx < 0 ? tbtSim(b, -TBT_XP, -1) : null; if (pr) { const t = (-TBT_XP - b.x) / b.vx; P.ty = pr.y + 2; P.tz = t > 0.16 ? pr.z - 24 : pr.z + 30; } tbtStep(1 / 60); if (i % 6 === 0) { tbtDraw(); draws++; } } return { draws, calls: TB3.R.info.render.calls, bn: TBT.bn, sc: TBT.sc, rally: TBT.rally }; });
-    ok(rally.draws > 50 && rally.calls >= 3, "a rally drawn by WebGL (60 frames): the scene renders (the slab, the shadow plane, the bats and the ball: a few draw calls a frame, no room to draw any more)", rally);
+    // a rally played in 3D draws without errors (the game's own time stepped by hand; the bot serves first: it tosses and strikes by itself, a human would have to tap and swipe)
+    const rally = await p.evaluate(() => { tbtReset(1); let draws = 0, mr = 0; for (let i = 0; i < 360; i++) { const b = TBT.b, P = TBT.p[0], pr = TBT.st === "rally" && b.vx < 0 ? tbtSim(b, -TBT_XP, -1) : null; if (pr) { const t = (-TBT_XP - b.x) / b.vx; P.ty = pr.y; P.tz = pr.z; if (t < 0.2) { P.hz = 60; P.hy = 260; P.hs = 0.1; } } tbtStep(1 / 60); mr = Math.max(mr, TBT.rally); if (i % 6 === 0) { tbtDraw(); draws++; } } return { draws, calls: TB3.R.info.render.calls, bn: TBT.bn, sc: TBT.sc, rally: TBT.rally, mr }; });
+    ok(rally.draws > 50 && rally.calls >= 3 && rally.mr >= 2, "a rally drawn by WebGL (60 frames: the bot serves, the ball is returned at least once): the scene renders (the slab, the shadow plane, the bats and the ball: a few draw calls a frame, no room to draw any more)", rally);
     ok(errs.length === 0, "no page errors in the 3D scene", errs.slice(0, 4));
 
     // the slow phone: a smaller picture, then no shadows
