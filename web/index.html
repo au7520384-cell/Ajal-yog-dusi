@@ -20557,11 +20557,12 @@ function miniRow5() {   // under the new-modes picture of the mini-games screen:
 const TB3 = {st: "idle", p: null, A: null, R: null, S: null, C: null, ball: null, pad: [null, null], pf: 1, last: 0, why: "", q: 0, fa: 0, fn: 0, got: {}, buf: {}, pend: {}, rounds: 0, final: false, hold0: 0, pct: -1};   // st: idle | loading | loaded (files in hand) | ready (scene built) | failed
 const TB3_FILES = [["three.min.js", 668024], ["paddle.glb", 192808], ["ball.glb", 48808]];   // [file, bytes]: the sizes only fill the progress bar (a file of another size breaks nothing)
 const TB3_V = 1;   // the version of the files in tt3d/: the address is tt3d/<file>?v=1 and the service worker / the browser keep a file for good, so a CHANGED file needs a new number here
+const TB3_PORTAL_FILES = false;   // true only in the portal zips that CARRY tt3d/ (tools/build_y8.py, PORTAL=playgama of tools/build_crazy.py turn it on): there the bats are 3D too. The owner, Dec 5, a screenshot of Y8: "look at the tennis on Y8": the zip had no tt3d/, so Y8 drew the flat flag discs; a portal build without the files (GameMonetize) keeps false and the flat picture
 const TB3_HOLD_MS = 8000;   // how long a match waits for the 3D before it starts on the flat bats (the 3D joins it when it is there)
 const TB3_PS = 1.55, TB3_BS = 1.6;   // the bat is drawn 1.55 x its real size (the game's racket has a 12.5 cm head), the ball 1.6 x (its real diameter is 4 cm: 6.4 cm = the game's ball, TBT_R 3.2, so it lies ON the table)
 
 function tb3Gl() {   // a real (GPU) WebGL? software GL is too slow for a 60 fps game: the flat picture is better there
-  if (window.__TB3_OFF || (typeof ON_PORTAL !== "undefined" && ON_PORTAL) || typeof CRAZY_BUILD !== "undefined" || location.protocol === "file:") return false;   // (the portals' zips do not carry the files: the flat picture there)
+  if (window.__TB3_OFF || (((typeof ON_PORTAL !== "undefined" && ON_PORTAL) || typeof CRAZY_BUILD !== "undefined") && !TB3_PORTAL_FILES) || location.protocol === "file:") return false;   // (a portal whose zip does not carry the files: the flat picture there; the Y8 and Playgama zips carry them: TB3_PORTAL_FILES)
   try {
     const c = document.createElement("canvas"), g = c.getContext("webgl2") || c.getContext("webgl"); if (!g) return false;
     const e = g.getExtension("WEBGL_debug_renderer_info"), r = e ? String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)) : "", ok = !!window.__TB3_FORCE || !/swiftshader|llvmpipe|software|softpipe/i.test(r);
@@ -20616,9 +20617,11 @@ async function tb3Get(f) {   // one file as an ArrayBuffer; TB3.got[f] = the byt
   } catch (e) { throw new Error(f + ": " + String(e && e.message || e)); } finally { clearTimeout(kill); }   // (the name of the file that failed is in the reason)
 }
 const tb3Need = f => TB3.buf[f] ? Promise.resolve() : (TB3.pend[f] || (TB3.pend[f] = tb3Get(f).then(b => { TB3.buf[f] = b; delete TB3.pend[f]; }, e => { delete TB3.pend[f]; throw e; })));   // (a file that is on its way is not fetched twice)
-function tb3Script(buf) {   // three.js from its bytes (a script from a blob: its text is not fetched twice)
+function tb3Script(buf) {   // three.js from its bytes (a script from a blob: its text is not fetched twice); a page that does not let a blob script run (a portal's content security policy) loads it from its own address instead
   if (window.THREE) return Promise.resolve(window.THREE);
-  return new Promise((res, rej) => { const s = document.createElement("script"); s.src = URL.createObjectURL(new Blob([buf], {type: "text/javascript"})); s.onload = () => { try { URL.revokeObjectURL(s.src); } catch (e) {} window.THREE ? res(window.THREE) : rej(new Error("three.min.js")); }; s.onerror = () => rej(new Error("three.min.js")); document.head.appendChild(s); });
+  const load = src => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = () => window.THREE ? res(window.THREE) : rej(new Error("three.min.js")); s.onerror = () => rej(new Error("three.min.js")); document.head.appendChild(s); });
+  const u = URL.createObjectURL(new Blob([buf], {type: "text/javascript"}));
+  return load(u).catch(() => load("tt3d/three.min.js?v=" + TB3_V)).finally(() => { try { URL.revokeObjectURL(u); } catch (e) {} });
 }
 function tb3Init() {   // fetch three.js and the three models (once); the scene itself is built later, when the screen's canvas exists. After a network failure the next call tries again (3 rounds in all)
   if (TB3.p) return TB3.p;
