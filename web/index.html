@@ -19410,6 +19410,12 @@ setInterval(() => {
 .tcw-note{margin:8px 0 0;font-size:11px;line-height:1.35;color:#ffcf8a}
 .tcres{text-align:center;font:900 28px system-ui;margin:2px 0 6px;color:#c9d6f5}.tcres.w{color:#7dff9a}.tcres.l{color:#ff8a8a}
 `; document.head.appendChild(st); }
+// ---------------------------------------------------------------- THE PICTURE OF THE AIR HOCKEY: the owner's table in a black marble hall (Dec 3)
+// The owner (Dec 2, picture 7): "put the 7th picture in the air hockey, exactly like that". HK_HALL = his picture: a glowing blue air hockey table with a red centre line and ring, white goal creases and a grid of dots, a metal rim with blue light, an orange lamp in each goal slot, a black marble floor with gold veins, gold columns and a palm (his 1672 x 940 picture; WebP 335 KB; art/hk_hall.webp).
+// It is the BACKGROUND of the screen: the room AND the table are the picture; the game draws only what moves (the puck, the two mallets, their shadows, the lit lamp), through a camera that is FITTED to the picture's table (pro_f_hockey.js: HK_CAM, hkWx; tools/measure_hk_hall.py + tools/fit_hk_camera.py): the four corners of the table, its two sides, its far edge and its centre line lie where the picture has them.
+// HK_HALL_BLUR = the same picture 96 x 54 px (1 KB): the browser scales it up to fill the bars at the sides of a screen wider than 16 : 9 (the painted hall continues there as mirror images, darker and darker).
+const HK_HALL = "img/b6ba4633038f78.webp";
+const HK_HALL_BLUR = "data:image/webp;base64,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";
 // ---------------------------------------------------------------- AIR HOCKEY (the owner, Nov 26: add the air hockey of his video: a 3D air hockey, Japan vs South Korea, first goal wins)
 // A table seen in perspective, a puck, two mallets with the flag of their player, the lamp over each goal, and after a goal the camera zooms to the scorer (Japan SCORES). Against a bot (three levels) or two on one phone.
 // Nov 27 (the owner: the air hockey 'should be played lob ma lob like the tennis', i.e. face to face): the camera stands behind MY end of the table, as in the table tennis - my goal and mallet are the near ones, the other player's are far; the score sits in the free space at the side.
@@ -19418,23 +19424,26 @@ setInterval(() => {
 const HKCW = 1280, HKCH = 720;
 const HK = {on: false, tok: 0, mode: "bot", lv: "mid", to: 1, sc: [0, 0], pk: {x: 0, z: 0, vx: 0, vz: 0}, ml: [{x: -70, z: 0, vx: 0, vz: 0, tx: -70, tz: 0}, {x: 70, z: 0, vx: 0, vz: 0, tx: 70, tz: 0}], st: "serve", stT: 0, raf: 0, last: 0,
   names: ["", ""], flags: ["", ""], cc: ["", ""], lamp: [0, 0], zoom: {t: 0, side: 0}, ptr: {}, bt: 0, plan: null, slow: 0, sfxAt: 0, cam: null, serving: 0, goalFor: -1, seed: 1};
-// ---- the camera: a pinhole behind MY end of the table, looking up it (face to face, like the table tennis: my goal is the near one, the other player's the far one), fitted to the canvas
+const HKF = {img: null, sig: "", zs: "", paints: 0};   // (phone only, outside the core) the owner's picture (HK_HALL), the signature of what hkBg painted last, the zoom that is set now
+// ---- the camera: the owner's picture (pro_f0_hkhall.js) is the room AND the table; the camera is a pinhole FITTED to the table of that picture (tools/fit_hk_camera.py, from what tools/measure_hk_hall.py reads in it: the two long sides
+// (a line each, rms 0.7 px), the far edge of the surface and the red centre line: six numbers, six unknowns). Units are cm, the table lies in y = 0, X along the long side (my end is -X), Z across it (+Z on my right). Canvas pixels (1280 x 720 = the picture / 1.3063).
+// The pinhole stands 184.9 cm behind the middle of the table, 118.2 cm up, 1.7 cm to the side (the painted table is a little crooked), looks 37.1 degrees down, focal length 952.9 px, the principal point 4 px left of the canvas's middle.
+// Check: the picture's two light blue lines come out at x = -49.1 / +48.7 cm (the game's own were at +-50), its red ring is 15.7 cm in radius (15), the goal slots are 38 cm wide: the picture IS a perspective view of the game's table, 2 : 1.
+const HK_CAM = {x: -184.855, y: 118.232, z: -1.714, pitch: 0.647581, f: 952.90, ox: -4.047};
+// ...except at my end: the picture's table is shorter there than its perspective says (the lip of the goal slot, where the surface ends, is the row 793.75: x = -91.4 cm of the symmetric model; the rail's top beside the slot, 4.5 cm high, is at 768.6).
+// So the X that is DRAWN is warped, smoothly, in my half only (the other half is not touched; the centre line, the far edge and the sides are exact): X' = x + HK_WC * (x / 100)^2 for x < 0: the wall at -100 is drawn at -91.4. The physics never sees it (hkProj / hkUnproj are each other's inverse).
+const HK_WC = 8.58;
+function hkWx(x) { return x < 0 ? x + HK_WC * x * x / 1e4 : x; }
+function hkWxInv(X) { return X < 0 ? (Math.sqrt(1 + 4 * HK_WC * X / 1e4) - 1) * 1e4 / (2 * HK_WC) : X; }
 function hkCamBuild() {
-  const cam = {x: -196, y: 134, z: 0}, tgt = {x: 14, y: 0, z: 0};
-  let fx = tgt.x - cam.x, fy = tgt.y - cam.y, fz = tgt.z - cam.z; const fl = Math.hypot(fx, fy, fz); fx /= fl; fy /= fl; fz /= fl;
-  let rx = -fz, rz = fx; const rl = Math.hypot(rx, rz); rx /= rl; rz /= rl;   // right = forward x up(Y): the +Z side of the table is on my right
-  const ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;   // up = right x forward
-  const raw = (x, y, z) => { const dx = x - cam.x, dy = y - cam.y, dz = z - cam.z, zc = dx * fx + dy * fy + dz * fz; return [(dx * rx + dz * rz) / zc, (dx * ux + dy * uy + dz * uz) / zc]; };
-  const pts = [[-112, -13, -58], [-112, -13, 58], [112, 8, -58], [112, 8, 58], [-106, 7, -57], [-106, 7, 57], [106, 7, -57], [106, 7, 57], [-112, 19, 0], [112, 19, 0]].map(p => raw(p[0], p[1], p[2]));
-  const minx = Math.min(...pts.map(p => p[0])), maxx = Math.max(...pts.map(p => p[0])), miny = Math.min(...pts.map(p => p[1])), maxy = Math.max(...pts.map(p => p[1]));
-  const s = Math.min((HKCW * 0.95) / (maxx - minx), (HKCH * 0.93) / (maxy - miny)), X0 = (HKCW - (maxx - minx) * s) / 2, Y0 = HKCH * 0.035 + (HKCH * 0.93 - (maxy - miny) * s) / 2;
-  HK.cam = {cam, f: [fx, fy, fz], r: [rx, rz], u: [ux, uy, uz], raw, minx, maxy, s, X0, Y0};
+  const c = HK_CAM, ct = Math.cos(c.pitch), st = Math.sin(c.pitch), f = [ct, -st, 0], u = [st, ct, 0];   // forward and up (no yaw); right = +Z
+  const raw = (x, y, z) => { const dx = hkWx(x) - c.x, dy = y - c.y, dz = z - c.z, zc = dx * f[0] + dy * f[1]; return [dz / zc, (dx * u[0] + dy * u[1]) / zc]; };
+  HK.cam = {cam: {x: c.x, y: c.y, z: c.z}, f, u, raw, X0: HKCW / 2 + c.ox, Y0: HKCH / 2, s: c.f};
 }
-function hkProj(x, y, z) { const c = HK.cam, r = c.raw(x, y, z); return [c.X0 + (r[0] - c.minx) * c.s, c.Y0 + (c.maxy - r[1]) * c.s]; }
+function hkProj(x, y, z) { const c = HK.cam, r = c.raw(x, y, z); return [c.X0 + r[0] * c.s, c.Y0 - r[1] * c.s]; }
 function hkUnproj(sx, sy) {   // a point of the screen -> the point of the table it shows (the plane y = 0)
-  const c = HK.cam, xn = (sx - c.X0) / c.s + c.minx, yn = c.maxy - (sy - c.Y0) / c.s;
-  const dx = c.f[0] + xn * c.r[0] + yn * c.u[0], dy = c.f[1] + yn * c.u[1], dz = c.f[2] + xn * c.r[1] + yn * c.u[2], t = -c.cam.y / dy;
-  return {x: c.cam.x + t * dx, z: c.cam.z + t * dz};
+  const c = HK.cam, xn = (sx - c.X0) / c.s, yn = (c.Y0 - sy) / c.s, dx = c.f[0] + yn * c.u[0], dy = c.f[1] + yn * c.u[1], t = -c.cam.y / dy;
+  return {x: hkWxInv(c.cam.x + t * dx), z: c.cam.z + t * xn};
 }
 function hkSfx(kind, v) {   // the sounds of the table (rate-limited: a puck that rattles in a corner is not a machine gun)
   const now = performance.now(); if (now - HK.sfxAt < 45 && kind !== "horn") return; HK.sfxAt = now;
@@ -19546,54 +19555,71 @@ function hkCyl(g, x, z, r, y0, y1, top, side, steps) {   // a vertical cylinder:
   for (let i = 0; i <= steps; i++) hkPoly(g, hkRing(x, z, r, y0 + (y1 - y0) * i / steps), side);
   hkPoly(g, hkRing(x, z, r, y1), top);
 }
-function hkMallet(g, k) {
-  const m = HK.ml[k], base = k === 0 ? ["#ff5a68", "#9a1424"] : ["#4b8dff", "#123f9a"], c = hkProj(m.x, 9.5, m.z), r0 = hkProj(m.x, 9.5, m.z + HKMR), px = Math.abs(r0[0] - c[0]) || 8;
+function hkMallet(g, k) {   // my mallet is red; the other is silver with a dark knob (a blue one is lost on the blue table of the picture)
+  const m = HK.ml[k], base = k === 0 ? ["#ff5a68", "#9a1424"] : ["#f1f5ff", "#7787ad"], knob = k === 0 ? ["#f4f7ff", "#aab4c8"] : ["#2b3558", "#141b33"], c = hkProj(m.x, 9.5, m.z), r0 = hkProj(m.x, 9.5, m.z + HKMR), px = Math.abs(r0[0] - c[0]) || 8;
   hkPoly(g, hkRing(m.x + 1.2, m.z + 1.6, HKMR * 1.04, 0.05), "#0006");
   hkCyl(g, m.x, m.z, HKMR, 0, 3.4, base[0], base[1], 3);
-  hkCyl(g, m.x, m.z, HKMR * 0.5, 3.4, 9.5, "#f4f7ff", "#aab4c8", 4);
+  hkCyl(g, m.x, m.z, HKMR * 0.5, 3.4, 9.5, knob[0], knob[1], 4);
   g.save(); g.font = `${Math.max(10, px * 0.72)}px 'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#000"; g.fillText(HK.flags[k] || "", c[0], c[1] + px * 0.02); g.restore();
 }
+// The picture (pro_f0_hkhall.js) is the room AND the table, so hkDraw paints only what moves: the puck, the two mallets with their shadows, the flare of a lamp that has conceded, and (over them) a piece of the picture itself.
+// The near rail: its top (4.5 cm high) hides the foot of the near wall everywhere but in the goal slot, so the picture's rows from HK_RAIL down (outside the slot's columns HK_SLOT) are laid over the mallets and the puck: a mallet pushed against my wall goes
+// behind the rail, a puck in my goal falls into the dark slot.  HK_LAMPS: the orange ball in each goal slot is in the picture (centre x, y and radius in its 1672 x 940); the game makes it flare when that goal has conceded.
+const HK_RAIL = 769, HK_SLOT = [678, 1008], HK_LAMPS = [[843.8, 824, 39], [838.5, 104, 22.5]];
 function hkDraw() {
-  const cv = $("hkCv"); if (!cv || !HK.cam) return; const g = cv.getContext("2d"), P = hkProj, poly = (pts, fill, stroke, lw) => hkPoly(g, pts, fill, stroke, lw), gw = HKGW / 2;
-  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, HKCW, HKCH);   // (no background fill: the screen's own arena shows through, over the whole page, with no frame around the field)
-  // the camera zoom after a goal: toward the scorer's mallet and back
+  const cv = $("hkCv"); if (!cv || !HK.cam) return; const g = cv.getContext("2d"), P = hkProj, poly = (pts, fill, stroke, lw) => hkPoly(g, pts, fill, stroke, lw), kx = HKCW / 1672, ky = HKCH / 940;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(cv.width / HKCW, 0, 0, cv.height / HKCH, 0, 0);   // (the canvas has the screen's own resolution, hkFit; everything is drawn in 1280 x 720)
+  // the camera zoom after a goal: toward the scorer's mallet and back; the picture behind is scaled the same way (hkZoom: the two canvases)
   let z = 1, fx = HKCW / 2, fy = HKCH / 2;
   if (HK.st === "goal") { const t = HK.zoom.t, k = t < 0.5 ? t / 0.5 : t < 1.5 ? 1 : Math.max(0, 1 - (t - 1.5) / 0.5), m = HK.ml[HK.zoom.side], c = P(m.x, 5, m.z); z = 1 + 0.7 * k * k * (3 - 2 * k); fx = c[0]; fy = c[1]; }
-  g.save(); if (z !== 1) { g.translate(fx, fy); g.scale(z, z); g.translate(-fx, -fy); }
-  const line = (pts, col, lw) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.strokeStyle = col; g.lineWidth = lw; g.stroke(); };
-  // the body of the table (its near end face is all that shows of it) and the surface
-  poly([P(-112, -13, -58), P(-112, 7, -58), P(-112, 7, 58), P(-112, -13, 58)], "#0a0c16", "#2a3150", 1);
-  const surf = [P(-100, 0, -50), P(-100, 0, 50), P(100, 0, 50), P(100, 0, -50)], sg = g.createLinearGradient(0, surf[0][1], 0, surf[2][1]); sg.addColorStop(0, "#0e2f73"); sg.addColorStop(1, "#08204f");
-  poly(surf, sg, "#2a5cc4", 2);
-  g.save(); poly(surf, null); g.clip();
-  for (const side of [-1, 1]) { const c = P(side * 100, 0, 0), w = Math.abs(P(side * 100, 0, 50)[0] - P(side * 100, 0, -50)[0]), gl = g.createRadialGradient(c[0], c[1], 4, c[0], c[1], w * 0.95 + 70); gl.addColorStop(0, side < 0 ? "#fffffff0" : "#9fc8ffb0"); gl.addColorStop(0.25, side < 0 ? "#9cc4ff66" : "#4f88e033"); gl.addColorStop(1, "#0000"); g.fillStyle = gl; g.fillRect(0, 0, HKCW, HKCH); }
-  g.fillStyle = "#4f86e6"; for (let i = 1; i < 40; i++) for (let j = 1; j < 20; j++) { const p = P(-100 + i * 5, 0, -50 + j * 5), q = P(-100 + i * 5, 0, -50 + j * 5 + 0.9), r = Math.max(0.8, Math.abs(q[0] - p[0])); g.globalAlpha = 0.5; g.fillRect(p[0] - r / 2, p[1] - r / 2, r, r); } g.globalAlpha = 1; g.restore();
-  for (const x of [-50, 50]) line([P(x, 0, -50), P(x, 0, 50)], "#5fb0ff", 2);   // (the blue lines)
-  line([P(0, 0, -50), P(0, 0, 50)], "#ff4d5e", 3);   // (the centre line and circle: red)
-  line(Array.from({length: 41}, (_, i) => { const a = i / 40 * 6.2832; return P(Math.cos(a) * 15, 0, Math.sin(a) * 15); }), "#ff4d5e", 3);
-  for (const side of [-1, 1]) line(Array.from({length: 25}, (_, i) => { const a = -1.5708 + i / 24 * 3.1416; return P(side * 100 - side * Math.cos(a) * 24, 0, Math.sin(a) * 24); }), "#6bb8ff", 3);   // (the crease in front of each goal)
-  // the two goal trays (dark), the far end rail with its slot (its inner face shows), the two side rails (their inner faces show), the far lamp
-  for (const side of [-1, 1]) poly([P(side * 100, 0, -gw), P(side * 110, 0, -gw), P(side * 110, 0, gw), P(side * 100, 0, gw)], "#02040a");
-  for (const [a, b] of [[-50, -gw], [gw, 50]]) { poly([P(100, 0, a), P(100, 7, a), P(100, 7, b), P(100, 0, b)], "#171a27", "#3d4560", 1); poly([P(100, 7, a), P(106, 7, a), P(106, 7, b), P(100, 7, b)], "#2b3144", "#5a6486", 1); }
-  poly([P(100, 7, -57), P(106, 7, -57), P(106, 7, -50), P(100, 7, -50)], "#2b3144", "#5a6486", 1); poly([P(100, 7, 50), P(106, 7, 50), P(106, 7, 57), P(100, 7, 57)], "#2b3144", "#5a6486", 1);
-  for (const sd of [-1, 1]) { poly([P(-100, 0, sd * 50), P(100, 0, sd * 50), P(100, 7, sd * 50), P(-100, 7, sd * 50)], "#1a1d2a", "#3d4560", 1); poly([P(-100, 7, sd * 50), P(100, 7, sd * 50), P(100, 7, sd * 57), P(-100, 7, sd * 57)], "#2b3144", "#5a6486", 1); }
-  const lamp = side => {   // a lamp over a goal: it lights up when that goal has conceded
-    const li = HK.lamp[side < 0 ? 0 : 1], lp = P(side * 112, 12, 0), lr = Math.abs(P(side * 112, 12 + 4.5, 0)[1] - lp[1]) * 1.1 + 6, lg = g.createRadialGradient(lp[0] - lr * 0.25, lp[1] - lr * 0.3, 1, lp[0], lp[1], lr);
-    lg.addColorStop(0, li ? "#fffbe6" : "#ffc4a0"); lg.addColorStop(0.5, li ? "#ff8a2a" : "#e8643c"); lg.addColorStop(1, li ? "#c24a00" : "#9a2f18");
-    line([P(side * 106, 7, 0), P(side * 112, 12, 0)], "#303650", 4);
-    if (li) { g.save(); g.shadowColor = "#ffb040"; g.shadowBlur = 36; } g.beginPath(); g.arc(lp[0], lp[1], lr, 0, 7); g.fillStyle = lg; g.fill(); if (li) g.restore();
-  };
-  lamp(1);
+  hkZoom(z, fx, fy);
+  // the lamp over a goal that has conceded flares: a bright core and a wide halo, added to the picture's own orange ball
+  HK.lamp.forEach((li, i) => {
+    if (!li) return; const L = HK_LAMPS[i], cx = L[0] * kx, cy = L[1] * ky, r = L[2] * kx, R = r * 3.6 * (1 + 0.07 * Math.sin(performance.now() / 70)), lg = g.createRadialGradient(cx, cy, r * 0.2, cx, cy, R);
+    lg.addColorStop(0, "rgba(255,246,210,0.95)"); lg.addColorStop(0.3, "rgba(255,170,60,0.62)"); lg.addColorStop(1, "rgba(255,110,20,0)");
+    g.save(); g.globalCompositeOperation = "lighter"; g.fillStyle = lg; g.fillRect(cx - R, cy - R, 2 * R, 2 * R); g.restore();
+  });
   // the puck and the mallets, far to near
-  const objs = [{x: HK.pk.x, d: () => { const p = HK.pk; poly(hkRing(p.x + 0.8, p.z + 1, HKPR * 1.05, 0.05), "#0007"); hkCyl(g, p.x, p.z, HKPR, 0, 2.4, "#ffe266", "#b98c10", 3); poly(hkRing(p.x, p.z, HKPR * 0.62, 2.45, 22), "#ffd23a"); } }, {x: HK.ml[0].x, d: () => hkMallet(g, 0)}, {x: HK.ml[1].x, d: () => hkMallet(g, 1)}].sort((a, b) => b.x - a.x);
+  const objs = [{x: HK.pk.x, d: () => { const p = HK.pk; if (Math.abs(p.x) < HKL / 2) poly(hkRing(p.x + 0.8, p.z + 1, HKPR * 1.05, 0.05), "#0007"); hkCyl(g, p.x, p.z, HKPR, 0, 2.4, "#ffe266", "#b98c10", 3); poly(hkRing(p.x, p.z, HKPR * 0.62, 2.45, 22), "#ffd23a"); } }, {x: HK.ml[0].x, d: () => hkMallet(g, 0)}, {x: HK.ml[1].x, d: () => hkMallet(g, 1)}].sort((a, b) => b.x - a.x);
   for (const o of objs) o.d();
-  // my end: the rail in front of everything low (the top, the outer face), with the slot of my goal in it, and my lamp
-  for (const [a, b] of [[-57, -gw], [gw, 57]]) { poly([P(-106, 7, a), P(-100, 7, a), P(-100, 7, b), P(-106, 7, b)], "#2f3548", "#6a759a", 1); poly([P(-106, 7, a), P(-106, 7, b), P(-106, -2, b), P(-106, -2, a)], "#1b1f2e", "#3d4560", 1); }
-  lamp(-1);
-  g.restore();
+  // my end: the rail in front of everything low (a piece of the picture, over the mallets and the puck), but not over the goal slot
+  const im = HKF.img; if (im && im.complete && im.naturalWidth) for (const [a, b] of [[0, HK_SLOT[0]], [HK_SLOT[1], 1672]]) g.drawImage(im, a, HK_RAIL, b - a, 940 - HK_RAIL, a * kx, HK_RAIL * ky, (b - a) * kx, (940 - HK_RAIL) * ky);
   const dim = HK.st === "goal" ? Math.min(0.35, HK.zoom.t * 0.5) : 0;
-  if (dim) { g.globalCompositeOperation = "source-atop"; g.fillStyle = `rgba(0,0,0,${dim})`; g.fillRect(0, 0, HKCW, HKCH); g.globalCompositeOperation = "source-over"; }
-  if (dim !== HK.dimSet) { HK.dimSet = dim; const ov = $("hkScr"); if (ov) ov.style.setProperty("--hd", dim); }   // the arena around the field goes darker the same way (a black layer under the field: #hkScr::before)
+  if (dim !== HK.dimSet) { HK.dimSet = dim; const ov = $("hkScr"); if (ov) ov.style.setProperty("--hd", dim); }   // a goal darkens the arena (a black layer over the picture and the canvas: .hk-dim)
+}
+// the zoom after a goal: the hall behind the field (hkBg, the whole screen) and the game's canvas (hkCv, the 16:9 box) are scaled about the same point of the screen, the scorer's mallet
+function hkZoom(z, fx, fy) {
+  const bg = $("hkBg"), cv = $("hkCv"), wrap = $("hkWrap"); if (!bg || !cv || !wrap) return;
+  const sig = z === 1 ? "1" : [z.toFixed(4), fx.toFixed(1), fy.toFixed(1), wrap.offsetWidth].join(); if (sig === HKF.zs) return; HKF.zs = sig;
+  if (z === 1) { bg.style.transform = cv.style.transform = ""; return; }
+  const ox = fx / HKCW * wrap.offsetWidth, oy = fy / HKCH * wrap.offsetHeight;
+  cv.style.transformOrigin = `${ox}px ${oy}px`; cv.style.transform = `scale(${z})`; bg.style.transformOrigin = `${wrap.offsetLeft + ox}px ${wrap.offsetTop + oy}px`; bg.style.transform = `scale(${z})`;
+}
+function hkFit() {   // the shape of the screen -> the resolution of the game's canvas (the screen's own, 1 - 2 times the 1280 x 720) and the hall behind it (hkBg)
+  const ov = $("hkScr"), wrap = $("hkWrap"), cv = $("hkCv"); if (!ov || !wrap || !cv || !wrap.offsetWidth || !ov.offsetWidth) return;
+  const z = parseFloat(document.documentElement.style.getPropertyValue("--uiz")) || 1, S = Math.max(1, Math.min(2, wrap.offsetWidth * Math.max(1, window.devicePixelRatio || 1) * z / HKCW)), w = Math.round(HKCW * S), h = Math.round(HKCH * S);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  hkBg();
+}
+// the owner's hall over the WHOLE screen, on one canvas in whole pixels (no seam between the pieces): the picture where the 16:9 box is, and its mirror images around it (left / right on a wide phone, above / below on a tablet; at the seam they are
+// the same pixels), darker the farther from the box (the same painting as the table tennis screen's, tbtBg). The box itself has no picture of its own: the score, the buttons and the game's canvas lie on this one.
+function hkBg() {
+  const ov = $("hkScr"), cv = $("hkBg"), full = $("hkWorld"), wrap = $("hkWrap"), img = HKF.img; if (!ov || !cv || !full || !wrap || !img || !img.complete || !img.naturalWidth || !wrap.offsetWidth || !full.offsetWidth) return;
+  const z = parseFloat(document.documentElement.style.getPropertyValue("--uiz")) || 1, fw = full.offsetWidth, fh = full.offsetHeight;
+  const s = Math.min(Math.min(2.5, Math.max(1, window.devicePixelRatio || 1)) * z, 3200 / fw, 2400 / fh);   // canvas px per layout px of the (zoomed) screen: the screen's own pixels, at most 3200 x 2400
+  const W = Math.max(2, Math.round(fw * s)), H = Math.max(2, Math.round(fh * s)), kx = W / fw, ky = H / fh, bw = Math.round(wrap.offsetWidth * kx), bh = Math.round(wrap.offsetHeight * ky), bx = Math.round(wrap.offsetLeft * kx), by = Math.round(wrap.offsetTop * ky);
+  const sig = [W, H, bw, bh, bx, by].join(","); if (sig === HKF.sig) return; HKF.sig = sig;
+  if (cv.width !== W) cv.width = W; if (cv.height !== H) cv.height = H;
+  const g = cv.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.imageSmoothingQuality = "high";
+  const pic = (x, y, fx, fy) => { g.save(); g.translate(fx ? x + bw : x, fy ? y + bh : y); g.scale(fx ? -1 : 1, fy ? -1 : 1); g.drawImage(img, 0, 0, bw, bh); g.restore(); };   // one picture at (x, y) in bw x bh, mirrored across (fx) / down (fy)
+  const SIDE = [[0, 0], [0.45, 0.6], [1, 0.85]], ABOVE = [[0, 0], [0.25, 0.5], [0.45, 0.92], [1, 1]], BELOW = [[0, 0], [0.15, 0.9], [0.34, 1]];
+  const fade = (x0, y0, x1, y1, ax, ay, bxx, byy, stops) => {   // dark from nothing at the seam to the far end of the copy: x0, y0, x1, y1 = the copy's rectangle, the line from (ax, ay) at the seam to (bxx, byy) at the far end
+    const lg = g.createLinearGradient(ax, ay, bxx, byy); for (const [t, a] of stops) lg.addColorStop(t, `rgba(0,0,0,${a})`); g.fillStyle = lg; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+  };
+  pic(bx, by, 0, 0);
+  if (bx > 0) { pic(bx - bw, by, 1, 0); pic(bx + bw, by, 1, 0); fade(bx - bw, by, bx, by + bh, bx, 0, bx - bw, 0, SIDE); fade(bx + bw, by, bx + 2 * bw, by + bh, bx + bw, 0, bx + 2 * bw, 0, SIDE); }
+  if (by > 0) { pic(bx, by - bh, 0, 1); pic(bx, by + bh, 0, 1); fade(bx, by - bh, bx + bw, by, 0, by, 0, by - bh, ABOVE); fade(bx, by + bh, bx + bw, by + 2 * bh, 0, by + bh, 0, by + 2 * bh, BELOW); }
+  HKF.paints++;
 }
 function hkHud() {
   const h = $("hkHud"); if (!h) return;
@@ -19605,11 +19631,15 @@ function hkHud() {
 function hkEnsure() {
   let ov = $("hkScr"); if (ov) return ov;
   ov = document.createElement("div"); ov.id = "hkScr";
-  ov.innerHTML = `<div class="hk-wrap" id="hkWrap"><canvas id="hkCv" width="${HKCW}" height="${HKCH}"></canvas><i class="hk-m" data-m="0"></i><i class="hk-m" data-m="1"></i><i class="hk-m" data-m="2"></i>
+  ov.innerHTML = `<div class="hk-world" id="hkWorld"><canvas id="hkBg"></canvas><div class="hk-box"><canvas id="hkCv" width="${HKCW}" height="${HKCH}"></canvas></div><i class="hk-dim"></i></div>
+    <div class="hk-wrap" id="hkWrap"><i class="hk-m" data-m="0"></i><i class="hk-m" data-m="1"></i><i class="hk-m" data-m="2"></i><div class="hk-scrim"></div>
     <div class="hk-hud" id="hkHud"><div class="hk-sc"><span class="hk-l"><span class="hk-f"></span><b>0</b></span><i>:</i><span class="hk-r"><b>0</b><span class="hk-f"></span></span></div><div class="hk-t">AIR HOCKEY</div><div class="hk-v"></div></div>
     <div class="hk-ban" id="hkBan"></div><div class="hk-hint" id="hkHint"></div><button class="sh-b red hk-x" data-a="exit" title="">✕</button></div>`;
   document.body.appendChild(ov);
   const wrap = ov.querySelector("#hkWrap");
+  if (!HKF.img) { const im = new Image(); im.onload = () => { try { hkBg(); } catch (e) {} }; im.src = HK_HALL; HKF.img = im; }
+  try { const ro = new ResizeObserver(() => hkFit()); ro.observe(ov); ro.observe(wrap); } catch (e) {}   // (the shape of the screen changes: the phone is turned, Telegram's window is resized ...)
+  addEventListener("resize", () => hkFit());
   ov.querySelector(".hk-x").addEventListener("click", e => { e.stopPropagation(); try { Snd.click(); } catch (x) {} if (HK.mode === "online") arcLeaveAsk(); else hkClose(); });
   const pt = e => {   // the finger -> a point of the canvas (0..1280 x 0..720), through the three marks at the canvas' corners (they are turned / zoomed with it)
     const m = [...wrap.querySelectorAll(".hk-m")].map(i => i.getBoundingClientRect()), O = [m[0].left, m[0].top], X = [m[1].left - O[0], m[1].top - O[1]], Y = [m[2].left - O[0], m[2].top - O[1]], P = [e.clientX - O[0], e.clientY - O[1]];
@@ -19632,7 +19662,7 @@ function hkOpen(o) {   // o: {mode: "bot" | "local" | "online", lv, to}   (onlin
   else { const mine = ctryCode({country: profile.country}) || "UZ", all = COUNTRY_CODES.filter(c => c !== mine), other = all[Math.floor(hkRnd() * all.length)] || "JP";
     HK.cc = [mine, other]; HK.flags = [flagEmoji(mine), flagEmoji(other)]; HK.names = [countryName(mine), countryName(other)]; }
   if (!HK.cam) hkCamBuild();
-  ov.classList.add("on"); hkHud(); const b = $("hkBan"); if (b) b.classList.remove("on");
+  ov.classList.add("on"); HKF.zs = ""; hkZoom(1, 0, 0); hkFit(); hkHud(); const b = $("hkBan"); if (b) b.classList.remove("on");
   { const hn = $("hkHint"); if (hn) { hn.textContent = T("Urgichni barmoq bilan suring"); hn.classList.add("on"); setTimeout(() => { if (hn) hn.classList.remove("on"); }, 5000); } }   // (the first seconds of a match: how to play)
   hkReset(o.mode === "online" ? 0 : -1); HK.last = 0; HK.zoom = {t: 0, side: 0}; cancelAnimationFrame(HK.raf); try { Snd.arcWarm(); Snd.airHum(true); } catch (e) {}
   const tok = HK.tok, loop = ts => {
@@ -19677,13 +19707,18 @@ function hkLength(who) {   // how long the match is: the first goal (like the vi
 }
 (function hkStyle() {
   const st = document.createElement("style");
-  st.textContent = `#hkScr{position:fixed;inset:0;z-index:99983;overflow:hidden;background:radial-gradient(ellipse 120% 70% at 50% 108%,#2b4fd666 0,#2b4fd600 62%),radial-gradient(ellipse 34% 90% at 50% 50%,#2a4cc040 0,#2a4cc000 72%),linear-gradient(104deg,#0000 0 9%,#7aa6ff1c 17%,#0000 27%),linear-gradient(256deg,#0000 0 9%,#7aa6ff1c 17%,#0000 27%),linear-gradient(#0d0c24,#06060f);display:none;align-items:center;justify-content:center;zoom:var(--uiz,1);color:#fff;-webkit-user-select:none;user-select:none;touch-action:none}
+  st.textContent = `#hkScr{position:fixed;inset:0;z-index:99983;overflow:hidden;background:url("${HK_HALL_BLUR}") center/cover no-repeat,#05050d;display:none;align-items:center;justify-content:center;zoom:var(--uiz,1);color:#fff;-webkit-user-select:none;user-select:none;touch-action:none}
 #hkScr.on{display:flex}
-#hkScr::before{content:"";position:absolute;inset:0;background:#000;opacity:var(--hd,0);pointer-events:none}   /* (a goal darkens the arena together with the field) */
+#hkScr .hk-world{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;pointer-events:none}   /* the owner's picture: the hall over the whole screen (hkBg), the game's canvas in the 16:9 box, the dark layer of a goal */
+#hkScr .hk-box{position:relative;width:min(100%,calc(100 * var(--u-vh,1vh) * 1.7778));aspect-ratio:16/9}
+#hkScr canvas#hkBg{left:0;top:0;width:100%;height:100%;will-change:transform}
+#hkScr .hk-box canvas{will-change:transform}
+#hkScr .hk-dim{position:absolute;inset:0;background:#000;opacity:var(--hd,0);pointer-events:none}   /* (a goal darkens the arena together with the field) */
 body:has(#hkScr.on) #modal{z-index:99990}body:has(#hkScr.on) #toasts{z-index:99991}
 #hkScr .hk-wrap{position:relative;width:min(100%,calc(100 * var(--u-vh,1vh) * 1.7778));aspect-ratio:16/9;container-type:inline-size;touch-action:none}
 #hkScr canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #hkScr .hk-m{position:absolute;width:0;height:0;pointer-events:none}#hkScr .hk-m[data-m="0"]{left:0;top:0}#hkScr .hk-m[data-m="1"]{left:100%;top:0}#hkScr .hk-m[data-m="2"]{left:0;top:100%}
+#hkScr .hk-scrim{position:absolute;right:0;top:0;width:36cqw;height:24cqw;background:radial-gradient(ellipse 100% 100% at 100% 0,#000000c4 0,#00000090 38%,#0000 100%);pointer-events:none}   /* (the score is gold: it needs a dark ground over the picture's gold column) */
 #hkScr .hk-hud{position:absolute;right:2cqw;top:1.2cqw;text-align:right;pointer-events:none;text-shadow:0 .2cqw 0 #000c,0 0 1cqw #000}
 #hkScr .hk-sc{display:flex;align-items:center;justify-content:flex-end;gap:1.6cqw;font:400 5.6cqw/1 var(--fh,system-ui);color:#ffe27a}
 #hkScr .hk-sc>span{display:flex;align-items:center;gap:1.2cqw}#hkScr .hk-sc i{font-style:normal;color:#fff}#hkScr .hk-f{font-size:4.4cqw}

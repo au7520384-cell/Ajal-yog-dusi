@@ -118,14 +118,17 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       const d = await p.evaluate(() => ({ mx: TBF.mx, my: TBF.my, paints: TBF.paints }));
       ok(d.mx === 160 && d.my === 0 && d.paints > c.paints, "...and back to 21:9", d);
       await p.evaluate(() => { tbtClose(); hkOpen({ mode: "bot", lv: "mid", to: 7 }); }); await sleep(900); await still(p, "hk");
-      // a goal darkens the page around the field with the field (the field by 35 %, the arena behind it by the same 35 %: no lighter frame round it)
+      // a goal darkens the whole screen (ONE black layer over the owner's picture and the game's canvas, 35 %: no lighter frame round the field).  The camera zooms to the scorer at the same time (the hall behind moves),
+      // so the dimming is measured against the SAME zoomed picture with the layer switched off (--hd = 0)
       const clipA = { x: 4, y: 60, width: 60, height: 200 }, m0 = await mean(p, clipA), d0 = await p.evaluate(() => getComputedStyle(document.getElementById("hkScr")).getPropertyValue("--hd").trim());
-      await p.evaluate(() => { HK.st = "goal"; HK.zoom = { t: 1, side: 0 }; hkDraw(); }); await sleep(120);
+      await p.evaluate(() => { HK.st = "goal"; HK.zoom = { t: 1, side: 0 }; hkDraw(); }); await sleep(150);
       const m1 = await mean(p, clipA), d1 = await p.evaluate(() => getComputedStyle(document.getElementById("hkScr")).getPropertyValue("--hd").trim());
-      await p.evaluate(() => { HK.st = "play"; hkDraw(); }); await sleep(120);
+      await p.evaluate(() => { document.getElementById("hkScr").style.setProperty("--hd", "0"); }); await sleep(150);
+      const m1b = await mean(p, clipA);
+      await p.evaluate(() => { HK.st = "play"; hkDraw(); }); await sleep(150);
       const m2 = await mean(p, clipA), d2 = await p.evaluate(() => getComputedStyle(document.getElementById("hkScr")).getPropertyValue("--hd").trim());
-      const lum = m => 0.3 * m[0] + 0.59 * m[1] + 0.11 * m[2], r1 = lum(m1) / lum(m0);
-      ok((d0 === "" || +d0 === 0) && +d1 === 0.35 && +d2 === 0 && r1 > 0.6 && r1 < 0.7 && Math.abs(lum(m2) - lum(m0)) < 1.5, "air hockey: at a goal the arena around the field darkens with the field (35 %), and comes back after it", { d0, d1, d2, ratio: +r1.toFixed(3), m0, m1, m2 });
+      const lum = m => 0.3 * m[0] + 0.59 * m[1] + 0.11 * m[2], r1 = lum(m1) / lum(m1b);
+      ok((d0 === "" || +d0 === 0) && +d1 === 0.35 && +d2 === 0 && r1 > 0.6 && r1 < 0.7 && Math.abs(lum(m2) - lum(m0)) < 1.5, "air hockey: at a goal the whole screen darkens (35 % over the picture and the canvas, measured against the same zoomed picture without the layer), and comes back after it", { d0, d1, d2, ratio: +r1.toFixed(3), m0, m1, m1b, m2 });
       await p.context().close();
     }
   } catch (e) { fail++; console.log("EXCEPTION", e && e.stack || e); }
