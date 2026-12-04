@@ -6,7 +6,7 @@ resources and then runs this: it exits 1, and the build stops, unless
   - every file of android/res-icons/ is in the project, byte for byte;
   - nothing else that is a launcher icon is left in it (the template's default blue "X" was what Play found on Dec 4: "Misleading Claims - App store listing mismatch"; icons in drawable* are not allowed at all);
   - the adaptive icon is the two mipmap layers, no inset (the layers are real 108 dp canvases), and the manifest uses @mipmap/ic_launcher and @mipmap/ic_launcher_round;
-  - the app's name (strings.xml app_name) is the listing's: Royal Billiard 8.
+  - the app's name is the listing's: every android:label of <application> and <activity> in the manifest (the launcher shows the ACTIVITY's: @string/title_activity_main) resolves to Royal Billiard 8.
 Python standard library only (it runs on the GitHub runner)."""
 import hashlib
 import os
@@ -49,18 +49,22 @@ def main(src, res):
             if "@mipmap/ic_launcher_background" not in x or "@mipmap/ic_launcher_foreground" not in x or "inset" in x or "@color/" in x or "@drawable/" in x:
                 bad.append("the adaptive icon is not our two mipmap layers: " + rel)
     mf = os.path.join(os.path.dirname(res.rstrip("/")), "AndroidManifest.xml")
+    sx = os.path.join(res, "values", "strings.xml")
+    strings = dict(re.findall(r'<string name="([^"]+)">([^<]*)</string>', open(sx, encoding="utf-8").read())) if os.path.exists(sx) else {}
+    if not strings: bad.append("no values/strings.xml (or it holds no strings)")
     if os.path.exists(mf):
         m = open(mf, encoding="utf-8").read()
         for a in ('android:icon="@mipmap/ic_launcher"', 'android:roundIcon="@mipmap/ic_launcher_round"'):
             if a not in m: bad.append("AndroidManifest.xml lacks " + a)
+        # the name: Play compares it with the listing's too; the launcher shows the label of the launchable ACTIVITY (title_activity_main), the settings screen the application's (app_name)
+        labels = re.findall(r'<(application|activity)\b[^>]*?\bandroid:label="([^"]*)"', m, re.S)
+        if not any(tag == "application" for tag, _ in labels) or not any(tag == "activity" for tag, _ in labels):
+            bad.append("AndroidManifest.xml has no android:label on <application> or on <activity> (the launcher would show the class name)")
+        for tag, lab in labels:
+            val = strings.get(lab[len("@string/"):]) if lab.startswith("@string/") else lab
+            if val != NAME: bad.append("the label of <%s> is %s = %r, the listing's name is %r" % (tag, lab, val, NAME))
     else:
         bad.append("no AndroidManifest.xml next to the resources: " + mf)
-    sx = os.path.join(res, "values", "strings.xml")
-    if os.path.exists(sx):
-        m = re.search(r'<string name="app_name">([^<]*)</string>', open(sx, encoding="utf-8").read())
-        if not m or m.group(1) != NAME: bad.append("the app's name is %r, the listing's is %r" % (m and m.group(1), NAME))
-    else:
-        bad.append("no values/strings.xml")
     if bad:
         print("ANDROID ICON CHECK FAILED:\n  " + "\n  ".join(bad))
         return 1

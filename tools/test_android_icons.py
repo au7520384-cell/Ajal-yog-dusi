@@ -11,7 +11,7 @@ the listing's is the black 8 ball. Everything below is proved on the PIXELS of a
      there the front layer is fully opaque and, over the back layer, it IS the listing's picture; the black ball is inside the circle mask; the front layer's outer edge fades out; the back layer is the same picture, blurred
   6  the adaptive XML is exactly the two mipmap layers (no inset, no colour, no drawable)
   7  the workflow copies the folder over the template's resources and runs the guard (tools/check_android_icons.py), and runs no capacitor-assets; the guard passes on the folder and FAILS on every way the
-     installed icon was wrong (Capacitor's template left in, another file in a layer's place, a wrong name, a manifest without the icon)
+     installed icon was wrong (Capacitor's template left in, another file in a layer's place, a wrong app / launcher name, a manifest without the icon)
 """
 import importlib.util
 import os
@@ -196,6 +196,8 @@ ok(not os.path.exists(os.path.join(ROOT, "android", "assets", "icon-only.png")),
 PROJECT = '''<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application android:icon="@mipmap/ic_launcher" android:label="@string/app_name" android:roundIcon="@mipmap/ic_launcher_round" android:theme="@style/AppTheme">
+        <activity android:name=".MainActivity" android:label="@string/title_activity_main" android:launchMode="singleTask">
+        </activity>
     </application>
 </manifest>
 '''
@@ -248,7 +250,10 @@ mutate("lets a drawable launcher background stay", lambda m, r: put(os.path.join
 mutate("lets an extra webp launcher icon stay", lambda m, r: put(os.path.join(r, "mipmap-hdpi", "ic_launcher.webp"), b"x"), "not ours")
 mutate("accepts a missing picture", lambda m, r: os.remove(os.path.join(r, "mipmap-xhdpi", "ic_launcher_round.png")), "missing")
 mutate("accepts an adaptive icon with an inset", lambda m, r: put(os.path.join(r, "mipmap-anydpi-v26", "ic_launcher.xml"), b'<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><foreground><inset android:drawable="@mipmap/ic_launcher_foreground" android:inset="16.7%"/></foreground></adaptive-icon>'), "ic_launcher.xml")
-mutate("accepts another app name", lambda m, r: put(os.path.join(r, "values", "strings.xml"), b'<resources><string name="app_name">My App</string></resources>'), "name")
+mutate("accepts another app name", lambda m, r: put(os.path.join(r, "values", "strings.xml"), b'<resources><string name="app_name">My App</string><string name="title_activity_main">Royal Billiard 8</string></resources>'), "app_name")
+mutate("accepts another launcher (activity) name", lambda m, r: put(os.path.join(r, "values", "strings.xml"), b'<resources><string name="app_name">Royal Billiard 8</string><string name="title_activity_main">Billiard</string></resources>'), "title_activity_main")
+mutate("accepts a literal wrong label", lambda m, r: put(os.path.join(m, "AndroidManifest.xml"), PROJECT.replace("@string/title_activity_main", "Pool").encode()), "'Pool'")
+mutate("accepts a manifest without any label on the activity", lambda m, r: put(os.path.join(m, "AndroidManifest.xml"), PROJECT.replace(' android:label="@string/title_activity_main"', "").encode()), "no android:label")
 mutate("accepts a manifest without the round icon", lambda m, r: put(os.path.join(m, "AndroidManifest.xml"), PROJECT.replace(' android:roundIcon="@mipmap/ic_launcher_round"', "").encode()), "roundIcon")
 mutate("accepts a manifest with another icon", lambda m, r: put(os.path.join(m, "AndroidManifest.xml"), PROJECT.replace('android:icon="@mipmap/ic_launcher"', 'android:icon="@drawable/splash"').encode()), "android:icon")
 
