@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // The 29 new glowing cues (the owner's sheet, Nov 20: "make these for money, the most expensive 3000"):  node tools/test_new_cues.js   (about 2 minutes; NC_SHOTS=<folder> saves screenshots)
 // Checks: 29 cues nc_01..nc_29 with a picture each (thick butt, thin tip), unique names, Premium-page cues sold for 💵 CASH only (the owner: "qog'ozli pul"): 200 .. 3000 💵, the dearest exactly 3000, no 💎 / card price
-// / server SKU, stats follow the price; EVERY older cue keeps its price / stats (compared with the page of commit 919cd9c) and server/prices.json is unchanged; the Premium page shows a 💵 button with the price;
+// / server SKU, stats follow the price; EVERY older cue keeps its price / stats (compared with the page of commit 0c73ca0, the one just before the new cues) and server/prices.json is unchanged; the Premium page shows a 💵 button with the price;
 // 1 💵 too little buys nothing, exactly enough buys it (💎 untouched) and equips it; it is used in a match (and shown in the in-match cue picker); Try works; no page errors.
 const { chromium } = require("playwright"), { spawn, execSync } = require("child_process"), path = require("path"), fs = require("fs"), os = require("os");
-const sleep = ms => new Promise(r => setTimeout(r, ms)), ROOT = path.resolve(__dirname, ".."), P = 8672, BASE = "919cd9c";
+const sleep = ms => new Promise(r => setTimeout(r, ms)), ROOT = path.resolve(__dirname, ".."), P = 8672, BASE = "0c73ca0";   // (0c73ca0 = the parent of c0e52e6, the commit that added the cues: its index.html has no nc_01. The test first named 919cd9c, a hash this repo no longer has.)
 let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; console.log("FAIL:", m, x !== undefined ? JSON.stringify(x).slice(0, 600) : ""); } };
 const shots = process.env.NC_SHOTS; if (shots) fs.mkdirSync(shots, { recursive: true });
 (async () => {
