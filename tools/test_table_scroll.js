@@ -40,7 +40,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       await p.evaluate(() => { window.frame = () => {}; const g = cv.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#ff00ff"; g.fillRect(0, 0, cv.width, cv.height); }); await sleep(120);
       const png = (await p.screenshot()).toString("base64"); await p2.goto("about:blank");
       const m = await p2.evaluate(async b64 => { const img = new Image(); img.src = "data:image/png;base64," + b64; await img.decode(); const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const g = c.getContext("2d"); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 70 && d[i + 2] > 200) n++; return n; }, png);
-      if (m > 30) bad.push([id, m]);
+      if (m > 100) bad.push([id, m]);   // (pink / purple UI pixels also match the magenta test: a covered screen shows 1 .. 36 of them (shop 17, rewards 13, events 16, the rating list up to 36, measured Dec 4 and the same on the v1.6.0 page); a hole of 6x6 CSS px is 144 device px at 2x, a real leak is thousands)
     }
     ok(ids.length > 0 && bad.length === 0, nm + ": every one of them hides the canvas completely (a magenta canvas does not show through)", bad);
     await ctx.close();
@@ -69,6 +69,8 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       const hashCv = async c => hex(await crypto.subtle.digest("SHA-256", c.getContext("2d").getImageData(0, 0, c.width, c.height).data.buffer));
       const hashS = async s => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
       const pick = [TABLE_SKINS().find(t => t.tier === "premium"), TABLE_SKINS().filter(t => t.tier === "premium")[5], TABLE_SKINS().find(t => t.tier === "elite"), TABLE_SKINS().find(t => t.city && t.id !== "syd"), TABLE_SKINS().find(t => t.vip), TABLE_SKINS().find(t => !t.tier && !t.city && !t.vip)].filter(Boolean);
+      // (the card of a city table shows the city's emblem, a picture that starts to load the first time a card asks for it: the very first card is made without it, every later one with it. Ask once and wait, so the two pictures below are made the same way; the same on the v1.6.0 page, Dec 4)
+      for (const t of pick) { try { tableThumb(t); } catch (e) {} } await new Promise(q => setTimeout(q, 2500));
       const out = [];
       for (const t of pick) {
         const look = tintLook(t); const key = tintKeyOf(look);

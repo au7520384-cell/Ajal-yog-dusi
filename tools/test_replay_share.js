@@ -30,11 +30,18 @@ const TGMOCK = sp => `window.Telegram={WebApp:{ready(){},expand(){},setHeaderCol
   const repOn = p => p.evaluate(() => { const e = document.getElementById("proRep"); return !!e && e.classList.contains("on"); });   // (the window is made when the first shot is played)
   const clearModals = p => p.evaluate(() => { const m = document.getElementById("modal"), r = document.getElementById("proRep"); if (m && !(r && r.classList.contains("on"))) m.classList.remove("on"); }).catch(() => {});
   const winTrick = async (p, i) => {   // play trick shot i (the shot the layout was built around) until its window opens
-    await p.evaluate(i => { window.toast = () => {}; trickStart({ mode: "daily", i }); }, i);
-    for (let k = 0; k < 120; k++) { await sleep(200); if (await p.evaluate(() => !!game && game.type === "trick" && !game.moving && canControl())) break; }
-    await p.evaluate(() => { const G = game, L = G.trick.layout; G.angle = Math.atan2(L.segs[0][1].y - L.segs[0][0].y, L.segs[0][1].x - L.segs[0][0].x); requestShot(0.6); });
-    for (let k = 0; k < 120; k++) { await sleep(250); if (await p.evaluate(() => document.getElementById("modal").classList.contains("on"))) break; }
+    // The day's layout is new every day, and a straight shot along its first segment is a win only for some powers: 0.6 missed on 4 of 7 days (Dec 1 - 7, trick 1), 0.7 won on all 4 days tried. So a few powers are tried, each on a fresh start.
+    let won = false;
+    for (const pw of [0.7, 0.6, 0.8, 0.45, 0.55]) {
+      await p.evaluate(() => { try { toMenu("home"); } catch (e) {} document.getElementById("modal").classList.remove("on"); }); await sleep(400);
+      await p.evaluate(i => { window.toast = () => {}; trickStart({ mode: "daily", i }); }, i);
+      for (let k = 0; k < 120; k++) { await sleep(200); if (await p.evaluate(() => !!game && game.type === "trick" && !game.moving && canControl())) break; }
+      await p.evaluate(pw => { const G = game, L = G.trick.layout; G.angle = Math.atan2(L.segs[0][1].y - L.segs[0][0].y, L.segs[0][1].x - L.segs[0][0].x); requestShot(pw); }, pw);
+      for (let k = 0; k < 80; k++) { await sleep(250); if (await p.evaluate(() => document.getElementById("modal").classList.contains("on"))) { won = true; break; } }
+      if (won) break;
+    }
     await sleep(500);
+    if (!won) throw new Error("trick shot " + i + ": no power won it, so no window opened");
     await p.evaluate(() => { document.querySelector("#mBtns button.purple").click(); });   // (the "watch" key of the trick-shot window: purple, whatever the language)
     await sleep(1200);
   };

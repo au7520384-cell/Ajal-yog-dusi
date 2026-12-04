@@ -13,10 +13,10 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
   const srv = spawn("node", [path.join(ROOT, "server", "server.js")], { env: { ...process.env, PORT: String(P), DATA_DIR: tmp }, stdio: "ignore" });
   await sleep(2800);
   const b = await chromium.launch(), errs = [];
-  const phone = async (app, mode) => {
+  const phone = async (app, mode, owned) => {   // owned: progress the player already has when the page starts (in the saved profile, so it never depends on how long the start-up takes)
     const ctx = await b.newContext({ viewport: { width: 1100, height: 520 }, locale: "en-US", serviceWorkers: "block" }), p = await ctx.newPage();
     p.on("pageerror", e => errs.push(e.message.slice(0, 160)));
-    await p.addInitScript(([app, mode]) => {
+    await p.addInitScript(([app, mode, owned]) => {
       const C = window.__gp = { unlock: [], submit: [], show: [], mode };
       const rb = {
         async unlock(o) { C.unlock.push(o.ids); if (C.mode === "throw") throw new Error("boom"); return { ok: true, n: o.ids.split(",").length }; },
@@ -25,8 +25,8 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
         async status() { return { signedIn: true }; }, async signIn() { return { signedIn: true }; },
       };
       if (app) window.Capacitor = { isNativePlatform: () => true, Plugins: { RbGames: rb, Browser: { async open() {}, async close() {}, async addListener() { return { remove() {} }; } } } };
-      if (!localStorage.getItem("billiard8v2")) localStorage.setItem("billiard8v2", JSON.stringify({ name: "Alex", tutDone: true, games: 60, genderAsked: true, gender: "m", lang: "en", coins: 1000, won: 77920, wins: 12 }));
-    }, [app, mode]);
+      if (!localStorage.getItem("billiard8v2")) localStorage.setItem("billiard8v2", JSON.stringify(Object.assign({ name: "Alex", tutDone: true, games: 60, genderAsked: true, gender: "m", lang: "en", coins: 1000, won: 77920, wins: 12 }, owned ? { ach: { first_win: "2026-11-01" }, ach2: { w1: Date.now(), city_par: Date.now() }, medals: { 0: Date.now(), 31: Date.now() } } : {})));
+    }, [app, mode, !!owned]);
     await p.goto(`http://localhost:${P}/`, { waitUntil: "commit" });
     await p.waitForFunction(() => typeof profile !== "undefined" && document.getElementById("home") && !document.getElementById("boot"), null, { timeout: 120000 }); await sleep(800);
     await p.evaluate(() => { const g = document.getElementById("lsGuest"); if (g) g.click(); }); await sleep(1200);
@@ -51,8 +51,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     await p.context().close();
 
     // ---- 2) the app: what the player already has is sent once
-    p = await phone(true, "ok");
-    await p.evaluate(() => { profile.ach.first_win = "2026-11-01"; profile.ach2 = profile.ach2 || {}; profile.ach2.w1 = Date.now(); profile.ach2.city_par = Date.now(); profile.medals = profile.medals || {}; profile.medals[0] = Date.now(); profile.medals[31] = Date.now(); });
+    p = await phone(true, "ok", true);   // (seeded in the saved profile: the light build opens with a resource download screen that takes ~21 s here (7 s of files + 10 s wait for a service worker the test blocks), and the page's own 12 s sync timer starts when the page starts: an edit made after the page is up could come after the sync)
     await sleep(13500);
     let u = await sent(p);
     const G = await p.evaluate(() => GPG.a);
