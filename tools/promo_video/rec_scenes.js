@@ -253,7 +253,10 @@ const SCENES = {
     await p.evaluate(() => { toMenu('mini'); tbtOpen({ mode: 'bot', lv: 'mid', to: 7 });
       window.__tbAI = setInterval(() => { if (!TBT.on) return; const P = TBT.p[0];
         if (TBT.st === 'rally' && TBT.last === 1 && TBT.path && TBT.pathK === 0) { const m = tbtMeet(TBT.path, 0); if (m) { P.tz = m.z; P.tlx = m.l; } } else if (TBT.st === 'rally') { P.tz = 0; P.tlx = TBT_K.pl; } }, 20); });
-    marks.open = mark(); await sleep(4500); await S.shot(p, 'tennis', 'open'); let best = 0, pts = 0, tossAt = 0;
+    marks.open = mark();
+    for (let i = 0; i < 240 && !(await p.evaluate(() => !!(typeof TB3 !== 'undefined' && TB3.R && TB3.pad && TB3.pad[0] && !TBT.hold))); i++) await sleep(500);   // the 3D files (three.js + the bat + the ball) load and the scene is built: slow in software GL
+    await p.evaluate(() => { window.tb3Adapt = () => {}; }); marks.ready3d = mark();   // (no automatic drop of the picture's size: the software renderer is slow by nature, a phone with a real GPU is not)
+    await sleep(2500); await S.shot(p, 'tennis', 'open'); let best = 0, pts = 0, tossAt = 0;
     while (mark() - marks.open < 60) {
       const s = await p.evaluate(() => ({ st: TBT.st, tossed: !!TBT.tossed, hs: TBT.humanServe, rally: TBT.rally | 0, sc: TBT.sc.join(','), on: TBT.on }));
       if (!s.on) break;

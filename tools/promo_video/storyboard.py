@@ -14,7 +14,7 @@ BREAK_AT = 0.74    # seconds between the start of the shot (7.1 s of the "gift" 
 S("hook", 16, None, lambda d: seg("hook", [shot(V("gift"), 7.1, d, 1.0, Z(1.0, 1.07, 0.5, 0.5), pre=BAR - BREAK_AT)], chips=[("title", BAR + 0.1, BAR + 3.7, "title_sub", "low"), ("physics", BAR + 4.1, d - 0.2)]))
 # ---- 2. "5 NEW GAMES" (bars 5-6, the build): five 1-2 beat flashes of the games under a big title
 S("new", 8, TR, lambda d: seg("new", [shot(V("shashka"), 19.9, 2 * BT, 1.0, Z(1.0, 1.05)), shot(V("wizard"), 117.2, 2 * BT, 1.0, Z(1.0, 1.05)), shot(V("mafia"), 54.2, BT, 1.0), shot(V("hockey"), 33.3, BT, 1.0),
-                                    shot(V("tennis"), 18.2, d - 6 * BT, 1.0, Z(1.0, 1.05))], chips=[("newgames", 0.12, d - 0.1, "newgames_sub", "mid")]))
+                                    shot(V("tennis"), 24.2, d - 6 * BT, 1.0, Z(1.0, 1.05))], chips=[("newgames", 0.12, d - 0.1, "newgames_sub", "mid")]))
 # ---- 3. the five games, two bars each (the drop)
 S("shashka", 8, FW, lambda d: seg("shashka", [shot(V("shashka"), 10.7, 2 * BT, 1.0, Z(1.0, 1.06, 0.5, 0.5)), shot(V("shashka"), 14.15, 2 * BT, 1.0), shot(V("shashka"), 18.0, d - 4 * BT, 1.0, Z(1.0, 1.05, 0.5, 0.5))], chips=[("sh", 0.15, d - 0.1, "sh_sub")]))
 S("wizard", 8, TR, lambda d: seg("wizard", [shot(V("wizard"), 109.0, 2 * BT, 1.0), shot(V("wizard"), 134.0, 3 * BT, 3.0), shot(V("wizard"), 156.0, d - 5 * BT, 3.5)], chips=[("mc", 0.15, d - 0.1, "mc_sub")]))
