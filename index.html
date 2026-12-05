@@ -2623,6 +2623,8 @@ let TG = null, TG_LINK = "", STARS_K = 55, TG_PAY = null, TG_P2P = null;   // TG
 const CARD_PAY = true, CARD_ON_PORTAL = false, NO_CARD = !CARD_PAY || (ON_PORTAL && !CARD_ON_PORTAL) ;   // inside Telegram the same prices are charged in Telegram Stars (usdTxt shows them, checkout opens the Stars invoice)
 const NO_SOCIAL = ON_PORTAL;   // Y8 and the other portals forbid out-links to social media (Y8's reviewer: "Please remove the social media out-links"): there are no Facebook / Telegram / Instagram / TikTok keys, no "share on Facebook / X", no news key that opens a web page and no channel row in Settings; the website, Telegram and the app keep them
 if (NO_SOCIAL) document.documentElement.classList.add("nosoc");
+const Y8_ZIP = false;   // true only in the Y8 upload zip (tools/build_y8.py turns it on, and stops if this line is not there exactly once): the Y8 page is the plain page plus the files that zip carries
+const NO_WORLD = typeof CRAZY_BUILD !== "undefined" || Y8_ZIP;   // NO WORLD CHAT on Y8, Playgama, GameMonetize and CrazyGames (the owner, Dec 5: "did you take the posting of lobbies to the world chat out of Y8 and Playgama?"): no 🌐 key on the home screen, no chat window, no "post to the world chat" key in a lobby or a room, nothing is asked of /api/world; the website, Telegram and the Android app keep it
 const W = 1340, H = 720;
 const FX = 188, FY = 148, FW = 1000, FH = 500, RAIL = 66, R = 16;   // ball radius (was 17): about 6 % smaller balls, pockets unchanged
 const RAILC = (RAIL + 8 + 19) / 2;
@@ -13946,7 +13948,7 @@ const pot = LB.fee * LB.players.length;
 body.innerHTML = `<div class="lbwrap"><div class="lbinfo"><div class="lbhd" style="--fg:${c.felt[0]}88${IMG["lc_" + c.id] ? `;background-image:url(${IMG["lc_" + c.id]})` : ""}">${lbName(c)}</div>
 <div class="lbfp"><span>${TT("Kirish to'lovi: {0}", fmt(LB.fee))} 🪙</span><span>${TT("Sovrin: {0} gacha", fmt(lbUpTo(c)))} 🪙</span></div>
 <div class="lbcode" id="lbCodeBox" title="${T("Lobbi kodi")}"><b id="lbCodeB">${LB.code}</b>${SVG_COPY}</div>
-<div class="lbbt"><button class="btn blue" id="lbShare">${SVG_SHARE}<span>${T("Ulashish")}</span></button><button class="btn blue" id="lbInv">${SVG_ADD}<span>${T("Do'stni chaqirish")}</span></button></div>${!run && host ? `<div class="lbbt"><button class="btn blue" id="lbWorld">🌐<span>${T("Dunyo chatiga yuborish")}</span></button></div>` : ""}${LobbyVoice.barHTML()}${run ? "" : host ? `<label class="lbauto lbpubrow"><input type="checkbox" id="lbPubT"${LB.pub ? " checked" : ""}> ${T("Ochiq lobbi (hamma ko'radi)")}</label>` : LB.pub ? `<div class="lbvn">🌐 ${T("Ochiq lobbi")}</div>` : ""}</div>
+<div class="lbbt"><button class="btn blue" id="lbShare">${SVG_SHARE}<span>${T("Ulashish")}</span></button><button class="btn blue" id="lbInv">${SVG_ADD}<span>${T("Do'stni chaqirish")}</span></button></div>${!run && host && !NO_WORLD ? `<div class="lbbt"><button class="btn blue" id="lbWorld">🌐<span>${T("Dunyo chatiga yuborish")}</span></button></div>` : ""}${LobbyVoice.barHTML()}${run ? "" : host ? `<label class="lbauto lbpubrow"><input type="checkbox" id="lbPubT"${LB.pub ? " checked" : ""}> ${T("Ochiq lobbi (hamma ko'radi)")}</label>` : LB.pub ? `<div class="lbvn">🌐 ${T("Ochiq lobbi")}</div>` : ""}</div>
 <div class="lbright">${right}</div></div>`;
 $("lbCodeBox").onclick = () => { try { navigator.clipboard.writeText(LB.code); } catch (e) {} toast("🔑", LB.code, T("Havola nusxalandi — do'stingizga yuboring!")); };
 $("lbShare").onclick = lbShare; $("lbInv").onclick = lbInviteBox; if ($("lbWorld")) $("lbWorld").onclick = () => WorldChat.postLobby($("lbWorld"));
@@ -14366,7 +14368,7 @@ if (isOpen()) { if (fresh || first) draw(!first); else { $("wChatN").textContent
 busy = false;
 }
 function open() {
-if (typeof CRAZY_BUILD !== "undefined") return;
+if (NO_WORLD) return;
 if (mode === "game") return;
 $("wChatT").textContent = T("Dunyo chati"); $("wChatIn").placeholder = T("Xabar yozing…");
 box().classList.add("on"); draw(); last = 0; poll(true);
@@ -14389,18 +14391,21 @@ $("wChatEmoRow").innerHTML = stk.map(e => `<button data-s="${esc(e)}">${stkHTML(
 $("wChatEmoRow").querySelectorAll("button").forEach(b => b.onclick = () => { if (b.dataset.s) send({stk: b.dataset.s}); else send({text: b.dataset.e}); $("wChatEmoRow").classList.remove("on"); });
 }
 async function postLobby(btn) {   // the host's button (lobby screen, or the one under the list)
+if (NO_WORLD) return;
 if (btn) btn.disabled = true;
 try { await Net.ensure(); const r = await Net.api("/api/world/lobby", {}); if (r.lobbies) { lobs = r.lobbies; if (isOpen()) drawLobs(); } toast("🌐", T("Lobbi dunyo chatiga yuborildi"), T("Dunyo chati")); try { Snd.pop(); } catch (e) {} }
 catch (e) { err(e); }
 if (btn) setTimeout(() => { btn.disabled = false; }, 4000);
 }
 async function postTeam(btn) {   // the host of an open 2v2 room posts it: the key in the room window
+if (NO_WORLD) return;
 if (btn) btn.disabled = true;
 try { await Net.ensure(); const r = await Net.api("/api/world/lobby", {team: 1}); if (r.lobbies) { lobs = r.lobbies; if (isOpen()) drawLobs(); } toast("🌐", T("Lobbi dunyo chatiga yuborildi"), T("Dunyo chati")); try { Snd.pop(); } catch (e) {} }
 catch (e) { err(e); }
 if (btn) setTimeout(() => { btn.disabled = false; }, 4000);
 }
 async function postBoard(btn) {   // the host of an open BOARD room (shashka / chess / mafia) posts it: the key in the room window
+if (NO_WORLD) return;
 if (btn) btn.disabled = true;
 try { await Net.ensure(); const r = await Net.api("/api/world/lobby", {board: 1}); if (r.lobbies) { lobs = r.lobbies; if (isOpen()) drawLobs(); } toast("🌐", T("Lobbi dunyo chatiga yuborildi"), T("Dunyo chati")); try { Snd.pop(); } catch (e) {} }
 catch (e) { err(e); }
@@ -14411,7 +14416,7 @@ const reqBox = () => $("wReq");
 function reqRow(id, html, cls) { let el = document.getElementById("wrq" + id); if (!el) { el = document.createElement("div"); el.id = "wrq" + id; reqBox().appendChild(el); } el.className = "wrq" + (cls ? " " + cls : ""); el.innerHTML = html; return el; }
 function reqDrop(id) { const el = document.getElementById("wrq" + id); if (el) el.remove(); }
 function incoming(m) {   // the host: somebody asks to join his lobby
-if (!m || !m.rid || !m.from) return; const f = m.from, id = "i" + m.rid;
+if (NO_WORLD || !m || !m.rid || !m.from) return; const f = m.from, id = "i" + m.rid;
 try { Snd.pop(); } catch (e) {}
 const el = reqRow(id, `${avHTML(normAv(f.avatar | 0), f.frame | 0, 40)}<div class="t"><b>${leagueImg(f.league | 0, 18)}${esc(pname(f.name))}${lbStar(f.level | 0)}</b><small>${esc(T("Lobbingizga qo'shilmoqchi — qabul qilasizmi?"))}</small></div><button class="y" title="${esc(T("Qabul qilish"))}">✓</button><button class="n" title="${esc(T("Rad etish"))}">✗</button>`);
 const ans = ok => { reqDrop(id); Net.api("/api/world/answer", {rid: m.rid, ok}).catch(() => {}); };
@@ -14467,9 +14472,9 @@ if (tr.size > 300) for (const k of [...tr.keys()]) if (!msgs.some(x => x.id === 
 $("wChatLog").addEventListener("click", e => { const cj = e.target.closest("[data-code]"); if (cj) { codeJoin(cj.dataset.code); return; } const b = e.target.closest("[data-tr]"); if (b) { translate(+b.dataset.tr); return; } const u = e.target.closest("[data-u]"); if (u) { who(u.dataset.u, +u.dataset.m); return; } const sv = e.target.closest(".wcs[data-s]"); if (sv) { Snd.stk(sv.dataset.s, true); sv.classList.remove("stkplay"); void sv.offsetWidth; sv.classList.add("stkplay"); } });
 $("wLobList").addEventListener("click", e => { const j = e.target.closest("[data-w]"); if (j) join(j.dataset.w, j); });
 $("wLobPost").onclick = () => { if (LB && LB.role === "host" && LB.state === "open" && !LB.pending) postLobby($("wLobPost")); else if (LB) toast("🎱", T("Avval joriy lobbidan chiqing"), T("Dunyo chati")); else { close(); lbTablesOpen(); } };   // (inside somebody else's lobby / a running one: leave it first, never drop it silently)
-setInterval(() => { if (isOpen() && (mode === "game" || typeof CRAZY_BUILD !== "undefined")) close(); }, 700);   // the room is a menu thing: a match closes it
+setInterval(() => { if (isOpen() && (mode === "game" || NO_WORLD)) close(); }, 700);   // the room is a menu thing: a match closes it
 Net.on("wreq", incoming);
-if (typeof CRAZY_BUILD !== "undefined") $("hWorld").style.display = "none";   // the portal builds (CrazyGames / Playgama / GameMonetize) have their own chat rules: no open chat there
+if (NO_WORLD) $("hWorld").style.display = "none";   // Y8 and the portal builds (CrazyGames / Playgama / GameMonetize) have no open chat
 return {open, close, postLobby, postBoard, postTeam, incoming, join, state: () => ({open: isOpen(), n: msgs.length, lobs: lobs.length, last, online, mine, muted, blocked: [...blocked()]}), add, draw};
 })();
 // ---- friend requests (the other player accepts or refuses), direct messages between friends, sharing the invite
@@ -18235,7 +18240,7 @@ function brEnsure() {
   ov.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList.contains("tn-code")) ov.querySelector('[data-a="join"]').click(); });
   return ov;
 }
-const brWorldOk = () => typeof CRAZY_BUILD === "undefined" && !NO_SOCIAL;   // (the world chat is not in the portals' builds)
+const brWorldOk = () => !NO_WORLD && !NO_SOCIAL;   // (the world chat is not on Y8 and not in the portals' builds)
 function brJoin(code) { Net.ensure().then(() => Net.connect()).then(() => Net.send({t: "bjoin", code, cue: profile.cue, tbl: profile.tableSkin || ""})).catch(() => toast("📡", T("Server bilan aloqa yo'q. Internetni tekshiring."), "")); }
 function brClose() { const ov = $("brRoom"); if (ov) ov.classList.remove("on"); }
 // ---- ONE place for every code (the owner, Nov 28: "the partner enters the code WHERE? ... he must be able to enter it in one place"). The key 🔑 of the top bar opens this window; the server (jcode) says what the code
