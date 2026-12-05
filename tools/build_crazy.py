@@ -66,6 +66,10 @@ sub("function y8Init() {\n", "function y8Init() {\nif (CRAZY_BUILD) return " + (
 # a portal page without the files draws the flat flag discs). GameMonetize (and CrazyGames) keep false: no files, the flat picture, nothing is fetched.
 TT_FILES = ["three.min.js", "paddle.glb", "ball.glb"]
 if PG: sub("const TB3_PORTAL_FILES = false;", "const TB3_PORTAL_FILES = true;")
+# The WORLD CHAT (index.html NO_WORLD): ON in the Playgama and GameMonetize zips like everywhere else (the owner, Dec 5: "in the lobby of shashka, chess, mafia, hockey, tennis I cannot post the lobby to the world chat"); only a CrazyGames zip keeps it off
+# (that portal is not in use and its chat rules were never checked).
+if not PG and not GM: sub("const NO_WORLD = false;", "const NO_WORLD = true;")
+else: assert "const NO_WORLD = false;" in src, "the world chat switch (NO_WORLD) is gone from the page"
 CRAZY_JS = r'''
 function crazyInit() {
 const CG = () => window.CrazyGames && window.CrazyGames.SDK;

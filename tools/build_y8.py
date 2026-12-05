@@ -4,7 +4,7 @@ The old Y8 zip was ONE 40 MB index.html with every picture inside it: the player
 This one is the light build (tools/build_web.py: a ~2.5 MB page, pictures and sounds are separate files that load when the game shows them), made for a portal:
 the API stays on CONFIG.server (Render), no service worker, no HD pack, no download screen (index.html skips it on y8.com / inside a frame).
 Y8 rules are unchanged: real-money buttons are hidden there (NO_CARD) and prices are "watch N ads"; the Y8 SDK gives login, cloud save, ads, leaderboard.
-No stakes (the table coin: tcPortal()) and no world chat (Y8_ZIP, turned on below) on Y8."""
+No stakes on Y8 (the table coin: tcPortal()); the world chat IS there (the 🌐 key on the home screen and the "post to the world chat" keys of the lobbies and the room windows: README "World chat on the portals")."""
 import os, re, sys, shutil, subprocess, zipfile
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 out = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, "y8_site"))
@@ -27,11 +27,8 @@ ip = os.path.join(out, "index.html"); html = open(ip, encoding="utf-8").read()
 FLAG = "const TB3_PORTAL_FILES = false;"
 if html.count(FLAG) != 1: sys.exit("the page has no '" + FLAG + "': the 3D table tennis cannot be turned on for the Y8 zip")
 html = html.replace(FLAG, "const TB3_PORTAL_FILES = true;")
-# NO WORLD CHAT on Y8 (the owner, Dec 5: "did you take the posting of lobbies to the world chat out of Y8 and Playgama?"). The Playgama / GameMonetize pages have none by themselves (CRAZY_BUILD); the Y8 page is the plain page, so the zip says it:
-# no 🌐 key on the home screen, no chat window, no "post to the world chat" key in a lobby or a room. (The website, Telegram and the Android app keep the world chat: the source says Y8_ZIP = false.)
-FLAG = "const Y8_ZIP = false;"
-if html.count(FLAG) != 1: sys.exit("the page has no '" + FLAG + "': the world chat cannot be turned off for the Y8 zip")
-html = html.replace(FLAG, "const Y8_ZIP = true;")
+FLAG = "const NO_WORLD = false;"   # the world chat stays ON in the Y8 zip (the owner, Dec 5: the lobby must be postable to it): only a CrazyGames zip turns this on, so the zip must carry it as false
+if html.count(FLAG) != 1: sys.exit("the page has no '" + FLAG + "': the world chat switch is gone from the Y8 page")
 html, moved = portal_html.english_static(html); left = portal_html.leftover(html)
 if left or moved < 50 or not re.search(r'<html\b[^>]*\blang="en"', html[:2000], re.I): sys.exit(f"the Y8 page's HTML is not English: {moved} pieces moved, left over: {left[:5]}")
 open(ip, "w", encoding="utf-8").write(html); print("static text moved out of the markup:", moved, "(lang=en)")

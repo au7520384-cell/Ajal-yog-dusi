@@ -2623,8 +2623,7 @@ let TG = null, TG_LINK = "", STARS_K = 55, TG_PAY = null, TG_P2P = null;   // TG
 const CARD_PAY = true, CARD_ON_PORTAL = false, NO_CARD = !CARD_PAY || (ON_PORTAL && !CARD_ON_PORTAL) ;   // inside Telegram the same prices are charged in Telegram Stars (usdTxt shows them, checkout opens the Stars invoice)
 const NO_SOCIAL = ON_PORTAL;   // Y8 and the other portals forbid out-links to social media (Y8's reviewer: "Please remove the social media out-links"): there are no Facebook / Telegram / Instagram / TikTok keys, no "share on Facebook / X", no news key that opens a web page and no channel row in Settings; the website, Telegram and the app keep them
 if (NO_SOCIAL) document.documentElement.classList.add("nosoc");
-const Y8_ZIP = false;   // true only in the Y8 upload zip (tools/build_y8.py turns it on, and stops if this line is not there exactly once): the Y8 page is the plain page plus the files that zip carries
-const NO_WORLD = typeof CRAZY_BUILD !== "undefined" || Y8_ZIP;   // NO WORLD CHAT on Y8, Playgama, GameMonetize and CrazyGames (the owner, Dec 5: "did you take the posting of lobbies to the world chat out of Y8 and Playgama?"): no 🌐 key on the home screen, no chat window, no "post to the world chat" key in a lobby or a room, nothing is asked of /api/world; the website, Telegram and the Android app keep it
+const NO_WORLD = false;   // the WORLD CHAT (the 🌐 key on the home screen, its window, and the "post to the world chat" keys of the billiards lobby and of the room windows of shashka / chess / mafia / hockey / tennis / 2v2) is ON everywhere: the website, Telegram, the app, Y8, Playgama and GameMonetize (the owner, Dec 5: "in the lobby of shashka, chess, mafia, hockey, tennis I cannot post the lobby to the world chat" - on the portals the keys were missing, and a first fix that took the chat OUT of them was wrong). true only in a CrazyGames zip (tools/build_crazy.py turns it on and stops if this line is not there exactly once): that portal is not in use and its chat rules were never checked. NOT tied to NO_SOCIAL: the chat has no out-link to a social network
 const W = 1340, H = 720;
 const FX = 188, FY = 148, FW = 1000, FH = 500, RAIL = 66, R = 16;   // ball radius (was 17): about 6 % smaller balls, pockets unchanged
 const RAILC = (RAIL + 8 + 19) / 2;
@@ -14306,7 +14305,7 @@ Net.on("lchatlog", m => { for (const x of (m && m.log) || []) LobbyChat.add({...
 // player gets the lobby's code (the code is never in the room). Tap a name: report / block (a blocked player's lines are hidden here). A small round button on the home screen opens it.
 // Server: "the world chat" in server.js (plain HTTP, polled every 2.5 s while the window is open).
 const WorldChat = (() => {
-let msgs = [], lobs = [], last = 0, timer = 0, busy = false, lastSent = 0, online = 0, muted = false, mine = "", pendingReq = null, trOn = false;
+let msgs = [], lobs = [], last = 0, timer = 0, busy = false, failed = false, lastSent = 0, online = 0, muted = false, mine = "", pendingReq = null, trOn = false;   // (failed: the last poll threw, so the log may still say "Can't reach the server": the next good poll redraws it even when no new line came, Dec 5)
 const tr = new Map();   // line id -> {t: the translation} | {s: "busy" | "same" | "fail"}: the "Tarjima" button under another player's line (the server translates it into the reader's game language; no key on the server = no button)
 const box = () => $("wChat"), isOpen = () => box().classList.contains("on"), blocked = () => new Set(profile.wblock || []);
 const hhmm = at => { const d = new Date(at); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
@@ -14361,10 +14360,10 @@ try {
 await Net.ensure(); mine = String((Net.acct || {}).id || "");
 const r = await Net.api("/api/world" + (last && !first ? "?after=" + last : ""));
 if (first) msgs = [];
-let fresh = add(r.msgs); const before = JSON.stringify(lobs); trOn = !!r.tr; last = Math.max(last, r.last | 0); online = r.online | 0; muted = !!r.muted; lobs = r.lobbies || [];
+let fresh = add(r.msgs) || failed; failed = false; const before = JSON.stringify(lobs); trOn = !!r.tr; last = Math.max(last, r.last | 0); online = r.online | 0; muted = !!r.muted; lobs = r.lobbies || [];
 if (r.from) { const n0 = msgs.length; msgs = msgs.filter(x => x.id >= r.from); if (msgs.length !== n0) fresh = true; }   // a line lives one hour on the server: an open window drops what is gone there (by id, not by the phone's clock)
 if (isOpen()) { if (fresh || first) draw(!first); else { $("wChatN").textContent = online ? `· ${T("Onlayn")}: ${fmt(online)}` : ""; if (JSON.stringify(lobs) !== before) drawLobs(); } }
-} catch (e) { if (first && isOpen()) { $("wChatLog").innerHTML = `<p class="muted">📡 ${T("Server bilan aloqa yo'q. Internetni tekshiring.")}</p>`; } }
+} catch (e) { failed = true; if (first && isOpen()) { $("wChatLog").innerHTML = `<p class="muted">📡 ${T("Server bilan aloqa yo'q. Internetni tekshiring.")}</p>`; } }
 busy = false;
 }
 function open() {
@@ -14474,7 +14473,7 @@ $("wLobList").addEventListener("click", e => { const j = e.target.closest("[data
 $("wLobPost").onclick = () => { if (LB && LB.role === "host" && LB.state === "open" && !LB.pending) postLobby($("wLobPost")); else if (LB) toast("🎱", T("Avval joriy lobbidan chiqing"), T("Dunyo chati")); else { close(); lbTablesOpen(); } };   // (inside somebody else's lobby / a running one: leave it first, never drop it silently)
 setInterval(() => { if (isOpen() && (mode === "game" || NO_WORLD)) close(); }, 700);   // the room is a menu thing: a match closes it
 Net.on("wreq", incoming);
-if (NO_WORLD) $("hWorld").style.display = "none";   // Y8 and the portal builds (CrazyGames / Playgama / GameMonetize) have no open chat
+if (NO_WORLD) $("hWorld").style.display = "none";   // (only a CrazyGames zip has no world chat)
 return {open, close, postLobby, postBoard, postTeam, incoming, join, state: () => ({open: isOpen(), n: msgs.length, lobs: lobs.length, last, online, mine, muted, blocked: [...blocked()]}), add, draw};
 })();
 // ---- friend requests (the other player accepts or refuses), direct messages between friends, sharing the invite
@@ -18240,7 +18239,7 @@ function brEnsure() {
   ov.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList.contains("tn-code")) ov.querySelector('[data-a="join"]').click(); });
   return ov;
 }
-const brWorldOk = () => !NO_WORLD && !NO_SOCIAL;   // (the world chat is not on Y8 and not in the portals' builds)
+const brWorldOk = () => !NO_WORLD;   // the room window's 🌐 key (NO_SOCIAL used to hide it on every portal: that flag is about social-network out-links, the world chat has none; the 📤 invite key still hides with it)
 function brJoin(code) { Net.ensure().then(() => Net.connect()).then(() => Net.send({t: "bjoin", code, cue: profile.cue, tbl: profile.tableSkin || ""})).catch(() => toast("📡", T("Server bilan aloqa yo'q. Internetni tekshiring."), "")); }
 function brClose() { const ov = $("brRoom"); if (ov) ov.classList.remove("on"); }
 // ---- ONE place for every code (the owner, Nov 28: "the partner enters the code WHERE? ... he must be able to enter it in one place"). The key 🔑 of the top bar opens this window; the server (jcode) says what the code
