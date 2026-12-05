@@ -1,5 +1,5 @@
 // The 1-minute promo video, part 1: records the live scenes of the real game (1920x1080) against the repo server with a cast of demo players (local accounts, not real people).
-//   SP=<scratch dir> REC=1 node tools/promo_video/rec_scenes.js lobby club world gift shop vip shashka wizard mafia hockey tennis ...      (no REC: screenshots only, saved to $SP/pv/shot_<scene>_<name>.png)
+//   SP=<scratch dir> REC=1 node tools/promo_video/rec_scenes.js lobby club world gift shop vip find shashka wizard mafia hockey tennis ...      (no REC: screenshots only, saved to $SP/pv/shot_<scene>_<name>.png)
 // Every scene writes $SP/pv/<scene>.webm and its marks (seconds from the start of the video) into $SP/pv/meta.json; build_full.py cuts the pieces.
 const L = require('./lib'), { sleep, CAST, http, Bot, chromium } = L, fs = require('fs'), os = require('os'), path = require('path');
 const SP = process.env.SP, OUT = SP + '/pv', REC = !!process.env.REC, PORT = +process.env.PORT || 8340, base = `http://localhost:${PORT}`;
@@ -25,6 +25,9 @@ const autoScroll = (p, sel, frac, ms) => p.evaluate(([sel, frac, ms]) => new Pro
   const f = () => { const k = Math.min(1, (performance.now() - t0) / ms), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; best.scrollTop = a + (b - a) * e; if (k < 1) requestAnimationFrame(f); else res(best.id || best.className); }; requestAnimationFrame(f);
 }), [sel, frac, ms]);
 
+// the finger (lib.js, stage({tap:true})): glides to a point on an eased path, then presses (the page draws the ring and the ripple)
+const fingerTo = async (p, x, y, ms = 650) => { await p.evaluate(([x, y, ms]) => window.__glide(x, y, ms), [x, y, ms]); await p.mouse.move(x, y); };
+const centre = async (p, sel, fy = 0.5) => { const b = await p.locator(sel).first().boundingBox(); return [b.x + b.width / 2, b.y + b.height * fy]; };
 const NEWVP = { uvh: true };   // the new games' recordings: the vh units of the board screens (see lib.js, stage)
 const SCENES = {
   // 8 players in one lobby, two of them really talking (a fake microphone plays speech-like sound), the others sit in through the game's own websocket
@@ -170,6 +173,24 @@ const SCENES = {
     await S.finish(ctx, 'vip', marks);
   },
 
+  // WHERE the five games are (Dec 5, the owner: "the video does not show where these five games are"): Home -> the "Play Minigames" card -> the Minigames screen -> scroll down -> the row of the five cards -> a tap on each card.
+  // marks: home, tapMini (the press), mini (the screen is there), scrolled (the row is in view), then for every game g: hover_<g> (the finger is on the card), tap_<g> (the press), after_<g> (its window is open); end
+  async find(S) {
+    const { ctx, p, t0 } = await S.stage({ video: REC ? OUT + '/v_find' : null, tap: true, ...NEWVP }), mark = () => +((Date.now() - t0) / 1000).toFixed(2), marks = {}, shot = async n => { if (!REC) await S.shot(p, 'find', n); };   // (the video starts ~0.3 s before t0: the cuts add that)
+    await homeReady(p); await clean(p); await sleep(1800); marks.home = mark(); await shot('home');
+    let [x, y] = await centre(p, '#tMini'); await fingerTo(p, x, y, 900); await sleep(150); marks.tapMini = mark(); await p.mouse.down(); await sleep(110); await p.mouse.up();
+    await sleep(1500); marks.mini = mark(); await shot('mini');
+    // a swipe up at the right edge of the screen (no card there) while the list scrolls down to the new row
+    await fingerTo(p, 1810, 900, 500); await sleep(120); marks.swipe0 = mark(); await p.mouse.down();
+    const scrolled = autoScroll(p, '#mini', 1, 1300); await Promise.all([scrolled, p.evaluate(() => window.__glide(1810, 420, 1300))]); await p.mouse.move(1810, 420);
+    await p.mouse.up(); marks.swipe1 = mark(); await sleep(700); await shot('scrolled');
+    for (const [g, sel] of [['shashka', '#miniRow5 .mr-pan[data-g="shashka"]'], ['wizard', '#miniRow5 .mr-pan[data-g="magic"]'], ['mafia', '#miniRow5 .mr-pan[data-g="mafia"]'], ['hockey', '#miniRow5 .mr-pan[data-hk="air"]'], ['tennis', '#miniRow5 .mr-pan[data-hk="tt"]']]) {
+      [x, y] = await centre(p, sel, 0.45); await fingerTo(p, x, y, 520); await sleep(60); marks['hover_' + g] = mark(); await sleep(220); marks['tap_' + g] = mark(); await p.mouse.down(); await sleep(110); await p.mouse.up();
+      await sleep(1000); marks['after_' + g] = mark(); await shot('after_' + g);
+      await p.evaluate(() => { document.getElementById('modal').classList.remove('on'); }); await sleep(700);
+    }
+    marks.end = mark(); await S.finish(ctx, 'find', marks);
+  },
   // ---- the games added later (Dec 5). On a 1920x1080 page the desktop menu zoom (--uiz 1.5) also zooms the vh units of the board screens (the checkers board came out 1490 px high): lib.js stage({uvh}) puts them right
   // the checkers board (Russian draughts): I play White with the engine's own best moves against the bot, the board then stands up in 3D; marks: board, tilt, cap1.. (a piece was taken), end
   async shashka(S) {

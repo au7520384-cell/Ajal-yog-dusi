@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # The promo video, part 2: cuts the live scenes recorded by rec_scenes.js into shots, adds caption chips, a VIP-cue ad, an end card
 # and joins everything with cross-fades.  usage:  SP=<scratch dir> /usr/bin/python3.12 tools/promo_video/build_full.py OUT.mp4 [en|uz]
-# (ffmpeg + Pillow; the font is Inter Bold.)  The video has no sound track: build_music.py adds a generated music bed afterwards.
+# (ffmpeg + Pillow; the font is Inter Bold.)  The video has no sound track: build_music3.py makes the music, mux_music.sh puts it under the video.
 import json, os, subprocess, sys
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 SP = os.environ["SP"]; PV = SP + "/pv"; ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
@@ -35,6 +35,8 @@ TXT = {  # key -> (en, uz)
     "hk": ("Air Hockey", "Aeroxokkey"), "hk_sub": ("Fast, fierce, in 3D", "Tez, shiddatli, 3D"),
     "tt": ("Table Tennis", "Stol tennisi"), "tt_sub": ("3D · real serves and spin", "3D · haqiqiy xizmat va aylanish"),
     "online": ("Play with friends", "Do'stlar bilan o'ynang"),
+    # v3: where the new games are
+    "find_a": ("Home → Minigames", "Bosh sahifa → Mini o'yinlar"), "find_b": ("Scroll down", "Pastga suring"), "find_b_sub": ("Tap a card to play", "O'ynash uchun kartani bosing"),
 }
 def tx(k): return TXT[k][0 if LANG == "en" else 1]
 def chip_png(key, name, sub=None, big=False):
@@ -125,8 +127,8 @@ def endcard(dur):
 
 CH = []
 def add(c, trans="fade", td=0.3): CH.append((c[0], c[1], trans, td))
-def music_cues(out, sections, bpm, tail):   # the sections of the music (bars on the storyboard's grid), for build_music2.py
-    json.dump({"bpm": bpm, "tail": tail, "sections": sections}, open(out, "w"))
+def music_cues(out, sections, bpm, tail, hits=()):   # the sections of the music (bars on the storyboard's grid) and its accents [seconds, "tap" | "cut"], for build_music3.py
+    json.dump({"bpm": bpm, "tail": tail, "sections": sections, "hits": list(hits)}, open(out, "w"))
 def starts():   # where every clip starts on the final timeline (the music uses the VIP start and the end card start)
     t = 0.0; out = []
     for i, (p, d, tr, td) in enumerate(CH): t = t - td if i else 0.0; out.append((os.path.basename(p), round(t, 2))); t += d

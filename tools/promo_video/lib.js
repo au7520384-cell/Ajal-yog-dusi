@@ -54,6 +54,23 @@ const stage = async (b, base, opts = {}) => {   // a recorded 1920x1080 page of 
   if (opts.uvh) await p.addInitScript(() => {   // the board screens on a big monitor: the desktop menu zoom (--uiz 1.5 at 1920x1080) also multiplies the vh units inside the zoomed boxes (the checkers board came out 1490 px high, cropped): the vh units are put to the page's real 1% in px, as they already are on a phone (resize() does it only for uiz < 1)
     setInterval(() => { const ds = document.documentElement.style, u = parseFloat(ds.getPropertyValue('--uiz')) || 1; if (u !== 1) { ds.setProperty('--u-vh', (innerHeight / u / 100).toFixed(4) + 'px'); ds.setProperty('--u-vw', (innerWidth / u / 100).toFixed(4) + 'px'); } }, 100);
   });
+  if (opts.tap) await p.addInitScript(() => {   // a finger on the picture (the video must show WHERE to tap): a soft ring that follows the pointer, shrinks while it is pressed, and a ripple where a tap lands (window.__fx = its last position)
+    let fing = null, mk = () => {
+      if (fing || !document.documentElement) return;
+      const st = document.createElement('style'); st.textContent = '#__fing{position:fixed;left:0;top:0;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;pointer-events:none;z-index:2147483647;background:radial-gradient(circle,#ffffffe6 0,#ffffffa6 50%,#ffffff55 100%);border:5px solid #ffd24d;box-shadow:0 0 0 3px #000c,0 6px 22px #000d,0 0 30px #ffd24dcc;opacity:0;transition:scale .09s,opacity .2s}#__fing.dn{scale:.72}@keyframes __rip{from{transform:scale(.35);opacity:.95}to{transform:scale(2.6);opacity:0}}.__rip{position:fixed;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;border:6px solid #ffe27a;box-shadow:0 0 24px #ffd24d;pointer-events:none;z-index:2147483646;animation:__rip .55s ease-out forwards}';
+      document.documentElement.appendChild(st); fing = document.createElement('div'); fing.id = '__fing'; document.documentElement.appendChild(fing);
+    };
+    const mv = e => { mk(); if (!fing) return; window.__fx = [e.clientX, e.clientY]; fing.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; fing.style.opacity = '1'; };
+    // window.__glide(x, y, ms): the ring glides (compositor animation, eased) to a point - the CDP mouse moves of a software-GL page take ~0.2 s each, far too slow and jerky for a visible finger
+    window.__glide = (x, y, ms) => new Promise(res => {
+      mk(); const from = window.__fx || [960, 1010]; fing.style.opacity = '1';
+      const an = fing.animate([{ transform: `translate(${from[0]}px,${from[1]}px)` }, { transform: `translate(${x}px,${y}px)` }], { duration: ms, easing: 'cubic-bezier(.45,0,.55,1)', fill: 'forwards' });
+      an.onfinish = () => { fing.style.transform = `translate(${x}px,${y}px)`; window.__fx = [x, y]; an.cancel(); res(); };
+    });
+    addEventListener('pointermove', mv, true); addEventListener('mousemove', mv, true);
+    addEventListener('pointerdown', e => { mv(e); if (fing) fing.classList.add('dn'); const r = document.createElement('div'); r.className = '__rip'; r.style.left = e.clientX + 'px'; r.style.top = e.clientY + 'px'; document.documentElement.appendChild(r); setTimeout(() => r.remove(), 700); }, true);
+    addEventListener('pointerup', () => { if (fing) fing.classList.remove('dn'); }, true);
+  });
   await p.addInitScript(([hp, acct, av]) => {
     localStorage.setItem('b8_hd', 'off');
     const d = new Date(), t = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
