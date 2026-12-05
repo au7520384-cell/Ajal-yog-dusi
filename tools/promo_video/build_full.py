@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# The 1-minute promo video, part 2: cuts the live scenes recorded by rec_scenes.js (and the match clips of the first 26 s video) into shots, adds caption chips, a VIP-cue ad, an end card
+# The promo video, part 2: cuts the live scenes recorded by rec_scenes.js into shots, adds caption chips, a VIP-cue ad, an end card
 # and joins everything with cross-fades.  usage:  SP=<scratch dir> /usr/bin/python3.12 tools/promo_video/build_full.py OUT.mp4 [en|uz]
 # (ffmpeg + Pillow; the font is Inter Bold.)  The video has no sound track: build_music.py adds a generated music bed afterwards.
 import json, os, subprocess, sys
@@ -7,7 +7,8 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 SP = os.environ["SP"]; PV = SP + "/pv"; ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 OUT = sys.argv[1] if len(sys.argv) > 1 else PV + "/promo_full.mp4"; LANG = sys.argv[2] if len(sys.argv) > 2 else "en"
 WD = PV + "/seg_" + LANG; os.makedirs(WD, exist_ok=True)
-META = json.load(open(PV + "/meta.json")); OLD = {m["ci"]: m for m in json.load(open(SP + "/promo/clips/meta.json"))}
+META = json.load(open(PV + "/meta.json"))
+OLD = {m["ci"]: m for m in json.load(open(SP + "/promo/clips/meta.json"))} if os.path.exists(SP + "/promo/clips/meta.json") else {}   # (the match clips of the first 26 s video: the 75 s video of Dec 5 does not use them)
 FONT = "/usr/share/fonts/opentype/inter/Inter-Bold.otf"; F = lambda s: ImageFont.truetype(FONT, s)
 FPS = 30; W, H = 1920, 1080
 def run(cmd):
@@ -26,6 +27,14 @@ TXT = {  # key -> (en, uz)
     "vip": ("VIP CUES", "VIP KIYLAR"), "vip_sub": ("80+ designs · sport · atomic · zodiac · horror", "80+ dizayn · sport · atom · burjlar · qo'rqinchli"),
     "champion": ("CHAMPION", "CHEMPION"), "kaboom": ("KABOOM", "KABOOM"), "aries": ("ARIES", "HAMAL"), "aquarius": ("AQUARIUS", "DALV"), "wolf": ("WOLF KING", "BO'RI SHOH"), "ghost": ("GHOST SHIP", "SHARPA KEMA"),
     "vip_end": ("Unlock the legend", "Afsonani oching"), "end": ("Challenge players worldwide", "Butun dunyo bilan bellashing"),
+    # the five games added in December (v2 of the promo)
+    "newgames": ("5 NEW GAMES", "5 TA YANGI O'YIN"), "newgames_sub": ("Checkers · Magic Chess · Mafia · Air Hockey · Table Tennis", "Shashka · Sehrli shaxmat · Mafiya · Aeroxokkey · Stol tennisi"),
+    "sh": ("Checkers", "Shashka"), "sh_sub": ("Beat the bot or a friend online", "Botni yoki do'stingizni yenging"),
+    "mc": ("Magic Chess 3D", "Sehrli shaxmat 3D"), "mc_sub": ("A spell on every capture", "Har bir yeyishda sehr"),
+    "mf": ("Mafia", "Mafiya"), "mf_sub": ("Night falls. Who is the Mafia?", "Tun tushdi. Mafiya kim?"),
+    "hk": ("Air Hockey", "Aeroxokkey"), "hk_sub": ("Fast, fierce, in 3D", "Tez, shiddatli, 3D"),
+    "tt": ("Table Tennis", "Stol tennisi"), "tt_sub": ("3D · real serves and spin", "3D · haqiqiy xizmat va aylanish"),
+    "online": ("Play with friends", "Do'stlar bilan o'ynang"),
 }
 def tx(k): return TXT[k][0 if LANG == "en" else 1]
 def chip_png(key, name, sub=None, big=False):
@@ -52,20 +61,20 @@ def lower_png(key, name, tag=None):   # a lower-third for the VIP ad: a big name
 X_FAST = ["-c:v", "libx264", "-crf", "13", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-an"]
 X_FINAL = ["-c:v", "libx264", "-crf", "16", "-preset", "slow", "-pix_fmt", "yuv420p", "-an"]
 _n = [0]
-def shot(src, ss, dur, speed=1.0, zoom=None):
-    """one continuous piece of a recording: src window [ss, ss+dur*speed] shown over dur seconds; zoom = (z0, z1, ax, ay): a slow push-in (anchor x,y as fractions of the picture)"""
+def shot(src, ss, dur, speed=1.0, zoom=None, pre=0.0):
+    """one continuous piece of a recording: src window [ss, ss+(dur-pre)*speed] shown over dur seconds; zoom = (z0, z1, ax, ay): a slow push-in (anchor x,y as fractions of the picture); pre: the first frame is held that long first (a cut that must land on a beat)"""
     _n[0] += 1; out = f"{WD}/p{_n[0]:03d}.mp4"; n = int(round(dur * FPS))
-    vf = f"setpts=PTS/{speed},fps={FPS},scale={W}:{H}:flags=lanczos,eq=contrast=1.04:saturation=1.08"
+    vf = f"setpts=PTS/{speed},fps={FPS},scale={W}:{H}:flags=lanczos,eq=contrast=1.04:saturation=1.08" + (f",tpad=start_duration={pre:.3f}:start_mode=clone" if pre else "")
     if zoom:
         z0, z1, ax, ay = zoom
         vf += f",scale={W*2}:{H*2}:flags=bicubic,zoompan=z='{z0}+({z1}-{z0})*on/{max(1, n - 1)}':x='(iw-iw/zoom)*{ax}':y='(ih-ih/zoom)*{ay}':d=1:s={W}x{H}:fps={FPS}"
-    run(["ffmpeg", "-y", "-ss", f"{max(0, ss):.3f}", "-t", f"{dur * speed:.3f}", "-i", src, "-vf", vf, "-frames:v", str(n), *X_FAST, out]); return out, dur
+    run(["ffmpeg", "-y", "-ss", f"{max(0, ss):.3f}", "-t", f"{(dur - pre) * speed:.3f}", "-i", src, "-vf", vf, "-frames:v", str(n), *X_FAST, out]); return out, dur
 def still(png, dur, zoom=(1.0, 1.06, 0.5, 0.5)):
     _n[0] += 1; out = f"{WD}/p{_n[0]:03d}.mp4"; n = int(round(dur * FPS)); z0, z1, ax, ay = zoom
     run(["ffmpeg", "-y", "-framerate", str(FPS), "-loop", "1", "-i", png, "-vf", f"scale={W*2}:{H*2}:flags=lanczos,zoompan=z='{z0}+({z1}-{z0})*on/{max(1, n - 1)}':x='(iw-iw/zoom)*{ax}':y='(ih-ih/zoom)*{ay}':d=1:s={W}x{H}:fps={FPS}", "-frames:v", str(n), *X_FAST, out]); return out, dur
 def sc(scene, mark, off=0.0):   # a time in a recorded scene: the mark + an offset
     return META[scene]["marks"][mark] + off
-def rec(scene, mark, off, dur, speed=1.0, zoom=None): return shot(META[scene]["file"], sc(scene, mark, off), dur, speed, zoom)
+def rec(scene, mark, off, dur, speed=1.0, zoom=None, pre=0.0): return shot(META[scene]["file"], sc(scene, mark, off), dur, speed, zoom, pre)
 def old(ci, kind, dur, zoom=None):   # the match clips of the first video: the break (starts 1.2 s before it) or an aimed shot (1.4 s before)
     m = OLD[ci]; k = 0 if kind == "break" else 1; return shot(m["file"], max(0.2, m["marks"][k] - (1.2 if kind == "break" else 1.4)), dur, 1.0, zoom)
 def concat(pieces, name):
@@ -82,9 +91,9 @@ def overlay_chips(seg, name, items):
     run(cmd + ["-filter_complex", ";".join(flt), "-map", last, "-t", f"{dur:.2f}", "-r", str(FPS), *X_FAST, out]); return out, dur
 def seg(name, pieces, chips=(), lows=()):
     s = concat(pieces, name) if len(pieces) > 1 else pieces[0]; items = []
-    for key, a, b, *o in chips:   # (key, t_in, t_out[, sub_key[, position: 'bottom' (default, small) | 'top' | 'mid' (big)]])
-        sub = o[0] if len(o) > 0 else None; pos = o[1] if len(o) > 1 else "bottom"; big = pos != "bottom"
-        png, w, h = chip_png(key, f"{name}_{key}", sub, big); y = {"bottom": H - h - 34, "top": 60, "mid": 330}[pos]; items.append((png, w, h, (W - w) // 2, y, a, b))
+    for key, a, b, *o in chips:   # (key, t_in, t_out[, sub_key[, position: 'bottom' (default, small) | 'left' (small, top-left, for games that use the bottom) | 'top' | 'mid' | 'low' (big, centre / lower third)]])
+        sub = o[0] if len(o) > 0 else None; pos = o[1] if len(o) > 1 else "bottom"; big = pos in ("top", "mid", "low")
+        png, w, h = chip_png(key, f"{name}_{key}", sub, big); y = {"bottom": H - h - 34, "top": 60, "mid": 330, "low": 700, "left": 190}[pos]; items.append((png, w, h, 40 if pos == "left" else (W - w) // 2, y, a, b))
     for key, a, b, tag in lows:
         png, w, h = lower_png(key, f"{name}_{key}", tag); items.append((png, w, h, 90, H - h - 90, a, b))
     return overlay_chips(s, name, items)
@@ -116,6 +125,8 @@ def endcard(dur):
 
 CH = []
 def add(c, trans="fade", td=0.3): CH.append((c[0], c[1], trans, td))
+def music_cues(out, sections, bpm, tail):   # the sections of the music (bars on the storyboard's grid), for build_music2.py
+    json.dump({"bpm": bpm, "tail": tail, "sections": sections}, open(out, "w"))
 def starts():   # where every clip starts on the final timeline (the music uses the VIP start and the end card start)
     t = 0.0; out = []
     for i, (p, d, tr, td) in enumerate(CH): t = t - td if i else 0.0; out.append((os.path.basename(p), round(t, 2))); t += d

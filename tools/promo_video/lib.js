@@ -46,9 +46,13 @@ const hostProfile = (extra = {}) => JSON.stringify({
   name: 'Alex', tutDone: true, games: 120, genderAsked: true, gender: 'm', lang: 'en', coins: 380000, cash: 640, level: 14, wins: 80, xp: 400, avatar: 402, frame: 8, frames: [0, 8, 6, 7], avs: [402],
   rings: { lon: 1, syd: 1, lis: 1 }, emb: [4, 10, 13], stk: ['bil', 'fun', 'ani'], cue: 'start', cues: ['start'], ...extra,
 });
-const stage = async (b, base, opts = {}) => {   // a recorded 1920x1080 page of the real game, signed in with its own account
+const stage = async (b, base, opts = {}) => {   // a recorded 1920x1080 page of the real game, signed in with its own account (opts.uvh: see below)
   const ctx = await b.newContext({ viewport: { width: 1920, height: 1080 }, locale: 'en-US', permissions: ['microphone'], ...(opts.video ? { recordVideo: { dir: opts.video, size: { width: 1920, height: 1080 } } } : {}) });
   const p = await ctx.newPage(); p.on('pageerror', e => console.log('PAGEERROR', e.message.slice(0, 160)));
+  await p.addInitScript(() => { if (/wizard-chess/.test(location.pathname)) window.__wcTest = true; });   // (the 3D chess hall hands its test hooks over: the recorder plays the moves through them)
+  if (opts.uvh) await p.addInitScript(() => {   // the board screens on a big monitor: the desktop menu zoom (--uiz 1.5 at 1920x1080) also multiplies the vh units inside the zoomed boxes (the checkers board came out 1490 px high, cropped): the vh units are put to the page's real 1% in px, as they already are on a phone (resize() does it only for uiz < 1)
+    setInterval(() => { const ds = document.documentElement.style, u = parseFloat(ds.getPropertyValue('--uiz')) || 1; if (u !== 1) { ds.setProperty('--u-vh', (innerHeight / u / 100).toFixed(4) + 'px'); ds.setProperty('--u-vw', (innerWidth / u / 100).toFixed(4) + 'px'); } }, 100);
+  });
   await p.addInitScript(([hp, acct, av]) => {
     localStorage.setItem('b8_hd', 'off');
     const d = new Date(), t = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

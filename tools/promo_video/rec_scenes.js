@@ -1,5 +1,5 @@
 // The 1-minute promo video, part 1: records the live scenes of the real game (1920x1080) against the repo server with a cast of demo players (local accounts, not real people).
-//   SP=<scratch dir> REC=1 node tools/promo_video/rec_scenes.js lobby club world gift shop vip ...      (no REC: screenshots only, saved to $SP/pv/shot_<scene>_<name>.png)
+//   SP=<scratch dir> REC=1 node tools/promo_video/rec_scenes.js lobby club world gift shop vip shashka wizard mafia hockey tennis ...      (no REC: screenshots only, saved to $SP/pv/shot_<scene>_<name>.png)
 // Every scene writes $SP/pv/<scene>.webm and its marks (seconds from the start of the video) into $SP/pv/meta.json; build_full.py cuts the pieces.
 const L = require('./lib'), { sleep, CAST, http, Bot, chromium } = L, fs = require('fs'), os = require('os'), path = require('path');
 const SP = process.env.SP, OUT = SP + '/pv', REC = !!process.env.REC, PORT = +process.env.PORT || 8340, base = `http://localhost:${PORT}`;
@@ -25,6 +25,7 @@ const autoScroll = (p, sel, frac, ms) => p.evaluate(([sel, frac, ms]) => new Pro
   const f = () => { const k = Math.min(1, (performance.now() - t0) / ms), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; best.scrollTop = a + (b - a) * e; if (k < 1) requestAnimationFrame(f); else res(best.id || best.className); }; requestAnimationFrame(f);
 }), [sel, frac, ms]);
 
+const NEWVP = { uvh: true };   // the new games' recordings: the vh units of the board screens (see lib.js, stage)
 const SCENES = {
   // 8 players in one lobby, two of them really talking (a fake microphone plays speech-like sound), the others sit in through the game's own websocket
   async lobby(S) {
@@ -167,6 +168,101 @@ const SCENES = {
       await p.evaluate(k => { vipPage = k; vipOffers(); }, k); await sleep(500); marks[name] = mark(); await sleep(2200); marks[name + '_end'] = mark(); await S.shot(p, 'vip', name);
     }
     await S.finish(ctx, 'vip', marks);
+  },
+
+  // ---- the games added later (Dec 5). On a 1920x1080 page the desktop menu zoom (--uiz 1.5) also zooms the vh units of the board screens (the checkers board came out 1490 px high): lib.js stage({uvh}) puts them right
+  // the checkers board (Russian draughts): I play White with the engine's own best moves against the bot, the board then stands up in 3D; marks: board, tilt, cap1.. (a piece was taken), end
+  async shashka(S) {
+    const { ctx, p, t0 } = await S.stage({ video: REC ? OUT + '/v_shashka' : null, ...NEWVP }), mark = () => +((Date.now() - t0) / 1000).toFixed(2), marks = {};
+    await homeReady(p); await clean(p); await sleep(600); marks.start = mark();
+    await p.evaluate(() => { toMenu('mini'); }); await sleep(1200); marks.menu = mark();
+    await p.evaluate(() => { const me = shPlayerMe(), bt = shBotPlayer('mid'); shOpen({ mode: 'bot', lv: 'mid', my: 1, pl: [me, bt] }); window.__cap = 0; const o = shPlay; shPlay = function (G, mv) { if (mv.caps && mv.caps.length) window.__cap++; return o.apply(this, arguments); }; });
+    await sleep(1800); marks.board = mark(); let caps = 0, n = 0;
+    while (mark() - marks.board < 34 && n < 40) {
+      const st = await p.evaluate(() => { const G = SHU.G; return { over: !!(G && G.over), mine: !!(G && !G.over && !SHU.busy && shTurnMine()), cap: window.__cap }; });
+      if (st.cap > caps) { caps = st.cap; marks['cap' + caps] = mark(); await S.shot(p, 'shashka', 'cap' + caps); }
+      if (st.over) break; if (!st.mine) { await sleep(200); continue; }
+      const path = await p.evaluate(() => { const mv = shBot(SHU.G, 'mid'); return mv ? mv.path : null; }); if (!path) break;
+      await sleep(650); for (const c of path) { await p.evaluate(c => shTap(c), c); await sleep(520); } n++;
+      if (n === 4 && !marks.tilt) { await sleep(1200); await p.evaluate(() => shTilt()); marks.tilt = mark(); await sleep(1500); await S.shot(p, 'shashka', 'tilt'); }
+    }
+    await sleep(800); marks.end = mark(); await S.shot(p, 'shashka', 'end'); await S.finish(ctx, 'shashka', marks);
+  },
+  // the Magic (3D Wizard) chess: the hall's flight, then a scripted game tapped on the board; marks: open, hall, board, m1.. (the moves), cap3 / cap4 (the captures), end
+  async wizard(S) {
+    const { ctx, p, t0 } = await S.stage({ video: REC ? OUT + '/v_wizard' : null, ...NEWVP }), mark = () => +((Date.now() - t0) / 1000).toFixed(2), marks = {};
+    await homeReady(p); await clean(p); await sleep(600); marks.start = mark();
+    await p.evaluate(() => { toMenu('mini'); }); await sleep(900);
+    await p.evaluate(() => { const me = shPlayerMe(), bt = shBotPlayer('mid'); mcOpen({ mode: 'local', pl: [me, { name: bt.name, avatar: bt.avatar, frame: bt.frame }] }); }); marks.open = mark();
+    await p.waitForFunction(() => WZ.ready, null, { timeout: 150000 }); marks.hall = mark();
+    const fr = () => p.frames().find(f => /wizard-chess/.test(f.url())), fs_ = () => fr().evaluate(() => window.__wc ? window.__wc.state() : null).catch(() => null);
+    const until = async (f, ms) => { const t = Date.now(); while (Date.now() - t < ms) { if (await f()) return true; await sleep(250); } return false; };
+    await until(async () => { const f = fr(); return f && await f.evaluate(() => window.__wc ? !window.__wc.cam.anim && !window.__wc.state().introRunning : false).catch(() => false); }, 40000); await sleep(500); marks.board = mark(); await S.shot(p, 'wizard', 'board');
+    const sq88 = u => (+u[1] - 1) * 16 + 'abcdefgh'.indexOf(u[0]);
+    const tapPiece = async u => { const f = fr(), xy = await f.evaluate(sq => { const W = window.__wc; for (const h of [0.45, 0.65, 0.3, 0.85, 0.15, 1.0]) for (const dx of [0, -8, 8, -16, 16]) { const [x, y] = W.sqScreen(sq, h), r = W.pick(x + dx, y); if (r.piece && r.piece[2] === sq) return [x + dx, y]; } return W.sqScreen(sq, 0.45); }, sq88(u)); await f.evaluate(([x, y]) => window.__wc.onTap(x, y), xy); await sleep(900); };
+    const tapCell = async u => { const f = fr(), xy = await f.evaluate(sq => { const W = window.__wc, [x0, y0] = W.sqScreen(sq, 0); for (const [dx, dy] of [[0, 0], [0, -6], [0, 6], [-8, 0], [8, 0], [0, -12], [0, 12], [-14, -6], [14, -6], [-14, 6], [14, 6], [0, -18], [0, 18]]) { const r = W.pick(x0 + dx, y0 + dy); if (r.sq === sq && (!r.piece || r.piece[2] === sq)) return [x0 + dx, y0 + dy]; } return [x0, y0]; }, sq88(u)); await f.evaluate(([x, y]) => window.__wc.onTap(x, y), xy); await sleep(400); };
+    // a game for two on one phone (the page's own "2 players" mode: no engine thinking for half a minute on a software-drawn hall): a short scripted game with two captures (the spell of a capture); every move is tapped - a piece, then its cell
+    const line = ['e2e4', 'd7d5', 'e4d5', 'd8d5', 'b1c3', 'd5a5', 'd2d4', 'c7c6'], isCap = new Set(['e4d5', 'd8d5']);
+    for (let nm = 0; nm < line.length; nm++) {
+      const ok = await until(async () => { const s = await fs_(); return s && !s.busy && s.uci.length === nm && !s.gameOver; }, 30000); if (!ok) { console.log('wizard: stuck before move', nm); break; }
+      marks['m' + (nm + 1)] = mark(); if (isCap.has(line[nm])) marks['cap' + (nm + 1)] = mark();
+      await tapPiece(line[nm].slice(0, 2)); await tapCell(line[nm].slice(2, 4)); await sleep(isCap.has(line[nm]) ? 3200 : 1800); if (isCap.has(line[nm])) await S.shot(p, 'wizard', 'cap' + (nm + 1));
+    }
+    await until(async () => { const s = await fs_(); return s && !s.busy && !s.aiPending; }, 15000); await sleep(1200); marks.end = mark(); await S.shot(p, 'wizard', 'end'); await S.finish(ctx, 'wizard', marks);
+  },
+  // Mafia against the bots: the role card, then whatever phases the server runs (night, day, vote); my picks are made at once; marks: reveal, <phase><day>, shot (a night kill / vote overlay), end
+  async mafia(S) {
+    const { ctx, p, t0 } = await S.stage({ video: REC ? OUT + '/v_mafia' : null, ...NEWVP }), mark = () => +((Date.now() - t0) / 1000).toFixed(2), marks = {};
+    await homeReady(p); await clean(p); await sleep(600); marks.start = mark();
+    await p.evaluate(() => { toMenu('mini'); mfSolo(); });
+    await p.waitForFunction(() => MFX.on && MFX.v, null, { timeout: 40000 }); marks.reveal = mark(); await S.shot(p, 'mafia', 'reveal');
+    let last = '', ov = '', acted = '', t00 = mark();
+    while (mark() - t00 < +(process.env.MF_SECS || 80)) {
+      const v = await p.evaluate(() => { const v = MFX.v; return v ? { ph: v.phase, day: v.day, you: v.you, role: v.role, pick: v.pick, alive: v.alive, ready: v.ready, ov: document.getElementById('mfOv').className } : null; });
+      if (!v) { await sleep(300); continue; }
+      const key = v.ph + v.day; if (key !== last) { last = key; marks[key] = mark(); await S.shot(p, 'mafia', key); console.log('phase', key, v.role); }
+      if (v.ov !== ov) { ov = v.ov; if (/shot|red|out|card|tie|save/.test(ov)) { marks['ov_' + mark()] = mark(); } }
+      if ((v.ph === 'night' || v.ph === 'vote') && v.pick === undefined && acted !== key) { acted = key; await sleep(1500); const i = await p.evaluate(() => { for (let i = 0; i < MFX.v.alive.length; i++) if (mfTarget(i)) return i; return -1; }); if (i >= 0) await p.evaluate(i => mfPick(i), i); }
+      if (v.ph === 'day' && !v.ready && acted !== key) { acted = key; await sleep(4500); await p.evaluate(() => mfGo()); }
+      if (v.ph === 'over') break; await sleep(300);
+    }
+    marks.end = mark(); await S.shot(p, 'mafia', 'end'); await S.finish(ctx, 'mafia', marks);
+  },
+  // air hockey against the bot: my mallet chases the puck through the game's own mallet target (what a finger sets); marks: open, play, goalMe1.. / goalBot1.. (a goal), end
+  async hockey(S) {
+    const { ctx, p, t0 } = await S.stage({ video: REC ? OUT + '/v_hockey' : null, ...NEWVP }), mark = () => +((Date.now() - t0) / 1000).toFixed(2), marks = {};
+    await homeReady(p); await clean(p); await sleep(600); marks.start = mark();
+    await p.evaluate(() => { toMenu('mini'); hkOpen({ mode: 'bot', lv: 'mid', to: 5 });
+      window.__hkAI = setInterval(() => { if (!HK.on) return; const pk = HK.pk, m = HK.ml[0]; let tx, tz;   // my mallet: get behind the puck on the line to the far goal, then drive through it
+        let dx = 100 - pk.x, dz = -pk.z * 0.6; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+        if (pk.x < 22) { const s = (m.x - pk.x) * dx + (m.z - pk.z) * dz, off = Math.abs((m.x - pk.x) * -dz + (m.z - pk.z) * dx);
+          if (s < -9 && s > -40 && off < 10) { tx = pk.x + dx * 45; tz = pk.z + dz * 45; } else { tx = pk.x - dx * 19; tz = pk.z - dz * 19; } }
+        else { tx = -62; tz = pk.z * 0.4; } m.tx = tx; m.tz = tz; }, 20); });
+    marks.open = mark(); await sleep(2500); marks.play = mark(); let sc0 = [0, 0];
+    while (mark() - marks.play < 44) {
+      const sc = await p.evaluate(() => HK.sc.slice());
+      for (const k of [0, 1]) if (sc[k] > sc0[k]) { sc0[k] = sc[k]; marks[(k ? 'goalBot' : 'goalMe') + sc[k]] = mark(); await S.shot(p, 'hockey', (k ? 'goalBot' : 'goalMe') + sc[k]); }
+      if (await p.evaluate(() => !HK.on || HK.sc[0] >= HK.to || HK.sc[1] >= HK.to)) break; await sleep(120);
+    }
+    await sleep(1200); marks.end = mark(); await S.shot(p, 'hockey', 'end'); await S.finish(ctx, 'hockey', marks);
+  },
+  // table tennis (3D) against the bot: a tap tosses the ball, a second tap strikes it; my racket then meets every ball the way the bot's does (the game's own meeting point); marks: open, serve, rally<n> (the longest rally so far), end
+  async tennis(S) {
+    const { ctx, p, t0 } = await S.stage({ video: REC ? OUT + '/v_tennis' : null, ...NEWVP }), mark = () => +((Date.now() - t0) / 1000).toFixed(2), marks = {};
+    await homeReady(p); await clean(p); await sleep(600); marks.start = mark();
+    await p.evaluate(() => { toMenu('mini'); tbtOpen({ mode: 'bot', lv: 'mid', to: 7 });
+      window.__tbAI = setInterval(() => { if (!TBT.on) return; const P = TBT.p[0];
+        if (TBT.st === 'rally' && TBT.last === 1 && TBT.path && TBT.pathK === 0) { const m = tbtMeet(TBT.path, 0); if (m) { P.tz = m.z; P.tlx = m.l; } } else if (TBT.st === 'rally') { P.tz = 0; P.tlx = TBT_K.pl; } }, 20); });
+    marks.open = mark(); await sleep(4500); await S.shot(p, 'tennis', 'open'); let best = 0, pts = 0, tossAt = 0;
+    while (mark() - marks.open < 60) {
+      const s = await p.evaluate(() => ({ st: TBT.st, tossed: !!TBT.tossed, hs: TBT.humanServe, rally: TBT.rally | 0, sc: TBT.sc.join(','), on: TBT.on }));
+      if (!s.on) break;
+      if (s.st === 'serve' && s.hs && !s.tossed) { await sleep(600); await p.mouse.click(640, 560); marks.serve = marks.serve || mark(); tossAt = Date.now(); }
+      else if (s.st === 'serve' && s.hs && s.tossed && Date.now() - tossAt > 350 && Date.now() - tossAt < 1500) { await p.mouse.click(640, 560); tossAt = 1e15; }
+      if (s.rally > best) { best = s.rally; if (best >= 3) { marks['rally' + best] = mark(); await S.shot(p, 'tennis', 'rally' + best); } }
+      if (s.sc.split(',').some(v => +v >= 7)) break; await sleep(120);
+    }
+    await sleep(1200); marks.end = mark(); await S.shot(p, 'tennis', 'end'); console.log('tennis best rally', best); await S.finish(ctx, 'tennis', marks);
   },
 };
 
