@@ -913,40 +913,94 @@ if (CHAN_BANK.problems.length) console.error("channel bank:", CHAN_BANK.problems
 const chanNow = () => Date.now() + (+process.env.CHAN_TIME_SHIFT_MS || 0);   // the shift is for tests only
 const chanState = () => { db.meta = db.meta || {}; return db.meta.chan = db.meta.chan || {i: 0, next: 0, last: 0, err: "", errAt: 0}; };
 const chanLink = cat => /^https:\/\/t\.me\//.test(TG_APP_LINK) ? TG_APP_LINK.split("?")[0] + "?startapp=c_ch_" + cat : "";   // every kind of post has its own ad name: /src shows which kind brings players
+// Errors of the channel (the owner, Dec 6: "Botga habar kelibdi lekin kanalga 10da post tashalgan" = the bot told him "Kanalga post yuborilmadi: fetch failed. Botni kanalga administrator qiling" while the post went out ten minutes later by itself).
+// The old text asked for an administrator for ANY error; "fetch failed" is the NETWORK (DNS, a reset or closed socket, a timeout: the first request after a cold start of a sleeping free instance often fails), not a missing right.
+// Now: a request that failed on the network is tried again at once (CHAN_RETRY_MS: 3 s, 10 s, 30 s, 60 s) - only what never reached Telegram (or what Telegram refused with "too many requests"); a request that timed out may have been delivered, so it is
+// left to the slot's own retry (CHAN_AGAIN_MS, 10 minutes). The owner is told about a network failure only when it lasts CHAN_ALERT_AFTER_MS (30 minutes), about a refusal of Telegram at once (with the administrator advice only when it is about rights),
+// and he is told when it passed. The text of an error now carries the reason ("fetch failed (UND_ERR_SOCKET: other side closed)"). All three can be shortened by environment variables (only the tests do).
+const CHAN_RETRY = String(process.env.CHAN_RETRY_MS || "3000,10000,30000,60000").split(",").map(Number).filter(x => x >= 0), CHAN_AGAIN_MS = +process.env.CHAN_AGAIN_MS || 10 * 60e3;
+const CHAN_ALERT_AFTER_MS = process.env.CHAN_ALERT_AFTER_MS !== undefined && process.env.CHAN_ALERT_AFTER_MS !== "" ? +process.env.CHAN_ALERT_AFTER_MS : 30 * 60e3;
+const SAFE_NET = /^(EAI_AGAIN|ENOTFOUND|ECONNREFUSED|ECONNRESET|ENETUNREACH|EHOSTUNREACH|EPIPE|UND_ERR_CONNECT_TIMEOUT|UND_ERR_SOCKET)$/;   // the request did not reach Telegram (or its socket was already closed)
+let chanLadder = CHAN_RETRY;
+const netCode = e => { const c = e && e.cause; return !c ? "" : String(c.code || (Array.isArray(c.errors) && c.errors[0] && c.errors[0].code) || ""); };
+function errText(e) {   // "fetch failed" alone says nothing: add what undici knew
+  const m = String((e && e.message) || e), c = e && e.cause; if (!c) return m;
+  const code = netCode(e), cm = String(c.message || (Array.isArray(c.errors) && c.errors[0] && c.errors[0].message) || "");
+  return `${m} (${[code, cm && cm !== code ? cm : ""].filter(Boolean).join(": ") || "no detail"})`;
+}
+function chanErrKind(e) {   // "net": the server could not reach Telegram (or Telegram was busy): it passes by itself; "rights": Telegram says the bot may not post there; "other"
+  const m = String((e && e.message) || e), code = netCode(e);
+  if (e && (e.name === "TimeoutError" || e.name === "AbortError")) return "net";
+  if (m === "fetch failed" || /^(EAI_AGAIN|ENOTFOUND|ECONNREFUSED|ECONNRESET|ENETUNREACH|EHOSTUNREACH|EPIPE|ETIMEDOUT|UND_ERR_[A-Z_]+)$/.test(code)) return "net";
+  if (e && (e.tgCode === 429 || e.tgCode >= 500)) return "net";
+  if ((e && (e.tgCode === 401 || e.tgCode === 403)) || /chat not found|not enough rights|have no rights|not a member|was kicked|write_forbidden|admin_required|peer_id_invalid|forbidden|unauthorized/i.test(m)) return "rights";
+  return "other";
+}
+const chanSafeRetry = e => !!e && (e.tgCode === 429 ? +e.retryAfter <= 60 : e.message === "fetch failed" && SAFE_NET.test(netCode(e)));
+async function chanRetry(fn) {   // one request of the channel; the waits come from chanLadder (the owner's /chan now waits for the answer: a short one)
+  for (let i = 0; ; i++) {
+    try { return await fn(); }
+    catch (e) {
+      if (i >= chanLadder.length || !chanSafeRetry(e)) throw e;
+      const wait = e.tgCode === 429 ? Math.max(chanLadder[i], (+e.retryAfter + 0.5) * 1000) : chanLadder[i];
+      console.error(`chan: ${errText(e)}: trying again in ${Math.round(wait / 100) / 10} s`); await new Promise(r => setTimeout(r, wait));
+    }
+  }
+}
+const chanTg = (method, body) => chanRetry(() => tgApi(method, body, 25e3));
 async function chanPhoto(chat, file, caption, markup, quiet) {   // sendPhoto with the picture uploaded from disk (multipart); tgPhoto below is the receipt one
-  const fd = new FormData(); fd.append("chat_id", chat); fd.append("caption", caption); fd.append("parse_mode", "HTML"); fd.append("disable_notification", quiet ? "true" : "false");
-  if (markup) fd.append("reply_markup", JSON.stringify(markup));
-  fd.append("photo", new Blob([fs.readFileSync(file)], {type: "image/jpeg"}), path.basename(file));
-  const r = await fetch(`${process.env.TG_API_BASE || "https://api.telegram.org"}/bot${TG_BOT_TOKEN}/sendPhoto`, {method: "POST", body: fd});
-  const j = await r.json().catch(() => ({})); if (!j.ok) throw new Error(`sendPhoto: ${j.description || r.status}`); return j.result;
+  const bytes = fs.readFileSync(file);
+  return chanRetry(async () => {
+    const fd = new FormData(); fd.append("chat_id", chat); fd.append("caption", caption); fd.append("parse_mode", "HTML"); fd.append("disable_notification", quiet ? "true" : "false");
+    if (markup) fd.append("reply_markup", JSON.stringify(markup));
+    fd.append("photo", new Blob([bytes], {type: "image/jpeg"}), path.basename(file));
+    const r = await fetch(`${process.env.TG_API_BASE || "https://api.telegram.org"}/bot${TG_BOT_TOKEN}/sendPhoto`, {method: "POST", body: fd, signal: AbortSignal.timeout(60e3)});
+    const j = await r.json().catch(() => ({}));
+    if (!j.ok) { const e = new Error(`sendPhoto: ${j.description || r.status}`); e.tgCode = j.error_code || r.status; e.retryAfter = j.parameters && j.parameters.retry_after; throw e; }
+    return j.result;
+  });
 }
 async function chanPoll(f, common, kb) {   // a poll or a quiz poll (the right answer and a short explanation show after the vote)
   const body = {...common, question: f.question, options: f.options, is_anonymous: true};
   if (f.kind === "quiz") Object.assign(body, {type: "quiz", correct_option_id: f.correct, explanation: f.explanation});
   const c = chanState();
-  if (kb && c.pollKb !== false) { try { return await tgApi("sendPoll", {...body, reply_markup: kb}); } catch (e) { if (!/markup|button|keyboard/i.test(e.message)) throw e; c.pollKb = false; markDirty(); } }   // a poll that refuses the Play button is sent without it from now on
-  return tgApi("sendPoll", body);
+  if (kb && c.pollKb !== false) { try { return await chanTg("sendPoll", {...body, reply_markup: kb}); } catch (e) { if (!/markup|button|keyboard/i.test(e.message)) throw e; c.pollKb = false; markDirty(); } }   // a poll that refuses the Play button is sent without it from now on
+  return chanTg("sendPoll", body);
 }
 async function chanSendItem(it, cat, quiet) {   // it: a post of the bank, or {html: {uz, en}} (the data posts, already escaped)
   const qz = it.quiz && it.id && /^Q[0-9]+$/.test(it.id) && /^https:\/\/t\.me\//.test(TG_APP_LINK);   // a quiz post: the button opens the SAME question in the game, a right answer there pays coins (the channel cannot tell who voted)
   const link = qz ? TG_APP_LINK.split("?")[0] + "?startapp=q_" + it.id : chanLink(cat), kb = link ? {inline_keyboard: [[{text: qz ? "🎁 Sovg'ani olish · Get your gift" : "🎮 O'ynash · Play", url: link}]]} : undefined, common = {chat_id: CHAN_ID, disable_notification: !!quiet};
-  if (it.html) return tgApi("sendMessage", {...common, text: `${it.html.uz}\n\n${it.html.en}${link ? `\n\n▶ <a href="${plan.esc(link)}">O'ynash · Play</a>` : ""}`, parse_mode: "HTML", disable_web_page_preview: true, reply_markup: kb});
+  if (it.html) return chanTg("sendMessage", {...common, text: `${it.html.uz}\n\n${it.html.en}${link ? `\n\n▶ <a href="${plan.esc(link)}">O'ynash · Play</a>` : ""}`, parse_mode: "HTML", disable_web_page_preview: true, reply_markup: kb});
   const f0 = plan.format(it, {link});
   if (f0.kind === "quiz" && qz) {   // a picture card with the question and the options first, the quiz poll right under it (a poll cannot carry a picture); no card file or Telegram refusing it: the poll alone
     const card = path.join(__dirname, "channel", `qc_${it.id}.jpg`);
     if (fs.existsSync(card)) { try { const m = await chanPhoto(CHAN_ID, card, "", undefined, quiet); return await chanPoll(f0, {...common, reply_parameters: {message_id: m.message_id, allow_sending_without_reply: true}}, kb); } catch (e) { console.error("chan: quiz card:", e.message); } }
   }
   if (f0.kind === "poll" || f0.kind === "quiz") return chanPoll(f0, common, kb);
-  const go = f => f.kind === "photo" ? chanPhoto(CHAN_ID, path.join(__dirname, "channel", path.basename(f.img)), f.html, kb, quiet) : tgApi("sendMessage", {...common, text: f.html, parse_mode: "HTML", disable_web_page_preview: true, reply_markup: kb});
+  const go = f => f.kind === "photo" ? chanPhoto(CHAN_ID, path.join(__dirname, "channel", path.basename(f.img)), f.html, kb, quiet) : chanTg("sendMessage", {...common, text: f.html, parse_mode: "HTML", disable_web_page_preview: true, reply_markup: kb});
   try { return await go(f0); }
   catch (e) { if (!/parse|entit|tag/i.test(e.message)) throw e; console.error("chan: Telegram refused the quote blocks, posting this one plain:", e.message); return go(plan.format(it, {link, plain: true})); }   // quote blocks are the new look; the old plain one is the fallback
 }
 let chanBusy = false;
-function chanFail(c, e) {
-  c.err = String(e.message || e).slice(0, 200); const now = Date.now(); markDirty();
-  if (now - (+c.errAt || 0) > 6 * 3600e3) { c.errAt = now; if (ADMIN_TG) tgApi("sendMessage", {chat_id: ADMIN_TG, text: "📢 Kanalga post yuborilmadi: " + c.err + "\nBotni kanalga administrator qiling (Post messages huquqi bilan)."}).catch(() => {}); }
+function chanFail(c, e) {   // a post failed: the reason is written down, the owner is told only when it is worth it (see the note above chanPhoto), the slot is tried again after CHAN_AGAIN_MS
+  const kind = chanErrKind(e), t = Date.now(), fresh = !c.failAt || t - (+c.failLast || 0) > 3 * 3600e3;   // (failures more than 3 hours apart are two streaks: the day's cut-off ends one)
+  c.err = errText(e).slice(0, 200); if (fresh) { c.failAt = t; c.failN = 0; c.alerted = 0; }
+  c.failN = (c.failN | 0) + 1; c.failLast = t; markDirty();
+  const quiet = kind === "net" && t - c.failAt < CHAN_ALERT_AFTER_MS;   // the network failed for a moment: the next try usually passes, nobody needs a message for that
+  if (!quiet && ADMIN_TG && t - (+c.errAt || 0) > 6 * 3600e3) {
+    const mins = Math.round((t - c.failAt) / 60e3), again = Math.max(1, Math.round(CHAN_AGAIN_MS / 60e3));
+    const why = kind === "rights" ? "\nBotni kanalga administrator qiling (Post messages huquqi bilan)."
+      : kind === "net" ? `\nBu tarmoq xatosi: server Telegram'ga ulana olmayapti (bot huquqi bilan bog'liq emas). ${mins} daqiqadan beri; server har ${again} daqiqada qayta urinadi.`
+      : `\nServer ${again} daqiqadan keyin qayta urinadi.`;
+    tgApi("sendMessage", {chat_id: ADMIN_TG, text: "📢 Kanalga post yuborilmadi: " + c.err + why}, 25e3).then(() => { c.errAt = Date.now(); c.alerted = 1; markDirty(); }).catch(() => {});   // (a message that did not arrive is tried again at the next failure)
+  }
   return c.err;
 }
+function chanOk(c) {   // a post went out: the streak of failures is over; an owner who was told about it is told that it passed
+  if (c.alerted && ADMIN_TG) tgApi("sendMessage", {chat_id: ADMIN_TG, text: "✅ Kanalga post chiqdi: oldingi xato o'tib ketdi."}, 25e3).catch(() => {});
+  c.failAt = c.failN = c.failLast = c.alerted = 0;
+}
+const chanSave = () => { markDirty(); return Promise.resolve(saving).catch(() => {}).then(() => flush(true)).catch(() => {}); };   // the post is out: write it down at once (the free database saves in batches of 15 minutes), so that a restart which did not reach the save cannot send the day's posts again
 // Posts made from real game data (the weekly top, player-count milestones). They wait in db.meta.chan.ev, go out before the next ready-made post, and are dropped when they get old.
 // A player's name appears only when they switched "name in the channel" on (prefs.chanName); everybody else is "a player". No prize amounts are ever posted.
 const CHAN_NAMES = !/^(0|false|no)$/i.test(process.env.CHAN_NAMES || "1"), CHAN_EV_MAX_AGE = 3 * 864e5, CHAN_MILES = [50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000];
@@ -969,9 +1023,9 @@ function chanMilestone() {   // the number of players who have played at least o
     uz: `🎉 ${hit} dan ortiq o'yinchi!\nRoyal Billiard 8 da ${hit} dan ortiq kishi o'ynadi. Har bir o'yinchiga rahmat!`,
     en: `🎉 ${hit}+ players!\nMore than ${hit} people have played Royal Billiard 8. Thank you, everyone!`}});
 }
-async function chanPostSlot(slot, day, now, kind) {   // sends what this slot needs: "ok", "busy" or the error text (tried again in 10 minutes); kind: the owner asks for a kind
+async function chanPostSlot(slot, day, now, kind, manual) {   // sends what this slot needs: "ok", "busy" or the error text (tried again in 10 minutes); kind: the owner asks for a kind; manual: the owner's /chan now waits for the answer (a short ladder of retries)
   const c = chanState(); if (chanBusy) return "busy";
-  chanBusy = true;
+  chanBusy = true; chanLadder = manual ? CHAN_RETRY.slice(0, 2) : CHAN_RETRY;
   try {
     plan.migrate(CHAN_BANK, c);
     const n = CHAN_OPT.slots.length, quiet = CHAN_OPT.silent && (c.today | 0) > 0;   // only the first post of the day makes a sound
@@ -983,9 +1037,9 @@ async function chanPostSlot(slot, day, now, kind) {   // sends what this slot ne
       await chanSendItem(pk.item, pk.cat, quiet); plan.commit(c, pk.item, day);
     }
     c.done = c.done || []; if (!c.done.includes(slot)) c.done.push(slot);
-    c.today = (c.today | 0) + 1; c.total = (c.total | 0) + 1; c.last = now; c.err = ""; c.retryAt = 0; markDirty();
+    c.today = (c.today | 0) + 1; c.total = (c.total | 0) + 1; c.last = now; c.err = ""; c.retryAt = 0; chanOk(c); chanSave();
     return "ok";
-  } catch (e) { c.retryAt = now + 10 * 60e3; return chanFail(c, e); }
+  } catch (e) { c.retryAt = chanNow() + CHAN_AGAIN_MS; return chanFail(c, e); }
   finally { chanBusy = false; }
 }
 function chanTick() {
@@ -1004,7 +1058,8 @@ function chanReport() {   // the owner's /chan: today, the bank, the next days
   if ((c.ev || []).length) lines.push(`Natija postlari kutyapti: ${c.ev.length}`);
   lines.push("Bank (shu aylanishda yuborilgan/jami): " + Object.entries(st).map(([k, v]) => `${k} ${v.used}/${v.size}`).join(" · "), "Keyingi kunlar:", ...plan.outlook(CHAN_OPT, now, 3));
   if (CHAN_BANK.problems.length) lines.push(`⚠️ Bankda ${CHAN_BANK.problems.length} ta muammo bor (server logiga qarang)`);
-  if (c.err) lines.push("Oxirgi xato: " + c.err);
+  if (c.last) { const lt = new Date(+c.last + 5 * 3600e3).toISOString(); lines.push(`Oxirgi post: ${lt.slice(5, 10)} ${lt.slice(11, 16)} (Toshkent)`); }
+  if (c.err) lines.push("Oxirgi xato: " + c.err + (c.failAt ? ` (${c.failN | 0} marta, ${Math.round((Date.now() - c.failAt) / 60e3)} daqiqadan beri; hali post chiqmagan)` : ""));
   return lines.join("\n");
 }
 async function botCommand(cmd, m, arg) {   // /start, /stop and /id typed in the bot chat (the owner also: /src, /chan, /orders, /stars)
@@ -1020,7 +1075,7 @@ async function botCommand(cmd, m, arg) {   // /start, /stop and /id typed in the
       const c = chanState(), now = chanNow(), day = plan.localDay(now), n = CHAN_OPT.slots.length;
       if (c.day !== day.key) { c.day = day.key; c.done = []; c.today = 0; }
       let slot = 0; while (slot < n - 1 && (c.done || []).includes(slot)) slot++;   // the first slot of today that has not gone out (the last one when all have)
-      const r = await chanPostSlot(slot, day, now, plan.CATS.includes(parts[1]) && parts[1] !== "dated" ? parts[1] : "");
+      const r = await chanPostSlot(slot, day, now, plan.CATS.includes(parts[1]) && parts[1] !== "dated" ? parts[1] : "", true);
       note = r === "ok" ? "✅ Post yuborildi.\n" : "❌ " + r + "\n";
     }
     return tgApi("sendMessage", {chat_id: m.chat.id, text: note + chanReport()});
@@ -1899,10 +1954,10 @@ async function tgCheck() {
   if (!TG_BOT_TOKEN) return;
   try { const me = await tgApi("getMe"); TG_ME.user = me && me.username || ""; TG_ME.err = ""; } catch (e) { TG_ME.user = ""; TG_ME.err = String(e.message).slice(0, 80); console.error("Telegram bot token check failed:", e.message); }
 }
-async function tgApi(method, body) {
-  const r = await fetch(`${process.env.TG_API_BASE || "https://api.telegram.org"}/bot${TG_BOT_TOKEN}/${method}`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {})});
+async function tgApi(method, body, ms) {   // ms (optional): give up after that long (the channel's posts; the others wait as long as the network does)
+  const r = await fetch(`${process.env.TG_API_BASE || "https://api.telegram.org"}/bot${TG_BOT_TOKEN}/${method}`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {}), ...(ms ? {signal: AbortSignal.timeout(ms)} : {})});
   const j = await r.json().catch(() => ({}));
-  if (!j.ok) throw new Error(`${method}: ${j.description || r.status}`);
+  if (!j.ok) { const e = new Error(`${method}: ${j.description || r.status}`); e.tgCode = j.error_code || r.status; e.retryAfter = j.parameters && j.parameters.retry_after; throw e; }   // (tgCode / retryAfter: the channel tells "Telegram refused" from "the network failed")
   return j.result;
 }
 const playSkus = () => Object.keys(SKUS).filter(k => /^(gems|cash)_\d+$/.test(k) && (SKUS[k].gems || SKUS[k].cash) && !SKUS[k].coins && !SKUS[k].legacy);   // what Google Play sells: the six 💎 packs and the six 💵 packs (not the old orders, not the coin packs)
