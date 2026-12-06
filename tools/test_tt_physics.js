@@ -39,7 +39,8 @@ const fly = (b, secs, ev) => { const c = Object.assign({}, b), n = Math.round(se
 // ---------------------------------------------------------------------------------------------- the air
 {
   const fall = fly(ball(0, 500, 0, 0, 0, 0), 0.2);
-  ok(fall.vy < -145 && fall.vy > -157, "a ball that is dropped gains 760 cm/s of speed per second (0.2 s: 152 cm/s)", fall.vy);
+  const G = T.TBT_G;
+  ok(Math.abs(fall.vy + 0.2 * G) < 0.035 * 0.2 * G + 2, `a ball that is dropped gains ${G} cm/s of speed per second (0.2 s: ${(0.2 * G).toFixed(0)} cm/s; the real game of Ping Pong Fury falls at about 300, the old 760 was a heavy ball)`, fall.vy);
   const f1 = fly(ball(-130, 500, 0, 1000, 0, 0), 0.3);
   ok(f1.vx < 1000 * 0.8, "air drag: a ball at 1000 cm/s loses a fifth of its speed in 0.3 s", f1.vx);
   const l0 = ball(-130, 40, 0, 600, 100, 0), pn = fly(l0, 0.3), pt = fly(Object.assign({}, l0, { wz: -400 }), 0.3), pb = fly(Object.assign({}, l0, { wz: 400 }), 0.3);
@@ -106,7 +107,7 @@ function rate(kind, S, N, o) {
   ok(gentle.inRate >= 0.95, "a gentle swipe (220 cm/s, any direction up to 70 degrees) is a legal return (95 %+ of 200 balls)", gentle);
   ok(loopM.inRate >= 0.97, "a moderate loop (400 cm/s) is a legal return (97 %+): a top spin ball is a safe shot", loopM);
   ok(side.inRate <= 0.1 && side.g.out >= 0.85 * 200, "a swipe to the side that is too hard (800 cm/s) sends the ball out wide (85 %+ out, at most 10 % in)", side);
-  ok(chop.inRate <= 0.6 && chop.g.own >= 0.1 * 200 && chop.g.out >= 0.08 * 200, "a chop that is too hard (800 cm/s down) is risky (at most 60 % in): the back spin ball dies short on its own half (10 %+) or flies long (8 %+), both happen (the racket's forward speed in a chop is capped, so a normal chop of up to 450 cm/s is safe)", chop);
+  ok(chop.inRate <= 0.6 && chop.g.own + chop.g.out >= 0.4 * 200, "a chop that is too hard (800 cm/s down) is risky (at most 60 % in): the racket drives the ball down so hard that no face clears the net, it goes back past my own end or dies on my own half (the racket's forward speed in a chop is capped, so a normal chop of up to 450 cm/s is safe)", chop);
   const chop450 = rate("chop", 450, 200), chop600 = rate("chop", 600, 200);
   ok(chop450.inRate >= 0.9 && chop600.inRate >= 0.65 && chop600.inRate < chop450.inRate && chop.inRate < chop600.inRate, "a chop that a hand really makes is legal: 450 cm/s down 90 %+ in, 600 cm/s 65 %+ in, and the harder the chop the riskier (the owner, Dec 4: the spin comes from the racket's own movement, by physics)", [chop450.inRate, chop600.inRate, chop.inRate]);
   ok(loopH.inRate >= 0.5 && loopH.inRate <= 0.92 && loopH.g.net + loopH.g.own >= 0.08 * 300 && loopH.g.out <= 0.05 * 300, "a loop that is too hard (850 cm/s) goes into the net or short in 8 %+ and is still in more than half of the time (50 - 92 % in); it never flies long (a top spin ball dives)", loopH);

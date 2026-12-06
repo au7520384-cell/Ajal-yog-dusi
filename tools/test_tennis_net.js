@@ -67,7 +67,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     ok(base0.W > 300 && base0.H > 60, "the band's pixels can be read from the background canvas", base0);
     const hit1 = await p.evaluate(() => T_ball(8, 30, 400, 0, 1));
     ok(hit1 && hit1.kind === 1 && hit1.s === -1, "a ball that flies into the net's mesh starts the ripple (kind 1; from my end the top goes UP the picture)", hit1);
-    const expX = await p.evaluate(() => tbtProj(0, TBT_N * 0.6, 30)[0] * TBF.img.naturalWidth / TBT_CW);
+    const expX = await p.evaluate(() => (TBT_Z.cx + (tbtProj(0, TBT_N * 0.6, 30)[0] - TBT_Z.tx) / TBT_Z.k) * TBF.img.naturalWidth / TBT_CW);   // (Dec 6: the picture is zoomed out - TBT_Z - and the ripple is in the picture's own pixels: the zoom is undone)
     ok(hit1 && Math.abs(hit1.xh - expX) < 1, "the ripple starts where the ball touched (z = 30 cm -> picture x " + Math.round(expX) + ")", { hit1, expX });
     ok(hit1 && hit1.xh > 836 && hit1.xh < 1236, "z = +30 cm is to the RIGHT of the net's middle", hit1);
     // frames by hand
@@ -90,8 +90,8 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     ok(over.n === 0 && over.nw === null, "when it is over the band is the picture again, pixel for pixel (no pixel differs) and the state is cleared", over);
     if (SHOT) { await p.evaluate(() => { T_ball(8, 30, 400, 0, 1); T_at(0.12); }); await p.screenshot({ path: path.join(SHOT, "net_ripple.png") }); await p.evaluate(() => T_at(1.3)); }
 
-    // --- the cord on top, the speed, the side
-    const cord = await p.evaluate(() => T_ball(17.5, -20, 400, 0, 2)), slow = await p.evaluate(() => T_ball(12, 0, 220, 0, 3)), fast = await p.evaluate(() => T_ball(8, 0, 800, 0, 4)), far = await p.evaluate(() => T_ball(8, -30, 400, 1, 5));
+    // --- the cord on top, the speed, the side   (Dec 6: the ball is 2.2 cm in radius, not 3.2: the one that brushes the cord is 16.5 cm up, it was 17.5)
+    const cord = await p.evaluate(() => T_ball(16.5, -20, 400, 0, 2)), slow = await p.evaluate(() => T_ball(12, 0, 220, 0, 3)), fast = await p.evaluate(() => T_ball(8, 0, 800, 0, 4)), far = await p.evaluate(() => T_ball(8, -30, 400, 1, 5));
     ok(cord && cord.kind === 2, "a ball that hits the cord on top starts it as kind 2", cord);
     ok(cord && hit1 && cord.A < hit1.A, "...a smaller ripple than the mesh's", { cord, hit1 });
     ok(slow && fast && fast.A > slow.A * 1.2, "a harder ball makes a bigger ripple than a soft one", { slow, fast });

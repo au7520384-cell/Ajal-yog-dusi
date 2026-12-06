@@ -94,7 +94,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     // ------------------------------------------------------------------ the ball, the net, the rules
     await fresh(p, { mode: "bot", lv: "mid", to: 7 });
     await p.evaluate(() => { window.__s = []; for (const k of ["paddle", "tbounce", "netHit"]) { const f = Snd[k]; Snd[k] = (...a) => { window.__s.push(k); return f.apply(Snd, a); }; } });
-    let r = await put(p, { last: 0, bn: [0, 0], b: { x: 60, y: 40, z: 0 }, p: { 1: [0, 12] } }) && await run(p, 1.2);
+    let r = await put(p, { last: 0, bn: [0, 0], b: { x: 60, y: 40, z: 0 }, p: { 1: [0, 12] } }) && await run(p, 3);   // (Dec 6: gravity 300 instead of 760: the second bounce comes at about 1.4 s, not 0.8)
     ok(r.st === "point" && r.sc.join() === "1,0" && r.why === "double", "a ball that bounces twice on the other half (it was not returned) is a point for the one who hit it", r);
     r = await put(p, { last: 0, bn: [0, 0], b: { x: -60, y: 30, z: 0 } }) && await run(p, 1);
     ok(r.st === "point" && r.sc.join() === "0,1" && r.why === "own", "a ball that falls on the hitter's own half is a point for the other side", r);
@@ -140,7 +140,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     // ------------------------------------------------------------------ the bot
     const spd = lv => p.evaluate(([lv, HS]) => { const hs = eval(HS); tbtOpen({ mode: "bot", lv, to: 99 }); TBT.tok++; cancelAnimationFrame(TBT.raf); TBT.seed = 11; tbtReset(1); let top = 0, pts = 0; for (let i = 0; i < 3600; i++) { hs(false); tbtStep(1 / 60); top = Math.max(top, Math.hypot(TBT.p[1].vz, TBT.p[1].vl)); } return { top, pts: TBT.sc.join() }; }, [lv, HS]);
     const se = await spd("easy"), sm = await spd("mid"), sh = await spd("hard");
-    ok(se.top <= 330 * 1.01 && sm.top <= 540 * 1.01 && sh.top <= 840 * 1.01 && se.top > 100 && sh.top > sm.top && sm.top > se.top, "the bot's paddle is as fast as its level says (easy 330, mid 540, hard 840 cm/s at most) and it moves", [se, sm, sh]);
+    ok(se.top <= 330 * 1.01 && sm.top <= 700 * 1.01 && sh.top <= 900 * 1.01 && se.top > 100 && sh.top > sm.top && sm.top > se.top, "the bot's paddle is as fast as its level says (easy 330, mid 700, hard 900 cm/s at most: Dec 6, the ball is slower now, so the bot's racket is faster to keep up) and it moves", [se, sm, sh]);
     const ret = lv => p.evaluate(([lv, HS]) => { const hs = eval(HS); let back = 0, N = 30; for (let i = 0; i < N; i++) { tbtOpen({ mode: "bot", lv, to: 99 }); TBT.tok++; cancelAnimationFrame(TBT.raf); TBT.seed = 1000 + i * 7; tbtReset(0); TBT.first = 0; TBT.sc = [0, 0]; tbtServe(); for (let k = 0; k < 600 && TBT.st !== "point" && TBT.rally < 2; k++) { hs(true, 40, 230); tbtStep(1 / 60); } if (TBT.rally >= 2) back++; } return { back, N }; }, [lv, HS]);
     const re = await ret("easy"), rm = await ret("mid"), rh = await ret("hard");
     ok(rh.back >= 26 && rm.back >= 22 && re.back >= 15 && rh.back > re.back && rm.back > re.back - 1, "the bot returns my serve: hard almost always, mid mostly, easy less often", [re, rm, rh]);

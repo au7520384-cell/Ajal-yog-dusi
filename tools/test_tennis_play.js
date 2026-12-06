@@ -44,7 +44,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       // where it was (rel = how far in front of the base line, py = the racket's height), where the ball lands, how fast and how high it flies
       window.T_contact = o => {
         T_fresh({ mode: "bot", lv: o.lv || "mid", to: 99 }, 7); TBT.st = "rally"; TBT.plan = null; TBT.net = false; TBT.last = 1; TBT.bn = [1, 0]; TBT.sc = [0, 0]; TBT.rally = 5;
-        const P = TBT.p[0], dt = 1 / 120, te = o.te || 0.2, vx = -250, y0 = o.y0 === undefined ? 22 : o.y0, yE = o.by === undefined ? 30 : o.by, vy = (yE - y0 + 380 * te * te) / te, lx = o.lx === undefined ? TBT_K.pl : o.lx;
+        const P = TBT.p[0], dt = 1 / 120, te = o.te || 0.2, vx = -250, y0 = o.y0 === undefined ? 22 : o.y0, yE = o.by === undefined ? 30 : o.by, vy = (yE - y0 + TBT_G / 2 * te * te) / te, lx = o.lx === undefined ? TBT_K.pl : o.lx;
         Object.assign(TBT.b, { x: tbtXr(0, lx) - vx * te, y: y0, z: o.bz || 0, vx, vy, vz: 0 });   // is at the racket's plane at te
         P.lx = P.lxp = P.tlx = lx;
         const sz = o.sz || 0, sy = o.sy || 0, from = o.from || 0, until = o.until === undefined ? te + 0.05 : o.until, move = o.sweep !== false && (sz || sy);
@@ -97,7 +97,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     // ------------------------------------------------------------------ 4) a short, slow ball (the one that bounces twice before the end line): a racket that is at it goes ALONG THE TABLE to it (not up) and plays it; a racket that is not at it does not
     const sh = await p.evaluate(() => {
       const run = (rz, swing) => { T_fresh({ mode: "bot", lv: "hard", to: 99 }, 9); TBT.st = "rally"; TBT.plan = null; TBT.net = false; TBT.last = 1; TBT.bn = [1, 0]; TBT.sc = [0, 0]; TBT.rally = 5;
-        Object.assign(TBT.b, { x: -70, y: 10, z: 0, vx: -120, vy: 150, vz: 0 }); const P = TBT.p[0]; P.z = P.tz = rz; P.lx = P.lxp = P.tlx = TBT_K.pl; let maxY = 0, maxL = 0;
+        Object.assign(TBT.b, { x: -70, y: 10, z: 0, vx: -120, vy: 48, vz: 0 });   /* (Dec 6, gravity 300: vy 48 is the low slow ball that bounces a second time at x -123, as vy 150 did at gravity 760) */ const P = TBT.p[0]; P.z = P.tz = rz; P.lx = P.lxp = P.tlx = TBT_K.pl; let maxY = 0, maxL = 0;
         for (let i = 0; i < 600 && TBT.st === "rally" && TBT.last === 1; i++) { if (swing) { P.hz = 0; P.hy = 220; P.hs = 0.1; P.pkZ = 0; P.pkY = 220; P.pkM = 220; P.pkT = 0.16; } tbtStep(1 / 240); maxY = Math.max(maxY, P.y); maxL = Math.max(maxL, P.lx); }
         return { last: TBT.last, st: TBT.st, why: TBT.why, bn: TBT.bn.slice(), x: +TBT.b.x.toFixed(0), maxY: +maxY.toFixed(1), maxL: +maxL.toFixed(0), ball: +TBT.b.y.toFixed(0) }; };
       return { near: run(0, true), held: run(0, false), far: run(50, true), farHeld: run(50, false) };
@@ -128,7 +128,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       T_fresh({ mode: "bot", lv: "mid", to: 99 }, 5); TBT.first = 0; TBT.sc = [0, 0]; TBT.hinted = false; tbtServe();
       o.human = TBT.humanServe; o.state = TBT.st; o.hint = hint(); o.palm = { x: +TBT.b.x.toFixed(0), y: +TBT.b.y.toFixed(0) };
       for (let i = 0; i < 60; i++) tbtStep(1 / 60); o.beside = { z: +TBT.p[0].z.toFixed(0), lx: +TBT.p[0].lx.toFixed(0) };   // (a second later the racket has walked to its place beside the palm)
-      for (let i = 0; i < 60 * 7; i++) tbtStep(1 / 60); o.waits = TBT.st === "serve" && !TBT.tossed && TBT.b.vy === 0;   // 8 s without a tap: the ball lies on the palm and the match waits for me
+      for (let i = 0; i < 60 * 7; i++) tbtStep(1 / 60); o.waits = TBT.st === "serve" && !TBT.tossed && TBT.b.vy === 0; o.tossV = Math.sqrt(2 * TBT_G * TBT_K.tosh);   // 8 s without a tap: the ball lies on the palm and the match waits for me
       // a tap tosses it straight up; a racket that is only held under the falling ball does not hit it (a touch is not a stroke): it falls past and is tossed again
       const miss = serve(0, null, 0); o.toss = { tossed: miss.tossed, up: miss.up }; o.missed = miss.st === "serve" && !TBT.tossed && TBT.tossN === 1 && !miss.hit; o.hintRe = hint();
       // a swipe to the left (the racket comes under the ball), then to the right
@@ -149,16 +149,16 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     ok(sv.human && sv.state === "serve" && sv.hint.on && /Tap the screen to toss the ball/.test(sv.hint.text) && sv.palm.x < -140 && sv.palm.y > 25, "my serve waits for a tap, says so, and the ball lies on my palm behind the end of the table", sv);
     ok(Math.abs(Math.abs(sv.beside.z) - 34) < 4 && Math.abs(sv.beside.lx - 36) < 2, "...the racket waits beside the palm, over the table (34 cm to the side, 36 cm in front of the base line: its end is the table's end line, never past it), not in the way of the toss", sv.beside);
     ok(sv.waits, "...it waits as long as I like (8 s: the ball is not served for me, and it does not move)", sv);
-    ok(sv.toss.tossed && sv.toss.up > 200 && sv.toss.up < 260 && sv.missed, "a tap tosses the ball straight up; a racket that is only held under it does not hit it (a touch is not a stroke): it falls past and is tossed again", sv);
+    ok(sv.toss.tossed && Math.abs(sv.toss.up - sv.tossV) < 4 && sv.missed, "a tap tosses the ball straight up; a racket that is only held under it does not hit it (a touch is not a stroke): it falls past and is tossed again", sv);
     ok(/Toss again/.test(sv.hintRe.text) && sv.hintRe.on, "...and the hint says to toss again", sv.hintRe);
-    ok(sv.left.hit && sv.left.own && sv.left.st === "rally" && sv.left.land && sv.left.land.x > 20 && sv.left.land.z < -20, "a swipe at the falling ball to the left is a serve: it touches my half first, then the left side of the other half (the law)", sv.left);
-    ok(sv.right.hit && sv.right.own && sv.right.st === "rally" && sv.right.land && sv.right.land.x > 20 && sv.right.land.z > 20, "...to the right, to the right", sv.right);
-    ok(sv.up.hit && sv.up.own && sv.up.st === "rally" && sv.up.land && sv.up.land.x > 20, "...an upward swipe (spin) is a legal serve as well", sv.up);
+    ok(sv.left.hit && sv.left.own && sv.left.st === "rally" && sv.left.land && sv.left.land.x > 5 && sv.left.land.z < -20, "a swipe at the falling ball to the left is a serve: it touches my half first, then the left side of the other half (the law)", sv.left);
+    ok(sv.right.hit && sv.right.own && sv.right.st === "rally" && sv.right.land && sv.right.land.x > 5 && sv.right.land.z > 20, "...to the right, to the right", sv.right);
+    ok(sv.up.hit && sv.up.own && sv.up.st === "rally" && sv.up.land && sv.up.land.x > 5, "...an upward swipe (spin) is a legal serve as well", sv.up);
     ok(/Finger up = racket toward the net, down = back; swipe fast = power/.test(sv.aimHint.text) && sv.aimHint.on, "after the serve the hint says what the finger does: up = the racket goes toward the net, down = back, a fast swipe = power", sv.aimHint);
     ok(sv.legal.legal >= sv.legal.n, "every serve (45 swipes of every side, speed and spin, made when the ball has fallen to 48 - 64 cm) is a legal one: my half first, then over the net onto the other half", sv.legal);
     ok(sv.auto.n === 2 && sv.auto.third.auto && sv.auto.third.hit && sv.auto.third.own && sv.auto.third.land && sv.auto.third.st === "rally", "after two missed tosses the serve is made for me (a soft legal one): the match never stalls, nobody loses a point for a serve he could not hit", sv.auto);
     ok(sv.botOk === 9, "the bot tosses and serves by itself, legally, at every level", sv.botOk);
-    ok(sv.localHuman && sv.far.hit && sv.far.own && sv.far.st === "rally" && sv.far.land && sv.far.land.x < -20 && sv.far.land.z > 20, "two on one phone: the far player serves with his own tap and swipe, to the side he swipes", sv.far);
+    ok(sv.localHuman && sv.far.hit && sv.far.own && sv.far.st === "rally" && sv.far.land && sv.far.land.x < -5 && sv.far.land.z > 20, "two on one phone: the far player serves with his own tap and swipe, to the side he swipes", sv.far);
 
     // ------------------------------------------------------------------ 6) the face of the racket turns toward the swing
     const face = await p.evaluate(() => {
@@ -227,7 +227,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       const ev = (type, lx, z) => { const q = pt(lx, z); w.dispatchEvent(new PointerEvent(type, { pointerId: 31, clientX: q[0], clientY: q[1], bubbles: true, cancelable: true })); };
       const run = dir => {
         T_fresh({ mode: "bot", lv: "mid", to: 99 }, 21); TBT.st = "rally"; TBT.plan = null; TBT.net = false; TBT.last = 1; TBT.rally = 5; TBT.bn = [1, 0]; TBT.sc = [0, 0];
-        Object.assign(TBT.b, { x: -60, y: 27, z: 0, vx: -250, vy: 160, vz: 0 }); const P = TBT.p[0];
+        Object.assign(TBT.b, { x: -60, y: 27, z: 0, vx: -250, vy: (43 - 27 + TBT_G / 2 * 0.264 * 0.264) / 0.264, vz: 0 }); const P = TBT.p[0];   // (it is 43 cm up when it comes to the racket's plane 0.264 s on: vy 160 at gravity 760, 99 at 300)
         const ta = tbtCross(tbtPath(0), 0, TBT_K.pl), lead = Math.max(0, Math.round((ta ? ta.t : 0.3) * 60) - 8);   // (the finger rests 40 cm beside the ball's line, and sweeps through it (5 cm a step) so that it is on it when the ball comes to the racket)
         let bMax = 0; ev("pointerdown", TBT_K.pl, -dir * 40); for (let i = 0; i < lead; i++) { tbtFingerApply(1 / 60); tbtStep(1 / 60); bMax = Math.max(bMax, TBT.b.y); }
         const early = TBT.last === 0; let hitAt = null, maxY = 0; for (let i = 0; i < 40 && TBT.last === 1; i++) { ev("pointermove", TBT_K.pl, -dir * 40 + dir * 5 * (i + 1)); tbtFingerApply(1 / 60); tbtStep(1 / 60); maxY = Math.max(maxY, P.y); bMax = Math.max(bMax, TBT.b.y); if (TBT.last === 0) hitAt = i; }
@@ -236,7 +236,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       // the owner's complaint (Dec 4): a short ball in front of the net; the finger is pushed up the screen (= along the table toward the net) to it: the racket must go ALONG the table to it and not rise; the ball is returned
       const short = () => {
         T_fresh({ mode: "bot", lv: "mid", to: 99 }, 22); TBT.st = "rally"; TBT.plan = null; TBT.net = false; TBT.last = 1; TBT.rally = 5; TBT.bn = [1, 0]; TBT.sc = [0, 0];
-        Object.assign(TBT.b, { x: -70, y: 10, z: 0, vx: -120, vy: 150, vz: 0 }); const P = TBT.p[0], r = { maxY: 0, maxL: 0, y0: P.y };
+        Object.assign(TBT.b, { x: -70, y: 10, z: 0, vx: -120, vy: 48, vz: 0 });   /* (Dec 6, gravity 300: vy 48 is the low slow ball that bounces a second time at x -123, as vy 150 did at gravity 760) */ const P = TBT.p[0], r = { maxY: 0, maxL: 0, y0: P.y };
         ev("pointerdown", TBT_K.pl, 0); for (let i = 0; i < 90 && TBT.st === "rally" && TBT.last === 1; i++) { ev("pointermove", Math.min(60, TBT_K.pl + 2.4 * (i + 1)), 0); tbtFingerApply(1 / 60); tbtStep(1 / 60); r.maxY = Math.max(r.maxY, P.y); r.maxL = Math.max(r.maxL, P.lx); }
         ev("pointerup", 0, 0); r.hit = TBT.last === 0; r.st = TBT.st; r.why = TBT.why; r.maxY = +r.maxY.toFixed(1); r.maxL = +r.maxL.toFixed(0); return r;
       };

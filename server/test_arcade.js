@@ -117,7 +117,7 @@ function client(acct, name) {
     (rv === 0 ? A : B2).send({ t: "ainp", z: 5, y: 30 }); await sleep(300); ok(Math.abs(A.lastAst().p[rv][0] - fz[rv]) < 2.5, "an old client that sends a height `y` instead of `d` is refused: the racquet stays where it was (z " + fz[rv] + ")", A.lastAst().p[rv]);
     // swipes serve and hit: wave both racquets until points are made (a point: the server rules, the event goes with the state)
     let wave = true, pts = 0, evs = [];
-    const waver = (c, seat) => (async () => { let i = 0; while (wave) { const sd = i++ % 2 ? 1 : -1; c.send({ t: "ainp", z: sd * 70, d: 40, hz: sd * 150, hy: 200, tp: 1 }); await sleep(90); } })();
+    const waver = (c, seat) => (async () => { let i = 0; while (wave) { const sd = i++ % 2 ? 1 : -1; c.send({ t: "ainp", z: sd * 70, d: 40, hz: sd * 450, hy: 200, tp: 1 });   /* (Dec 6: hz 450, it was 150: a swipe that hard aims past the table's side, as a wild one does - the rallies of two gentle wavers do not end any more: the ball is slower and the wrist finds a legal face) */ await sleep(90); } })();
     waver(A, 0); waver(B2, 1); const t0 = Date.now(); let sc = [0, 0];
     while (Date.now() - t0 < 40000) { const l = A.lastAst(); if (l) { sc = l.sc; } if (sc[0] + sc[1] >= 2) break; await sleep(100); }
     for (const s of A.ast) for (const e of s.ev || []) evs.push(e[0]);
@@ -156,9 +156,9 @@ function client(acct, name) {
     const plain = await serveSw(null, { flood: 6000 });
     ok(plain.rally && plain.st !== undefined && Math.abs(plain.w[1]) < 40 && Math.abs(plain.w[2]) < 120, "after 6 s of the phone's usual stream (30 messages a second) the toss and the tap on the tossed ball still get through: the racquet strikes it as it falls, and a tap is the plain serve (no side spin, a light roll)", plain);
     const top = await serveSw([0, 300]), back = await serveSw([0, -450]);
-    ok(top.rally && top.w[2] * dirOf(top) < -80 && Math.abs(top.w[1]) < 40, "a swipe UP (hy +300) = top spin: the ball leaves the serve rolling forward (the roll, signed for the seat, is under -80; no side spin)", [top.w, plain.w]);
-    ok(back.rally && back.w[2] * dirOf(back) > 60 && Math.abs(back.w[1]) < 40, "a swipe DOWN (hy -450) = back spin: a chop, the ball turns the OTHER way (the roll, signed for the seat, is over +60)", [back.w, plain.w]);
-    ok(top.rally && back.rally && back.w[2] * dirOf(back) - top.w[2] * dirOf(top) > 150, "...the two swipes are clearly different serves: back spin minus top spin is over 150 rad/s (a swipe's direction decides the spin, by the racquet's own movement)", [top.w, back.w]);
+    ok(top.rally && top.w[2] * dirOf(top) < -40 && Math.abs(top.w[1]) < 40, "a swipe UP (hy +300) = top spin: the ball leaves the serve rolling forward (the roll, signed for the seat, is under -40; no side spin; Dec 6: it was -80, the legal serve is slower now, gravity 300)", [top.w, plain.w]);
+    ok(back.rally && back.w[2] * dirOf(back) > 40 && Math.abs(back.w[1]) < 40, "a swipe DOWN (hy -450) = back spin: a chop, the ball turns the OTHER way (the roll, signed for the seat, is over +40)", [back.w, plain.w]);
+    ok(top.rally && back.rally && back.w[2] * dirOf(back) - top.w[2] * dirOf(top) > 100, "...the two swipes are clearly different serves: back spin minus top spin is over 100 rad/s (a swipe's direction decides the spin, by the racquet's own movement)", [top.w, back.w]);
     const right = await serveSw(seat => [seat === 0 ? 250 : -250, 150]), left = await serveSw(seat => [seat === 0 ? -250 : 250, 150]);   // (the player's right / left: hz is the table's own z, the far seat's right is -z)
     ok(right.rally && right.w[1] > 25 && left.rally && left.w[1] < -25, "a swipe to the player's right = side spin to the right (wy > 25), to the left = the other way (wy < -25): the same for both seats (the far seat's right is -z of the table)", [right.w, left.w]);
     ok([plain, top, back, right, left].some(x => x.seat === 0) && [plain, top, back, right, left].some(x => x.seat === 1), "...whichever seat serves (the serve passed from one seat to the other in these five)", [plain, top, back, right, left].map(x => x.seat));

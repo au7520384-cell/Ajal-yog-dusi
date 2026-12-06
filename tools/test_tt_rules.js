@@ -112,7 +112,8 @@ for (const to of [7, 11]) for (const first of [0, 1]) {
 // the second bounce on the receiver's half: a racket that is not at the ball has missed it ('double'); a racket that is at it steps in (a lunge: the ball is at its face or at most 28 cm in front of it) and plays it
 // (the ball bounces the second time at about x = 105: racket 1 stands in the plane x = 162 - lx; the height is the racket's own)
 for (const [what, z, lx, want] of [["too far back (45 cm behind the ball)", 0, 12, "double"], ["far to the side", 60, 40, "double"], ["20 cm behind it", 0, 37, "lunge"], ["right under it", 0, 57, "lunge"], ["8 cm to the side of it", 8, 37, "lunge"]]) {
-  const F = fresh(); rally(F, { last: 0, bn: [0, 1], rally: 3, b: { x: 100, y: 6, z: 0, vx: 60, vy: 0 } }); racket(F, 1, z, lx); F.until(f => over(f) || f.TB.last === 1, 300); const p = F.pt();
+  const F = fresh(); rally(F, { last: 0, bn: [0, 1], rally: 3, b: { x: 100, y: 3.3, z: 0, vx: 60, vy: 0 } }); racket(F, 1, z, lx);   // (y 3.3: the ball is 1.1 cm above the table, TBT_R 2.2: with the game's gravity (300) it comes down in 0.085 s, 5 cm on)
+ F.until(f => over(f) || f.TB.last === 1, 300); const p = F.pt();
   if (want === "double") ok(p && p[1] === 0 && p[2] === "double", `a ball that bounces twice on his half with his racket ${what}: the hitter's point ('double')`, [p, F.TB.last]);
   else ok(!p && F.TB.last === 1 && F.TB.st === "rally" && F.TB.b.vx < 0, `a short ball that bounces twice with his racket ${what}: the racket steps in and plays it (a soft push back)`, [p, F.TB.last, F.TB.b.vx]);
 }
@@ -168,7 +169,7 @@ for (const [what, off, hit] of [["14 cm beside the ball", 14, true], ["-14 cm be
 }
 // a short ball (the opponent drops it just over the net: it bounces a second time 59 cm from the net): the racket slides along the table to it and does NOT rise
 function drop(o) {   // o: the finger's depth `lx` and across `z`; the ball bounces first at x = -30 and a second time at about x = -59 (lx 103)
-  const F = fresh({ mode: o.mode || "online", first: 1 }), TB = F.TB, T = F.T, P = TB.p[0]; rally(F, { last: 1, bn: [1, 0], rally: 3, b: { x: -30, y: 6, z: 0, vx: -110, vy: 90 } }); racket(F, 0, o.z || 0, o.lx); const sr = T.tbtStretch(T.tbtPath(0), 0);
+  const F = fresh({ mode: o.mode || "online", first: 1 }), TB = F.TB, T = F.T, P = TB.p[0]; rally(F, { last: 1, bn: [1, 0], rally: 3, b: { x: -30, y: 6, z: 0, vx: -60, vy: 65 } }); racket(F, 0, o.z || 0, o.lx); const sr = T.tbtStretch(T.tbtPath(0), 0);
   let ymax = 0, lxMax = 0, hit = null; for (let i = 0; i < 200 && TB.st === "rally"; i++) { const l0 = TB.last; F.step(); ymax = Math.max(ymax, P.y); lxMax = Math.max(lxMax, P.lx); if (TB.last === 0 && l0 === 1) { hit = { lx: P.ex, y: TB.fx.y }; break; } }
   return { F, hit, ymax, lxMax, pt: F.pt(), st: TB.st, sr };
 }
@@ -210,7 +211,7 @@ for (const lx of [12, 60, 100, 125, 150]) { const r = drop({ lx });
 // ---------------------------------------------------------------------------------------------- a human with a finger (core only): the match is playable
 // the simulated finger looks at the ball's flight (tbtPath), after a reaction time puts the racket (tz, tlx) where the ball will come, with an error of its own (6 cm across, a depth between 10 and 40 cm), and swipes through the ball
 function human(o) {
-  o = Object.assign({ lv: "easy", to: 5, seed: 1, rt: 0.22, sig: 6, depth: [10, 40], swipe: 220, aim: 120, idle: false, first: 0, steps: 60 * 500 }, o || {});
+  o = Object.assign({ lv: "easy", to: 5, seed: 1, rt: 0.22, sig: 6, depth: [10, 40], swipe: 220, aim: 120, idle: false, first: 0, steps: 60 * 1800 }, o || {});
   const F = fresh({ mode: "bot", lv: o.lv, to: o.to, seed: o.seed, first: o.first }), TB = F.TB, T = F.T, P = TB.p[0];
   let rs = o.seed * 7919 + 13; const r = () => { rs = (rs * 1103515245 + 12345) & 0x7fffffff; return rs / 0x7fffffff; }, g = () => Math.sqrt(-2 * Math.log(Math.max(1e-9, r()))) * Math.cos(6.2832 * r());
   let cool = 0.4, eps = 0, lxf = 12, aimz = 0, hitT = 0, prevLast = -2, hits = 0, max = 0;

@@ -119,11 +119,11 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     const all = Object.values(swp).flat();
     ok(all.every(r => r.struck && r.tossN === 0 && r.legal), "every serve with a swipe (up, slow up, down, soft down, right, left, up-right: two seeds each) strikes the tossed ball and is a legal serve (it bounces on my half, then on the bot's)", Object.fromEntries(Object.entries(swp).map(([k, v]) => [k, v.map(r => [r.struck, r.legal ? "L" : r.point || r.st])])));
     const mean = (rs, k) => rs.reduce((a, r) => a + r[k], 0) / rs.length;
-    ok(mean(swp.up, "wz") < -70 && mean(swp.upslow, "wz") < -70 && Math.abs(mean(swp.up, "wy")) < 15, "a swipe UP brushes the ball up: top spin (the roll wz < -70, my racket), no side spin", [swp.up, swp.upslow]);
-    ok(mean(swp.down, "wz") > 60 && mean(swp.down, "wz") - mean(swp.up, "wz") > 150 && Math.abs(mean(swp.down, "wy")) < 20, "a fast swipe DOWN brushes the ball down: back spin, a chop (wz > +60), the other way round from the swipe up (the two differ by over 150 rad/s)", [swp.down, swp.up]);
+    ok(mean(swp.up, "wz") < -40 && mean(swp.upslow, "wz") < -40 && Math.abs(mean(swp.up, "wy")) < 15, "a swipe UP brushes the ball up: top spin (the roll wz < -40, my racket; Dec 6: it was -70, the legal serve is slower now: gravity 300, so the rubber has less to grip), no side spin", [swp.up, swp.upslow]);
+    ok(mean(swp.down, "wz") > 45 && mean(swp.down, "wz") - mean(swp.up, "wz") > 100 && Math.abs(mean(swp.down, "wy")) < 20, "a fast swipe DOWN brushes the ball down: back spin, a chop (wz > +45), the other way round from the swipe up (the two differ by over 100 rad/s)", [swp.down, swp.up]);
     ok(mean(swp.downsoft, "wz") > mean(swp.up, "wz") + 50 && mean(swp.downsoft, "wz") < mean(swp.down, "wz"), "a soft swipe down takes the roll of the plain serve away (it is between the top spin of the swipe up and the back spin of the fast one): the spin follows the racket's speed", [swp.downsoft, swp.up, swp.down]);
     ok(mean(swp.right, "wy") > 30 && mean(swp.left, "wy") < -30 && Math.abs(mean(swp.right, "wy") + mean(swp.left, "wy")) < 6, "a swipe to the RIGHT turns the ball about the vertical one way (side spin wy > +30) and a swipe to the LEFT the other way (wy < -30), the same size", [swp.right, swp.left]);
-    ok(mean(swp.upright, "wz") < -70 && mean(swp.upright, "wy") > 10, "up and right together: top spin and right side spin in one serve (the two come from the same racket movement)", swp.upright);
+    ok(mean(swp.upright, "wz") < -40 && mean(swp.upright, "wy") > 10, "up and right together: top spin and right side spin in one serve (the two come from the same racket movement)", swp.upright);
     ok(mean(swp.tap, "wz") < -50 && mean(swp.tap, "wz") > -120 && Math.abs(mean(swp.tap, "wy")) < 10, "a tap serve (no swipe) is the plain serve: a light roll of its own, hardly any side spin (under 10 rad/s)", swp.tap);
     // b) a rally: the ball comes, the racket is swiped; the same 12 balls for every swipe (the page's own core, the hand's noise is the game's)
     const ral = await p.evaluate(() => { const out = {};
@@ -145,12 +145,12 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
 
     // ------------------------------------------------------------------ 5) the serve is struck by a TAP, whenever the tap comes while the ball is in the air
     const taps = await p.evaluate(() => { const o = { rows: [], ok: 0, n: 0, legal: 0, bad: [] };
-      for (const seed of [11, 12]) for (let tF = 0.05; tF <= 0.6001; tF += 0.05) { const r = T_serve(tF, seed, 800, 520); o.n++; if (r.struck && r.tossN === 0) o.ok++; else o.bad.push({ tF: +tF.toFixed(2), seed, r }); if (r.legal) o.legal++; o.rows.push(`${tF.toFixed(2)}:${r.struck ? r.at : "-"}${r.legal ? "L" : ""}`); }
+      for (const seed of [11, 12]) for (let tF = 0.05; tF <= 0.9001; tF += 0.05) { const r = T_serve(tF, seed, 800, 520); o.n++; if (r.struck && r.tossN === 0) o.ok++; else o.bad.push({ tF: +tF.toFixed(2), seed, r }); if (r.legal) o.legal++; o.rows.push(`${tF.toFixed(2)}:${r.struck ? r.at : "-"}${r.legal ? "L" : ""}`); }
       return o; });
     if (process.env.VERBOSE) console.log("taps:", taps.ok + "/" + taps.n, "legal", taps.legal, taps.rows.join(" "));
-    ok(taps.ok === taps.n, `a tap 0.05 .. 0.60 s after the toss strikes the ball (it is struck at the first toss, never tossed again): ${taps.ok} of ${taps.n} (before this, 0 of 15)`, taps.bad.slice(0, 3));
+    ok(taps.ok === taps.n, `a tap 0.05 .. 0.90 s after the toss (the ball is in the air for 0.95 s: gravity 300, Dec 6; it was 0.6 s) strikes the ball (it is struck at the first toss, never tossed again): ${taps.ok} of ${taps.n} (before this, 0 of 15)`, taps.bad.slice(0, 3));
     ok(taps.legal >= taps.n - 1, `...and the serve is legal (the ball bounces on my half, then on the bot's, no net, no out): ${taps.legal} of ${taps.n}`, taps.rows.join(" "));
-    const late = await p.evaluate(() => { const r = T_serve(0.85, 13, 800, 520); return r; });
+    const late = await p.evaluate(() => { const r = T_serve(1.2, 13, 800, 520); return r; });
     ok(!late.struck || late.tossN >= 1, "a tap that comes after the ball has fallen back to the palm is the next toss, not a strike (the ball is not hit through the table)", late);
     // two thumbs: one finger is on the screen all the time (it holds the racket); the OTHER thumb's tap must still toss and strike (it used to be thrown away: one finger for one racket)
     const two = await p.evaluate(() => [0.05, 0.15, 0.3, 0.5].map(tF => T_serve(tF, 14, 800, 520, [700, 560])));
@@ -199,7 +199,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     // ------------------------------------------------------------------ 8) the real frame loop with real touches: a tap tosses, a second tap strikes (the owner could not hit: this is his way of playing)
     const live = [];
     for (const delay of [250, 400, 550]) {
-      await p.evaluate(() => { tbtOpen({ mode: "bot", lv: "easy", to: 99 }); TBT.seed = 33; tbtReset(0); });
+      await p.evaluate(() => { const m = document.getElementById("modal"); if (m) m.classList.remove("on"); tbtOpen({ mode: "bot", lv: "easy", to: 99 }); TBT.seed = 33; tbtReset(0); });   // (a window of the page - the VIP launch window comes after a while - may be open over the table by now: it would take the tap)
       await sleep(400);
       const q = await p.evaluate(() => T_pt(800, 520)); await p.touchscreen.tap(q[0], q[1]);
       const toss = await p.evaluate(() => new Promise(res => { const t0 = performance.now(); (function w() { if (TBT.tossed) res(performance.now() - t0); else if (performance.now() - t0 > 1500) res(-1); else setTimeout(w, 5); })(); }));

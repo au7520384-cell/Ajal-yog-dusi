@@ -128,7 +128,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     // ------------------------------------------------------------------ 4) a swipe ACROSS the ball's line still steers the ball, at any depth the racket stands at (the aim of the swing is kept)
     const sw = await p.evaluate(() => {
       const run = (dir, lx) => {
-        T_fresh({ mode: "bot", lv: "mid", to: 99 }, 21); TBT.st = "rally"; TBT.plan = null; TBT.net = false; TBT.last = 1; TBT.bn = [1, 0]; TBT.sc = [0, 0]; Object.assign(TBT.b, { x: -60, y: 27, z: 0, vx: -250, vy: 160, vz: 0 });
+        T_fresh({ mode: "bot", lv: "mid", to: 99 }, 21); TBT.st = "rally"; TBT.plan = null; TBT.net = false; TBT.last = 1; TBT.bn = [1, 0]; TBT.sc = [0, 0]; Object.assign(TBT.b, { x: -60, y: 27, z: 0, vx: -250, vy: 90, vz: 0 });   /* (Dec 6, gravity 300: vy 90 is the ball that is about 40 cm up where the racket meets it at any depth, as vy 160 was at gravity 760) */
         const ta = tbtCross(tbtPath(0), 0, lx), lead = Math.max(0, Math.round((ta ? ta.t : 0.3) * 60) - 8), P = TBT.p[0], at = dz => T_tab(0, lx, dz);   // (the finger rests 40 cm beside the ball's line at that depth and sweeps (5 cm a frame, about 300 cm/s) through it as the ball comes)
         let c = at(-dir * 40); T_ev("pointerdown", 31, c[0], c[1]); for (let i = 0; i < lead; i++) { tbtFingerApply(1 / 60); tbtStep(1 / 60); }
         let hit = false, ymax = 0, at0 = null; for (let i = 0; i < 40 && TBT.last === 1; i++) { c = at(-dir * 40 + dir * 5 * (i + 1)); T_ev("pointermove", 31, c[0], c[1]); tbtFingerApply(1 / 60); tbtStep(1 / 60); ymax = Math.max(ymax, P.y); if (TBT.last === 0) { hit = true; at0 = P.ex; } }

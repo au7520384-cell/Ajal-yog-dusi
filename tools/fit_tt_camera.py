@@ -19,6 +19,9 @@ A pinhole cannot put BOTH the net and the two edges right (the picture is a pain
 (137, 137)) before it is projected: the table's ends and the net land on the picture's (the foot and the top of the net each within 3 px of the picture, the two errors equal).  The racket planes (x = +-162) are warped
 by the same curve.
 tools/test_tt3d.js checks the result: the four corners of the table within 2 px of the 1280 x 720 and the net within 4 px.
+Dec 6 (the owner: "make it like Ping Pong Fury: the camera's distance from the table the same"): this fit is of the PICTURE and is unchanged.  The game puts a ZOOM LAYER on top of it (TBT_Z in index.html, k = 0.82 about the
+foot of the net: the picture AND the camera are scaled together, so the picture still fits the table exactly; tbtCamBuild folds it into s / X0 / Y0, tbtBg paints the picture smaller and its mirror images around it).  The near end of
+the table is then 53 % of the screen's width, as in Ping Pong Fury's recording (it was 64.8 %).  tools/test_tt3d.js therefore checks the corners through the zoom layer (TBT_Z).
 Needs numpy, scipy and PIL."""
 import os, sys
 import numpy as np
