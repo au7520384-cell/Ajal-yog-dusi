@@ -11,6 +11,7 @@
 //  - the bat is NOT just upright: its handle points to the owner's hand; the red side looks to the owner, the black side to the opponent; the bats stand in the picture's racket planes (warped); the ball is the game's size
 //  - the 3D canvas is clear where only the picture is, the ball and the bats are solid, a ball under the table top is hidden by the slab; a racket at the very edge is not cut off by the 16:9 box (the canvas has margins)
 //  - without a real GPU (software GL) or without the files the flat bats and ball are drawn over the picture (nothing breaks); a slow phone gets a smaller picture, then no shadows
+//  - the flat bat (no GPU) is the same bat as the 3D one: two pictures of paddle.glb (TBT_BAT, made by tools/make_bat_sprites.js; stale pictures fail), the red side on mine, the black on the opponent's, the head up and the handle down
 //  - the server serves the three files (the right types) and no table model; the credits of the two authors of the bat and the ball (CC BY 4.0) are in the game's Settings and in tt3d/CREDITS.txt
 const { chromium } = require("playwright"), http = require("http"), path = require("path"), fs = require("fs"), os = require("os"), { spawn } = require("child_process");
 const ROOT = process.env.B8_ROOT || path.resolve(__dirname, ".."), sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -130,6 +131,26 @@ const GL = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swifts
     const fb = await q.evaluate(() => { tbtDraw(); const c = document.getElementById("tbCv"), g = c.getContext("2d"), d = g.getImageData(0, 0, c.width, c.height).data; let red = 0; for (let i = 0; i < d.length; i += 4 * 5) if (d[i] > 190 && d[i + 1] < 110 && d[i + 2] < 120 && d[i + 3] > 200) red++;
       return { st: TB3.st, why: TB3.why, glHidden: document.getElementById("tbGl").style.display === "none", bg: g.getImageData(5, 5, 1, 1).data[3], red, hall: TBF.paints || 0 }; });
     ok(fb.st === "failed" && fb.glHidden && fb.bg === 0 && fb.red > 100 && fb.hall >= 1, "no real GPU (software GL): the flat bats and ball are drawn over the picture (the flat canvas is clear, my red bat is on it, the hall is painted, the 3D canvas stays hidden)", fb);
+    // the flat bat IS the 3D bat's picture (the owner, Dec 6: "why a toy racket": it was a red disc with a flag): TBT_BAT = two pictures of tt3d/paddle.glb (tools/make_bat_sprites.js) drawn through the 3D bat's own frame (tbtBatAxes): the red side on
+    // mine, the black side on the opponent's, the head at +Y, the handle at -Y (a flipped or mirrored picture, or one of another model, fails here)
+    const sha = require("crypto").createHash("sha1").update(fs.readFileSync(path.join(ROOT, "tt3d", "paddle.glb"))).digest("hex").slice(0, 12);
+    const fl = await q.evaluate(() => {
+      const cv = document.getElementById("tbCv"), g = cv.getContext("2d"), dec = TBT_BAT ? ["r", "k"].map(s => { const im = tbtBatImg(s); return !!(im && im.complete && im.naturalWidth > 50); }) : [false, false];
+      TBT.b.x = 0; TBT.b.y = 600; TBT.b.z = 0; TBT.marks.length = 0; TBT.aimMk = null; TBT.guide = null; TBT.fx = null;
+      const out = {src: TBT_BAT && TBT_BAT.src, dec, win: TBT_BAT && [TBT_BAT.x0, TBT_BAT.x1, TBT_BAT.y0, TBT_BAT.y1]};
+      for (const k of [0, 1]) {
+        const P = TBT.p[k]; P.z = P.tz = 0; P.y = 28; P.lx = P.lxp = P.tlx = k === 0 ? 60 : 40; P.tl = 0; P.tp = 0; P.sw = 0; P.hold = 1;
+        tbtDraw();
+        const A = tbtBatAxes(k), wx = tbtWx(A.X), at = (a, b) => { const q = tbtProjW(wx + A.Xb[0] * a + A.Y[0] * b, A.y + A.Xb[1] * a + A.Y[1] * b, A.z + A.Xb[2] * a + A.Y[2] * b), d = g.getImageData(Math.round(q[0] + TBF.mx), Math.round(q[1] + TBF.my), 1, 1).data; return [d[0], d[1], d[2], d[3]]; };
+        out["k" + k] = {head: at(0, 0), grip: at(0, -20), above: at(0, 16), beside: at(15, 0)};
+      }
+      return out;
+    });
+    ok(fl.src === sha, "the flat bats are the pictures of THIS tt3d/paddle.glb (after changing the model run: node tools/make_bat_sprites.js)", {have: fl.src, want: sha});
+    ok(fl.dec[0] && fl.dec[1] && fl.win && fl.win[0] <= -7.5 && fl.win[1] >= 7.5 && fl.win[2] <= -17.4 && fl.win[3] >= 7.7, "TBT_BAT holds both pictures, decoded, and its window holds the whole model", fl);
+    const red = c => c[3] > 200 && c[0] > 150 && c[1] < 100 && c[2] < 90, dark = c => c[3] > 200 && c[0] < 90 && c[1] < 90 && c[2] < 90, solid = c => c[3] > 200, clear = c => c[3] === 0;
+    ok(red(fl.k0.head) && solid(fl.k0.grip) && clear(fl.k0.above) && clear(fl.k0.beside), "my flat bat: the red rubber in the middle of the head, the handle below it (-Y), nothing above the head (+Y) or at its side", fl.k0);
+    ok(dark(fl.k1.head) && solid(fl.k1.grip) && clear(fl.k1.above) && clear(fl.k1.beside), "the opponent's flat bat: the black rubber, the handle at -Y, nothing above the head or at its side", fl.k1);
     await q.context().close();
 
     // ================= the files missing: the flat picture too

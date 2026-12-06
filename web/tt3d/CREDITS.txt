@@ -5,6 +5,7 @@ if you name the author, link the licence and say that changes were made.
 
   paddle.glb  "Tennis Racket 01 - Photogrammetry 3D Scan" by ScanWOW (ScanWOW.com - Free 3D Scans)  https://sketchfab.com/3d-models/tennis-racket-01-photogrammetry-3d-scan-e77266ea46384852aac278ffc9bc4d87
               changes: turned and centred, the red of the rubber made cleaner, the textures reduced.
+              (Dec 6: the FLAT bats of the fallback picture - a phone without a GPU WebGL, a build without tt3d/ - are two pictures of this same model, made by tools/make_bat_sprites.js and kept in index.html: TBT_BAT.)
   ball.glb    the ball of "Table Tennis Rackets (Ping Pong)" by AndrewHunt95  https://sketchfab.com/3d-models/table-tennis-rackets-ping-pong-ad3b85ec56d042af88e4e57db648eacb
               changes: the ball only, the textures reduced.
 
