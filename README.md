@@ -1059,7 +1059,7 @@ The owner's pictures: the club's member list was one huge row; the world chat's 
 
 ## Table tennis, Dec 6: made like Ping Pong Fury (the owner, Dec 6, a screen recording of "Ping Pong Fury" + its Play text: "make our table tennis exactly like this one: watch the video, analyse it: the ball's hits, the ball's arrivals, the camera's distance from the table, the rules, everything the same; our ball is a bit big; then carry exactly this tennis over, very quickly")
 **What was measured on the recording** (`Screenrecording_20261206_055939.mp4`: 720 x 1594, portrait, 16.1 s, 556 frames at about 30 a second; the measuring scripts live in the session's scratchpad, not in the repo): the blue table's four corners -> a homography -> the camera (focal length, height, tilt); the ball = the white blob that is not in the median background, its height from where its SHADOW lies on the table and the camera's projection; one rally of about 226 frames. This is **one 16 s recording of one match**, so every number below is a measurement with a few percent of error, not the game's source.
-- **The camera**: the NEAR END of PPF's table is **53 %** of the screen's width. Ours was **64.8 %** (the camera was too close to the table).
+- **The camera**: the NEAR END of PPF's table is **53 %** of the screen's width (its screen is a portrait phone). Ours was **64.8 %** of the picture's width (the 16:9 canvas that a landscape phone shows; the camera was too close to the table). Mind what is compared: on a phone WIDER than 16:9 the canvas does not fill the screen's width (the sides are the mirrored hall), so the table's share of the SCREEN is smaller: about 42 % of the width at 915 x 412 now, about 52 % before.
 - **The ball** is **4.4 cm** across. Ours was drawn 6.4 cm (`TBT_R` 3.2; the 3D ball `TB3_BS` 1.6 x 4 cm): "our ball is a bit big" was right.
 - **The flight is floaty**: the arcs fit a gravity of about **300 cm/s2** (ours was 760; the real one is 981).
 - **The bot's balls** go about **380 - 420 cm/s** along the table, bounce on the receiver's half **30 - 52 cm** from its end line with a vertical speed of about **90 cm/s**, and take about **0.79 s** from the bot's hit to my racket.
@@ -1075,7 +1075,7 @@ The owner's pictures: the club's member list was one huge row; the world chat's 
 **Numbers** (`measure.js` in the scratchpad: the same measurement taken on OUR game, a scripted human who stands where the ball comes with a gentle swipe of 220 cm/s, the mid bot, 6 games to 11; the bot's own hit is "hit1"):
 | | PPF | before (Dec 5) | now |
 |---|---|---|---|
-| the near end of the table, % of the screen's width | 53 | 64.8 | **53.1** |
+| the near end of the table, % of the picture's width (PPF: its portrait screen; ours: the 16:9 canvas) | 53 | 64.8 | **53.1** |
 | the ball across, cm | 4.4 | 6.4 | **4.4** |
 | gravity, cm/s2 | about 300 | 760 | **300** |
 | the bot's hit along the table, cm/s | 380 - 420 | 472 | **419** |
