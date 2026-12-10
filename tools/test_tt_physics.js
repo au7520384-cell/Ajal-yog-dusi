@@ -14,7 +14,7 @@ const ROOT = process.env.B8_ROOT || path.resolve(__dirname, ".."); let pass = 0,
 const ok = (c, m, x) => { if (c) pass++; else { fail++; console.log("FAIL:", m, x !== undefined ? JSON.stringify(x).slice(0, 500) : ""); } };
 const A = require(path.join(ROOT, "server", "arcadecores.js"));
 const T = A.tennis({ sfx() {}, point() {}, serve() {}, launch() {}, over() {} });
-const { TBT, TBT_N, TBT_R, TBT_K, TBT_XP, TBT_L, TBT_W, tbtAir, tbtTableBounce, tbtStrike, tbtNorm, tbtMove, tbtStroke, tbtRnd } = T;
+const { TBT, TBT_N, TBT_R, TBT_K, TBT_LV, TBT_XP, TBT_L, TBT_W, tbtAir, tbtTableBounce, tbtStrike, tbtNorm, tbtMove, tbtStroke, tbtRnd } = T;
 const ball = (x, y, z, vx, vy, vz, wx = 0, wy = 0, wz = 0) => ({ x, y, z, vx, vy, vz, wx, wy, wz });
 const bounce = b => { const c = Object.assign({}, b); c.y = TBT_R; tbtTableBounce(c); return c; };
 const spd = b => Math.hypot(b.vx, b.vy, b.vz), ang = b => Math.atan2(b.vy, Math.hypot(b.vx, b.vz));
@@ -110,8 +110,8 @@ function rate(kind, S, N, o) {
   ok(chop.inRate <= 0.6 && chop.g.own + chop.g.out >= 0.4 * 200, "a chop that is too hard (800 cm/s down) is risky (at most 60 % in): the racket drives the ball down so hard that no face clears the net, it goes back past my own end or dies on my own half (the racket's forward speed in a chop is capped, so a normal chop of up to 450 cm/s is safe)", chop);
   const chop450 = rate("chop", 450, 200), chop600 = rate("chop", 600, 200);
   ok(chop450.inRate >= 0.9 && chop600.inRate >= 0.65 && chop600.inRate < chop450.inRate && chop.inRate < chop600.inRate, "a chop that a hand really makes is legal: 450 cm/s down 90 %+ in, 600 cm/s 65 %+ in, and the harder the chop the riskier (the owner, Dec 4: the spin comes from the racket's own movement, by physics)", [chop450.inRate, chop600.inRate, chop.inRate]);
-  ok(loopH.inRate >= 0.5 && loopH.inRate <= 0.92 && loopH.g.net + loopH.g.own >= 0.08 * 300 && loopH.g.out <= 0.05 * 300, "a loop that is too hard (850 cm/s) goes into the net or short in 8 %+ and is still in more than half of the time (50 - 92 % in); it never flies long (a top spin ball dives)", loopH);
-  ok(loop600.inRate > loopH.inRate + 0.05 && loop600.inRate < loopM.inRate + 0.001, "the faster the hand, the less true: top spin loops at 400 / 600 / 850 cm/s are in more often the slower they are", [loopM.inRate, loop600.inRate, loopH.inRate]);
+  ok(loopH.inRate >= 0.8 && loopH.inRate <= 0.995 && loopH.g.out + loopH.g.net + loopH.g.own >= 0.005 * 300, "a POWER swipe (850 cm/s forward, Dec 10: the owner, \"the stroke must take its power from the hand\") is in 80 - 99.5 % of the time: the wrist eases a smash at a ball it cannot bring down on the table, the hand's untrueness at such a swipe is the risk that stays (until Dec 10 the whole swipe lifted the ball: 50 - 92 % in, a slow loop)", loopH);
+  ok(loopH.inRate < loopM.inRate && loop600.inRate <= loopM.inRate + 0.001 && loopH.inRate <= loop600.inRate + 0.001, "the faster the hand, the less true: forward swipes at 400 / 600 / 850 cm/s are in as often or more often the slower they are, and the hardest less often than the moderate", [loopM.inRate, loop600.inRate, loopH.inRate]);
   const noNz = rate("loop", 850, 300, { nz: 0 });
   ok(noNz.inRate >= 0.97, "(without the hand's noise the same loops are all in: the misses above are the hand's, not the maths)", noNz);
 }
@@ -143,7 +143,37 @@ function rate(kind, S, N, o) {
 {
   TBT.seed = 8; const g = { in: 0, net: 0, own: 0, out: 0 }; let n = 0, outWide = 0, outLong = 0;
   for (let i = 0; i < 2000; i++) { const b = incoming(i % 2), S = rnd() * 900, a = rnd() * 6.2832, sz = S * Math.sin(a), sy = S * Math.cos(a), r = land(i % 2, b, sz, sy); g[r.how]++; n++; if (r.out === "wide") outWide++; else if (r.out === "long") outLong++; }
-  ok(g.in >= 0.3 * n && g.net >= 1 && g.out >= 0.1 * n && g.own >= 5, "2000 random swipes at random balls (every direction, 0 - 900 cm/s): the ball is in, in the net, short and out: every way of losing a point happens (and 30 %+ are good)", g);
+  ok(g.in >= 0.3 * n && g.out >= 0.1 * n && g.own + g.net >= 5, "2000 random swipes at random balls (every direction, 0 - 900 cm/s): the ball is in, short or in the net, and out: every way of losing a point happens (and 30 %+ are good; since Dec 10 a hard swipe forward is a power stroke the wrist keeps over the net - its misses are long - so the net is the rally's: below)", g);
   ok(outWide >= 0.03 * n && outLong >= 0.01 * n, "...out wide (off the side of the table: 3 %+) and out long (past the end: 1 %+, a hard chop) both happen", { outWide, outLong });
+}
+// Dec 10: the POWER of the hand (the owner: "we cannot give power to the stroke: the player must be able to give it with the hand's movement"). Until then the ball left at most at vh (520 cm/s) whatever the swipe, and a faster swipe
+// up the screen only brushed the ball up harder: the wrist had to close the face over it and the ball left SLOWER (280 cm/s at the fastest swipe, 390 at a moderate one). Now the swipe FORWARD past the one that gives vh is
+// the racket going forward: the ball leaves up to vpw (950); the wrist eases a smash it cannot bring down on the table; a chop and a swipe across are not power; the bot's strokes keep their level's vm.
+{
+  TBT.seed = 77; const sp = (sy, sz, n, o) => { let a = 0, m = 0; for (let i = 0; i < n; i++) { const b = incoming(0), c = Object.assign({}, b), r = tbtStroke(0, c, sz || 0, sy, 0, Object.assign({ c: TBT_K.cl, nz: 0 }, o || {})); a += Math.hypot(c.vx, c.vy, c.vz); m = Math.max(m, r.pw || 0); } return { v: Math.round(a / n), pw: +m.toFixed(2) }; };
+  const v = [250, 383, 600, 900].map(S => sp(S, 0, 120)); TBT.seed = 78;
+  ok(v[1].v > v[0].v && v[2].v > v[1].v + 60 && v[3].v > v[2].v + 60 && v[3].v >= 1.6 * v[0].v && v[3].v >= 700, "the harder the swipe forward, the faster the ball: 250 / 383 / 600 / 900 cm/s give faster and faster balls, the hardest 1.6 x the gentle one and 700 cm/s or more (it was 280 - 390: a faster swipe only lifted the ball)", v);
+  ok(v[0].pw === 0 && v[1].pw === 0 && v[3].pw >= 0.9, "...a swipe up to the one that gives vh (383 cm/s) is the plain stroke (pw 0); the hardest is a full power stroke", v.map(q => q.pw));
+  const chop = sp(-800, 0, 80), side = sp(100, 800, 80), bot = sp(900, 0, 80, { vm: TBT_LV.hard.vm });
+  ok(chop.pw === 0 && side.pw === 0 && chop.v <= TBT_K.vh + 120, "a hard chop (800 cm/s down) and a hard swipe across (800 cm/s) are not power strokes (a hard chop is a hard back spin, a hard swipe across is out wide, as before)", { chop, side });
+  ok(bot.pw === 0 && bot.v <= TBT_LV.hard.vm + 40, "the bot's strokes (o.vm: its level's fastest ball) are never power strokes", bot);
+  const g = { in: 0, net: 0, out: 0, own: 0 }; TBT.seed = 79; for (let i = 0; i < 300; i++) { const a = (rnd() - 0.5) * 0.5; g[land(0, incoming(0), 900 * Math.sin(a), 900 * Math.cos(a)).how]++; }
+  ok(g.in >= 0.8 * 300 && g.in < 300, "the hardest swipe forward (900 cm/s) at 300 random balls is in 80 %+ of the time and not always: a power stroke is a risk", g);
+}
+// the edge of the table (the owner, Dec 10: "in real table tennis the ball touches the table's white edge and wins the point"): a ball whose centre is just off the table, at its height, touches the EDGE; the top of the edge is a good
+// ball (it counts as landing on that half, ITTF) and the ball leaves at the angle of the touch - low or aside -; the side under the edge is not (out)
+{
+  const drop = (x, z, vx, vy, vz) => { const b = ball(x, 30, z, vx, vy, vz); const ev = []; for (let i = 0; i < 2000 && b.y > -40 && ev.length < 3; i++) tbtMove(b, 1 / 480, { table: (vin, e) => { ev.push({ e: e || 0, x: +b.x.toFixed(1), y: +b.y.toFixed(1), vx: +b.vx.toFixed(0), vy: +b.vy.toFixed(0) }); return true; }, side: () => ev.push({ side: 1 }), net() {} }); return ev; };
+  const L2 = TBT_L / 2, W2 = TBT_W / 2;
+  const top = drop(L2 - 100, 0, 300, -50, 0);
+  ok(top.length && top[0].e === 0 && top[0].x < L2, "a ball that comes down on the table is a plain bounce (e = 0)", top);
+  const rim = drop(L2 + 0.5 * TBT_R, 0, 0, -300, 0), past = drop(L2 + TBT_R + 0.3, 0, 0, -300, 0), wide = drop(-60, W2 + 0.5 * TBT_R, 0, -300, 0);
+  ok(rim.length && rim[0].e === 1 && rim[0].vx > 20 && rim[0].vy > 0, "a ball whose centre comes straight down 1.1 cm beyond the end line touches the TOP of the edge: a bounce of its own kind (e = 1), and it leaves up and AWAY from the table (the angle of the touch)", rim);
+  ok(wide.length && wide[0].e === 1, "...the same along the side line (the white side line is the edge too)", wide);
+  ok(past.every(q => !q.e && !q.side), "a ball whose centre comes down just clear of the edge (2.5 cm beyond the end line: more than its radius) never touches the table", past);
+  const under = drop(L2 + 8, 0, -300, 0, 0); under.length = 0; { const b = ball(L2 + 8, -0.5 * TBT_R, 0, -300, 0, 0); for (let i = 0; i < 200 && !under.length; i++) tbtMove(b, 1 / 480, { table: (vin, e) => { under.push({ e: e || 0 }); return true; }, side: () => under.push({ side: 1 }), net() {} }); }
+  ok(under.length && under[0].side === 1, "a ball that flies into the SIDE of the table under its top edge touches the side: it is not a bounce on the table (out)", under);
+  let gain = 0; for (let i = 0; i < 200; i++) { const b = ball(L2 + (rnd() - 0.3) * 4, 0.5 + rnd() * 3, (rnd() - 0.5) * 100, (rnd() - 0.5) * 900, -rnd() * 600, (rnd() - 0.5) * 300); const s0 = spd(b); let hit = false; tbtMove(b, 1 / 480, { table: () => { hit = true; return true; }, side: () => { hit = true; }, net() {} }); if (hit && spd(b) > s0 + 1e-6) gain++; }
+  ok(gain === 0, "the edge never makes a ball faster (200 random touches)", gain);
 }
 console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);

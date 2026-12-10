@@ -109,6 +109,16 @@ for (const to of [7, 11]) for (const first of [0, 1]) {
   ok(p && p[1] === 1 && p[2] === "miss" && F.ev("paddle").length === 0, "a ball that is not returned (the racket is not at it) is the hitter's point ('miss')", [p, F.ev("paddle")]); }
 { const F = fresh(); rally(F, { last: 1, bn: [0, 0], rally: 3, b: { x: -100, y: 30, z: 0, vx: -300, vy: 0 } }); racket(F, 0, 0, 30); F.until(over, 300); const p = F.pt();
   ok(F.ev("paddle").length === 0 && p && p[1] === 0 && p[2] === "out", "no volley: a ball that has not bounced on my half is never struck by my racket, though the racket stands right at its path (it goes out: the point is mine)", [p, F.ev("paddle")]); }
+// the EDGE (Dec 10, the owner: "in real table tennis the ball touches the table's white edge and wins the point"): a ball that clips the top of the edge of the receiver's half has landed there (ITTF); it leaves low or away and
+// is hardly ever returned: the point is the hitter's, told as "edge". A ball that hits the SIDE of the table under the edge has not landed: out.
+{ const F = fresh(), R = F.T.TBT_R, L2 = F.T.TBT_L / 2; rally(F, { last: 1, bn: [0, 0], rally: 3, b: { x: -L2 - 0.5 * R, y: 25, z: 60, vx: 0, vy: -150 } }); F.until(over, 300); const p = F.pt(), ed = F.ev("edge");
+  ok(ed.length >= 1 && p && p[1] === 1 && p[2] === "edge" && F.ev("paddle").length === 0, "a ball that clips the edge of my half (its centre 1.1 cm beyond my end line) and is not returned is the hitter's point: 'edge' (the phones are told: ['edge', speed, x, y, z])", [p, ed]); }
+{ const F = fresh(), R = F.T.TBT_R, L2 = F.T.TBT_L / 2; rally(F, { last: 1, bn: [0, 0], rally: 3, b: { x: -L2 - 0.5 * R, y: 25, z: 60, vx: 0, vy: -150 } }); F.until(F => F.ev("edge").length > 0, 300);
+  ok(F.TB.bn[0] === 1 && F.TB.st === "rally", "...the edge counts as the ball's bounce on my half (the rally goes on: I may still return it)", [F.TB.bn, F.TB.st]); }
+{ const F = fresh(), R = F.T.TBT_R, L2 = F.T.TBT_L / 2; rally(F, { last: 0, bn: [0, 0], rally: 3, b: { x: 60, y: -0.5 * R, z: F.T.TBT_W / 2 + 6, vx: 200, vy: 0, vz: -300 } }); F.until(over, 300); const p = F.pt();
+  ok(F.ev("edge").length >= 1 && F.TB.bn[1] === 0 && p && p[1] === 1 && p[2] === "out", "a ball that hits the SIDE of the other half under its edge (a wide ball curving in, below the top) has not landed: it is out (the hitter loses the point), though it is heard", [p, F.TB.bn, F.ev("edge")]); }
+{ const F = fresh(), R = F.T.TBT_R, L2 = F.T.TBT_L / 2; rally(F, { last: 1, bn: [1, 0], rally: 3, b: { x: -100, y: 25, z: 80, vx: -300, vy: 30 } }); F.until(over, 300); const p = F.pt();
+  ok(p && p[2] === "miss", "a ball that bounced on the table itself and is not returned is still a plain 'miss' (not an edge)", p); }
 // the second bounce on the receiver's half: a racket that is not at the ball has missed it ('double'); a racket that is at it steps in (a lunge: the ball is at its face or at most 28 cm in front of it) and plays it
 // (the ball bounces the second time at about x = 105: racket 1 stands in the plane x = 162 - lx; the height is the racket's own)
 for (const [what, z, lx, want] of [["too far back (45 cm behind the ball)", 0, 12, "double"], ["far to the side", 60, 40, "double"], ["20 cm behind it", 0, 37, "lunge"], ["right under it", 0, 57, "lunge"], ["8 cm to the side of it", 8, 37, "lunge"]]) {

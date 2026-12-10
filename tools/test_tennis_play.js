@@ -72,7 +72,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     ok(L[500].land.x > L[0].land.x + 30 && L[500].land.speed > L[0].land.speed * 1.4, "a hard swipe sends the ball deeper and faster than a rest (the speed of the swipe is the power)", [L[0].land, L[500].land]);
     const up = await C({ sz: 0, sy: 450 }), dn = await C({ sz: 0, sy: -450 });
     ok(up.hit && dn.hit && up.wz < -40 && dn.wz > 40, "a swipe upward puts TOP spin on the ball (it rolls forward: wz < 0), a swipe downward BACK spin (a chop: wz > 0)", [up.wz, dn.wz]);
-    ok(up.land.apex > dn.land.apex + 3, "the loop makes an arc, the chop a lower flatter flight", [up.land, dn.land]);
+    ok(up.land.speed > dn.land.speed + 100 && up.land.x > dn.land.x + 40, "the top spin stroke runs fast and deep (it dives onto the table), the chop is slow and short (its back spin holds it up: it floats). Until Dec 10 a faster swipe up only lifted the ball (a high slow loop); since the owner's \"the stroke must take its power from the hand\" the swipe past a moderate one is the racket going forward", [up.land, dn.land]);
 
     // Dec 4, later (the owner: 'it rises instead of going next to it'): the racket is where it is - the ball is met at the depth the racket STANDS at, and the racket's height is the ball's, never the finger's
     const d36 = await C({ sweep: false }), d28 = await C({ sweep: false, lx: 28 }), d45 = await C({ sweep: false, lx: 45 }), d100 = await C({ sweep: false, lx: 100 }), back = await C({ sweep: false, lx: 18 });

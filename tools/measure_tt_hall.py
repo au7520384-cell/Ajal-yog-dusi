@@ -59,20 +59,35 @@ def _robust_line(pts):   # x = a * row + b through the points, dropping the ones
     return a, b, float(np.sqrt(np.mean((p[:, 1] - (a * p[:, 0] + b)) ** 2))), len(p)
 
 
+GUESS = {"L": (440, 606.0, 750, 320.0), "R": (440, 1065.0, 750, 1354.0)}   # (row, x, row, x): two points of each long side read by eye (the white line), only to know where to look
+
+
+def _side(ls, r, g, k):   # the OUTER boundary of a side's white line on the row r near the guess g: the line's brightest pixel, then outward (k = "L": to the left) to the half level between it and the floor
+    x0 = int(round(g)) - 14; w = ls[r, x0:x0 + 29]; p = int(np.argmax(w)); peak = w[p]; d = -1 if k == "L" else 1
+    out = np.median([ls[r, x0 + p + d * j] for j in range(9, 14)]); lv = 0.5 * (peak + out)
+    for j in range(p, p + d * 14, d):
+        a, b = ls[r, x0 + j], ls[r, x0 + j + d]
+        if a >= lv > b: return x0 + j + 0.5 + d * (0.5 + (a - lv) / (a - b))   # (pixel x covers x .. x + 1: its middle is x + 0.5)
+    return None
+
+
 def measure(path=PIC):
+    from scipy.ndimage import gaussian_filter
     im, lum, br = _load(path)
-    rows4 = list(range(424, 492, 4)) + list(range(580, 790, 4))
+    ls = gaussian_filter(lum, 1.0)   # (Dec 10: the owner's 3rd hall picture is a compressed photo-like image: a light blur takes the noise out of the white lines;)
+    rows4 = list(range(440, 504, 4)) + list(range(590, 754, 4))   # the far part of the sides (between the far edge and the net's tape) and the near part (below the net's shadow, above the near edge)
     lines, rms, used = {}, {}, {}
-    for k, find, x0, x1 in (("L", _left, 250, 700), ("R", _right, 960, 1450)):
-        a, b, _, _ = _robust_line([(r, find(lum, br, r, x0, x1)) for r in rows4])           # pass 1: the first bright bluish-white pixel from the floor
-        pts = [(r, find(lum, br, r, int(a * r + b - 6), int(a * r + b + 6))) for r in rows4]   # pass 2: only within 6 px of that line
+    for k in ("L", "R"):
+        r0, x0, r1, x1 = GUESS[k]; g = lambda r: x0 + (x1 - x0) * (r - r0) / (r1 - r0)
+        a, b, _, _ = _robust_line([(r, _side(ls, r, g(r), k)) for r in rows4])
+        pts = [(r, _side(ls, r, a * r + b, k)) for r in rows4]   # pass 2: around the fitted line
         a, b, rms[k], used[k] = _robust_line(pts); lines[k] = (a, b)
     cols = list(range(560, 800)) + list(range(880, 1100))   # (not the table's centre line at x = 836 - 841)
-    y_near = _edge_row(lum, cols, 780, 800, True); y_far = _edge_row(lum, cols, 405, 425, False)
+    y_near = _edge_row(lum, cols, 755, 770, True); y_far = _edge_row(lum, cols, 426, 440, False)
     tape = lum[:, 600:800].mean(axis=1) * 0.5 + lum[:, 880:1080].mean(axis=1) * 0.5
-    y_top = next((r + 0.5) + (LV - tape[r]) / (tape[r + 1] - tape[r]) for r in range(485, 510) if tape[r] <= LV < tape[r + 1])   # the upper boundary of the white top tape
-    y_base = next(r + 1.0 for r in range(552, 566) if tape[r] < 38 <= tape[r + 1])                                                 # the foot: the last row of the net's dark band, + 1
-    rows = list(range(424, 492, 8)) + list(range(580, 790, 12))
+    y_top = next((r + 0.5) + (LV - tape[r]) / (tape[r + 1] - tape[r]) for r in range(498, 514) if tape[r] <= LV < tape[r + 1])   # the upper boundary of the white top tape
+    y_base = next(r + 1.0 for r in range(572, 586) if tape[r] < 38 <= tape[r + 1])                                                 # the foot: the last row of the net's dark bottom band, + 1
+    rows = list(range(440, 504, 8)) + list(range(590, 754, 12))
     data = [(r, lines["L"][0] * r + lines["L"][1], lines["R"][0] * r + lines["R"][1]) for r in rows]
     return {"rows": data, "y_far": y_far, "y_near": y_near, "y_top": y_top, "y_base": y_base, "lines": lines, "rms": rms, "used": used}
 

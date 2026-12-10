@@ -50,12 +50,12 @@ const GL = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swifts
       for (const [x, y, z] of pts) { const v = new THREE.Vector3(tbtWx(x), y, z).project(TB3.C), a = [(v.x + 1) / 2 * W - mx, (1 - v.y) / 2 * H - my], f = tbtProj(x, y, z); d = Math.max(d, Math.abs(a[0] - f[0]), Math.abs(a[1] - f[1])); rows.push([a.map(Math.round), f.map(Math.round)]); } return { d, rows: rows.slice(0, 3) }; });
     ok(cam.d < 0.5, "the 3D camera is the flat picture's pinhole: eight points land on the same pixels (max difference < 0.5 px)", cam);
 
-    // the picture's table: where its four corners and its net are on the 1280 x 720 (measured on the picture, 1672 x 940, by tools/measure_tt_hall.py)
-    const fit = await p.evaluate(() => { const k = 1280 / 1672, un = q => [TBT_Z.cx + (q[0] - TBT_Z.tx) / TBT_Z.k, TBT_Z.cy + (q[1] - TBT_Z.ty) / TBT_Z.k], E = { nl: [297.2, 794.0, -137, -76.25], nr: [1380.3, 794.0, -137, 76.25], fl: [593.2, 415.8, 137, -76.25], fr: [1077.1, 415.8, 137, 76.25] }; let worst = 0; for (const n in E) { const [px, py, x, z] = E[n], q = un(tbtProj(x, 0, z)); worst = Math.max(worst, Math.hypot(px * k - q[0], py * k - q[1])); }
-      const top = un(tbtProj(0, 15.25, 0))[1], base = un(tbtProj(0, 0, 0))[1], xs = []; for (let x = -220; x <= 220; x += 10) xs.push(tbtWx(x)); return { worst, top: top - 497.7 * k, base: base - 560.0 * k, a: [tbtWx(-137) + 137, tbtWx(0) - TBT_WM, tbtWx(137) - 137], mono: xs.every((v, i) => !i || v > xs[i - 1]) }; });
+    // the picture's table: where its four corners and its net are on the 1280 x 720 (measured on the picture, 1672 x 940, by tools/measure_tt_hall.py; the hall of Dec 10)
+    const fit = await p.evaluate(() => { const k = 1280 / 1672, un = q => [TBT_Z.cx + (q[0] - TBT_Z.tx) / TBT_Z.k, TBT_Z.cy + (q[1] - TBT_Z.ty) / TBT_Z.k], E = { nl: [303.9, 763.4, -137, -76.25], nr: [1369.5, 763.4, -137, 76.25], fl: [610.8, 433.9, 137, -76.25], fr: [1062.9, 433.9, 137, 76.25] }; let worst = 0; for (const n in E) { const [px, py, x, z] = E[n], q = un(tbtProj(x, 0, z)); worst = Math.max(worst, Math.hypot(px * k - q[0], py * k - q[1])); }
+      const top = un(tbtProj(0, 15.25, 0))[1], base = un(tbtProj(0, 0, 0))[1], xs = []; for (let x = -220; x <= 220; x += 10) xs.push(tbtWx(x)); return { worst, top: top - 508.4 * k, base: base - 577.0 * k, a: [tbtWx(-137) + 137, tbtWx(0) - TBT_WM, tbtWx(137) - 137], mono: xs.every((v, i) => !i || v > xs[i - 1]) }; });
     ok(fit.worst < 2, "the four corners of the picture's table land within 2 px of where the picture has them", fit);
     ok(Math.abs(fit.top) < 4 && Math.abs(fit.base) < 4, "the net (its top and its foot) lands within 4 px of the picture's net", fit);
-    ok(fit.a.every(v => Math.abs(v) < 1e-6) && fit.mono, "the warp keeps the table's ends, puts the net where the picture has it (-24.6 cm), and is monotone (no fold)", fit);
+    ok(fit.a.every(v => Math.abs(v) < 1e-6) && fit.mono, "the warp keeps the table's ends, puts the net where the picture has it (-40.1 cm: the Dec 10 hall), and is monotone (no fold)", fit);
 
     // the scene: no room, no table, no net: lights, two invisible helpers, the two bats, the ball
     const sc = await p.evaluate(() => { const own = new Set(); for (const o of [TB3.pad[0], TB3.pad[1], TB3.ball]) if (o) o.traverse(x => own.add(x)); const extra = [], lights = [], names = []; TB3.S.traverse(o => { if (o.name) names.push(o.name); if (o.isMesh && !own.has(o)) extra.push(o.material.type + (o.material.colorWrite === false ? "/depth-only" : "")); if (o.isLight) lights.push(o.type); });
@@ -87,6 +87,20 @@ const GL = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swifts
     ok(posed.mid.red[0] < -0.6 && posed.low.red[0] < -0.6, "the RED side looks to me (the camera, -X) on my bat", [posed.mid.red, posed.low.red]);
     ok(posed.opp.red[0] > 0.6, "the opponent's bat shows its BLACK side to me (its red side looks away)", posed.opp);
     ok(posed.opp.h[2] < -0.2 && posed.opp.h[1] < -0.2, "the opponent's handle points to HIS hand (down and to his right = my left)", posed.opp);
+
+    // Dec 10 (the owner: "when I go to return it the ball goes through UNDER the racket"): the racket is hit where it is DRAWN. The 3D bat's head and its handle (down and to the side, as a hand holds it) - every
+    // point of the model, at 8 poses - is inside the zone the game plays the ball from (tbtOnBat: the head's reach + the handle); until Dec 10 only a circle round the head counted, so a ball that touched the drawn
+    // handle went through it. And the zone is no bigger than the bat: a ball 6 cm clear of every point of the bat is not played.
+    const onbat = await p.evaluate(() => { const T = THREE, out = []; let inN = 0, n = 0, farN = 0, farOn = 0;
+      for (const [z, y, sw, sz] of [[0, 35, 0, 0], [-60, 25, 0, 0], [60, 30, 0, 0], [0, 12, 0, 0], [-30, 50, 0.4, 300], [40, 20, -0.4, -300], [70, 40, 0, 0], [-70, 15, 0, 0]]) {
+        const P = TBT.p[0]; P.z = P.tz = z; P.y = y; P.lx = P.lxp = P.tlx = TBT_K.pl; P.tl = 0; P.tp = 0; P.sw = sw; P.sz = sz; tb3Pose(0); const g = TB3.pad[0]; g.updateMatrixWorld(true); const pts = [];
+        g.traverse(o => { if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return; const a = o.geometry.attributes.position, v = new T.Vector3(); for (let i = 0; i < a.count; i += 3) { v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); pts.push([v.z - P.z, v.y - P.y]); } });
+        let bad = 0; for (const [dz, dy] of pts) { n++; if (tbtOnBat(0, dz, dy)) inN++; else bad++; } out.push({ z, y, sw, pts: pts.length, bad });
+        for (let dz = -45; dz <= 45; dz += 3) for (let dy = -50; dy <= 30; dy += 3) { let m = 1e9; for (const q of pts) { const d = Math.hypot(q[0] - dz, q[1] - dy); if (d < m) m = d; } if (m > 6) { farN++; if (tbtOnBat(0, dz, dy)) farOn++; } }
+      }
+      const P0 = TBT.p[0]; P0.sw = 0; P0.sz = 0; return { rate: inN / n, n, farN, farOn, out }; });
+    ok(onbat.n > 500 && onbat.rate >= 0.995, "every point of the DRAWN bat (its head and its handle, 8 poses) is a place the ball is played from (Dec 10: a ball that touched the handle went through it)", onbat);
+    ok(onbat.farN > 1000 && onbat.farOn <= 0.03 * onbat.farN, "...and a ball 6 cm clear of the bat is not played (the zone is the bat's own, not a big magnet)", onbat);
 
     // drawn: the 3D canvas is CLEAR where only the picture is (the table), the ball and the bats are solid, a ball under the table top is hidden; the flat canvas over it is clear
     const px = await p.evaluate(() => { tbtReset(0); for (let i = 0; i < 20; i++) tbtStep(1 / 60); TBT.st = "rally";   // (a rally: the server's palm is not drawn, only the table, the ball and the bats are looked at here)
@@ -139,7 +153,7 @@ const GL = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swifts
       TBT.b.x = 0; TBT.b.y = 600; TBT.b.z = 0; TBT.marks.length = 0; TBT.aimMk = null; TBT.guide = null; TBT.fx = null;
       const out = {src: TBT_BAT && TBT_BAT.src, dec, win: TBT_BAT && [TBT_BAT.x0, TBT_BAT.x1, TBT_BAT.y0, TBT_BAT.y1]};
       for (const k of [0, 1]) {
-        const P = TBT.p[k]; P.z = P.tz = 0; P.y = 28; P.lx = P.lxp = P.tlx = k === 0 ? 60 : 40; P.tl = 0; P.tp = 0; P.sw = 0; P.hold = 1;
+        const P = TBT.p[k]; P.z = P.tz = 0; P.y = 28; P.lx = P.lxp = P.tlx = k === 0 ? 60 : 40; P.tl = 0; P.tp = 0; P.sw = 0; P.hold = 1; const O = TBT.p[1 - k]; O.z = O.tz = 400;   // (the other bat out of the picture: since Dec 10 the camera is lower, and the far bat stands on the screen right above mine)
         tbtDraw();
         const A = tbtBatAxes(k), wx = tbtWx(A.X), at = (a, b) => { const q = tbtProjW(wx + A.Xb[0] * a + A.Y[0] * b, A.y + A.Xb[1] * a + A.Y[1] * b, A.z + A.Xb[2] * a + A.Y[2] * b), d = g.getImageData(Math.round(q[0] + TBF.mx), Math.round(q[1] + TBF.my), 1, 1).data; return [d[0], d[1], d[2], d[3]]; };
         out["k" + k] = {head: at(0, 0), grip: at(0, -20), above: at(0, 16), beside: at(15, 0)};

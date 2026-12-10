@@ -22,6 +22,11 @@ tools/test_tt3d.js checks the result: the four corners of the table within 2 px 
 Dec 6 (the owner: "make it like Ping Pong Fury: the camera's distance from the table the same"): this fit is of the PICTURE and is unchanged.  The game puts a ZOOM LAYER on top of it (TBT_Z in index.html, k = 0.82 about the
 foot of the net: the picture AND the camera are scaled together, so the picture still fits the table exactly; tbtCamBuild folds it into s / X0 / Y0, tbtBg paints the picture smaller and its mirror images around it).  The near end of
 the table is then 53 % of the screen's width, as in Ping Pong Fury's recording (it was 64.8 %).  tools/test_tt3d.js therefore checks the corners through the zoom layer (TBT_Z).
+Dec 10 (the owner sent a new hall: brick walls, wall lamps, wooden columns and benches, palms, a herringbone floor and a blue table: "put this hall, with its table"): the numbers above are the Dec 2 hall's. The same two
+scripts, re-run on the new picture (tools/measure_tt_hall.py: the near end row 763.4, the far end 433.9, the net's tape top 508.4 and foot 577.0), give
+    camera x = -322.71 cm, y = 80.29 cm, pitch = 0.199010 rad (11.4 deg), f = 1382.9 px of the picture = 1058.7 px of the canvas, ox = 0.80 px = 0.61 px of the canvas; rms 0.04 px (this picture is a true
+    perspective: the corners land within 0.1 px), TBT_WM = -40.1 (the painted net is at -40 cm of the model table: the warp moves it to x = 0, the foot and the top of the net within 0.8 px).
+The zoom layer is unchanged in kind (TBT_Z k = 0.82, now about the picture's point (640.6, 441.7)); the net's band that shakes (TBN in index.html) was measured again on this picture.
 Needs numpy, scipy and PIL."""
 import os, sys
 import numpy as np

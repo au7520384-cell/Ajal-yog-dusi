@@ -124,8 +124,8 @@ function hkBot(dt) {
 const TBT_L = 274, TBT_W = 152.5, TBT_N = 15.25, TBT_R = 2.2, TBT_G = 300, TBT_XP = 162, TBT_PR = 15.7, TBT_LX0 = 18, TBT_LX1 = 150, TBT_LXB = -22, TBT_ZM = 78, TBT_ZW = 105;   // (TBT_ZW = how far to the side a racket may REACH OUT for a ball that comes wide of the table (the owner, Dec 10: "I go for the ball at the corner and the racket does not get there"): only while that ball is coming to it and the finger is out beyond the table's side on that side (tbtGoal; it follows the finger, no aiming); at rest it stays within TBT_ZM; TBT_PR = the head of the racket 12.5 + 3.2: the racket's reach, it stays as it was when the ball became smaller (TBT_R 3.2 -> 2.2, Dec 6); TBT_G = 300: the ball of the real game falls lighter than the old 760 (README, "Ping Pong Fury"); TBT_XP = the base line of a racket (25 cm behind the end of the table): a racket stands lx cm in front of it, toward the net: lx = 25 above the end line, 162 at the net; TBT_LX0 .. TBT_LX1 = how far back / forward a PLAYER's racket can go: from 7 cm behind the end line to 12 cm short of the net - it stays over the table, it does not wander off it (the owner, Dec 4: 'it must not go out of the table so far'); TBT_LXB = how far back the BOT's racket may go (nobody has to watch it); TBT_ZM = how far to the side (cm from the middle: the table is 76 cm to each side))
 const TBT_RS = 2.0, TBT_KD = 0.0011, TBT_KM = 0.0033, TBT_KW = 0.12;   // the ball's real radius (cm: for spin and contact; TBT_R is the size it is DRAWN with), air drag (1/cm), Magnus (per rad), spin decay (1/s)
 const TBT_ET = 0.86, TBT_MT = 0.25, TBT_ER = 0.80, TBT_MR = 0.5;   // the table: bounce, grip; the rubber: bounce, grip
-const TBT_K = {v0: 290, kv: 0.6, vh: 520, fmin: -120, fmax: 700, lamy: 1.3, lamd: 0.8, cf: 0.5, cfm: 240, lamz: 0.8, smax: 900, vmax: 1450, wmax: 900, cl: 4, sv0: 420, skv: 0.3, nz: 0.012, sw0: 140, sw1: 360, push: 100, hr: 22, vyc: 1000, dx: 10, lun: 28, fw: 0.25, rz: 34, sl: 12, sd: 8, pl: 36, pm: 6, tosh: 34, palm: 34, hy0: 20, hy1: 72, pd: 20, mb: 12, sws: 70, hit: 0.9, hyt: 46, tv: 470};   // the stroke: the ball should leave the racket at v0 + kv * (the swipe's speed) cm/s (the racket's forward speed F is what gives it that, fmin..fmax), its up / down / sideways speed is lamy / lamd / lamz * the finger's (sv0, skv: the same for a serve, hit as the ball falls between hy0 and hy1 cm above the table, tossed up tosh cm from a palm at palm cm); sw0 / sw1 = the finger speed from which a swipe is a stroke / a full one, push = the lift of the soft push a racket that is only held gives; hr = the height the racket waits at (cm), vyc = how fast it rises / falls to the ball (cm/s), dx = the ball is played when it is within dx cm behind the face as well as at it, lun = a ball that bounces twice this near in front of the racket is still played, fw = how a racket's own forward speed counts as a swipe when no finger gives one, rz = how far to its side the server's racket waits beside the palm, sl = how far from the ball (across) a swung serve racket may be, sd = how far in depth from the palm the serve may be struck, pl = the depth (lx) a racket waits at: over the table, 11 cm in front of its end line; pd = the depth of the place the server holds the ball (5 cm behind the end line: the law wants a serve to start behind it); mb = the depth the BOT likes to meet a ball at; sws = the finger speed from which a SERVE is swung (a rally stroke needs sw0: the serve is the hardest to hit, so it is the most forgiving); hit = how long (s) a tap stays a command to strike the falling ball, hyt = how high (cm) a tapped serve is struck (it waits for the ball to come down), tv = the speed (cm/s) of a tapped serve, cfm = how much of a chop's downward speed (cm/s) pushes the racket forward as well (cf of it: a chop is a stroke forward AND down, but past this the ball would fly off the table: a hard chop is a hard back spin, not a faster ball); smax, vmax, wmax = limits (swipe, ball speed, spin); cl = the clearance over the net (cm); vh = the fastest ball a human's rally stroke gives (cm/s; the bot has its level's vm); nz = how untrue the hand is at the hardest swipe (rad, by the square of the speed): 0.03 until Dec 6, then x 300 / 760 = 0.012 because with the light ball (TBT_G 300) the same error in the face moves the landing 2.5 x farther (the ball takes longer to come down), so a fast swipe lands as often as it did
-const TBT_LV = {easy: {sp: 330, rt: 0.32, err: 17, miss: 0.2, pw: [0.2, 0.5], vm: 400, rc: 19, cl: 2, sk: 1}, mid: {sp: 700, rt: 0.12, err: 4, miss: 0.02, pw: [0.5, 0.9], vm: 510, rc: 17, cl: 3.5, sk: 0.7}, hard: {sp: 900, rt: 0.05, err: 2.5, miss: 0.005, pw: [0.55, 1], vm: 510, rc: 15.7, cl: 4.5, sk: 0.4}};   // the bot: the speed of its paddle (cm/s), how long it takes to react (s), how far it misjudges the ball (cm), how often it misses, how hard it hits; vm = the fastest ball it sends (cm/s: a human needs time to answer), rc = the reach of MY racket against it (easy forgives more), cl = how high over the net it brings the ball (cm: the easy bot sometimes clips it), sk = how much a spinning ball misleads it (its error grows by up to 1 + sk at a heavy spin: a player who spins the ball is rewarded)
+const TBT_K = {v0: 290, kv: 0.6, vh: 520, fmin: -120, fmax: 700, lamy: 1.3, lamd: 0.8, cf: 0.5, cfm: 240, lamz: 0.8, smax: 900, vmax: 1450, wmax: 900, cl: 4, sv0: 420, skv: 0.3, nz: 0.012, sw0: 140, sw1: 360, push: 100, hr: 22, vyc: 1000, dx: 10, lun: 28, fw: 0.25, rz: 34, sl: 12, sd: 8, pl: 36, pm: 6, tosh: 34, palm: 34, hy0: 20, hy1: 72, pd: 20, mb: 12, sws: 70, hit: 0.9, hyt: 46, tv: 470, hl: 31, hw: 5.5, vpw: 950, nzp: 0.016, ee: 0.62, sb: 250};   // the stroke: the ball should leave the racket at v0 + kv * (the swipe's speed) cm/s (the racket's forward speed F is what gives it that, fmin..fmax), its up / down / sideways speed is lamy / lamd / lamz * the finger's (sv0, skv: the same for a serve, hit as the ball falls between hy0 and hy1 cm above the table, tossed up tosh cm from a palm at palm cm); sw0 / sw1 = the finger speed from which a swipe is a stroke / a full one, push = the lift of the soft push a racket that is only held gives; hr = the height the racket waits at (cm), vyc = how fast it rises / falls to the ball (cm/s), dx = the ball is played when it is within dx cm behind the face as well as at it, lun = a ball that bounces twice this near in front of the racket is still played, fw = how a racket's own forward speed counts as a swipe when no finger gives one, rz = how far to its side the server's racket waits beside the palm, sl = how far from the ball (across) a swung serve racket may be, sd = how far in depth from the palm the serve may be struck, pl = the depth (lx) a racket waits at: over the table, 11 cm in front of its end line; pd = the depth of the place the server holds the ball (5 cm behind the end line: the law wants a serve to start behind it); mb = the depth the BOT likes to meet a ball at; sws = the finger speed from which a SERVE is swung (a rally stroke needs sw0: the serve is the hardest to hit, so it is the most forgiving); hit = how long (s) a tap stays a command to strike the falling ball, hyt = how high (cm) a tapped serve is struck (it waits for the ball to come down), tv = the speed (cm/s) of a tapped serve, cfm = how much of a chop's downward speed (cm/s) pushes the racket forward as well (cf of it: a chop is a stroke forward AND down, but past this the ball would fly off the table: a hard chop is a hard back spin, not a faster ball); smax, vmax, wmax = limits (swipe, ball speed, spin); cl = the clearance over the net (cm); vh = the fastest ball a human's rally stroke gives (cm/s; the bot has its level's vm); nz = how untrue the hand is at the hardest swipe (rad, by the square of the speed): 0.03 until Dec 6, then x 300 / 760 = 0.012 because with the light ball (TBT_G 300) the same error in the face moves the landing 2.5 x farther (the ball takes longer to come down), so a fast swipe lands as often as it did; hl, hw = the racket's HANDLE as it is drawn: how far from the head's middle it goes and half its width with the ball's (cm): a ball that touches it is struck as well (tbtOnBat); vpw = the fastest ball a human's POWER stroke gives (cm/s): a swipe faster than the one that gives vh adds speed up to it at smax (the owner, Dec 10: "the stroke must take its power from the hand"), nzp = how untrue the hand is at the hardest of them (rad, on top of nz): power is a risk; ee = how much of its speed across the edge a ball keeps when it clips the table's EDGE; sb = the finger speed up the screen past which the racket no longer brushes the ball up harder (it goes FORWARD: a faster ball, Dec 10)
+const TBT_LV = {easy: {sp: 330, rt: 0.32, err: 17, miss: 0.2, pw: [0.2, 0.5], vm: 400, rc: 19, cl: 2, sk: 1, pm: 0.55}, mid: {sp: 700, rt: 0.12, err: 4, miss: 0.02, pw: [0.5, 0.9], vm: 510, rc: 17, cl: 3.5, sk: 0.7, pm: 0.35}, hard: {sp: 900, rt: 0.05, err: 2.5, miss: 0.005, pw: [0.55, 1], vm: 510, rc: 15.7, cl: 4.5, sk: 0.4, pm: 0.2}};   // the bot: the speed of its paddle (cm/s), how long it takes to react (s), how far it misjudges the ball (cm), how often it misses, how hard it hits; vm = the fastest ball it sends (cm/s: a human needs time to answer), rc = the reach of MY racket against it (easy forgives more), cl = how high over the net it brings the ball (cm: the easy bot sometimes clips it), sk = how much a spinning ball misleads it (its error grows by up to 1 + sk at a heavy spin: a player who spins the ball is rewarded), pm = how much more often it misses a POWER ball (at the fastest, vpw: a player who hits hard is rewarded, Dec 10)
 function tbtP() { return ({z: 0, y: 22, tz: 0, tlx: 12, vz: 0, vl: 0, sw: 0, sz: 0, sy: 0, pkZ: 0, pkY: 0, pkM: 0, pkT: 0, tl: 0, tp: 0, hold: 0, ex: 0, hz: 0, hy: 0, hs: 0, lx: 36, lxp: 36, ask: 0, fh: 0, lxh: 0, hit: 0}); }   // z y lx = where the racket is (across, up, how far in front of its base line toward the net: the y is its own), tz tlx = where it is asked to be (a finger, the bot, the server's input: never the height), vz vl = how fast it goes across / forward, sz sy = the smoothed swing, pkZ pkY = the strongest recent swipe (sy: forward = up the screen), tl tp = how the face is turned (-1..1), hold = seconds the face keeps the turn of a hit, ex = how far in front of its base line the last hit was, hz hy = the speed of the HAND (a finger: cm/s on the reference scale, hy = forward) while hs > 0 (seconds it stays valid): the swipe is the hand's, not the racket's, lxp = lx a frame ago (the ball is met by the racket's face, which moves), ask = the player has tapped to toss, fh lxh = the follow-through of a hit (seconds left, how far), hit = seconds a TAP is still a command to strike the falling ball of a serve
 const tbtRnd = () => { TBT.seed = (TBT.seed * 1103515245 + 12345) & 0x7fffffff; return TBT.seed / 0x7fffffff; };
 const tbtClamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -145,6 +145,13 @@ function tbtTableBounce(b) {   // the ball has come down on the table (b.y = TBT
   if (u > 1e-6) { const jt = Math.min(TBT_MT * (1 + TBT_ET) * vin, u / 2.5), jx = -jt * ux / u, jz = -jt * uz / u; b.vx += jx; b.vz += jz; b.wz += 1.5 * jx / rs; b.wx -= 1.5 * jz / rs; }   // (a hollow ball: 2/3 m r^2; the grip cannot do more than stop the sliding)
   return vin;
 }
+function tbtEdge(b) {   // the ball is within its radius of the table's rim (its centre just off the table): it touches the EDGE - the corner where the top (with its white line) meets the side - and leaves it at the angle of that touch: null, or {vin, top}. top: it touched the top of the edge, the ball's centre was above the table (ITTF: a good ball, it counts as landing on that half: an "edge ball", which skids off low or aside and can hardly be returned); otherwise the side under the edge (not good: it falls, out)
+  const ex = tbtClamp(b.x, -TBT_L / 2, TBT_L / 2), ez = tbtClamp(b.z, -TBT_W / 2, TBT_W / 2), dx = b.x - ex, dy = b.y, dz = b.z - ez, d = Math.sqrt(dx * dx + dy * dy + dz * dz); if (d >= TBT_R || d < 1e-6) return null;
+  const nx = dx / d, ny = dy / d, nz = dz / d, vn = b.vx * nx + b.vy * ny + b.vz * nz; if (vn >= 0) return null;
+  b.vx -= (1 + TBT_K.ee) * vn * nx; b.vy -= (1 + TBT_K.ee) * vn * ny; b.vz -= (1 + TBT_K.ee) * vn * nz; b.vx *= 0.9; b.vz *= 0.9; b.wx *= 0.5; b.wy *= 0.5; b.wz *= 0.5;   // (the wood of the rim: it bounces less than the top, and grips)
+  b.x = ex + nx * TBT_R; b.y = ny * TBT_R; b.z = ez + nz * TBT_R;
+  return {vin: -vn, top: ny > 0};
+}
 function tbtNet(b) {   // the net: a wall 15.25 cm high across 183 cm (a ball that hits its mesh is held, one that hits the cord on top is thrown up and may fall over); 0: not touched, 1: the mesh, 2: the cord
   if (Math.abs(b.z) > TBT_W / 2 + TBT_N) return 0;
   const cy = b.y < 0 ? 0 : b.y > TBT_N ? TBT_N : b.y, dx = b.x, dy = b.y - cy, d = Math.sqrt(dx * dx + dy * dy); if (d >= TBT_R) return 0;
@@ -154,11 +161,12 @@ function tbtNet(b) {   // the net: a wall 15.25 cm high across 183 cm (a ball th
   b.wx *= 0.5; b.wy *= 0.5; b.wz *= 0.5; b.x = nx * TBT_R; b.y = cy + ny * TBT_R; tbtNet.v = -vn;   // (how fast it hit: read by the event that follows at once)
   return cord ? 2 : 1;
 }
-function tbtMove(b, h, ev) {   // fly the ball for h seconds: air, table, net (sub-steps of at most 2 cm: nothing is jumped over); ev.table(vin) (false: stop), ev.net(kind)
+function tbtMove(b, h, ev) {   // fly the ball for h seconds: air, table, net (sub-steps of at most 2 cm: nothing is jumped over); ev.table(vin, edge) (false: stop; edge 1: the top of the table's edge), ev.side(vin) (the side under the edge), ev.net(kind)
   const n = Math.max(1, Math.ceil(Math.sqrt(b.vx * b.vx + b.vy * b.vy + b.vz * b.vz) * h / 2)), d = h / n;
   for (let i = 0; i < n; i++) {
     const py = b.y; tbtAir(b, d);
     if (b.vy < 0 && b.y <= TBT_R && py > TBT_R - 2.5 && Math.abs(b.x) <= TBT_L / 2 && Math.abs(b.z) <= TBT_W / 2) { b.y = TBT_R; const vin = tbtTableBounce(b); if (ev && ev.table(vin) === false) return; }
+    else if (b.y < TBT_R && b.y > -TBT_R && (Math.abs(b.x) > TBT_L / 2 || Math.abs(b.z) > TBT_W / 2)) { const e = tbtEdge(b); if (e && ev) { if (e.top) { if (ev.table(e.vin, 1) === false) return; } else if (ev.side) ev.side(e.vin); } }   // (just off the table, at its height: the ball may clip its EDGE: the top of it is a bounce, ev.table(vin, 1); the side under it is not, ev.side(vin))
     if (b.x > -TBT_R && b.x < TBT_R) { const t = tbtNet(b); if (t && ev) ev.net(t); }
   }
 }
@@ -228,9 +236,10 @@ function tbtSolve1(k, b0, vr, zt, cl) {   // the wrist: the face that clears the
 // The wrist, as a player's hand does it: the face tbtSolve1 found (the flattest that clears the net, then turned to the side) is the answer almost always; but with a LIGHT ball (the table-tennis gravity of the real game, 300 cm/s2) a ball that comes at the side fast and a
 // racket that swings sideways to meet it can leave that face either in the net or wide (the turn that fixes the side lifts or lowers the ball, the search stopped at the first trial that hit the net: the mid bot hit 45 of 84 balls out). So the answer is looked at: if the ball does not come
 // down ON the table, over the net, the whole range of faces is searched for one that does (the one nearest the aim, the flattest of them). A swipe that is too hard for ANY face is left as it is: out, as in a real game.
+const tbtGood = (r, cl) => !!r && r.how === "in" && !r.net && r.yn >= TBT_N + TBT_R + cl - 0.3 && Math.abs(r.zl) < TBT_W / 2 - 3 && Math.abs(r.xl) < TBT_L / 2 - 3;   // a trial that lands: over the net by cl, on the other half, 3 cm inside its lines
 function tbtSolve(k, b0, vr, zt, cl) {
   const s = tbtSolve1(k, b0, vr, zt, cl); if (s.fail || Math.abs(zt) >= TBT_W / 2 - 4) return s;   // (an aim off the table - a swipe to the side that is too hard - stays what it is: out wide, as in a real game)
-  const need = TBT_N + TBT_R + cl, good = r => !!r && r.how === "in" && !r.net && r.yn >= need - 0.3 && Math.abs(r.zl) < TBT_W / 2 - 3 && Math.abs(r.xl) < TBT_L / 2 - 3;
+  const good = r => tbtGood(r, cl);
   if (good(tbtTry(k, b0, vr, s.th, s.ps, true))) return s;
   let best = null;
   for (let th = s.th - 0.12; th <= s.th + 0.6001; th += 0.06) for (let ps = -0.55; ps <= 0.5501; ps += 0.06) {
@@ -288,14 +297,20 @@ function tbtSolveServe(k, b0, vr0, zt, cl, Vt) {   // the wrist of a serve: {th,
 // ---- a swing: the finger's swipe (sz sideways, sy up, cm/s in the racket's plane) -> the racket's velocity -> the wrist -> the ball. Returns the face and the speed it was swung at; with o.pre the ball is only tried (the landing: t)
 function tbtStroke(k, b, sz, sy, zt, o) {
   const dir = k === 0 ? 1 : -1, S0 = Math.hypot(sz, sy), S = Math.min(S0, TBT_K.smax), sc = S0 > 1e-6 ? S / S0 : 0;
-  let V = (o.v0 === undefined ? TBT_K.v0 : o.v0) + (o.kv === undefined ? TBT_K.kv : o.kv) * S; if (o.vm) V = Math.min(V, o.vm); else if (!o.serve) V = Math.min(V, TBT_K.vh);   // V = how fast the ball should leave the racket (cm/s): the strength of the swipe
-  const vin = Math.max(0, -b.vx * dir), F = tbtClamp((V - TBT_ER * vin) / (1 + TBT_ER), TBT_K.fmin, TBT_K.fmax);   // how fast the racket goes forward to give it that: a ball that comes hard needs less, a hard one a racket that gives way (F < 0: a dead block)
-  const vy = (sy < 0 ? TBT_K.lamd : TBT_K.lamy) * sy * sc, vr = [dir * tbtClamp(F + TBT_K.cf * Math.min(Math.max(0, -vy), TBT_K.cfm), TBT_K.fmin, TBT_K.fmax), vy, TBT_K.lamz * sz * sc], sol = o.serve ? tbtSolveServe(k, b, vr, zt, o.c, V) : tbtSolve(k, b, vr, zt, o.c);
+  const v0 = o.v0 === undefined ? TBT_K.v0 : o.v0, kv = o.kv === undefined ? TBT_K.kv : o.kv; let V = v0 + kv * S, pw = 0; const s1 = (TBT_K.vh - v0) / kv, sf = Math.min(sy * sc, TBT_K.smax); if (o.vm) V = Math.min(V, o.vm); else if (!o.serve) { V = Math.min(V, TBT_K.vh); if (sf > s1) { pw = tbtClamp((sf - s1) / Math.max(1, TBT_K.smax - s1), 0, 1); V = TBT_K.vh + (TBT_K.vpw - TBT_K.vh) * pw; } }   // V = how fast the ball should leave the racket (cm/s): the strength of the swipe; a human's rally stroke up to vh as before, and a swipe FORWARD (up the screen: sf) faster than the one that gives vh is a POWER stroke (pw 0..1): up to vpw; a chop (a pull down) and a swipe across are not: a hard chop is a hard back spin, a hard swipe across is out wide (the owner, Dec 10: "we cannot give power to the stroke: the player must give it with the hand"; it stopped at vh = 520 for any swipe over 383 cm/s)
+  const vin = Math.max(0, -b.vx * dir), vy = sy < 0 ? TBT_K.lamd * sy * sc : TBT_K.lamy * Math.min(sy * sc, TBT_K.sb);   // (the brush up stops growing at sb: the rest of a swipe up the screen is the racket going FORWARD. Until Dec 10 the whole swipe was the brush, so a faster swipe only lifted the ball more and the wrist had to close the face over it: the ball LEFT SLOWER - 300 cm/s at the swipe that gives vh, 350 at a gentle one, 280 at the fastest; now 350 / 420 / 740. A chop keeps its whole swipe: a harder chop is a heavier back spin)
+  const mk = Vt => { const F = tbtClamp((Vt - TBT_ER * vin) / (1 + TBT_ER), TBT_K.fmin, TBT_K.fmax); return [dir * tbtClamp(F + TBT_K.cf * Math.min(Math.max(0, -vy), TBT_K.cfm), TBT_K.fmin, TBT_K.fmax), vy, TBT_K.lamz * sz * sc]; };   // (the racket's velocity for a ball that should leave at Vt: F = how fast the racket goes forward to give it that: a ball that comes hard needs less, a hard one a racket that gives way (F < 0: a dead block))
+  let vr = mk(V), sol = null;
+  if (pw > 0 && Math.abs(zt) < TBT_W / 2 - 4) {   // a POWER stroke: the hardest of (all of it, a half, a fifth of the extra speed) that still comes down on the table; none: the plain stroke (vh). A real hand eases a smash at a ball that is too low or too near for it; the untrueness of a hard swipe (nzp) is the risk that stays
+    for (const f of [1, 0.55, 0.2]) { const Vf = TBT_K.vh + (V - TBT_K.vh) * f, v = mk(Vf), s1 = tbtSolve1(k, b, v, zt, o.c); if (!s1.fail && tbtGood(tbtTry(k, b, v, s1.th, s1.ps, true), o.c)) { sol = s1; vr = v; V = Vf; pw *= f; break; } }
+    if (!sol) { V = TBT_K.vh; pw = 0; vr = mk(V); }
+  }
+  if (!sol) sol = o.serve ? tbtSolveServe(k, b, vr, zt, o.c, V) : tbtSolve(k, b, vr, zt, o.c);
   if (sol.fv !== undefined) vr[0] *= sol.fv;   // (a serve: the racket's forward speed the wrist found for the speed asked)   // (a chop is a stroke forward AND down: the racket's forward speed grows with its downward speed)
   if (o.pre) return {th: sol.th, ps: sol.ps, S, fail: !!sol.fail, t: tbtTry(k, b, vr, sol.th, sol.ps, true)};
-  const nz = TBT_K.nz * (S / TBT_K.smax) * (S / TBT_K.smax) * (o.nz === undefined ? 1 : o.nz), th = sol.th + (tbtRnd() - 0.5) * 2 * nz, ps = sol.ps + (tbtRnd() - 0.5) * 2 * nz;   // (a swing is as true as the hand: the harder it is, the less: the face is off by up to nz rad at the hardest swipe, by the square of the speed)
+  const nz = (TBT_K.nz * (S / TBT_K.smax) * (S / TBT_K.smax) + TBT_K.nzp * pw) * (o.nz === undefined ? 1 : o.nz), th = sol.th + (tbtRnd() - 0.5) * 2 * nz, ps = sol.ps + (tbtRnd() - 0.5) * 2 * nz;   // (a swing is as true as the hand: the harder it is, the less: the face is off by up to nz rad at the hardest swipe, by the square of the speed)
   tbtStrike(b, vr, tbtNorm(k, th, ps));   // (the face is flat: where on the head the ball touches does not matter, only that it touches)
-  return {th, ps, S, fail: !!sol.fail};
+  return {th, ps, S, pw, fail: !!sol.fail};
 }
 // ---- where the ball will be (the bot uses it to go there, the racket to rise to it, the ring for my finger to show it): the PATH of the flight to racket k (the one that must play it): samples every 1/200 s,
 // [t, x, y, z, vx, vy, vz, wx, wy, wz, bn] (bn = the bounces it has had on k's half so far: a racket plays it from bn = 1), up to the second bounce on k's half, a fall, or the net's mesh (null: it will not get over).
@@ -353,6 +368,7 @@ function tbtStretch(path, k) {   // the stretch of the ball's flight that racket
 // ---- the rules
 function tbtPoint(winner, why) {
   if (TBT.st !== "rally") return;
+  if (TBT.edge && winner === TBT.last && (why === "miss" || why === "double")) why = "edge";   // (the ball that was not returned had clipped the edge of the receiver's half)
   TBT.sc[winner]++; TBT.st = "point"; TBT.stT = 1.8; TBT.why = why; TBT.pointBy = winner; TBT.plan = null; TBT.pt = 0;
   tbtSfx("point", 1); tbtOnPoint(winner, why);
 }
@@ -374,7 +390,7 @@ function tbtBounceEv(side) {   // the ball has hit the table on `side` (0: my ha
 }
 function tbtLunge(k) {   // the ball bounces a second time on k's half (a short ball): if the racket is right there - the ball is at its face or at most TBT_K.lun cm in front of it, and within its reach across and up - the racket steps in and plays it (a scoop off the table: a swing is the stroke, a racket that is only held gives a soft push); a racket that is not at the ball does not
   const b = TBT.b, dir = k === 0 ? 1 : -1, P = TBT.p[k], rel = (b.x - tbtXr(k, P.lx)) * dir, hy = Math.max(b.y, TBT_R + 2);   // (+ 2: a ball on the table is 4.2 cm up for the racket, as it was with the bigger ball (TBT_R 3.2): the scoop reaches as far to the side as it did)
-  if (rel < -TBT_K.dx || rel > TBT_K.lun || Math.hypot(b.z - P.z, hy - P.y) > tbtReach(k) + 4) return false;
+  if (rel < -TBT_K.dx || rel > TBT_K.lun || (Math.hypot(b.z - P.z, hy - P.y) > tbtReach(k) + 4 && !tbtOnBat(k, b.z - P.z, hy - P.y))) return false;
   P.lx = P.lxp = tbtClamp(b.x * dir + TBT_XP, tbtLx0(k), TBT_LX1 + TBT_K.lun); tbtHit(k, b.x, hy, b.z); return true;
 }
 function tbtOutEv() {
@@ -382,6 +398,12 @@ function tbtOutEv() {
   if (TBT.bn[1 - last] >= 1) tbtPoint(last, "miss"); else tbtPoint(1 - last, TBT.net ? "net" : "out");
 }
 const tbtReach = k => (TBT.mode === "bot" && k === 0) ? TBT_LV[TBT.lv].rc : TBT_PR;   // the reach of a racket: the head 12.5 cm + the ball 3.2 cm (the easy bot forgives a little more)
+const tbtTh = (P, k) => { const side = k === 0 ? 1 : -1, zr = P.z * side, vr = (P.sz || 0) * side; return tbtClamp(0.38 - (zr > 0 ? 1.1 : 0.8) * Math.tanh(zr / 45) - tbtClamp(vr / 1600, -0.3, 0.3) + P.sw * 0.5 * side, -1.2, 1.3); };   // the lean of racket k's handle from straight down toward its player's right (rad), from where it is across (zr) and how fast it goes (vr): the bat is DRAWN so (tbtBatAxes) and its handle is where tbtOnBat looks
+function tbtOnBat(k, dz, dy) {   // the ball (dz across, dy up from the middle of racket k's head, in the racket's plane) touches the racket AS IT IS DRAWN: the head (the reach) or the handle. The owner, Dec 10: "when I want to return it the ball goes under the racket": the hit was a circle about the head's middle; the bat is drawn 1.55 x its size (TB3_PS) and its handle goes 27 cm down and aside, so a ball that went by just under the head, over the handle, was seen to go THROUGH the racket and was a miss (measured on the drawn bat: tools/test_tt_rules.js)
+  if (Math.hypot(dz, dy) <= tbtReach(k)) return true;
+  const th = tbtTh(TBT.p[k], k), hz = (k === 0 ? 1 : -1) * Math.sin(th), hy = -Math.cos(th), t = dz * hz + dy * hy;   // (t: how far along the handle, from the head's middle toward its end)
+  return t > 0 && t <= TBT_K.hl && Math.abs(dz * hy - dy * hz) <= TBT_K.hw;
+}
 const tbtSwipe = P => P.pkM >= TBT_K.sw0 ? [P.pkZ, P.pkY] : [P.pkZ, Math.max(P.pkY, TBT_K.push)];   // the swipe a racket plays: a swing is the finger's swipe itself; a racket that is only held gives the ball a soft push (the wrist lifts it over the net: never a smash, never a miss by the racket just touching)
 function tbtHit(k, hx0, yc, zc) {   // paddle k meets the ball at (hx0, yc, zc): the swipe it has is the stroke
   const b = TBT.b, P = TBT.p[k], dir = k === 0 ? 1 : -1, bot = TBT.mode === "bot" && k === 1, rel = tbtClamp(hx0 * dir + TBT_XP, tbtLx0(k), TBT_LX1 + TBT_K.lun); let [sz, sy] = tbtSwipe(P), zt; const o = {c: TBT_K.cl};
@@ -391,12 +413,15 @@ function tbtHit(k, hx0, yc, zc) {   // paddle k meets the ball at (hx0, yc, zc):
   } else zt = tbtClamp(66 * sz / 380, -150, 150);   // (a swipe sideways is where the ball goes: 380 cm/s to the corner, more than that out)
   const hy = Math.max(yc, TBT_R + 1); b.x = hx0 + dir * 0.2; b.y = hy; b.z = zc;
   const r = tbtStroke(k, b, sz, sy, zt, o);
-  TBT.last = k; TBT.bn = [0, 0]; TBT.net = false; TBT.rally++; P.pkM = 0; P.pkT = 0; P.sw = 1; P.hold = 0.3; P.ex = rel; P.fh = 0.11; P.lxh = Math.min(TBT_LX1 + TBT_K.lun, rel + 12); P.tl = tbtClamp(r.ps / 0.62, -1, 1); P.tp = tbtClamp(r.th / 0.42, -1, 1); TBT.fx = {k, x: b.x, y: hy, z: zc, t: 0};
+  TBT.last = k; TBT.bn = [0, 0]; TBT.net = false; TBT.edge = 0; TBT.rally++; P.pkM = 0; P.pkT = 0; P.sw = 1; P.hold = 0.3; P.ex = rel; P.fh = 0.11; P.lxh = Math.min(TBT_LX1 + TBT_K.lun, rel + 12); P.tl = tbtClamp(r.ps / 0.62, -1, 1); P.tp = tbtClamp(r.th / 0.42, -1, 1); TBT.fx = {k, x: b.x, y: hy, z: zc, t: 0, p: r.pw || 0};
   tbtSfx("paddle", Math.hypot(b.vx, b.vy, b.vz)); TBT.path = null;
   if (TBT.mode === "bot" && k === 0) tbtPlanBot();
 }
 const tbtEv = {
-  table: vin => { tbtSfx("bounce", vin); TBT.marks.push({x: TBT.b.x, z: TBT.b.z, t: 0}); tbtBounceEv(TBT.b.x < 0 ? 0 : 1); return TBT.st === "rally"; },
+  table: (vin, edge) => {   // (edge: the ball clipped the TOP of the table's edge: a good ball on that half)
+    const side = TBT.b.x < 0 ? 0 : 1; tbtSfx(edge ? "edge" : "bounce", vin); TBT.marks.push({x: TBT.b.x, z: TBT.b.z, t: 0, e: edge ? 1 : 0}); if (edge && TBT.last >= 0 && side !== TBT.last) TBT.edge = 1;   // (an edge ball on the receiver's half: if it is not returned, the point is an "edge")
+    tbtBounceEv(side); return TBT.st === "rally"; },
+  side: vin => tbtSfx("edge", vin * 0.6),   // (the side of the table under its edge: not a bounce, the ball falls: out)
   net: kind => { TBT.net = true; tbtSfx("net", kind, undefined, tbtNet.v); },
 };
 function tbtBall(h, fr) {   // fr: how far through the frame this sub-step is (0..1): the racket's face moves (lxp -> lx), the ball is met by where the face is NOW
@@ -406,7 +431,7 @@ function tbtBall(h, fr) {   // fr: how far through the frame this sub-step is (0
     const dir = k === 0 ? 1 : -1, P = TBT.p[k], xr = tbtXr(k, P.lxp + (P.lx - P.lxp) * fr), rel = (b.x - xr) * dir, relP = (px - xr) * dir;   // rel: how far the ball is in front of the face (cm, toward the net)
     if (b.vx * dir >= 0) continue;
     if (!(rel <= 0.5 && rel >= -TBT_K.dx) && !(relP > 0.5 && rel < -TBT_K.dx)) continue;   // (at the face, or just behind it, or it went through the plane between two steps: it is played where it is - a step is a few cm)
-    if (Math.hypot(b.z - P.z, b.y - P.y) <= tbtReach(k)) return tbtHit(k, xr, b.y, b.z);
+    if (tbtOnBat(k, b.z - P.z, b.y - P.y)) return tbtHit(k, xr, b.y, b.z);
   }
   if (b.y < -14) tbtOutEv();
 }
@@ -424,7 +449,7 @@ const tbtWon = () => { const w = TBT.pointBy, a = TBT.sc[w], o = TBT.sc[1 - w]; 
 function tbtServe(lt) {   // lt: this serve is played again (a let)
   TBT.srv = tbtServer(); TBT.humanServe = TBT.mode !== "bot" || TBT.srv === 0;
   TBT.st = "serve"; TBT.stT = TBT.mode === "bot" ? (TBT.srv === 1 ? 1.2 : 1e9) : TBT.mode === "online" ? 22 : 1e9;   // (a bot tosses after a moment; a human is waited for - except in an online room, where the other player must not wait for ever)
-  TBT.tossed = false; TBT.tossT = 0; TBT.tossN = 0; TBT.auto = false; TBT.last = -1; TBT.bn = [0, 0]; TBT.net = false; TBT.plan = null; TBT.rally = 0; TBT.guide = null; TBT.aimMk = null; TBT.aimC = null; TBT.fx = null;
+  TBT.tossed = false; TBT.tossT = 0; TBT.tossN = 0; TBT.auto = false; TBT.last = -1; TBT.bn = [0, 0]; TBT.net = false; TBT.edge = 0; TBT.plan = null; TBT.rally = 0; TBT.guide = null; TBT.aimMk = null; TBT.aimC = null; TBT.fx = null;
   for (const P of TBT.p) { P.ask = 0; P.hit = 0; P.pkM = 0; P.pkT = 0; }
   tbtPutBall(); tbtOnServe(lt ? 1 : 0);
 }
@@ -452,7 +477,7 @@ function tbtServeStep(dt) {
   for (let i = 0; i < 4 && TBT.st === "serve" && TBT.tossed; i++) {
     tbtAir(b, dt / 4);
     const rel = b.x * dir + TBT_XP, top = tbtSwinging(s) ? TBT_K.hy1 : tbtTapped(s) ? TBT_K.hyt : -1;   // (the ball falls onto the racket's face: it is struck on its way DOWN, between 72 and 20 cm above the table, by a racket that is swung, at the ball's depth, and at the ball; a TAP strikes it when it has come down to 46 cm: not at the very top of the toss)
-    if (b.vy < 0 && b.y >= TBT_K.hy0 && b.y <= top && Math.abs(rel - P.lx) <= TBT_K.sd && Math.hypot(b.z - P.z, b.y - P.y) <= tbtReach(s)) return tbtServeHit();
+    if (b.vy < 0 && b.y >= TBT_K.hy0 && b.y <= top && Math.abs(rel - P.lx) <= TBT_K.sd && tbtOnBat(s, b.z - P.z, b.y - P.y)) return tbtServeHit();
   }
   if (TBT.st === "serve" && TBT.tossed && ((b.vy < 0 && b.y < TBT_K.hy0 - 2) || TBT.tossT > 2.5)) tbtRetoss();
 }
@@ -513,7 +538,8 @@ function tbtPlanBot() {   // the ball has just been hit toward the bot: where it
   const m = tbtMeet(TBT.path, 1);
   if (!m) { TBT.plan = null; return; }
   const bw = Math.hypot(TBT.b.wx || 0, TBT.b.wy || 0, TBT.b.wz || 0); let ez = (tbtRnd() - 0.5) * 2 * L.err * (1 + L.sk * Math.min(1, bw / 350));   // (a heavy spin misleads it: the more spin on the ball, the further off it judges it)
-  if (tbtRnd() < L.miss) ez += (tbtRnd() < 0.5 ? -1 : 1) * (36 + tbtRnd() * 22);   // (it misjudges the ball and misses)
+  const sp = Math.hypot(TBT.b.vx, TBT.b.vy, TBT.b.vz), pm = L.pm * tbtClamp((sp - TBT_K.vh) / (TBT_K.vpw - TBT_K.vh), 0, 1);   // (a power ball: the faster, the more often it is missed)
+  if (tbtRnd() < L.miss + pm) ez += (tbtRnd() < 0.5 ? -1 : 1) * (36 + tbtRnd() * 22);   // (it misjudges the ball and misses)
   TBT.plan = {z: m.z + ez, l: m.l, at: TBT.t + L.rt};
 }
 function tbtBotAct() {
