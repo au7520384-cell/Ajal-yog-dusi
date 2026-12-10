@@ -795,7 +795,7 @@ function notifyInfo(u) {   // what the page polls for: requests waiting, accepte
   return {
     frIn: (u.frIn || []).slice(-20).map(r => { const x = db.users[r.id]; return x ? {id: x.id, name: x.name, avatar: x.avatar, frame: x.frame || 0, level: x.level, country: x.country || "", at: r.at} : null; }).filter(Boolean),
     frAcc: acc, dm, dmBy, dmFrom: dmFrom.slice(0, 10),
-    ch: (u.inbox || []).filter(m => m.kind === "challenge" && now - (m.at || 0) < 10 * 60e3).map(m => ({from: m.from, code: m.code, city: m.city, at: m.at})),
+    ch: (u.inbox || []).filter(m => m.kind === "challenge" && now - (m.at || 0) < 10 * 60e3).map(m => ({from: m.from, code: m.code, city: m.city, ...(m.game ? {game: m.game} : {}), at: m.at})),   // (game: an invitation to the room of a board / arcade game)
   };
 }
 function pruneDms() {   // threads nobody has written in for two months go away
@@ -1633,12 +1633,12 @@ const routes = {
   async "POST /api/challenge"(req, u) {
     const b = await jsonBody(req), f = db.users[String(b.to || "")];
     if (!f) return [404, {error: "not_found"}];
-    const code = String(b.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8), city = String(b.city || "lon").slice(0, 8);
+    const code = String(b.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8), city = String(b.city || "lon").slice(0, 8), game = BG_MAX[String(b.game || "")] ? String(b.game) : "";   // (game: the room of a board / arcade game - the room window's "Challenge a friend"; none: a billiards lobby)
     if (code.length < 4) return [400, {error: "bad_code"}];
     f.inbox = (f.inbox || []).filter(m => !(m.kind === "challenge" && m.fromId === u.id)).slice(-50);
-    f.inbox.push({kind: "challenge", fromId: u.id, from: u.name, avatar: u.avatar, code, city, at: Date.now()});
-    wsSend(clients.get(f.id), {t: "challenge", from: u.name, code, city});
-    if (isFriend(u, f)) tgPush(f, "play", {name: u.name}, {start: code, key: "play:" + u.id, gap: 10 * 60e3});
+    f.inbox.push({kind: "challenge", fromId: u.id, from: u.name, avatar: u.avatar, code, city, ...(game ? {game} : {}), at: Date.now()});
+    wsSend(clients.get(f.id), {t: "challenge", from: u.name, code, city, ...(game ? {game} : {})});
+    if (isFriend(u, f)) tgPush(f, "play", {name: u.name}, {start: game ? "b_" + code : code, key: "play:" + u.id, gap: 10 * 60e3});
     markDirty();
     return {ok: true};
   },
@@ -2768,15 +2768,15 @@ const ARC = require("./arcade.js");   // online air hockey / table tennis: the s
 const BG_MAX = {shashka: 2, magic: 2, mafia: 8, hockey: 2, tennis: 2};
 const arcRooms = new Set();   // the rooms whose match is being played right now
 const BROOM_GRACE = +process.env.BROOM_GRACE_MS || 30e3, BROOM_OPEN_GRACE = +process.env.BROOM_OPEN_GRACE_MS || 3 * 60e3;
-const BG_T = new Set(["bcreate", "bjoin", "bleave", "bstart", "bmove", "bover", "boffer", "brematch", "bresume", "bvoice", "mact", "ainp"]);
+const BG_T = new Set(["bcreate", "bjoin", "bleave", "bstart", "bsearch", "bmove", "bover", "boffer", "brematch", "bresume", "bvoice", "mact", "ainp"]);
 const bHere = (r, i) => !!r.uids[i], bLive = (r, i) => bHere(r, i) && !r.away[i] && r.seats[i] && r.seats[i].readyState === 1;
 const bPresent = r => [...r.uids.keys()].filter(i => bHere(r, i));
-function bPub(r) { return {t: "broom", code: r.code, game: r.game, max: r.max, state: r.state, host: r.host, stake: r.stake | 0, to: r.to | 0, id: r.state === "run" ? r.id : "", seats: [...r.uids.keys()].map(i => r.uids[i] ? {...pubProfile(r.prof[i]), uid: r.uids[i], away: r.away[i] ? 1 : 0} : null)}; }
+function bPub(r) { return {t: "broom", code: r.code, game: r.game, max: r.max, state: r.state, host: r.host, stake: r.stake | 0, to: r.to | 0, srch: 1, search: r.search && r.state === "open" ? 1 : 0, sat: r.search && r.state === "open" ? Date.now() - r.search : 0, id: r.state === "run" ? r.id : "", seats: [...r.uids.keys()].map(i => r.uids[i] ? {...pubProfile(r.prof[i]), uid: r.uids[i], away: r.away[i] ? 1 : 0} : null)}; }
 function bBroadcast(r) { const m = bPub(r); for (let i = 0; i < r.max; i++) if (bLive(r, i)) wsSend(r.seats[i], m); }
 function bToAll(r, m, except) { for (let i = 0; i < r.max; i++) if (i !== except && bLive(r, i)) wsSend(r.seats[i], m); }
 const bMatchMsg = r => ({t: "bmatch", room: r.id, code: r.code, game: r.game, first: r.first, stake: r.stake | 0, to: r.to | 0, tl: r.tdl ? Math.max(0, r.tdl - Date.now()) : 0, tlm: r.stake && r.max === 2 ? BROOM_TURN : 0, seats: bPub(r).seats});
 function bGiveBack(r) { if (!r.stake || !r.id) return; for (const uid of new Set([...r.uids, ...Object.keys(r.held || {})])) { const u = uid && db.users[uid]; if (u && u.tcHold && u.tcHold[r.id]) tcSettle(u, r.id, u.tcHold[r.id], "refund", r.game); } }   // (a match that is gone for any reason other than its result: nobody loses a coin)
-function bClose(r) { for (const x of r.timers) clearTimeout(x); clearTimeout(r.tt); if (r.mf) mfStop(r); arcStop(r); if (r.state === "run") bGiveBack(r); brooms.delete(r.code); for (const w of r.seats) if (w && w.broom === r.code) w.broom = null; }
+function bClose(r) { for (const x of r.timers) clearTimeout(x); clearTimeout(r.tt); clearTimeout(r.stm); r.search = 0; if (r.mf) mfStop(r); arcStop(r); if (r.state === "run") bGiveBack(r); brooms.delete(r.code); for (const w of r.seats) if (w && w.broom === r.code) w.broom = null; }
 function bEnd(r, winner, why, extra) {   // the match is over (a phone reported it, or a player left / timed out): the room is a waiting room again
   if (r.state !== "run") return;
   const id = r.id; clearTimeout(r.tt); r.tt = null; r.tdl = 0; arcStop(r); r.state = "open"; r.id = ""; r.rem = {}; r.lastFirst = r.first; r.g = null; r.sg = null; r.drawBy = -1;
@@ -2856,7 +2856,7 @@ function bStartMatch(r) {
   }
   r.sg = null; r.sgBad = false;
   if (!r.stake && r.max === 2 && BR_RULES.ok && (r.game === "shashka" || r.game === "magic")) { try { r.sg = r.game === "magic" ? BR_RULES.mcNew() : BR_RULES.shNew(); } catch (e) { r.sg = null; } }
-  r.state = "run"; r.id = id; r.moves = []; r.rem = {}; r.at = Date.now();
+  r.state = "run"; r.id = id; r.moves = []; r.rem = {}; r.at = Date.now(); bStopSearch(r);
   r.first = r.lastFirst === undefined ? crypto.randomInt(r.max) : (r.lastFirst + 1) % r.max;   // (the colours swap in a rematch)
   r.turn = r.first; bTurnClock(r);
   if (ARC.ARC_GAMES.has(r.game)) arcStart(r);
@@ -2887,7 +2887,7 @@ function mfStart(r) {
   r.seats = seats; r.uids = uids; r.prof = prof; r.away = away; r.timers = timers; r.host = uids.indexOf(host);
   const sc = k => Math.max(40, Math.round(MAFIA.TIMES[k] * MF_SCALE)), mn = k => Math.max(20, Math.round(MAFIA.MIN[k] * MF_SCALE));
   const g = MAFIA.create(n, Array.from({length: n}, (_, i) => bots.includes(i)), {times: {reveal: sc("reveal"), night: sc("night"), day: sc("day"), vote: sc("vote")}, min: {night: mn("night"), day: mn("day"), vote: mn("vote")}});
-  r.mf = {g, timer: null, bots: [], planned: "", hum: Array.from({length: hs.length}, (_, i) => ({i, uid: r.uids[i]})), gone: new Set()}; r.state = "run"; r.id = crypto.randomUUID(); r.at = Date.now();
+  bStopSearch(r); r.mf = {g, timer: null, bots: [], planned: "", hum: Array.from({length: hs.length}, (_, i) => ({i, uid: r.uids[i]})), gone: new Set()}; r.state = "run"; r.id = crypto.randomUUID(); r.at = Date.now();
   if (r.stake) {   // the roles are dealt: a mafioso puts in 3 stakes, anybody else one; the pool is shared by the winning team at the end
     r.mf.st = []; r.mf.left = new Set(); r.mf.pay = null; r.mf.settled = false;
     for (let i = 0; i < n; i++) r.mf.st[i] = g.role[i] === "mafia" ? 3 * r.stake : r.stake;
@@ -2943,6 +2943,54 @@ function mfAct(r, seat, m) {
   const to = m.to === undefined || m.to === null ? -1 : m.to | 0;
   if (MAFIA.act(r.mf.g, seat, {k: String(m.k || ""), to}, Date.now())) mfPush(r);
 }
+// ---- "Start" with nobody else in the room: a RANDOM OPPONENT is looked for (the owner, Dec 10: "like the 1v1 game: pressing Start looks for an opponent; when another player presses Start too, the two play each other").
+// A room that searches (r.search = when it began) is matched with another searching room of the same game and the same stake (one with the same match length first): the later searcher moves into the earlier
+// one's room (its code stays) and the match starts at once. A friend can still join by the code meanwhile (that ends the search: the host starts as usual). Mafia: rooms whose host pressed Start alone
+// gather into one for MF_GATHER (the earliest room keeps its code); 5 people start it at once, at the end of the time the bots fill the rest (a stake room, which needs 5 real players, searches on until it has them).
+const MF_GATHER = Math.max(300, Math.round(15e3 * MF_SCALE));
+function bStopSearch(r) { r.search = 0; clearTimeout(r.stm); r.stm = null; }
+function bCanPay(r, uid) { const u = uid && db.users[uid]; return !r.stake || (!!u && tcOf(u) >= (r.game === "mafia" ? 3 * r.stake : r.stake)); }
+function bMoveSeat(B, i, A) {   // the player of seat i of room B moves into a free seat of room A (B closes when it is empty)
+  const j = A.uids.findIndex(x => !x), ws = B.seats[i]; if (j < 0 || !ws) return false;
+  const uid = B.uids[i], prof = B.prof[i]; clearTimeout(B.timers[i]); B.timers[i] = null; B.seats[i] = null; B.uids[i] = null; B.prof[i] = null; B.away[i] = 0;
+  A.uids[j] = uid; A.prof[j] = prof; bAttach(A, j, ws);
+  if (!bPresent(B).length) bClose(B); else { if (B.host === i) B.host = bPresent(B)[0]; bBroadcast(B); }
+  return true;
+}
+function bSearch(r) {
+  if (r.state !== "open") return;
+  if (!r.search) r.search = Date.now();
+  if (r.game === "mafia" && !r.stake && !r.stm) { const t0 = r.search; r.stm = setTimeout(() => { r.stm = null; if (brooms.get(r.code) === r && r.state === "open" && r.search === t0) mfStart(r); }, MF_GATHER); }
+  bBroadcast(r); bMatchUp(r);
+}
+function bMatchUp(r) {
+  if (!r.search || r.state !== "open" || brooms.get(r.code) !== r) return;
+  const mine = bPresent(r);
+  if (r.game === "mafia") {   // every searching mafia room of this stake becomes one: the earliest
+    const all = [...brooms.values()].filter(o => o.game === "mafia" && o.search && o.state === "open" && (o.stake | 0) === (r.stake | 0)).sort((a, b) => a.search - b.search);
+    if (all.length < 2) return;
+    const A = all[0];
+    for (const B of all.slice(1)) {
+      const ps = bPresent(B).filter(i => bLive(B, i) && !A.uids.includes(B.uids[i])); if (!ps.length || bPresent(A).length + ps.length > A.max) continue;
+      for (const i of ps) bMoveSeat(B, i, A);
+    }
+    bBroadcast(A);
+    if (bPresent(A).filter(i => bLive(A, i)).length >= MF_STAKE_MIN) mfStart(A);
+    return;
+  }
+  if (r.max !== 2 || mine.length !== 1 || !bLive(r, mine[0])) return;
+  let best = null;
+  for (const o of brooms.values()) {
+    if (o === r || !o.search || o.state !== "open" || o.game !== r.game || o.max !== 2 || (o.stake | 0) !== (r.stake | 0)) continue;
+    const oi = bPresent(o); if (oi.length !== 1 || !bLive(o, oi[0]) || o.uids[oi[0]] === r.uids[mine[0]] || !bCanPay(r, o.uids[oi[0]])) continue;
+    const same = (o.to | 0) === (r.to | 0), bs = best && (best.to | 0) === (r.to | 0);
+    if (!best || (same && !bs) || (same === bs && o.search < best.search)) best = o;
+  }
+  if (!best) return;
+  const [A, B] = best.search <= r.search ? [best, r] : [r, best];
+  if (bMoveSeat(B, bPresent(B)[0], A)) { bStopSearch(A); bStartMatch(A); }   // (a stake one of them cannot pay after all: both stay in the room, told why)
+}
+setInterval(() => { for (const r of [...brooms.values()]) if (r.search) bMatchUp(r); }, 3000).unref();   // (a searcher that was away a moment, a room that could not pay then: looked at again)
 function boardMessage(ws, m, u) {
   if (m.t === "bcreate") {
     const game = String(m.game || ""), max = BG_MAX[game]; if (!max) return;
@@ -2966,7 +3014,9 @@ function boardMessage(ws, m, u) {
     if (r.stake && tcOf(u) < (r.game === "mafia" ? 3 * r.stake : r.stake)) return wsSend(ws, {t: "berr", why: "coins", need: r.game === "mafia" ? 3 * r.stake : r.stake});
     leaveQueue(ws); if (ws.broom) boardLeave(ws);
     const i = r.uids.findIndex(x => !x); if (i < 0) return wsSend(ws, {t: "berr", why: "full"});
-    r.uids[i] = ws.uid; r.prof[i] = mkProfile(u, m.cue, m.tbl); bAttach(r, i, ws); return bBroadcast(r);
+    r.uids[i] = ws.uid; r.prof[i] = mkProfile(u, m.cue, m.tbl); bAttach(r, i, ws); if (r.search && r.max === 2) bStopSearch(r);   // (a friend came by the code: the search ends, the host starts)
+    if (r.search && r.game === "mafia" && bPresent(r).filter(j => bLive(r, j)).length >= MF_STAKE_MIN) return mfStart(r);
+    return bBroadcast(r);
   }
   const r = ws.broom && brooms.get(ws.broom);
   if (m.t === "bresume") {   // the phone lost its connection (or came back from the background): it takes its seat again, and gets the match and every move so far
@@ -2974,16 +3024,23 @@ function boardMessage(ws, m, u) {
     const rr = r || (m.code ? brooms.get(tcode(m.code)) : [...brooms.values()].find(x => x.uids.includes(ws.uid)));
     const i = rr ? rr.uids.indexOf(ws.uid) : -1;
     if (!rr || i < 0) return wsSend(ws, {t: "berr", why: "none", resume: 1});
-    bAttach(rr, i, ws);
+    bAttach(rr, i, ws); if (rr.search) setTimeout(() => bMatchUp(rr), 0);
     if (rr.state === "run") { wsSend(ws, bMatchMsg(rr)); wsSend(ws, rr.game === "mafia" ? mfViewMsg(rr, i) : rr.arc ? arcFull(rr) : {t: "bsync", room: rr.id, moves: rr.moves}); }
     return bBroadcast(rr);
   }
   if (!r) return;
   const seat = r.seats.indexOf(ws); if (seat < 0 || !bHere(r, seat)) return;
   if (m.t === "bleave") return boardLeave(ws);
+  if (m.t === "bsearch") {   // the host stops (on: 0) or starts the search for a random opponent
+    if (r.host !== seat || r.state !== "open" || !bucket(ws, "bsearch", 6, 5000)) return;
+    if (!m.on) { bStopSearch(r); return bBroadcast(r); }
+    if (!bCanPay(r, ws.uid)) return wsSend(ws, {t: "berr", why: "coins", need: r.game === "mafia" ? 3 * r.stake : r.stake});
+    return bSearch(r);
+  }
   if (m.t === "bstart") {
     if (r.host !== seat || r.state !== "open") return;
-    if (r.game === "mafia") return mfStart(r);
+    if (r.game === "mafia") { if (bPresent(r).length === 1 && !r.search && !m.now) { if (!bCanPay(r, ws.uid)) return wsSend(ws, {t: "berr", why: "coins", need: 3 * r.stake}); return bSearch(r); } return mfStart(r); }   // (alone: other players are looked for first; Start again while searching, or `now` (the menu's 'against the bots'): at once, with the bots)
+    if (r.max === 2 && bPresent(r).length === 1) { if (!bCanPay(r, ws.uid)) return wsSend(ws, {t: "berr", why: "coins", need: r.stake}); return bSearch(r); }   // (alone: a random opponent is looked for)
     if (bPresent(r).filter(i => bLive(r, i)).length < Math.min(2, r.max) || bPresent(r).length < (r.max === 2 ? 2 : 1)) return wsSend(ws, {t: "berr", why: "min"});
     return bStartMatch(r);
   }

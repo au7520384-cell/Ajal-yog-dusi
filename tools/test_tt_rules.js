@@ -167,6 +167,26 @@ for (const [what, off, hit] of [["14 cm beside the ball", 14, true], ["-14 cm be
   ok(ymax - 22 < 0.01 && 22 - ymin < 0.01, "while no ball comes the racket's height stays at its waiting height (22 cm) wherever it stands on the table: pushing it toward the net does not lift it", [ymin, ymax]);
   P.tlx = 1000; run(60); ok(P.lx <= F.T.TBT_LX1 + 1e-9, "a finger far beyond the table's end cannot take the racket past the net's side (lx <= " + F.T.TBT_LX1 + ")", P.lx);
 }
+// a ball that comes WIDE of the table (it bounced near my left corner and flies on to the left: it crosses my racket's plane about 100 cm from the middle). The owner, Dec 10: "I go for the ball at the corner and the racket does
+// not get there": a racket that stops at the table's side (TBT_ZM) cannot reach it; now, while that ball is coming and the finger is out on that side, it reaches out (at most TBT_ZW) and plays it
+function wide(tz, o) {
+  o = o || {}; const F = fresh({ mode: "online", first: 1 }), T = F.T, TB = F.TB, P = TB.p[0]; rally(F, { last: 1, bn: [1, 0], rally: 3, b: { x: -45, y: 36, z: -55, vx: -320, vy: 120, vz: -150 } });
+  const c = T.tbtCross(T.tbtPath(0), 0, 35); racket(F, 0, -40, 35); P.tz = tz; let zmax = 0, hit = null;
+  for (let i = 0; i < 200 && TB.st === "rally"; i++) { if (o.swing) swipe(F, 0, 0, o.swing); const l0 = TB.last; F.step(); zmax = Math.max(zmax, Math.abs(P.z)); if (TB.last === 0 && l0 === 1) { hit = { z: TB.fx.z }; break; } }
+  return { c, hit, zmax, F, st: TB.st };
+}
+{ const T = fresh().T, a = wide(-140), b = wide(-72), c = wide(60), d = wide(-140, { swing: 300 }), e = wide(-100);
+  ok(a.c && a.c.z < -T.TBT_ZM - T.TBT_PR + 2 && a.c.z > -T.TBT_ZW - 10, "the ball of this test crosses my racket's plane " + (a.c ? Math.round(-a.c.z) : "?") + " cm to the left: beyond the reach of a racket at the table's side (" + T.TBT_ZM + " + " + T.TBT_PR + "), within " + T.TBT_ZW, a.c);
+  ok(T.TBT_ZW > T.TBT_ZM + 20 && T.TBT_ZW <= 115, "a racket may reach out " + (T.TBT_ZW - 76) + " cm beside the table for such a ball (TBT_ZW " + T.TBT_ZW + "; at rest it stays within TBT_ZM " + T.TBT_ZM + ")", [T.TBT_ZM, T.TBT_ZW]);
+  ok(a.hit && a.zmax > T.TBT_ZM + 5 && a.zmax <= T.TBT_ZW + 1e-9, "a finger far out on the left: the racket reaches out to the wide ball (to " + Math.round(a.zmax) + " cm) and plays it", [a.hit, a.zmax, a.st]);
+  ok(e.hit && e.zmax > T.TBT_ZM + 5 && Math.abs(e.zmax - 100) < 1, "a finger out beside the table where the ball comes (100 cm): the racket follows it there and plays the ball", [e.hit, e.zmax]);
+  ok(!b.hit && b.zmax <= T.TBT_ZM + 1e-9, "a finger at the table's edge (72 cm) keeps the racket at the table: it does not aim at the wide ball by itself (two rackets waving at the edges must still lose points)", [b.hit, b.zmax]);
+  ok(!c.hit && c.zmax <= T.TBT_ZM + 1e-9, "a finger on the OTHER side: the racket does not run out after the ball by itself (the player chose the wrong side)", [c.hit, c.zmax]);
+  ok(d.hit && d.F.TB.last === 0, "swung, the wide ball is returned as well", [d.hit, d.st]);
+}
+{ // a finger far to the side while the ball goes to the OTHER racket (or no ball comes): the racket still stops at the table's side
+  const F = fresh({ mode: "online", first: 1 }), TB = F.TB, P = TB.p[0]; rally(F, { last: 0, bn: [0, 0], rally: 3, b: { x: -100, y: 30, z: -60, vx: 320, vy: 100, vz: -100 } }); P.tz = -500; F.step(40);
+  ok(Math.abs(P.z) <= F.T.TBT_ZM + 1e-9, "while my own ball flies away from me a finger far to the side keeps my racket at the table's side (" + F.T.TBT_ZM + ")", P.z); }
 // a short ball (the opponent drops it just over the net: it bounces a second time 59 cm from the net): the racket slides along the table to it and does NOT rise
 function drop(o) {   // o: the finger's depth `lx` and across `z`; the ball bounces first at x = -30 and a second time at about x = -59 (lx 103)
   const F = fresh({ mode: o.mode || "online", first: 1 }), TB = F.TB, T = F.T, P = TB.p[0]; rally(F, { last: 1, bn: [1, 0], rally: 3, b: { x: -30, y: 6, z: 0, vx: -60, vy: 65 } }); racket(F, 0, o.z || 0, o.lx); const sr = T.tbtStretch(T.tbtPath(0), 0);
