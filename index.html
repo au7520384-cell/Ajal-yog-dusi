@@ -17658,7 +17658,7 @@ function tnRender() {
 :is(#tnRoom,#brRoom) .tn-seat.away{opacity:.55}
 :is(#tnRoom,#brRoom) .tn-seat.free{border-style:dashed;border-color:#fff5;background:#0a1230;cursor:pointer}
 :is(#tnRoom,#brRoom) .tn-plus{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#fff2;font-size:26px;flex:none}
-#brRoom .tn-seat.br-seek{border-color:#ffd45a;background:#2a2410}#brRoom .br-spin{font-size:22px;animation:brSeek 1.6s ease-in-out infinite}#brRoom .br-st{font-variant-numeric:tabular-nums}
+#brRoom .tn-seat.br-seek{border-color:#ffd45a;background:#2a2410}#brRoom .br-spin{font-size:22px;animation:brSeek 1.6s ease-in-out infinite}#brRoom .br-st{font-variant-numeric:tabular-nums}#brRoom .br-row{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
 @keyframes brSeek{0%,100%{transform:translateX(-5px) rotate(-12deg)}50%{transform:translateX(5px) rotate(12deg)}}
 :is(#tnRoom,#brRoom) .tn-nm{min-width:0;display:flex;flex-direction:column}
 :is(#tnRoom,#brRoom) .tn-nm b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -19193,7 +19193,7 @@ function mfRoomRender(ov, R) {
     <div class="mf-rseats">${R.seats.map(slot).join("")}</div>
     <div class="tn-act" style="margin-top:8px"><button class="sh-b" data-a="mic" style="position:static"></button><button class="sh-b" data-a="spk" style="position:static"></button></div>
     <div class="tn-foot">${!host ? `<small>${T("Xona egasi boshlashini kuting…")}</small>`
-      : seek ? `${R.stake ? "" : `<button class="btn green" data-a="start">${T("Hozir boshlash (botlar bilan)")}</button>`}<button class="btn gray" data-a="unsearch">${T("Bekor qilish")}</button><small>🔎 ${T("O'yinchilar qidirilmoqda…")} <b class="br-st">${brClock()}</b>${R.stake ? " · " + esc(TT("Kamida {0} ta haqiqiy o'yinchi kerak (botlarsiz)", 5)) : ""}</small>`
+      : seek ? `<div class="br-row">${R.stake ? "" : `<button class="btn green" data-a="start">${T("Hozir boshlash (botlar bilan)")}</button>`}<button class="btn gray" data-a="unsearch">${T("Bekor qilish")}</button></div><small>🔎 ${T("O'yinchilar qidirilmoqda…")} <b class="br-st">${brClock()}</b>${R.stake ? " · " + esc(TT("Kamida {0} ta haqiqiy o'yinchi kerak (botlarsiz)", 5)) : ""}</small>`
       : `<button class="btn green" data-a="start"${R.stake && n < 5 && !(srch && n === 1) ? " disabled" : ""}>${T("Boshlash")}</button><small>${srch && n === 1 ? T("Yolg'iz bo'lsangiz — tasodifiy raqib qidiriladi") : R.stake ? TT("Kamida {0} ta haqiqiy o'yinchi kerak (botlarsiz)", 5) : T("Odam yetmasa botlar to'ldiradi")}</small>`}</div>`;
   try { RV.paint(); } catch (e) {}
 }
