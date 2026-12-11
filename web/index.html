@@ -424,6 +424,12 @@ background:linear-gradient(#31c24a,#12822a);border:3px solid #6ff08a;box-shadow:
 .resList .rrow.eloRow span{white-space:nowrap}.resList .rrow.eloRow small{display:block;color:#ffe7a0}
 @keyframes eloPop{from{transform:scale(.6);opacity:0}}
 .lbtabs .tab.elotab{flex:1.1 1 0;font-size:clamp(10px,2.45vh,14px);letter-spacing:-.2px;gap:.2em;padding-left:clamp(3px,.6vw,8px);padding-right:clamp(3px,.6vw,8px)}
+/* the owner's "Mahorat reytingi" badge (Dec 11 (13), tools/mahorat_badge.py): the ratings tab and the rating screen's title ARE his picture */
+.lbtabs .tab.elotab.badge{background:none;border:0;box-shadow:none;padding:0;overflow:visible}
+.lbtabs .tab.elotab.badge img{position:absolute;left:50%;top:50%;width:112%;height:172%;object-fit:contain;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 2px 4px #000b);transition:transform .12s}
+.lbtabs .tab.elotab.badge:active img{transform:translate(-50%,-50%) scale(.95)}
+.eloTitle .eloBadge{flex:none;display:block;height:clamp(34px,12vh,64px);width:auto;margin:clamp(-10px,-1.6vh,-3px) 0;filter:drop-shadow(0 2px 5px #000b)}
+.eloTitle #eloTtl{display:none}
 @media (max-width:640px){.eloBody{grid-template-columns:1fr;overflow:auto}.eloTbl{min-height:60vh}}
 .lbhead:empty{display:none}
 .lbhead::before,.lbhead::after{content:"";position:absolute;width:9px;height:9px;top:50%;margin-top:-5px;transform:rotate(45deg);background:linear-gradient(135deg,#fff3b8,#e9b838,#8a5a0e);box-shadow:0 0 7px #ffb300;border-radius:2px}
@@ -2714,6 +2720,7 @@ for (const k of ["coin", "coinc", "cash", "gem", "vip", "hud_chat", "hud_menu", 
    IMG.tcoin = that coin cut round (96 px). Everywhere the page says the sign 🎲 the sign is swapped for the coin: the emoji wrapper further down (class "nsh") gives that sign the class "tcg" too, which keeps the sign in the DOM
    (tests, copy) and draws the coin over it (text-indent pushes the glyph out of the box). A box that is built by hand can use <i class="tcn"></i>. */
 IMG.tcoin = "data:image/webp;base64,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";
+IMG.mahorat = "img/ee7941a1c4df07.webp"; IMG.mahorat0 = "img/1369a02f78748d.webp";   // the owner's "Mahorat reytingi" badge (art/mahorat_badge.webp) and the same without its words (art/mahorat_badge0.webp)
 document.documentElement.style.setProperty("--i-tc", `url(${IMG.tcoin})`);
 const ringImg = {}; // city ring pictures for the table and the HUD
 const imgEl = {}; for (const k of ["coin", "cash", "gem"]) { imgEl[k] = new Image(); imgEl[k].src = IMG[k]; }
@@ -19671,7 +19678,7 @@ const eloEmbURL = () => lbUrl("elo", () => `<svg xmlns="http://www.w3.org/2000/s
 function eloEnsure() {
   if ($("eloScr")) return;
   const s = document.createElement("div"); s.className = "screen"; s.id = "eloScr";
-  s.innerHTML = `<div class="head"><button class="back" data-go="leader">‹</button><div class="eloTitle"><i class="eloLogo"></i><span id="eloTtl"></span></div><div class="eloSeg" id="eloSeg"></div><button class="eloInfo" id="eloInfo">i</button></div>
+  s.innerHTML = `<div class="head"><button class="back" data-go="leader">‹</button><div class="eloTitle"><img class="eloBadge" id="eloTtlImg" alt=""><span id="eloTtl"></span></div><div class="eloSeg" id="eloSeg"></div><button class="eloInfo" id="eloInfo">i</button></div>
 <div class="lbgames" id="eloGames"></div>
 <div class="eloBody"><div class="eloSide"><div class="eloCard eloHero" id="eloHero"></div><div class="eloCard eloMe" id="eloMe"></div></div>
 <div class="eloTbl"><div class="eloCols" id="eloCols"></div><div class="eloList" id="eloList"></div></div></div>`;
@@ -19697,7 +19704,7 @@ function eloChips() {
 function buildElo() {
   eloEnsure();
   const cc = profile.country || ""; if (ELO_UI.scope === "country" && !cc) ELO_UI.scope = "world";
-  $("eloTtl").textContent = T("Mahorat reytingi");
+  $("eloTtl").textContent = T("Mahorat reytingi"); $("eloTtlImg").src = eloBadgeSrc(); $("eloTtlImg").alt = T("Mahorat reytingi");   // the title is the owner's badge
   if (!profile.eloIntro) { profile.eloIntro = 1; save(); setTimeout(() => { const s = $("eloScr"); if (s && s.classList.contains("on") && !$("modal").classList.contains("on")) eloHelp(); }, 500); }   // (the first opening: what this rating is, once)
   $("eloSeg").innerHTML = [["world", `🌍 ${esc(T("Dunyo"))}`], ["country", `${cc ? flagHTML(cc, 14) : "🏳️"} ${esc(T("Davlat"))}`]].map(([k, l]) => `<button class="${k === ELO_UI.scope ? "on" : ""}" data-es="${k}"${k === "country" && !cc ? " disabled" : ""}>${l}</button>`).join("");
   $("eloSeg").querySelectorAll("[data-es]").forEach(b => b.onclick = () => { if (b.dataset.es === ELO_UI.scope) return; Snd.click(); ELO_UI.scope = b.dataset.es; buildElo(); });
@@ -19742,11 +19749,48 @@ function eloRender(v) {
   if (me && me.rank && !v.top.some(u => u.id === myId)) html += `<div class="eloMore">⋮</div>` + eloRowHTML({...me, d7: me.d7}, true);
   $("eloList").innerHTML = html || `<div class="eloEmpty"><i>🏆</i><b>${esc(T("Hali hech kim jadvalga chiqmagan"))}</b><span>${esc(TT("Jadvalga chiqish uchun kamida {0} ta reytingli partiya o'ynang. Birinchi bo'ling!", v.min))}</span></div>`;
 }
+const ELO_BADGE = {box: [0.2730, 0.3787, 0.6720, 0.3607], cache: {}};   // the owner's badge: where his words stand (fractions of the picture), the pictures made for other languages
+function eloBadgeSrc() {   // his picture as it is for Uzbek; for the other languages the same picture (the words painted out) with the player's own words in the same gold
+  if (LANG === "uz") return IMG.mahorat;
+  const word = T("Mahorat reytingi"), key = LANG + "\0" + word;
+  if (ELO_BADGE.cache[key]) return ELO_BADGE.cache[key];
+  let im = ELO_BADGE.im;
+  if (!im) { im = ELO_BADGE.im = new Image(); im.onload = () => document.querySelectorAll("img.eloBadge").forEach(i => { i.src = eloBadgeSrc(); }); im.src = IMG.mahorat0; }
+  if (!im.complete || !im.naturalWidth) return IMG.mahorat0;
+  try {
+    const cv = document.createElement("canvas"), W = cv.width = im.naturalWidth, H = cv.height = im.naturalHeight, g = cv.getContext("2d");
+    g.drawImage(im, 0, 0);
+    const [fx, fy, fw, fh] = ELO_BADGE.box, bx = fx * W, by = fy * H, bw = fw * W, bh = fh * H;
+    const F = n => `900 ${n}px "Arial Black","Segoe UI Black",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif`;
+    let fs = bh * 0.86; g.font = F(fs);
+    const m0 = g.measureText(word), w0 = m0.width || 1, sq = Math.max(0.74, Math.min(1, bw / w0));   // a long word is squeezed a little, like the owner's narrow letters, then made smaller
+    if (w0 * sq > bw) fs *= bw / (w0 * sq);
+    g.font = F(fs);
+    const m = g.measureText(word), asc = m.actualBoundingBoxAscent || fs * .74, dsc = m.actualBoundingBoxDescent || fs * .2, gh = asc + dsc;
+    if (gh > bh) { fs *= bh / gh; g.font = F(fs); }
+    const m2 = g.measureText(word), a2 = m2.actualBoundingBoxAscent || fs * .74, d2 = m2.actualBoundingBoxDescent || fs * .2;
+    const y = by + (bh - (a2 + d2)) / 2 + a2;   // the letters' own top..bottom in the middle of his box
+    g.save(); g.translate(bx + bw / 2, 0); g.scale(sq, 1); g.textAlign = "center"; g.textBaseline = "alphabetic"; g.lineJoin = "round";
+    const ex = Math.max(1, fs * .07);
+    for (let k = ex; k > 0; k -= 1) { g.fillStyle = "#5a2c00"; g.fillText(word, 0, y + k); }   // the 3-D side of the letters
+    g.shadowColor = "rgba(0,0,0,.65)"; g.shadowBlur = fs * .14; g.shadowOffsetY = fs * .05;
+    g.lineWidth = fs * .13; g.strokeStyle = "#3a1a00"; g.strokeText(word, 0, y);
+    g.shadowColor = "transparent";
+    const gr = g.createLinearGradient(0, y - a2, 0, y + d2 * .3);
+    gr.addColorStop(0, "#fffbd2"); gr.addColorStop(.3, "#ffe766"); gr.addColorStop(.62, "#ffc21c"); gr.addColorStop(1, "#e98b00");
+    g.fillStyle = gr; g.fillText(word, 0, y);
+    g.restore();
+    let url = cv.toDataURL("image/webp", .92); if (!/^data:image\/webp/.test(url)) url = cv.toDataURL("image/png");
+    return (ELO_BADGE.cache[key] = url);
+  } catch (e) { return IMG.mahorat0; }
+}
 function eloTab() {   // the gold "📈 Skill rating" tab of the ratings screen (Dec 11 (12): "Elo" alone did not say it is a rating)
   const tabs = document.querySelector("#leader .lbtabs"); if (!tabs) return;
   let t = $("lbEloTab");
   if (!t) { t = document.createElement("button"); t.className = "tab elotab"; t.id = "lbEloTab"; tabs.appendChild(t); t.onclick = () => { Snd.click(); ELO_UI.game = lbGame === "billiard" ? "eight" : lbGame; go("eloScr"); }; }
-  t.textContent = "📈 " + T("Mahorat reytingi");
+  if (!t.querySelector("img.eloBadge")) { t.classList.add("badge"); t.innerHTML = `<img class="eloBadge" alt="">`; }   // the owner's picture is the tab (Dec 11 (13))
+  const bi = t.querySelector("img.eloBadge"), name = T("Mahorat reytingi");
+  bi.src = eloBadgeSrc(); bi.alt = name; t.setAttribute("aria-label", name);
 }
 function eloOnPush(m) {   // a rated match moved my rating: the server tells me at once (Net.on("elo") below)
   try {

@@ -2,7 +2,7 @@
 // THE ELO RATING SCREEN on a real phone page and the real server:  node tools/test_elo_ui.js   (B8_ROOT=<repo copy>; about 2 min)
 // The owner (Dec 11): "let us add a rating like theirs (Gramora's national rating), ours nicer; it counts points, it is not reset to 0 like the weekly one, the best stay on it and the others can pass
 // them; 8-ball, 9-ball, shashka, chess, mafia, hockey, Ludo; ours is counted for the whole world, not only Uzbekistan". The server side is server/test_elo.js; this is the page:
-//  - the ratings screen has a 7th, gold tab "📈 Mahorat reytingi" (the skill rating: Dec 11 (12), "Elo" alone did not say it is a rating); it opens the screen on the game the ratings screen was showing,
+//  - the ratings screen has a 7th tab, the owner's "Mahorat reytingi" picture (Dec 11 (13); the name: Dec 11 (12), "Elo" alone did not say it is a rating; other languages: his picture with their words); it opens the screen on the game the ratings screen was showing,
 //    and the first time it explains the rating (once)
 //  - the ratings next to the names: the billiards match message, a shashka room's seats and the board's player cards; the result window's line "📈 Mahorat reytingi 1 200 → 1 220 +20"
 //  - real matches between real accounts (two raw phones on the server) put the players on the table: rank, rating, games, win %; the page's own account is the gold "me" card (its rating, its rank)
@@ -81,8 +81,9 @@ const FIT = () => {   // labels cut off, columns out of line, sideways overflow
 
     // ---- the ratings screen: the gold Elo tab opens the Elo screen on the same game
     await p.evaluate(() => go("leader")); await sleep(1200);
-    const tab = await p.evaluate(() => { const t = document.getElementById("lbEloTab"), tabs = [...document.querySelectorAll("#leader .lbtabs .tab")]; return t ? { txt: t.textContent, last: tabs[tabs.length - 1] === t, gold: t.classList.contains("elotab"), n: tabs.length, inside: t.getBoundingClientRect().right <= innerWidth + 1 } : null; });
-    ok(tab && tab.txt === "📈 Mahorat reytingi" && tab.last && tab.gold && tab.inside, "the ratings screen has the gold \"📈 Mahorat reytingi\" tab (the skill rating), last, inside the screen", tab);
+    const tab = await p.evaluate(() => { const t = document.getElementById("lbEloTab"), tabs = [...document.querySelectorAll("#leader .lbtabs .tab")]; const i = t && t.querySelector("img.eloBadge"), ir = i && i.getBoundingClientRect(), tt = document.getElementById("eloTtlImg");
+      return t ? { alt: i && i.alt, owner: !!i && i.src === IMG.mahorat, w: i && i.naturalWidth, last: tabs[tabs.length - 1] === t, gold: t.classList.contains("elotab") && t.classList.contains("badge"), n: tabs.length, inside: !!ir && ir.right <= innerWidth + 1 && ir.top >= -1, h: ir && Math.round(ir.height), aria: t.getAttribute("aria-label") } : null; });
+    ok(tab && tab.alt === "Mahorat reytingi" && tab.aria === "Mahorat reytingi" && tab.owner && tab.w === 720 && tab.last && tab.gold && tab.inside && tab.h >= 30, "the ratings screen's last tab is the owner's \"Mahorat reytingi\" picture (Dec 11 (13): as it is, loaded, inside the screen)", tab);
     await p.evaluate(() => document.getElementById("lbEloTab").click()); await sleep(1500);
     const intro = await p.evaluate(() => ({ on: document.getElementById("modal").classList.contains("on"), t: document.getElementById("mTitle").textContent, n: document.querySelectorAll("#mExtra .eloHelp p").length, x: document.getElementById("mExtra").textContent, flag: profile.eloIntro }));
     ok(intro.on && intro.t === "Mahorat reytingi" && intro.n === 6 && /shaxmatdagi jahon reytingi \(Elo\)/.test(intro.x) && intro.flag === 1, "the first opening explains the rating (what it is: counted like the world chess rating, Elo)", intro);
@@ -90,6 +91,8 @@ const FIT = () => {   // labels cut off, columns out of line, sideways overflow
     await p.evaluate(() => go("leader")); await sleep(500); await p.evaluate(() => document.getElementById("lbEloTab").click()); await sleep(1200);
     ok(!(await p.evaluate(() => document.getElementById("modal").classList.contains("on"))), "...only the first time");
     let L = await p.evaluate(LOOK);
+    const TI = await p.evaluate(() => { const i = document.getElementById("eloTtlImg"), r = i.getBoundingClientRect(); return { owner: i.src === IMG.mahorat, w: i.naturalWidth, h: Math.round(r.height), alt: i.alt, logo: !!document.querySelector("#eloScr .eloLogo") }; });
+    ok(TI.owner && TI.w === 720 && TI.h >= 30 && TI.alt === "Mahorat reytingi" && !TI.logo, "the rating screen's title is the owner's badge too (the old round logo + words are gone)", TI);
     ok(L.on && L.game === "eight" && L.scope === "world" && L.title === "Mahorat reytingi" && L.chips.length === 7 && /8-ball/.test(L.chipOn) && /^9-ball/.test(L.chips[1]), "the tab opens the Elo screen: 8-ball (the ratings screen's billiards), the world, 7 games", L);
     ok(L.rows.length === 3 && L.rows[0].name === "Ann" && L.rows[0].me && L.rows[1].name === "Cat" && L.rows[2].name === "Bob" && L.rows.every(r => /^\d[\d\s]*$/.test(r.rt.replace(/\u00a0|\u202f/g, " "))), "8-ball's world table: Ann first (it is me, gold), then Cat, then Bob", L.rows);
     ok(L.rows[0].wp === "100%" && /2/.test(L.rows[0].n) && L.rows[2].wp === "0%", "a row: games played, win %", L.rows);
@@ -179,15 +182,17 @@ const FIT = () => {   // labels cut off, columns out of line, sideways overflow
         const r = await p.evaluate(async l => {
           applyLang(l); go("leader"); await new Promise(r => setTimeout(r, 300));
           const t = document.getElementById("lbEloTab"), tr = t.getBoundingClientRect(), row = t.parentNode;
-          const tab = { txt: t.textContent, inside: tr.right <= innerWidth + 1 && tr.left >= -1, cut: t.scrollWidth > t.clientWidth + 1, row: row.scrollWidth > row.clientWidth + 1 };
+          const bi = t.querySelector("img.eloBadge"), br = bi.getBoundingClientRect(), prev = t.previousElementSibling.getBoundingClientRect();
+          const tab = { txt: bi.alt, inside: br.right <= innerWidth + 1 && br.left >= prev.right - 8 && br.top >= -1, cut: false, w: bi.naturalWidth, own: bi.src === IMG.mahorat, made: /^data:image\/(webp|png)/.test(bi.src) && bi.src !== IMG.mahorat0 };
           go("eloScr"); await new Promise(r => setTimeout(r, 350));
+          const ti = document.getElementById("eloTtlImg"); tab.title = ti.src === bi.src && ti.naturalWidth === 720;
           const scr = document.getElementById("eloScr").innerText; eloHelp(); await new Promise(r => setTimeout(r, 150));
           const hlp = document.getElementById("mTitle").textContent + " " + document.getElementById("mExtra").innerText; document.getElementById("modal").classList.remove("on");
           return { scr, hlp, tab };
         }, l);
         const F2 = await p.evaluate(FIT);
         if (l !== "uz") { const left = UZ_WORDS.filter(s => (r.scr + " " + r.hlp).includes(s)); ok(!left.length, `${l} ${w}x${h}: no Uzbek text left`, left); }
-        ok(r.tab.inside && !r.tab.cut && (l === "uz" || !r.tab.txt.includes("Mahorat")), `${l} ${w}x${h}: the gold tab "${r.tab.txt}" is inside the screen, not cut off`, r.tab);
+        ok(r.tab.inside && r.tab.w === 720 && r.tab.title && (l === "uz" ? r.tab.own : r.tab.made && !r.tab.own && !r.tab.txt.includes("Mahorat")), `${l} ${w}x${h}: the badge tab "${r.tab.txt}" (${l === "uz" ? "the owner's picture as it is" : "his picture with the words in this language"}) is inside the screen, over no other tab; the title is the same picture`, r.tab);
         ok(!F2.cut.length && F2.side <= 0 && F2.ov <= 2 && (!F2.line || F2.line.every(d => d <= 6)), `${l} ${w}x${h}: nothing cut off, the columns line up, no sideways overflow`, F2);
       }
     }
