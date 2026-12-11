@@ -308,25 +308,36 @@ function mcBot(G, lvId) {   // the bot's move (a legal move of G.P.side)
 //   -1 = in its yard, 0 .. 51 = on the track (51, the square just before its start, is reached only by a token that has to go round again: the "kill" mode before the first capture),
 //   52 .. 56 = its own home column (5 squares), 57 = home (the middle). A token turns into its home column at p 50 (the tip of its own arm): start -> home is 56 steps, the last one by an exact roll.
 // Modes: "classic" (a 6 brings a token out, the first player with all four tokens home wins), "quick" (the tokens start on their start squares, the first token home wins),
-// "kill" (the home column stays shut until the player has captured a token: before that the tokens go round again).
+// "kill" (the home column stays shut until the player has captured a token: before that the tokens go round again),
+// (Dec 11, the owner: "why do they have so many kinds, we have 3": three more, our own variants of well-known house rules)
+// "hunt" (the tokens start on their start squares and the home columns stay shut: the first player who captures a token wins),
+// "wall" (classic, and two or more tokens of one player on one track square are a WALL: no other token may pass it or land on it),
+// "blitz" (the tokens start on their start squares and the match has a clock of LD_BLITZ seconds, kept by the phone / the server: every step is a point, a capture LD_PCUT more,
+//   a token home LD_PHOME more, a captured token loses its steps; when the time is up (ldTimeUp) the most points win; all four tokens home before that win at once).
 // A 6 gives another roll (three 6s in a row: the turn is lost), so does a capture and a token reaching home. Captures on the 8 safe squares (the 4 starts, the 4 stars) are not allowed.
-const LD_N = 52, LD_HOME = 57, LD_START = [0, 13, 26, 39], LD_SAFE = [0, 8, 13, 21, 26, 34, 39, 47], LD_MODES = ["classic", "quick", "kill"];
+const LD_N = 52, LD_HOME = 57, LD_START = [0, 13, 26, 39], LD_SAFE = [0, 8, 13, 21, 26, 34, 39, 47], LD_MODES = ["classic", "quick", "kill", "hunt", "wall", "blitz"], LD_BLITZ = 300, LD_PCUT = 20, LD_PHOME = 25;
 function ldNew(cols, mode) {   // cols: the colour of every seat (0 red, 1 green, 2 yellow, 3 blue; clockwise), or 2 / 4 = the usual colours for that many players
   cols = Array.isArray(cols) ? cols.map(c => c & 3) : cols === 2 ? [0, 2] : cols === 3 ? [0, 1, 2] : [0, 1, 2, 3];
   mode = LD_MODES.includes(mode) ? mode : "classic";
-  const p0 = mode === "quick" ? 0 : -1;
+  const p0 = mode === "quick" || mode === "hunt" || mode === "blitz" ? 0 : -1;
   return {cols, mode, n: cols.length, tok: cols.map(() => [p0, p0, p0, p0]), turn: 0, dice: 0, six: 0, phase: "roll", kills: cols.map(() => 0), out: cols.map(() => false), over: null, no: 0, ev: []};
 }
 const ldAbs = (G, s, p) => (LD_START[G.cols[s]] + p) % LD_N;   // the track square (0 .. 51) of progress p (0 .. 51) of seat s
-const ldOpen = (G, s) => G.mode !== "kill" || G.kills[s] > 0;   // may seat s's tokens turn into their home column?
+const ldOpen = (G, s) => G.mode !== "hunt" && (G.mode !== "kill" || G.kills[s] > 0);   // may seat s's tokens turn into their home column?
 const ldStep = (G, s, p) => p === 50 && ldOpen(G, s) ? 52 : p >= 52 ? p + 1 : (p + 1) % LD_N;
-function ldPath(G, s, t, d) {   // the squares (progress) token t of seat s passes with a roll of d, the last one is where it stops; null: it cannot move
-  const p = G.tok[s][t]; if (G.out[s] || p >= LD_HOME) return null;
-  if (p < 0) return d === 6 ? [0] : null;
+function ldWallAt(G, s, a) {   // the "wall" mode: is track square a a wall of a player other than s (two or more of his tokens on it)?
+  if (G.mode !== "wall") return false;
+  for (let o = 0; o < G.n; o++) if (o !== s && !G.out[o]) { let k = 0; for (const q of G.tok[o]) if (q >= 0 && q <= 51 && ldAbs(G, o, q) === a) k++; if (k >= 2) return true; }
+  return false;
+}
+function ldPathP(G, s, p, d) {   // the squares (progress) a token of seat s at progress p passes with a roll of d, the last one is where it stops; null: it cannot move (an exact roll home; a wall)
+  if (p >= LD_HOME) return null;
+  if (p < 0) return d === 6 && !ldWallAt(G, s, ldAbs(G, s, 0)) ? [0] : null;
   const path = []; let q = p;
-  for (let k = 0; k < d; k++) { if (q >= LD_HOME) return null; q = ldStep(G, s, q); path.push(q); }
+  for (let k = 0; k < d; k++) { if (q >= LD_HOME) return null; q = ldStep(G, s, q); if (q <= 51 && ldWallAt(G, s, ldAbs(G, s, q))) return null; path.push(q); }
   return path;
 }
+function ldPath(G, s, t, d) { return G.out[s] ? null : ldPathP(G, s, G.tok[s][t], d); }   // the same for token t of seat s
 function ldLegal(G) {   // the tokens the player whose turn it is may move with the dice
   if (G.over || G.phase !== "move") return [];
   const s = G.turn, out = []; for (let t = 0; t < 4; t++) if (ldPath(G, s, t, G.dice)) out.push(t);
@@ -338,7 +349,8 @@ function ldChoices(G) {   // the legal tokens that give DIFFERENT moves (two tok
   return out;
 }
 const ldLive = (G, s) => !G.out[s] && !ldDone(G, s);
-const ldDone = (G, s) => G.mode === "quick" ? G.tok[s].some(q => q === LD_HOME) : G.tok[s].every(q => q === LD_HOME);
+const ldDone = (G, s) => G.mode === "hunt" ? false : G.mode === "quick" ? G.tok[s].some(q => q === LD_HOME) : G.tok[s].every(q => q === LD_HOME);
+function ldPts(G, s) { let v = LD_PCUT * (G.kills[s] | 0); for (const q of G.tok[s]) v += q < 0 ? 0 : q >= LD_HOME ? LD_HOME + LD_PHOME : q; return v; }   // the blitz points of seat s
 function ldNext(G, again) {   // the turn: the same player again (a 6, a capture, a token home) or the next one round the board who is still playing
   G.dice = 0; G.phase = "roll";
   if (again && ldLive(G, G.turn)) return;
@@ -365,9 +377,17 @@ function ldMove(G, t) {   // the player whose turn it is moves token t by the di
       if (q >= 0 && q <= 51 && ldAbs(G, o, q) === a) { G.tok[o][k] = -1; G.kills[s]++; again = true; G.ev.push({k: "cut", s: o, t: k, at: q, by: s}); }
     });
   }
+  if (G.mode === "hunt" && G.ev.some(e => e.k === "cut")) return ldWin(G, s, "hunt");
   if (to === LD_HOME) { again = true; G.ev.push({k: "home", s, t}); }
-  if (ldDone(G, s)) { G.over = {winner: s, why: "home"}; G.phase = "over"; G.dice = 0; G.ev.push({k: "win", s}); return true; }
+  if (ldDone(G, s)) return ldWin(G, s, "home");
   ldNext(G, again); return true;
+}
+function ldWin(G, s, why) { G.over = {winner: s, why}; if (G.mode === "blitz") G.over.pts = G.cols.map((_, i) => ldPts(G, i)); G.phase = "over"; G.dice = 0; G.ev.push({k: "win", s}); return true; }
+function ldTimeUp(G) {   // the blitz clock ran out: the most points win (equal: more captures, then more tokens home, then the first seat)
+  if (G.over || G.mode !== "blitz") return false;
+  const key = s => [ldPts(G, s), G.kills[s] | 0, G.tok[s].filter(q => q === LD_HOME).length]; let w = -1;
+  for (let s = 0; s < G.n; s++) if (!G.out[s]) { if (w < 0) { w = s; continue; } const a = key(s), b = key(w); for (let i = 0; i < 3; i++) if (a[i] !== b[i]) { if (a[i] > b[i]) w = s; break; } }
+  G.ev = [{k: "time"}]; return ldWin(G, w, "points");
 }
 function ldOut(G, s, why) {   // seat s has left (an online match with a stake): its tokens leave the board; one player left = he wins
   if (G.over || G.out[s]) return false;
@@ -377,27 +397,30 @@ function ldOut(G, s, why) {   // seat s has left (an online match with a stake):
   if (G.turn === s) { G.six = 0; ldNext(G, false); }
   return true;
 }
-function ldThreat(G, s, a) {   // how many tokens of the others could land on track square a with their next roll (a safe square: none)
+function ldThreat(G, s, a) {   // how many tokens of the others could land on track square a with their next roll (a safe square: none; a token that turns into its home column or meets a wall: no)
   if (LD_SAFE.includes(a)) return 0; let n = 0;
   for (let o = 0; o < G.n; o++) if (o !== s && !G.out[o]) for (const q of G.tok[o]) {
     if (q < 0 || q > 51) continue;
-    const d = (a - ldAbs(G, o, q) + LD_N) % LD_N;
-    if (d >= 1 && d <= 6 && (q + d <= 50 || !ldOpen(G, o))) n++;
+    const d = (a - ldAbs(G, o, q) + LD_N) % LD_N; if (d < 1 || d > 6) continue;
+    const pa = ldPathP(G, o, q, d); if (pa && pa[pa.length - 1] <= 51) n++;
   }
   return n;
 }
 function ldScore(G, s, t, d) {   // how good it is for seat s to move token t by d (the bot's judgement)
   const from = G.tok[s][t], path = ldPath(G, s, t, d); if (!path) return -1e9;
-  const to = path[path.length - 1]; let v = 0;
+  const to = path[path.length - 1], hunt = G.mode === "hunt", W = hunt ? 9 : 1; let v = 0;   // (hunt: a capture wins, being captured loses: the danger weighs 9 times)
   if (to === LD_HOME) v += 120; else if (to >= 52) v += 46 + to - 52;
   if (from < 0) v += 62;
   if (to <= 51) {
-    const a = ldAbs(G, s, to);
+    const a = ldAbs(G, s, to), wall = G.mode === "wall" && !LD_SAFE.includes(a) && G.tok[s].some((q, k) => k !== t && q >= 0 && q <= 51 && ldAbs(G, s, q) === a);   // (wall: it makes a wall there)
     if (LD_SAFE.includes(a)) v += 24;
-    else for (let o = 0; o < G.n; o++) if (o !== s && !G.out[o]) for (const q of G.tok[o]) if (q >= 0 && q <= 51 && ldAbs(G, o, q) === a) v += 95 + q;
-    v -= 42 * Math.min(2, ldThreat(G, s, a));
+    else for (let o = 0; o < G.n; o++) if (o !== s && !G.out[o]) for (const q of G.tok[o]) if (q >= 0 && q <= 51 && ldAbs(G, o, q) === a) v += hunt ? 1e5 : 95 + q;
+    if (wall) v += 30; else v -= 42 * W * Math.min(2, ldThreat(G, s, a));
   }
-  if (from >= 0 && from <= 51) { const th = ldThreat(G, s, ldAbs(G, s, from)); if (th) v += 32 * Math.min(2, th) + from / 3; }
+  if (from >= 0 && from <= 51) {
+    const af = ldAbs(G, s, from), th = ldThreat(G, s, af); if (th) v += 32 * W * Math.min(2, th) + from / 3;
+    if (G.mode === "wall" && !LD_SAFE.includes(af) && G.tok[s].filter(q => q === from).length === 2) v -= 18;   // (it would break up a wall)
+  }
   if (from >= 0 && to <= 51) v += Math.max(0, to - from) * 0.4 + from / 25;
   return v;
 }
@@ -410,5 +433,5 @@ function ldBot(G, lv, rnd) {   // the token the bot moves (lv: "easy" | "mid" | 
 }
 function ldCopy(G) { return JSON.parse(JSON.stringify(G)); }
 /*LD_CORE_END*/
-return {shNew, shFind, shPlay, shGen, shApply, mcNew, mcFind, mcPlay, mcLegal, mcPath, LD_N, LD_HOME, LD_START, LD_SAFE, LD_MODES, ldNew, ldAbs, ldPath, ldLegal, ldChoices, ldRoll, ldMove, ldOut, ldBot, ldDone, ldCopy};
+return {shNew, shFind, shPlay, shGen, shApply, mcNew, mcFind, mcPlay, mcLegal, mcPath, LD_N, LD_HOME, LD_START, LD_SAFE, LD_MODES, LD_BLITZ, LD_PCUT, LD_PHOME, ldNew, ldAbs, ldPath, ldLegal, ldChoices, ldRoll, ldMove, ldOut, ldBot, ldDone, ldCopy, ldPts, ldTimeUp, ldWallAt};
 };

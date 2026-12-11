@@ -2777,7 +2777,7 @@ function bBroadcast(r) { const m = bPub(r); for (let i = 0; i < r.max; i++) if (
 function bToAll(r, m, except) { for (let i = 0; i < r.max; i++) if (i !== except && bLive(r, i)) wsSend(r.seats[i], m); }
 const bMatchMsg = r => ({t: "bmatch", room: r.id, code: r.code, game: r.game, first: r.first, stake: r.stake | 0, to: r.to | 0, mode: r.mode || undefined, tl: r.tdl ? Math.max(0, r.tdl - Date.now()) : 0, tlm: r.stake && r.max === 2 ? BROOM_TURN : 0, seats: bPub(r).seats});
 function bGiveBack(r) { if (!r.stake || !r.id) return; for (const uid of new Set([...r.uids, ...Object.keys(r.held || {})])) { const u = uid && db.users[uid]; if (u && u.tcHold && u.tcHold[r.id]) tcSettle(u, r.id, u.tcHold[r.id], "refund", r.game); } }   // (a match that is gone for any reason other than its result: nobody loses a coin)
-function bClose(r) { for (const x of r.timers) clearTimeout(x); clearTimeout(r.tt); clearTimeout(r.stm); r.search = 0; if (r.mf) mfStop(r); ldStop(r); arcStop(r); if (r.state === "run") bGiveBack(r); brooms.delete(r.code); for (const w of r.seats) if (w && w.broom === r.code) w.broom = null; }
+function bClose(r) { for (const x of r.timers) clearTimeout(x); clearTimeout(r.tt); clearTimeout(r.stm); r.search = 0; if (r.mf) mfStop(r); ldStop(r); if (r.ld) clearTimeout(r.ld.clock); arcStop(r); if (r.state === "run") bGiveBack(r); brooms.delete(r.code); for (const w of r.seats) if (w && w.broom === r.code) w.broom = null; }
 function bEnd(r, winner, why, extra) {   // the match is over (a phone reported it, or a player left / timed out): the room is a waiting room again
   if (r.state !== "run") return;
   const id = r.id; clearTimeout(r.tt); r.tt = null; r.tdl = 0; arcStop(r); r.state = "open"; r.id = ""; r.rem = {}; r.lastFirst = r.first; r.g = null; r.sg = null; r.drawBy = -1;
@@ -2947,13 +2947,13 @@ function mfAct(r, seat, m) {
 }
 // ---- LUDO in a board game room (the owner, Dec 10: Ludo in place of the table tennis, 2 or 4 players, an online search like the other games, entry / win coins). The rules are the block LD_CORE of index.html
 // (cut into server/boardcores.js): the SERVER throws the dice (crypto) and plays every move on its own copy; a phone only asks (`lact`: roll / move a token) and draws the state it is sent (`lview`, after every step).
-// A room has 2 or 4 seats (the host chooses, and the mode: classic / quick / kill). Start with free seats: other players are looked for (searching rooms of the same seats, mode and stake become one, the earliest keeps
+// A room has 2 or 4 seats (the host chooses, and the mode: classic / quick / kill / hunt / wall / blitz; blitz: the server keeps the match's clock, LD_BLITZ s, and ends it by the points, ldTimeUp). Start with free seats: other players are looked for (searching rooms of the same seats, mode and stake become one, the earliest keeps
 // its code); full, the match starts at once; a friendly room that is not full after LD_GATHER is topped up with bots (Start again / "now": at once). A stake room never has bots: it starts with the real players it has (2+).
 // A turn has LD_TURN: the seat that lets it run out is played for (the bot's move); three in a row and a friendly seat is played by a bot until its player acts again, a stake seat is out (its stake stays in the pool).
 // Leaving: a friendly seat is taken by a bot, a stake seat is out. The winner of a stake match gets 90% of the pool (every player's entry); a match that ends by leaving in its first moves moves no coins.
 const LD_SCALE = +process.env.LUDO_SCALE || 1;
 const LD_TURN = Math.max(300, Math.round(15e3 * LD_SCALE)), LD_GATHER = Math.max(300, Math.round(20e3 * LD_SCALE)), LD_STEP = Math.max(20, Math.round(1e3 * LD_SCALE));
-const LD_MODES = ["classic", "quick", "kill"], LD_CC = ["UZ", "KZ", "TR", "IN", "PK", "ID", "BR", "EG", "RU", "AZ", "TJ", "KG", "BD", "NG", "SA", "MA"];
+const LD_MODES = ["classic", "quick", "kill", "hunt", "wall", "blitz"], LD_WINS = ["home", "hunt", "points"], LD_CC = ["UZ", "KZ", "TR", "IN", "PK", "ID", "BR", "EG", "RU", "AZ", "TJ", "KG", "BD", "NG", "SA", "MA"];
 const ldOk = () => !!(BR_RULES.ok && BR_RULES.ldNew);
 const ldIsBot = uid => String(uid || "").startsWith("bot:");
 const ldHumans = r => [...r.uids.keys()].filter(i => r.uids[i] && !ldIsBot(r.uids[i]));
@@ -2963,9 +2963,14 @@ function ldAnim(ev) {   // how long the phones show these events (the next timer
   for (const e of ev || []) ms += e.k === "roll" ? 620 : e.k === "move" ? (e.path.length * 160 + (e.from < 0 ? 120 : 0)) : e.k === "cut" ? 560 : e.k === "home" ? 220 : e.k === "six3" ? 720 : e.k === "none" ? 680 : 0;
   return Math.round(ms * Math.min(1, LD_SCALE * 4));
 }
-const ldMsg = r => { const L = r.ld; return {t: "lview", room: r.id, seq: L.seq, g: L.g, now: Date.now(), until: L.until, tl: LD_TURN, bot: L.bot, stake: r.stake | 0, pay: L.pay || null, part: L.part.length}; };
+const ldMsg = r => { const L = r.ld; return {t: "lview", room: r.id, seq: L.seq, g: L.g, now: Date.now(), until: L.until, tl: LD_TURN, bot: L.bot, stake: r.stake | 0, pay: L.pay || null, part: L.part.length, end: L.end || 0}; };
 function ldSend(r) { const m = ldMsg(r); for (let i = 0; i < r.max; i++) if (bLive(r, i)) wsSend(r.seats[i], m); }
 function ldStop(r) { if (r.ld) { clearTimeout(r.ld.timer); r.ld.timer = null; } }
+const ldBlitzMs = () => Math.max(1000, Math.round((BR_RULES.LD_BLITZ || 300) * 1e3 * LD_SCALE));
+function ldClock(r, L) {   // the blitz clock ran out: the most points win (the match ends at once, even in the middle of a turn)
+  if (r.ld !== L || r.state !== "run" || brooms.get(r.code) !== r || L.g.over) return;
+  if (BR_RULES.ldTimeUp(L.g)) ldPush(r);
+}
 function ldStart(r) {
   if (r.state !== "open" || !ldOk()) return;
   const hs = ldHumans(r); if (!hs.length) return;
@@ -2987,6 +2992,7 @@ function ldStart(r) {
     const bad = bHoldStakes(r, r.id, () => r.stake);
     if (bad >= 0) { r.ld = null; r.state = "open"; r.id = ""; bBroadcast(r); return bToAll(r, {t: "berr", why: "coins", seat: bad, need: r.stake}); }
   }
+  if (g.mode === "blitz") { const L = r.ld; L.end = Date.now() + 900 + ldBlitzMs(); L.clock = setTimeout(() => ldClock(r, L), L.end - Date.now()); }
   const m = bMatchMsg(r); for (let i = 0; i < r.max; i++) if (bLive(r, i)) wsSend(r.seats[i], m);
   bBroadcast(r); g.ev = []; ldPush(r, 900);
 }
@@ -3034,7 +3040,7 @@ function ldAct(r, seat, m) {   // a person's tap: the dice, or a token
 }
 function ldSettle(r) {   // the match is over: the winner gets 90% of the pool; ended by leaving in its first moves: every entry comes back
   const L = r.ld; if (!L || !r.stake || L.settled) return; L.settled = true;
-  const g = L.g, w = g.over.winner, S = r.stake, id = r.id, pool = S * L.part.length, void_ = g.over.why !== "home" && g.no < 8, pay = {};
+  const g = L.g, w = g.over.winner, S = r.stake, id = r.id, pool = S * L.part.length, void_ = !LD_WINS.includes(g.over.why) && g.no < 8, pay = {};   // (won by the play - home, a capture in the hunt, the blitz points - is never void)
   for (const x of L.part) {
     const u = db.users[x.uid], got = void_ ? S : x.i === w ? tcPrize(pool) : 0;
     if (u) tcSettle(u, id, got, void_ ? "draw" : got > 0 ? "win" : "lose", "ludo");
@@ -3042,15 +3048,15 @@ function ldSettle(r) {   // the match is over: the winner gets 90% of the pool; 
   }
   L.pay = pay; L.void = void_;
 }
-function ldCount(r) {   // the weekly board: a win by bringing the tokens home, against at least one other real player who was there at the start (not by the others leaving)
+function ldCount(r) {   // the weekly board: a win by the play (the tokens home, the hunt's capture, the blitz points), against at least one other real player who was there at the start (not by the others leaving)
   const L = r.ld; if (!L || L.counted || !L.g.over) return; L.counted = true;
   const g = L.g, x = L.part.find(p => p.i === g.over.winner);
-  if (!x || g.over.why !== "home" || L.part.length < 2 || L.left.has(x.uid) || g.no < GW_MIN_MOVES) return;
+  if (!x || !LD_WINS.includes(g.over.why) || L.part.length < 2 || L.left.has(x.uid) || g.no < GW_MIN_MOVES) return;
   const others = L.part.filter(p => p !== x).map(p => p.uid);
   gwCount(db.users[x.uid], "ludo", others.length === 1 ? others[0] : "");
 }
 function ldEnd(r) {   // the last state has been shown: the result, and the room is a waiting room again (without the bots, without the seats of the players who left)
-  const L = r.ld; if (!L || r.state !== "run") return; ldStop(r);
+  const L = r.ld; if (!L || r.state !== "run") return; ldStop(r); clearTimeout(L.clock);
   const g = L.g, id = r.id; r.ld = null;
   for (let i = 0; i < r.max; i++) if (r.uids[i] && ldIsBot(r.uids[i])) { r.uids[i] = null; r.prof[i] = null; r.seats[i] = null; r.away[i] = 0; }
   r.state = "open"; r.id = ""; r.at = Date.now();

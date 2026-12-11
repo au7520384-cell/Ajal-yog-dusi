@@ -2,7 +2,8 @@
 // Online Ludo, on the real server:  node server/test_ludo.js   (B8_ROOT=<repo copy>; about 1.5 minutes)
 // The owner (Dec 10): Ludo in place of the table tennis, "2 play / 4 play", an online search like checkers / chess / mafia / hockey, coins like the other games.
 // The SERVER throws every die (crypto) and plays every move on its own copy of the rules (LD_CORE of index.html, cut into server/boardcores.js); a phone only asks (`lact`) and draws (`lview`).
-//  - bcreate: 2 or 4 seats, the mode (classic / quick / kill; anything else = classic); the rest of a Ludo room is a board game room (code, jcode)
+//  - bcreate: 2 or 4 seats, the mode (classic / quick / kill / hunt / wall / blitz; anything else = classic); the rest of a Ludo room is a board game room (code, jcode)
+//  - hunt: the first capture ends the match; blitz: the server's clock (lview.end) ends it by the points, a stake blitz is paid and counted
 //  - Start with free seats searches; searching rooms of the same seats, mode and stake become one (the earliest keeps its code); a friendly room is topped up with bots after the gather time
 //  - lact: only the seat whose turn it is, only roll in the roll phase, only a legal token (the field `i`) in the move phase; anything else changes nothing
 //  - a turn that runs out is played for the seat; the third in a row a friendly seat is played by a bot until its player taps again; a stake seat is out
@@ -177,6 +178,26 @@ function client(acct, name) {
       A3.clear(); A3.send({ t: "bstart", now: 1 }); const m = await A3.wait(x => x.t === "bmatch", 3000), v = await A3.wait(x => x.t === "lview", 3000);
       ok(m && v && v.g.n === 2 && v.bot.every(b => !b) && v.part === 2, "two of four seats, Start now: the stake match is played by the two (no bot seats)", v && { n: v.g.n, bot: v.bot, part: v.part });
       await A3.leave(); await B.leave(); }
+
+    // ------------------------------------------------------------------ the modes of Dec 11: hunt (the first capture wins), wall, blitz (the server's clock, the points)
+    { for (const md of ["hunt", "wall", "blitz"]) { const r = await A3.room({ n: 2, mode: md }); ok(r && r.mode === md, `the ${md} mode is kept`, r && r.mode); await A3.leave(); }
+      await A3.room({ n: 4, mode: "hunt" }); A3.clear(); A3.send({ t: "bstart", now: 1 });
+      const mh = await A3.wait(m => m.t === "bmatch", 3000); A3.seat = mh ? seatIn(mh, A3) : -1; A3.auto = true; const v = await A3.wait(m => m.t === "lview", 3000);
+      if (v) { ok(v.g.mode === "hunt" && v.g.tok.every(t => t.join() === "0,0,0,0"), "hunt: the tokens start on their start squares", v.g.tok); A3.play(v); }
+      const e = await A3.wait(m => m.t === "bend", 90000); const lv = [...A3.msgs].reverse().find(m => m.t === "lview" && m.g.over);
+      ok(e && e.why === "hunt" && lv && lv.g.ev.some(x => x.k === "cut" && x.by === e.winner) && lv.g.tok.every(t => t.every(q => q <= 51)), "hunt against three bots: the match ends at the first capture, the capturer wins; no token went into a home column", [e, lv && lv.g.ev]);
+      await A3.leave(); }
+    { const g0 = [await wins(C), await wins(D)];
+      const rc = await C.room({ n: 2, mode: "blitz", stake: 3 }); D.clear(); D.send({ t: "bjoin", code: rc.code, cue: "start", tbl: "" }); await D.wait(m => m.t === "broom" && m.seats.every(Boolean), 3000);
+      C.clear(); D.clear(); C.send({ t: "bstart" }); const mc = await C.wait(m => m.t === "bmatch", 3000); await D.wait(m => m.t === "bmatch", 3000); const t0 = Date.now();
+      C.seat = seatIn(mc, C); D.seat = seatIn(mc, D); C.auto = D.auto = true; const v = await C.wait(m => m.t === "lview", 3000); if (v) { C.play(v); D.play(v); }
+      ok(v && v.g.mode === "blitz" && v.end > v.now + 10000 && v.end < v.now + 25000, "blitz: the lview carries the end of the match's clock (300 s x LUDO_SCALE)", v && [v.end - v.now]);
+      const e = await C.wait(m => m.t === "bend", 60000); const dt = Date.now() - t0; await D.wait(m => m.t === "bend", 3000); await sleep(400);
+      const lv = [...C.msgs].reverse().find(m => m.t === "lview" && m.g.over), best = lv && lv.g.over.pts ? Math.max(...lv.g.over.pts) : -1;
+      ok(e && e.why === "points" && dt > 15000 && lv && lv.g.over.pts.length === 2 && lv.g.over.pts[e.winner] === best && lv.g.ev.some(x => x.k === "time"), "a blitz stake match of two people: the server's clock ends it, the most points win", [e, dt, lv && lv.g.over]);
+      ok(e && e.void === 0 && e.pay && e.pay[e.winner] === 2 && e.pay[1 - e.winner] === -3, "...won by the points it is paid (not void): +2 / -3 (5 of the pool of 6)", e && e.pay);
+      const W = e && (e.winner === C.seat ? C : D); ok(W && await wins(W) === (W === C ? g0[0] : g0[1]) + 1, "...and it is a weekly win", W && [await wins(W), g0]);
+      await C.leave(); await D.leave(); }
 
     // ------------------------------------------------------------------ the weekly board answers for Ludo
     { const b = (await api(A3.acct, "/api/gboard?game=ludo")).j; ok(b && b.game === "ludo" && String(b.prizes) === "150,100,50" && b.total >= 1, "/api/gboard?game=ludo: the board, the prizes 150 / 100 / 50, the win of the stake match", b); }

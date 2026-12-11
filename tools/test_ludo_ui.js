@@ -55,7 +55,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     await shot(A, "01_list");
     await A.evaluate(() => document.querySelector('#mExtra [data-id="b2"]').click()); await sleep(600);
     const modes = await A.evaluate(() => [...document.querySelectorAll("#mExtra [data-gm]")].map(r => [r.dataset.gm, r.querySelector(".nm b").textContent, (r.querySelector(".pro-sub") || {}).textContent || ""]));
-    ok(modes.map(m => m[0]).join() === "classic,quick,kill" && modes.every(m => m[1] && m[2].length > 10), "a bot row asks the mode: three rows (classic / quick / kill), each with its name and what is different", modes);
+    ok(modes.map(m => m[0]).join() === "classic,quick,kill,hunt,wall,blitz" && modes.every(m => m[1] && m[2].length > 10), "a bot row asks the mode: six rows (classic / quick / kill / hunt / wall / blitz), each with its name and what is different", modes);
     await shot(A, "02_modes");
 
     // ------------------------------------------------------------------ against a bot (quick): the taps play the match to its end
@@ -76,7 +76,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     await A.evaluate(() => { toMenu("mini"); ldPick(); }); await sleep(600);
     await A.evaluate(() => document.querySelector('#mExtra [data-id="online"]').click()); await sleep(800);
     const win = await A.evaluate(() => ({ on: document.getElementById("brRoom").classList.contains("on"), head: document.querySelector("#brRoom .tn-head b").textContent, n: [...document.querySelectorAll("#brRoom [data-ldn]")].map(x => x.dataset.ldn + (x.classList.contains("on") ? "*" : "")), m: [...document.querySelectorAll("#brRoom [data-ldm]")].map(x => x.dataset.ldm + (x.classList.contains("on") ? "*" : "")), keys: [...document.querySelectorAll("#brRoom .tn-act [data-a]")].map(x => x.dataset.a) }));
-    ok(win.on && /Ludo · Online/.test(win.head) && win.n.join() === "2,4*" && win.m.join() === "classic*,quick,kill" && win.keys.includes("create") && win.keys.includes("ldsearch"), "the Online row opens the Ludo room window: the players (2 / 4*), the mode (classic* / quick / kill), 'Open a room' and 'Find opponents'", win);
+    ok(win.on && /Ludo · Online/.test(win.head) && win.n.join() === "2,4*" && win.m.join() === "classic*,quick,kill,hunt,wall,blitz" && win.keys.includes("create") && win.keys.includes("ldsearch"), "the Online row opens the Ludo room window: the players (2 / 4*), the six modes (classic* / quick / kill / hunt / wall / blitz), 'Open a room' and 'Find opponents'", win);
     await A.evaluate(() => document.querySelector('#brRoom [data-ldn="2"]').click()); await sleep(200); await A.evaluate(() => document.querySelector('#brRoom [data-ldm="quick"]').click()); await sleep(200);
     ok(await A.evaluate(() => document.querySelector('#brRoom [data-ldn="2"]').classList.contains("on") && document.querySelector('#brRoom [data-ldm="quick"]').classList.contains("on")), "a tap chooses 2 players and the quick mode");
     await shot(A, "05_room_window");
