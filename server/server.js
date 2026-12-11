@@ -71,7 +71,7 @@ function gzipFor(p, etag) {
   if (!c || c.etag !== etag) { GZ.set(p, {etag, buf: null}); fs.readFile(p, (e, data) => { if (e) return GZ.delete(p); zlib.gzip(data, {level: 6}, (e2, buf) => { if (!e2 && GZ.get(p) && GZ.get(p).etag === etag) GZ.set(p, {etag, buf}); }); }); }
   return null;   // not ready yet: this request gets the plain file
 }
-const STATIC = {"/": "index.html", "/index.html": "index.html", "/manifest.webmanifest": "manifest.webmanifest", "/icon.svg": "icon.svg", "/icon-192.png": "icon-192.png", "/icon-512.png": "icon-512.png", "/icon-1024.png": "icon-1024.png", "/apple-touch-icon.png": "apple-touch-icon.png", "/favicon-48.png": "favicon-48.png", "/sw.js": "sw.js", "/assets.json": "assets.json", "/wizard-chess/": "wizard-chess/index.html", "/wizard-chess/index.html": "wizard-chess/index.html", "/wizard-chess/three.min.js": "wizard-chess/three.min.js", "/wizard-chess/ok.json": "wizard-chess/ok.json", "/tt3d/three.min.js": "tt3d/three.min.js", "/tt3d/paddle.glb": "tt3d/paddle.glb", "/tt3d/ball.glb": "tt3d/ball.glb"};   // (the 3D Wizard Chess: the Board games row opens it in a frame; tt3d: the 3D table tennis: three.js and the three models, fetched when its list opens)
+const STATIC = {"/": "index.html", "/index.html": "index.html", "/manifest.webmanifest": "manifest.webmanifest", "/icon.svg": "icon.svg", "/icon-192.png": "icon-192.png", "/icon-512.png": "icon-512.png", "/icon-1024.png": "icon-1024.png", "/apple-touch-icon.png": "apple-touch-icon.png", "/favicon-48.png": "favicon-48.png", "/sw.js": "sw.js", "/assets.json": "assets.json", "/wizard-chess/": "wizard-chess/index.html", "/wizard-chess/index.html": "wizard-chess/index.html", "/wizard-chess/three.min.js": "wizard-chess/three.min.js", "/wizard-chess/ok.json": "wizard-chess/ok.json"};   // (the 3D Wizard Chess: the Board games row opens it in a frame)
 const MIME = {".html": "text/html; charset=utf-8", ".webmanifest": "application/manifest+json", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".js": "text/javascript", ".webp": "image/webp", ".jpg": "image/jpeg", ".gif": "image/gif", ".wav": "audio/wav", ".mp3": "audio/mpeg", ".mp4": "video/mp4", ".glb": "model/gltf-binary"};
 // The light build (./web, made by tools/build_web.py): a 4 MB page and the pictures / sounds as files. A visitor downloads the page, the pictures only when a screen shows them, and keeps them
 // (their names are hashes, so a file never changes: cached for a year); after an update only the changed page is downloaded again. A build older than index.html is ignored (the single-file page is served).
@@ -397,9 +397,10 @@ setInterval(rollWeek, 60000);
 function grant(u, g) { (u.grants = u.grants || []).push({...g, at: Date.now()}); markDirty(); }
 // ---------------------------------------------------------------- the weekly boards of the other games
 // The owner (Dec 2): "shashka / chess / mafia / air hockey / table tennis each get their own rating, a 7-day contest like the billiard one, prizes 1st 150, 2nd 100, 3rd 50 (cash), announced after the 7 days".
-// A board counts WINS against real people that the SERVER itself saw: an arcade match is played by the server, so is a Mafia match; a shashka / chess match is replayed move by move on the server's own copy of the rules
+// (Dec 10: the table tennis was taken out of the game, Ludo took its place: its board counts a Ludo win the server played, see ldCount.)
+// A board counts WINS against real people that the SERVER itself saw: an arcade match is played by the server, so is a Mafia match, so is a Ludo match; a shashka / chess match is replayed move by move on the server's own copy of the rules
 // (or a resignation after enough moves). A win by leaving, by the clock, a draw, or a win over a bot counts nothing, and the same two accounts can give each other at most GW_PAIR_CAP wins a week (no trading wins).
-const GW_GAMES = ["shashka", "magic", "mafia", "hockey", "tennis"], GW_PRIZES = [150, 100, 50], GW_PAIR_CAP = 3, GW_MIN_MOVES = 16, GW_MAFIA_MIN = 3;
+const GW_GAMES = ["shashka", "magic", "mafia", "hockey", "ludo"], GW_PRIZES = [150, 100, 50], GW_PAIR_CAP = 3, GW_MIN_MOVES = 16, GW_MAFIA_MIN = 3;
 const gwCache = new Map();   // game -> {w, at, list}
 const gwWins = (u, game, week = curWeek()) => u && u.gw && u.gw.week === week ? u.gw.w[game] | 0 : 0;
 function gwCount(u, game, vsUid) {   // one counted win for `u` (vsUid: the loser of a 1-on-1 match, for the pair limit)
@@ -2718,7 +2719,7 @@ const TC_START = 12, TC_FEE = 0.10, TC_MAXBET = 100000;
 const TC_TIERS = [3, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000];
 const TC_AD_GAP = +process.env.TC_AD_GAP_MS || 25e3, TC_AD_DAY = +process.env.TC_AD_DAY || 40, TC_BUY_DAY = 10000;
 const BR_RULES = require("./boardrules.js").load();
-const tcStakeOk = (game, s) => TC_TIERS.includes(s) && (game !== "mafia" || s * 3 <= TC_MAXBET) && (game === "mafia" || game === "hockey" || game === "tennis" || BR_RULES.ok);   // (shashka / chess stakes need the rules the server judges with; the air hockey / table tennis are judged by the server's own game)
+const tcStakeOk = (game, s) => TC_TIERS.includes(s) && (game !== "mafia" || s * 3 <= TC_MAXBET) && (game === "mafia" || game === "hockey" || BR_RULES.ok);   // (shashka / chess / Ludo stakes need the rules the server judges with (Ludo: it plays them itself); the air hockey is judged by the server's own game)
 const tcPrize = (pool) => Math.floor(pool * (1 - TC_FEE));
 function tcOf(u) { if (!Number.isFinite(u.tc)) { u.tc = TC_START; u.tcLog = [{at: Date.now(), d: TC_START, k: "start", g: ""}]; markDirty(); } return u.tc; }
 const tcHeld = u => Object.values(u.tcHold || {}).reduce((a, x) => a + x, 0);
@@ -2764,19 +2765,19 @@ Object.assign(routes, {
 // (WebRTC signalling only, the audio never touches the server). Same away / gone idea as the 2v2 rooms: a phone that drops keeps its seat for a while (open room: 3 min, match: BROOM_GRACE_MS, then it forfeits).
 const brooms = new Map();   // code -> {code, game, max, id, state: "open" | "run", host, seats, uids, prof, away, timers, first, turn, moves, rem, at}
 const MAFIA = require("./mafia.js"), MF_SCALE = +process.env.MAFIA_SCALE || 1;   // MAFIA_SCALE: the phases of Mafia last this share of their time (the tests run it at 0.04)
-const ARC = require("./arcade.js");   // online air hockey / table tennis: the server plays the match (see server/arcade.js)
-const BG_MAX = {shashka: 2, magic: 2, mafia: 8, hockey: 2, tennis: 2};
+const ARC = require("./arcade.js");   // online air hockey: the server plays the match (see server/arcade.js)
+const BG_MAX = {shashka: 2, magic: 2, mafia: 8, hockey: 2, ludo: 4};   // (ludo: 2 or 4 seats, the host chooses: bcreate)
 const arcRooms = new Set();   // the rooms whose match is being played right now
 const BROOM_GRACE = +process.env.BROOM_GRACE_MS || 30e3, BROOM_OPEN_GRACE = +process.env.BROOM_OPEN_GRACE_MS || 3 * 60e3;
-const BG_T = new Set(["bcreate", "bjoin", "bleave", "bstart", "bsearch", "bmove", "bover", "boffer", "brematch", "bresume", "bvoice", "mact", "ainp"]);
+const BG_T = new Set(["bcreate", "bjoin", "bleave", "bstart", "bsearch", "bmove", "bover", "boffer", "brematch", "bresume", "bvoice", "mact", "ainp", "lact"]);
 const bHere = (r, i) => !!r.uids[i], bLive = (r, i) => bHere(r, i) && !r.away[i] && r.seats[i] && r.seats[i].readyState === 1;
 const bPresent = r => [...r.uids.keys()].filter(i => bHere(r, i));
-function bPub(r) { return {t: "broom", code: r.code, game: r.game, max: r.max, state: r.state, host: r.host, stake: r.stake | 0, to: r.to | 0, srch: 1, search: r.search && r.state === "open" ? 1 : 0, sat: r.search && r.state === "open" ? Date.now() - r.search : 0, id: r.state === "run" ? r.id : "", seats: [...r.uids.keys()].map(i => r.uids[i] ? {...pubProfile(r.prof[i]), uid: r.uids[i], away: r.away[i] ? 1 : 0} : null)}; }
+function bPub(r) { return {t: "broom", code: r.code, game: r.game, max: r.max, state: r.state, host: r.host, stake: r.stake | 0, to: r.to | 0, mode: r.mode || undefined, srch: 1, search: r.search && r.state === "open" ? 1 : 0, sat: r.search && r.state === "open" ? Date.now() - r.search : 0, id: r.state === "run" ? r.id : "", seats: [...r.uids.keys()].map(i => r.uids[i] ? {...pubProfile(r.prof[i]), uid: r.uids[i], away: r.away[i] ? 1 : 0} : null)}; }
 function bBroadcast(r) { const m = bPub(r); for (let i = 0; i < r.max; i++) if (bLive(r, i)) wsSend(r.seats[i], m); }
 function bToAll(r, m, except) { for (let i = 0; i < r.max; i++) if (i !== except && bLive(r, i)) wsSend(r.seats[i], m); }
-const bMatchMsg = r => ({t: "bmatch", room: r.id, code: r.code, game: r.game, first: r.first, stake: r.stake | 0, to: r.to | 0, tl: r.tdl ? Math.max(0, r.tdl - Date.now()) : 0, tlm: r.stake && r.max === 2 ? BROOM_TURN : 0, seats: bPub(r).seats});
+const bMatchMsg = r => ({t: "bmatch", room: r.id, code: r.code, game: r.game, first: r.first, stake: r.stake | 0, to: r.to | 0, mode: r.mode || undefined, tl: r.tdl ? Math.max(0, r.tdl - Date.now()) : 0, tlm: r.stake && r.max === 2 ? BROOM_TURN : 0, seats: bPub(r).seats});
 function bGiveBack(r) { if (!r.stake || !r.id) return; for (const uid of new Set([...r.uids, ...Object.keys(r.held || {})])) { const u = uid && db.users[uid]; if (u && u.tcHold && u.tcHold[r.id]) tcSettle(u, r.id, u.tcHold[r.id], "refund", r.game); } }   // (a match that is gone for any reason other than its result: nobody loses a coin)
-function bClose(r) { for (const x of r.timers) clearTimeout(x); clearTimeout(r.tt); clearTimeout(r.stm); r.search = 0; if (r.mf) mfStop(r); arcStop(r); if (r.state === "run") bGiveBack(r); brooms.delete(r.code); for (const w of r.seats) if (w && w.broom === r.code) w.broom = null; }
+function bClose(r) { for (const x of r.timers) clearTimeout(x); clearTimeout(r.tt); clearTimeout(r.stm); r.search = 0; if (r.mf) mfStop(r); ldStop(r); arcStop(r); if (r.state === "run") bGiveBack(r); brooms.delete(r.code); for (const w of r.seats) if (w && w.broom === r.code) w.broom = null; }
 function bEnd(r, winner, why, extra) {   // the match is over (a phone reported it, or a player left / timed out): the room is a waiting room again
   if (r.state !== "run") return;
   const id = r.id; clearTimeout(r.tt); r.tt = null; r.tdl = 0; arcStop(r); r.state = "open"; r.id = ""; r.rem = {}; r.lastFirst = r.first; r.g = null; r.sg = null; r.drawBy = -1;
@@ -2809,6 +2810,7 @@ function bDrop(r, i, why) {   // the seat is given up
   const w = r.seats[i]; clearTimeout(r.timers[i]); r.timers[i] = null; if (w && w.broom === r.code) w.broom = null;
   const was = r.state === "run";
   if (r.game === "mafia" && was && r.mf) { r.seats[i] = null; r.away[i] = 0; return mfToBot(r, i); }   // (a bot plays the seat from now on)
+  if (r.game === "ludo" && was && r.ld) { r.seats[i] = null; r.away[i] = 0; return ldLeave(r, i, why); }   // (friendly: a bot plays the seat on; stake: the seat is out)
   const stakeLeft = was && r.max === 2 && r.stake && bPresent(r).length === 2;   // (a stake match: the one who stays gets the pool, settled before the seat is emptied)
   if (stakeLeft) { r.seats[i] = null; bSettle(r, 1 - i, why === "away" ? "away" : "left"); }   // (the leaver's socket is let go first: the result and the room are told to the one who stays, not to a phone that has already left - its wallet is pushed on its own)
   r.seats[i] = null; r.uids[i] = null; r.prof[i] = null; r.away[i] = 0;
@@ -2832,7 +2834,7 @@ function bHoldStakes(r, id, need) {   // every human in the room puts `need(i)` 
   }
   return -1;
 }
-// ---- the arcade games (air hockey, table tennis) in a room: the server plays the match (server/arcade.js), the phones send their finger (`ainp`) and draw the state (`ast`)
+// ---- the arcade game (air hockey) in a room: the server plays the match (server/arcade.js), the phones send their finger (`ainp`) and draw the state (`ast`)
 function arcStart(r) { arcStop(r); r.arc = ARC.create(r.game, r.first, r.to || ARC.ARC_DEF[r.game]); arcRooms.add(r); }
 function arcStop(r) { if (r.arc) { r.arc = null; } arcRooms.delete(r); }
 function arcSend(r, snap) { const m = {t: "ast", room: r.id, ...snap}; for (let i = 0; i < r.max; i++) if (bLive(r, i)) wsSend(r.seats[i], m); }
@@ -2943,6 +2945,131 @@ function mfAct(r, seat, m) {
   const to = m.to === undefined || m.to === null ? -1 : m.to | 0;
   if (MAFIA.act(r.mf.g, seat, {k: String(m.k || ""), to}, Date.now())) mfPush(r);
 }
+// ---- LUDO in a board game room (the owner, Dec 10: Ludo in place of the table tennis, 2 or 4 players, an online search like the other games, entry / win coins). The rules are the block LD_CORE of index.html
+// (cut into server/boardcores.js): the SERVER throws the dice (crypto) and plays every move on its own copy; a phone only asks (`lact`: roll / move a token) and draws the state it is sent (`lview`, after every step).
+// A room has 2 or 4 seats (the host chooses, and the mode: classic / quick / kill). Start with free seats: other players are looked for (searching rooms of the same seats, mode and stake become one, the earliest keeps
+// its code); full, the match starts at once; a friendly room that is not full after LD_GATHER is topped up with bots (Start again / "now": at once). A stake room never has bots: it starts with the real players it has (2+).
+// A turn has LD_TURN: the seat that lets it run out is played for (the bot's move); three in a row and a friendly seat is played by a bot until its player acts again, a stake seat is out (its stake stays in the pool).
+// Leaving: a friendly seat is taken by a bot, a stake seat is out. The winner of a stake match gets 90% of the pool (every player's entry); a match that ends by leaving in its first moves moves no coins.
+const LD_SCALE = +process.env.LUDO_SCALE || 1;
+const LD_TURN = Math.max(300, Math.round(15e3 * LD_SCALE)), LD_GATHER = Math.max(300, Math.round(20e3 * LD_SCALE)), LD_STEP = Math.max(20, Math.round(1e3 * LD_SCALE));
+const LD_MODES = ["classic", "quick", "kill"], LD_CC = ["UZ", "KZ", "TR", "IN", "PK", "ID", "BR", "EG", "RU", "AZ", "TJ", "KG", "BD", "NG", "SA", "MA"];
+const ldOk = () => !!(BR_RULES.ok && BR_RULES.ldNew);
+const ldIsBot = uid => String(uid || "").startsWith("bot:");
+const ldHumans = r => [...r.uids.keys()].filter(i => r.uids[i] && !ldIsBot(r.uids[i]));
+function ldBotProfile() { return {...mfBotProfile(0), country: LD_CC[crypto.randomInt(LD_CC.length)]}; }
+function ldAnim(ev) {   // how long the phones show these events (the next timer waits for it): the dice, every step of a token, a capture, a token home
+  let ms = 0;
+  for (const e of ev || []) ms += e.k === "roll" ? 620 : e.k === "move" ? (e.path.length * 160 + (e.from < 0 ? 120 : 0)) : e.k === "cut" ? 560 : e.k === "home" ? 220 : e.k === "six3" ? 720 : e.k === "none" ? 680 : 0;
+  return Math.round(ms * Math.min(1, LD_SCALE * 4));
+}
+const ldMsg = r => { const L = r.ld; return {t: "lview", room: r.id, seq: L.seq, g: L.g, now: Date.now(), until: L.until, tl: LD_TURN, bot: L.bot, stake: r.stake | 0, pay: L.pay || null, part: L.part.length}; };
+function ldSend(r) { const m = ldMsg(r); for (let i = 0; i < r.max; i++) if (bLive(r, i)) wsSend(r.seats[i], m); }
+function ldStop(r) { if (r.ld) { clearTimeout(r.ld.timer); r.ld.timer = null; } }
+function ldStart(r) {
+  if (r.state !== "open" || !ldOk()) return;
+  const hs = ldHumans(r); if (!hs.length) return;
+  if (r.stake) {   // (real players only: at least 2, each able to pay the entry)
+    if (hs.length < 2) return bToAll(r, {t: "berr", why: "min", need: 2});
+    const poor = hs.find(i => !bCanPay(r, r.uids[i])); if (poor !== undefined) return bToAll(r, {t: "berr", why: "coins", seat: poor, need: r.stake});
+  }
+  const n = r.stake ? hs.length : r.max, host = r.uids[r.host], seats = [], uids = [], prof = [], away = [], timers = [];
+  for (const i of hs) { clearTimeout(r.timers[i]); seats.push(r.seats[i]); uids.push(r.uids[i]); prof.push(r.prof[i]); away.push(r.away[i]); timers.push(null); }   // (the people first, in the order they sat; an away timer is set again below for the new seat)
+  for (const i of r.uids.keys()) if (r.uids[i] && !hs.includes(i)) { clearTimeout(r.timers[i]); if (r.seats[i] && r.seats[i].broom === r.code) r.seats[i].broom = null; }   // (a seat that is not in the match - an old bot - is let go)
+  for (let i = hs.length; i < n; i++) { seats.push(null); uids.push("bot:" + i); prof.push(ldBotProfile()); away.push(0); timers.push(null); }
+  while (seats.length < r.max) { seats.push(null); uids.push(null); prof.push(null); away.push(0); timers.push(null); }
+  r.seats = seats; r.uids = uids; r.prof = prof; r.away = away; r.timers = timers; r.host = Math.max(0, uids.indexOf(host));
+  for (let i = 0; i < hs.length; i++) if (r.away[i]) { const k = i; r.timers[k] = setTimeout(() => { r.timers[k] = null; if (r.away[k] && brooms.get(r.code) === r) bDrop(r, k, "away"); }, BROOM_GRACE); }
+  const g = BR_RULES.ldNew(n === 2 ? [0, 2] : n === 3 ? [0, 1, 2] : [0, 1, 2, 3], r.mode); g.turn = crypto.randomInt(n);
+  bStopSearch(r); r.state = "run"; r.id = crypto.randomUUID(); r.at = Date.now(); r.moves = []; r.rem = {};
+  r.ld = {g, seq: 0, timer: null, until: 0, miss: Array(n).fill(0), bot: uids.slice(0, n).map(ldIsBot), lv: uids.slice(0, n).map(() => ["mid", "mid", "hard", "easy"][crypto.randomInt(4)]), part: hs.map((_, i) => ({i, uid: uids[i]})), left: new Set(), pay: null, settled: false, counted: false, void: false};
+  if (r.stake) {
+    const bad = bHoldStakes(r, r.id, () => r.stake);
+    if (bad >= 0) { r.ld = null; r.state = "open"; r.id = ""; bBroadcast(r); return bToAll(r, {t: "berr", why: "coins", seat: bad, need: r.stake}); }
+  }
+  const m = bMatchMsg(r); for (let i = 0; i < r.max; i++) if (bLive(r, i)) wsSend(r.seats[i], m);
+  bBroadcast(r); g.ev = []; ldPush(r, 900);
+}
+function ldPush(r, wait) {   // something changed (or the match began): everybody gets the state, then the next step is planned (a bot's, a single possible move, the clock of a person)
+  const L = r.ld; if (!L) return; const g = L.g, tok = r.id; L.seq++; ldStop(r);
+  const anim = (wait | 0) + ldAnim(g.ev), seq = L.seq, later = (ms, fn) => { L.timer = setTimeout(() => { if (r.ld === L && r.id === tok && L.seq === seq && r.state === "run" && brooms.get(r.code) === r) fn(); }, ms); };
+  if (g.over) { ldSettle(r); try { ldCount(r); } catch (e) { console.error("ludo board:", e.message); } L.until = 0; ldSend(r); return later(anim + 700, () => ldEnd(r)); }
+  const s = g.turn;
+  if (L.bot[s]) { L.until = 0; ldSend(r); return later(anim + Math.round((400 + crypto.randomInt(450)) * Math.min(1, LD_SCALE * 4)), () => ldPlayFor(r, s)); }
+  if (g.phase === "move") { const ch = BR_RULES.ldChoices(g); if (ch.length === 1) { L.until = 0; ldSend(r); return later(anim + Math.round(380 * Math.min(1, LD_SCALE * 4)), () => { if (BR_RULES.ldMove(g, ch[0])) ldPush(r); }); } }
+  L.until = Date.now() + anim + LD_TURN; ldSend(r);
+  later(anim + LD_TURN, () => ldTimeout(r, s));
+}
+function ldPlayFor(r, s) {   // a bot (or the clock) plays seat s: the dice, or the bot's choice of token
+  const L = r.ld, g = L.g; if (g.over || g.turn !== s) return;
+  if (g.phase === "roll") BR_RULES.ldRoll(g, crypto.randomInt(1, 7));
+  else { let t = BR_RULES.ldBot(g, L.lv[s] || "mid"); if (!(t >= 0) || !BR_RULES.ldMove(g, t)) { t = BR_RULES.ldLegal(g)[0]; if (t === undefined || !BR_RULES.ldMove(g, t)) { g.dice = 0; g.phase = "roll"; } } }
+  ldPush(r);
+}
+function ldTimeout(r, s) {   // a person let the turn run out: it is played for him; the third time in a row a friendly seat is handed to a bot (until he acts again), a stake seat is out
+  const L = r.ld; if (!L || L.g.over || L.g.turn !== s) return;
+  L.miss[s] = (L.miss[s] | 0) + 1;
+  if (L.miss[s] >= 3) { if (r.stake) return ldOutSeat(r, s, "time"); L.bot[s] = true; }
+  ldPlayFor(r, s);
+}
+function ldOutSeat(r, s, why) { const L = r.ld; if (!L || L.g.over || L.g.out[s]) return; if (r.uids[s] && !ldIsBot(r.uids[s])) L.left.add(r.uids[s]); BR_RULES.ldOut(L.g, s, why); ldPush(r); }
+function ldLeave(r, i, why) {   // a person gave up his seat in a running match (bDrop): friendly - a bot plays it on; stake - the seat is out (its stake stays in the pool)
+  const L = r.ld, uid = r.uids[i]; if (uid && !ldIsBot(uid)) L.left.add(uid);
+  r.uids[i] = "bot:" + i;   // (the seat keeps its place in the list: the seats of the match are the seats of the room)
+  if (r.stake) { if (!L.g.out[i] && !L.g.over) BR_RULES.ldOut(L.g, i, why === "away" ? "away" : "left"); else L.g.ev = []; }
+  else { r.prof[i] = ldBotProfile(); L.bot[i] = true; L.g.ev = []; }
+  if (!ldHumans(r).length) return bClose(r);
+  if (r.host === i) r.host = ldHumans(r)[0];
+  bBroadcast(r); ldPush(r);
+}
+function ldAct(r, seat, m) {   // a person's tap: the dice, or a token
+  const L = r.ld; if (!L || L.g.over || !bucket(r.seats[seat], "lact", 20, 250)) return;
+  const g = L.g; if (g.turn !== seat || g.out[seat] || ldIsBot(r.uids[seat])) return;
+  const k = String(m.k || "");
+  if (k === "roll") { if (g.phase !== "roll" || !BR_RULES.ldRoll(g, crypto.randomInt(1, 7))) return; }
+  else if (k === "move") { if (g.phase !== "move" || !BR_RULES.ldMove(g, Number.isInteger(m.i) ? m.i : -1)) return; }   // (i: the token; the field t is the message's kind)
+  else return;
+  L.miss[seat] = 0; L.bot[seat] = false;   // (a seat that a bot was playing after three missed turns is his again)
+  ldPush(r);
+}
+function ldSettle(r) {   // the match is over: the winner gets 90% of the pool; ended by leaving in its first moves: every entry comes back
+  const L = r.ld; if (!L || !r.stake || L.settled) return; L.settled = true;
+  const g = L.g, w = g.over.winner, S = r.stake, id = r.id, pool = S * L.part.length, void_ = g.over.why !== "home" && g.no < 8, pay = {};
+  for (const x of L.part) {
+    const u = db.users[x.uid], got = void_ ? S : x.i === w ? tcPrize(pool) : 0;
+    if (u) tcSettle(u, id, got, void_ ? "draw" : got > 0 ? "win" : "lose", "ludo");
+    pay[x.i] = got - S;
+  }
+  L.pay = pay; L.void = void_;
+}
+function ldCount(r) {   // the weekly board: a win by bringing the tokens home, against at least one other real player who was there at the start (not by the others leaving)
+  const L = r.ld; if (!L || L.counted || !L.g.over) return; L.counted = true;
+  const g = L.g, x = L.part.find(p => p.i === g.over.winner);
+  if (!x || g.over.why !== "home" || L.part.length < 2 || L.left.has(x.uid) || g.no < GW_MIN_MOVES) return;
+  const others = L.part.filter(p => p !== x).map(p => p.uid);
+  gwCount(db.users[x.uid], "ludo", others.length === 1 ? others[0] : "");
+}
+function ldEnd(r) {   // the last state has been shown: the result, and the room is a waiting room again (without the bots, without the seats of the players who left)
+  const L = r.ld; if (!L || r.state !== "run") return; ldStop(r);
+  const g = L.g, id = r.id; r.ld = null;
+  for (let i = 0; i < r.max; i++) if (r.uids[i] && ldIsBot(r.uids[i])) { r.uids[i] = null; r.prof[i] = null; r.seats[i] = null; r.away[i] = 0; }
+  r.state = "open"; r.id = ""; r.at = Date.now();
+  bToAll(r, {t: "bend", room: id, winner: g.over.winner, why: String(g.over.why || "").slice(0, 12), ...(L.pay ? {stake: r.stake, pay: L.pay, void: L.void ? 1 : 0} : {})});
+  if (!bPresent(r).length) return bClose(r);
+  if (!bHere(r, r.host)) r.host = bPresent(r)[0];
+  bBroadcast(r);
+}
+function ldMatchUp(r) {   // the searching Ludo rooms of the same seats, mode and stake become one (the earliest); full: it starts
+  const all = [...brooms.values()].filter(o => o.game === "ludo" && o.search && o.state === "open" && o.max === r.max && o.mode === r.mode && (o.stake | 0) === (r.stake | 0)).sort((a, b) => a.search - b.search);
+  const A = all[0] || r;
+  for (const B of all.slice(1)) {
+    const ps = bPresent(B).filter(i => bLive(B, i) && !A.uids.includes(B.uids[i]) && bCanPay(A, B.uids[i])); if (!ps.length || bPresent(A).length + ps.length > A.max) continue;
+    for (const i of ps) bMoveSeat(B, i, A);
+  }
+  if (all.length > 1) bBroadcast(A);
+  const live = bPresent(A).filter(i => bLive(A, i)).length;
+  if (live >= A.max || (A.stake && live >= 2 && Date.now() - A.search >= LD_GATHER)) ldStart(A);
+}
 // ---- "Start" with nobody else in the room: a RANDOM OPPONENT is looked for (the owner, Dec 10: "like the 1v1 game: pressing Start looks for an opponent; when another player presses Start too, the two play each other").
 // A room that searches (r.search = when it began) is matched with another searching room of the same game and the same stake (one with the same match length first): the later searcher moves into the earlier
 // one's room (its code stays) and the match starts at once. A friend can still join by the code meanwhile (that ends the search: the host starts as usual). Mafia: rooms whose host pressed Start alone
@@ -2961,11 +3088,13 @@ function bSearch(r) {
   if (r.state !== "open") return;
   if (!r.search) r.search = Date.now();
   if (r.game === "mafia" && !r.stake && !r.stm) { const t0 = r.search; r.stm = setTimeout(() => { r.stm = null; if (brooms.get(r.code) === r && r.state === "open" && r.search === t0) mfStart(r); }, MF_GATHER); }
+  if (r.game === "ludo" && !r.stm) { const t0 = r.search; r.stm = setTimeout(() => { r.stm = null; if (brooms.get(r.code) !== r || r.state !== "open" || r.search !== t0) return; if (!r.stake) return ldStart(r); bMatchUp(r); }, LD_GATHER); }   // (friendly: the bots fill the free seats; a stake room starts with 2+ real players, or searches on)
   bBroadcast(r); bMatchUp(r);
 }
 function bMatchUp(r) {
   if (!r.search || r.state !== "open" || brooms.get(r.code) !== r) return;
   const mine = bPresent(r);
+  if (r.game === "ludo") return ldMatchUp(r);
   if (r.game === "mafia") {   // every searching mafia room of this stake becomes one: the earliest
     const all = [...brooms.values()].filter(o => o.game === "mafia" && o.search && o.state === "open" && (o.stake | 0) === (r.stake | 0)).sort((a, b) => a.search - b.search);
     if (all.length < 2) return;
@@ -2993,7 +3122,8 @@ function bMatchUp(r) {
 setInterval(() => { for (const r of [...brooms.values()]) if (r.search) bMatchUp(r); }, 3000).unref();   // (a searcher that was away a moment, a room that could not pay then: looked at again)
 function boardMessage(ws, m, u) {
   if (m.t === "bcreate") {
-    const game = String(m.game || ""), max = BG_MAX[game]; if (!max) return;
+    const game = String(m.game || ""), max = game === "ludo" ? (m.n === 2 ? 2 : 4) : BG_MAX[game]; if (!max) return;
+    if (game === "ludo" && !ldOk()) return wsSend(ws, {t: "berr", why: "busy"});   // (the rules could not be loaded: no Ludo room)
     if (!bucket(ws, "bcreate", 5, 20000) || (ws.room && !ws.room.over)) return wsSend(ws, {t: "berr", why: "busy"});
     const stake = Number.isInteger(m.stake) && m.stake > 0 ? m.stake : 0;   // (0: a friendly room, no coins)
     const to = ARC.ARC_GAMES.has(game) ? ARC.lengthOf(game, m.to) : 0;   // (an arcade match: first to this many goals / points)
@@ -3003,19 +3133,21 @@ function boardMessage(ws, m, u) {
     let code = ""; for (let k = 0; k < 40 && (!code || codeTaken(code)); k++) code = Array.from({length: 4}, () => TCODE_CH[crypto.randomInt(TCODE_CH.length)]).join("");
     if (codeTaken(code)) return wsSend(ws, {t: "berr", why: "busy"});
     const n = [...Array(max).keys()], r = {code, game, max, id: "", state: "open", host: 0, seats: n.map(i => i ? null : ws), uids: n.map(i => i ? null : ws.uid), prof: n.map(i => i ? null : mkProfile(u, m.cue, m.tbl)), away: n.map(() => 0), timers: n.map(() => null), first: 0, turn: 0, moves: [], rem: {}, at: Date.now(), stake, to, held: {}, g: null, drawBy: -1};
+    if (game === "ludo") r.mode = LD_MODES.includes(m.mode) ? m.mode : "classic";
     brooms.set(code, r); ws.broom = code; return bBroadcast(r);
   }
   if (m.t === "bjoin") {
     if (!bucket(ws, "bjoin", 8, 10000) || (ws.room && !ws.room.over)) return wsSend(ws, {t: "berr", why: "busy"});
     const r = brooms.get(tcode(m.code)); if (!r) return wsSend(ws, {t: "berr", why: "none"});
     const mine = r.uids.indexOf(ws.uid);
-    if (mine >= 0) { bAttach(r, mine, ws); if (r.state === "run") { wsSend(ws, bMatchMsg(r)); wsSend(ws, r.game === "mafia" ? mfViewMsg(r, mine) : r.arc ? arcFull(r) : {t: "bsync", room: r.id, moves: r.moves}); } return bBroadcast(r); }
+    if (mine >= 0) { bAttach(r, mine, ws); if (r.state === "run") { wsSend(ws, bMatchMsg(r)); wsSend(ws, r.game === "mafia" ? mfViewMsg(r, mine) : r.ld ? ldMsg(r) : r.arc ? arcFull(r) : {t: "bsync", room: r.id, moves: r.moves}); } return bBroadcast(r); }
     if (r.state === "run") return wsSend(ws, {t: "berr", why: "started"});
     if (r.stake && tcOf(u) < (r.game === "mafia" ? 3 * r.stake : r.stake)) return wsSend(ws, {t: "berr", why: "coins", need: r.game === "mafia" ? 3 * r.stake : r.stake});
     leaveQueue(ws); if (ws.broom) boardLeave(ws);
     const i = r.uids.findIndex(x => !x); if (i < 0) return wsSend(ws, {t: "berr", why: "full"});
     r.uids[i] = ws.uid; r.prof[i] = mkProfile(u, m.cue, m.tbl); bAttach(r, i, ws); if (r.search && r.max === 2) bStopSearch(r);   // (a friend came by the code: the search ends, the host starts)
     if (r.search && r.game === "mafia" && bPresent(r).filter(j => bLive(r, j)).length >= MF_STAKE_MIN) return mfStart(r);
+    if (r.search && r.game === "ludo" && bPresent(r).filter(j => bLive(r, j)).length >= r.max) return ldStart(r);   // (a friend filled the last seat while the room searched)
     return bBroadcast(r);
   }
   const r = ws.broom && brooms.get(ws.broom);
@@ -3025,7 +3157,7 @@ function boardMessage(ws, m, u) {
     const i = rr ? rr.uids.indexOf(ws.uid) : -1;
     if (!rr || i < 0) return wsSend(ws, {t: "berr", why: "none", resume: 1});
     bAttach(rr, i, ws); if (rr.search) setTimeout(() => bMatchUp(rr), 0);
-    if (rr.state === "run") { wsSend(ws, bMatchMsg(rr)); wsSend(ws, rr.game === "mafia" ? mfViewMsg(rr, i) : rr.arc ? arcFull(rr) : {t: "bsync", room: rr.id, moves: rr.moves}); }
+    if (rr.state === "run") { wsSend(ws, bMatchMsg(rr)); wsSend(ws, rr.game === "mafia" ? mfViewMsg(rr, i) : rr.ld ? ldMsg(rr) : rr.arc ? arcFull(rr) : {t: "bsync", room: rr.id, moves: rr.moves}); }
     return bBroadcast(rr);
   }
   if (!r) return;
@@ -3039,6 +3171,13 @@ function boardMessage(ws, m, u) {
   }
   if (m.t === "bstart") {
     if (r.host !== seat || r.state !== "open") return;
+    if (r.game === "ludo") {   // full: at once; free seats: other players are looked for; Start again while searching, or `now`: at once (friendly: the bots fill the free seats; stake: the real players there, at least 2)
+      const live = bPresent(r).filter(i => bLive(r, i)).length;
+      if (live >= r.max) return ldStart(r);
+      if (!r.search && !m.now) { if (!bCanPay(r, ws.uid)) return wsSend(ws, {t: "berr", why: "coins", need: r.stake}); return bSearch(r); }
+      if (r.stake && live < 2) return wsSend(ws, {t: "berr", why: "min", need: 2});
+      return ldStart(r);
+    }
     if (r.game === "mafia") { if (bPresent(r).length === 1 && !r.search && !m.now) { if (!bCanPay(r, ws.uid)) return wsSend(ws, {t: "berr", why: "coins", need: 3 * r.stake}); return bSearch(r); } return mfStart(r); }   // (alone: other players are looked for first; Start again while searching, or `now` (the menu's 'against the bots'): at once, with the bots)
     if (r.max === 2 && bPresent(r).length === 1) { if (!bCanPay(r, ws.uid)) return wsSend(ws, {t: "berr", why: "coins", need: r.stake}); return bSearch(r); }   // (alone: a random opponent is looked for)
     if (bPresent(r).filter(i => bLive(r, i)).length < Math.min(2, r.max) || bPresent(r).length < (r.max === 2 ? 2 : 1)) return wsSend(ws, {t: "berr", why: "min"});
@@ -3052,13 +3191,15 @@ function boardMessage(ws, m, u) {
     return;
   }
   if (m.t === "brematch") {   // both seats want another match: it starts at once (the colours swap)
-    if (r.state !== "open" || r.max !== 2 || !bucket(ws, "brematch", 4, 5000)) return;
+    if (r.state !== "open" || r.max !== 2 || r.game === "ludo" || !bucket(ws, "brematch", 4, 5000)) return;
     r.rem[seat] = true; bToAll(r, {t: "boffer", k: "rematch", from: seat}, seat);
     if (bPresent(r).length === 2 && bPresent(r).every(i => r.rem[i] && bLive(r, i))) bStartMatch(r);
     return;
   }
   if (r.state !== "run") return;
   if (m.t === "mact") return r.game === "mafia" ? mfAct(r, seat, m) : undefined;
+  if (m.t === "lact") return r.game === "ludo" ? ldAct(r, seat, m) : undefined;
+  if (r.game === "ludo") return;   // (a Ludo match has no moves to relay, no draw offers: the server plays it)
   if (m.t === "ainp") {   // an arcade match: where the finger wants the mallet / the racket (the server moves it, with the same speed limit as the phone)
     if (!r.arc || !bucket(ws, "ainp", 90, 12)) return; r.arc.input(seat, m); return;   // (a phone sends at most one every 33 ms = 30 a second: the limit is 90 at once, then one more every 12 ms = 83 a second. It was "100, 1000" = ONE a second after the first 100: a finger that moved for 4 seconds used the 100 up and every later message - the racket, the toss, the strike - was thrown away)
   }

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // "Start" alone looks for a random opponent, on the real server:  node server/test_bsearch.js   (B8_ROOT=<repo copy>; about 40 s)
-// The owner (Dec 10), about the room windows of checkers / chess / mafia / air hockey / table tennis: "like the 1v1 game: pressing Start looks for an opponent; when another player presses Start too,
+// The owner (Dec 10), about the room windows of checkers / chess / mafia / air hockey / table tennis (Ludo since Dec 10: server/test_ludo.js): "like the 1v1 game: pressing Start looks for an opponent; when another player presses Start too,
 // the two play each other; the lobby, the world chat, joining by the code and sharing stay".
 //  - a host alone presses Start: the room searches (broom.search = 1); a second lone host of the SAME game presses Start: the later one moves into the earlier room (its code stays), the match starts at once
 //  - another game, another stake, a cancelled search, a host who is not alone: never matched; a friend who joins by the code ends the search
-//  - air hockey / table tennis: a room of the same length is preferred; a stake search holds both stakes
+//  - air hockey: a room of the same length is preferred; a stake search holds both stakes
 //  - mafia: lone hosts who press Start are gathered into one room, then the bots fill it; Start again while it searches starts at once
 const { spawn } = require("child_process"), path = require("path"), fs = require("fs"), os = require("os");
 const sleep = ms => new Promise(r => setTimeout(r, ms)), ROOT = process.env.B8_ROOT || path.resolve(__dirname, ".."), P = +process.env.TEST_PORT || 8811, base = `http://localhost:${P}`;
@@ -63,7 +63,7 @@ function client(acct, name) {
     E.clear(); E.send({ t: "bstart" }); const fm = await E.wait(m => m.t === "bmatch"); ok(fm && fm.game === "shashka", "...and the host's Start begins the match as before", fm);
     for (const x of [A, C, D, E]) await x.leave();
 
-    // ------------------------------------------------------------------ air hockey: the same length first; table tennis with a stake
+    // ------------------------------------------------------------------ air hockey: the same length first; with a stake
     await A.room("hockey", { to: 3 }); A.send({ t: "bstart" }); await A.wait(m => m.t === "broom" && m.search === 1); await sleep(50);
     await B.room("hockey", { to: 5 }); B.send({ t: "bstart" }); await B.wait(m => m.t === "broom" && m.search === 1 || m.t === "bmatch");
     // (A and B are matched at once: there is nobody else; the length is the earlier room's)
@@ -74,14 +74,14 @@ function client(acct, name) {
     ok(d3 && d3.to === 5 && d3.code === C.last("broom").code, "a lone searcher is matched with the only other one even if the length differs", d3);
     await C.leave(); await D.leave();
     // three: the same length wins over the earlier one
-    const ta = await A.room("tennis", { to: 5 }); A.send({ t: "bstart" }); await A.wait(m => m.t === "broom" && m.search === 1);
-    await B.room("tennis", { to: 3, stake: 3 }); B.send({ t: "bstart" }); await B.wait(m => m.t === "broom" && m.search === 1);
+    const ta = await A.room("hockey", { to: 5 }); A.send({ t: "bstart" }); await A.wait(m => m.t === "broom" && m.search === 1);
+    await B.room("hockey", { to: 3, stake: 3 }); B.send({ t: "bstart" }); await B.wait(m => m.t === "broom" && m.search === 1);
     await sleep(3300);
     ok(!A.msgs.some(m => m.t === "bmatch") && !B.msgs.some(m => m.t === "bmatch"), "a stake room (3) and a friendly room never meet", [A.last("bmatch"), B.last("bmatch")]);
-    await C.room("tennis", { to: 3 }); C.send({ t: "bstart" }); const tm = await C.wait(m => m.t === "bmatch", 2000);
-    ok(tm && ta && tm.to === ta.to && tm.code === ta.code && tm.stake === 0, "a friendly table tennis searcher meets the friendly one (not the stake room)", tm);
+    await C.room("hockey", { to: 3 }); C.send({ t: "bstart" }); const tm = await C.wait(m => m.t === "bmatch", 2000);
+    ok(tm && ta && tm.to === ta.to && tm.code === ta.code && tm.stake === 0, "a friendly air hockey searcher meets the friendly one (not the stake room)", tm);
     const bal0 = (await api(B.acct, "/api/tc")).j;
-    await E.room("tennis", { to: 3, stake: 3 }); E.send({ t: "bstart" }); const sm = await E.wait(m => m.t === "bmatch", 2000), smB = await B.wait(m => m.t === "bmatch", 2000);
+    await E.room("hockey", { to: 3, stake: 3 }); E.send({ t: "bstart" }); const sm = await E.wait(m => m.t === "bmatch", 2000), smB = await B.wait(m => m.t === "bmatch", 2000);
     ok(sm && smB && sm.room === smB.room && sm.stake === 3 && sm.to === 3, "a stake searcher meets the searcher of the same stake: both in one stake match", [sm, smB]);
     const bal1 = (await api(B.acct, "/api/tc")).j;
     ok(bal0 && bal1 && (bal1.tc | 0) === (bal0.tc | 0) - 3, "...and the stake is held from each (12 -> 9)", [bal0 && bal0.tc, bal1 && bal1.tc]);
@@ -110,13 +110,13 @@ function client(acct, name) {
     await D.leave();
 
     // ------------------------------------------------------------------ "Challenge a friend" from a room window: the invitation names the game
-    const fr = (await api(A.acct, "/api/challenge", { to: B.acct.id, code: "ABCD", game: "tennis" })).j;
+    const fr = (await api(A.acct, "/api/challenge", { to: B.acct.id, code: "ABCD", game: "ludo" })).j;
     const ch = await B.wait(m => m.t === "challenge", 2000);
-    ok(fr && fr.ok && ch && ch.code === "ABCD" && ch.game === "tennis", "a challenge with a game reaches the friend with the game (his phone opens that room, not a billiards lobby)", ch);
+    ok(fr && fr.ok && ch && ch.code === "ABCD" && ch.game === "ludo", "a challenge with a game reaches the friend with the game (his phone opens that room, not a billiards lobby)", ch);
     const inb = (await api(B.acct, "/api/inbox")).j, it = inb && (inb.inbox || inb.items || inb.msgs || []).find && (inb.inbox || inb.items || inb.msgs || []).find(m => m.kind === "challenge");
-    ok(!inb || !it || it.game === "tennis", "...and the inbox keeps the game", inb);
-    B.clear(); await api(A.acct, "/api/challenge", { to: B.acct.id, code: "QWERTY", game: "poker" }); const ch2 = await B.wait(m => m.t === "challenge", 2000);
-    ok(ch2 && ch2.game === undefined && ch2.code === "QWERTY", "a game the server does not know is dropped (a plain billiards lobby challenge)", ch2);
+    ok(!inb || !it || it.game === "ludo", "...and the inbox keeps the game", inb);
+    B.clear(); await api(A.acct, "/api/challenge", { to: B.acct.id, code: "QWERTY", game: "tennis" }); const ch2 = await B.wait(m => m.t === "challenge", 2000);
+    ok(ch2 && ch2.game === undefined && ch2.code === "QWERTY", "a game the server does not know (the table tennis is gone) is dropped (a plain billiards lobby challenge)", ch2);
 
     ok(!/TypeError|ReferenceError|board:/.test(errs), "the server logged no error", errs.slice(0, 500));
   } catch (e) { fail++; console.log("FAIL: exception", e && e.stack); }

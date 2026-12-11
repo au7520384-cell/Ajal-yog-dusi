@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// The weekly boards of the other games (shashka, chess, mafia, air hockey, table tennis), on the real server:  node server/test_gboard.js   (B8_ROOT=<repo copy>; about 3 minutes)
+// The weekly boards of the other games (shashka, chess, mafia, air hockey, Ludo), on the real server:  node server/test_gboard.js   (B8_ROOT=<repo copy>; about 3 minutes)
 // The owner (Dec 2): "each game gets its own rating, a 7-day contest like the billiard one, prizes 1st 150, 2nd 100, 3rd 50, announced after the 7 days".
 // A board counts WINS against real people that the SERVER itself vouched for. What is checked:
 //  - /api/gboard?game=...: the shape (prizes, countdown, me, total), a bad game name, an empty board
 //  - chess / shashka without a stake: a win counts when the server's shadow copy of the rules agrees (a mate) or when the phone resigns after enough moves; a phone that only SAYS it won, a resignation after a few moves,
 //    a match with an illegal move, leaving, and a second report of the same match count nothing; the same two accounts give each other at most 3 wins a week
 //  - a stake match (the server plays the rules itself) counts the same way
-//  - air hockey / table tennis: only the server's own score counts (a resignation does not)
+//  - air hockey / Ludo: only the server's own result counts (a goal / a token home; a resignation does not). (Ludo took the table tennis's place on Dec 10.)
 //  - Mafia: every real player on the winning side counts, but only in a match of at least 3 real players
 //  - the week closes: 150 / 100 / 50 TABLE COINS (the games' own currency, u.tc) for the top 3 of EVERY game, nothing for #4, the top ten and each player's own place are kept ("O'tgan hafta"), a prize is delivered once, the new week starts empty
 const { spawn } = require("child_process"), path = require("path"), fs = require("fs"), os = require("os");
@@ -44,7 +44,7 @@ const iso = t => new Date(t).toISOString().slice(0, 10);
   const SH = shMoves(18); ok(SH.length === 18, "18 legal shashka plies for the test", SH.length);
 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "b8gb-"));
-  const env = { ...process.env, PORT: String(P), DATA_DIR: tmp, BROOM_GRACE_MS: "1500", BROOM_OPEN_GRACE_MS: "3000", ARC_TO_TEST: "1,2", MAFIA_SCALE: "0.03", WORLD_REQ_MS: "8000" };
+  const env = { ...process.env, PORT: String(P), DATA_DIR: tmp, BROOM_GRACE_MS: "1500", BROOM_OPEN_GRACE_MS: "3000", ARC_TO_TEST: "1,2", MAFIA_SCALE: "0.03", LUDO_SCALE: "0.05", WORLD_REQ_MS: "8000" };
   const up = async () => { for (let i = 0; i < 80; i++) { try { if ((await fetch(base + "/api/health")).ok) return true; } catch (e) {} await sleep(300); } return false; };
   const SO = process.env.GB_LOG ? ["ignore", "inherit", "inherit"] : "ignore";   // GB_LOG=1: show the server's own output
   let srv = spawn("node", [path.join(ROOT, "server", "server.js")], { env, stdio: SO }); await up();
@@ -56,7 +56,7 @@ const iso = t => new Date(t).toISOString().slice(0, 10);
     const wins = async (n, game) => { const j = await gb(n, game); return j.me ? j.me.gw : -1; };
 
     // ------------------------------------------------------------------ the page of the board
-    for (const game of ["shashka", "magic", "mafia", "hockey", "tennis"]) {
+    for (const game of ["shashka", "magic", "mafia", "hockey", "ludo"]) {
       const j = await gb("Ann", game);
       ok(j.game === game && JSON.stringify(j.prizes) === "[150,100,50]" && j.week === iso(weekStart(Date.now())) && j.endsAt === weekStart(Date.now()) + 7 * 864e5 && Array.isArray(j.top) && j.top.length === 0 && j.total === 0 && j.me && j.me.name === "Ann" && j.me.rank === null && j.me.gw === 0, `${game}: an empty board with the prizes 150 / 100 / 50, the week, the countdown and my own row`, j);
     }
@@ -165,14 +165,18 @@ const iso = t => new Date(t).toISOString().slice(0, 10);
     ok(await wins("Dan", "hockey") + await wins("Eve", "hockey") === 1, "hockey: ...but a resignation counts nothing", [await wins("Dan", "hockey"), await wins("Eve", "hockey")]);
     await leave(D, E);
 
-    // ------------------------------------------------------------------ table tennis: the server's score (two racquets that swing make points)
-    await room(D, E, "tennis"); m = await start(D, E); let wave = true;
-    const waver = c => (async () => { let i = 0; while (wave) { const sd = i++ % 2 ? 1 : -1; c.send({ t: "ainp", z: sd * 70, y: 30, hz: sd * 150, hy: 200 }); await sleep(90); } })();
-    waver(D); waver(E); const et = await D.wait(m => m.t === "bend", 60000); wave = false; await sleep(300);
-    ok(et && et.why === "score" && et.winner >= 0, "tennis: two racquets that swing make a point; the server ends the match", et);
-    const tw = et ? (et.winner === 0 ? "Dan" : "Eve") : "";
-    ok(et && await wins(tw, "tennis") === 1 && await wins(tw === "Dan" ? "Eve" : "Dan", "tennis") === 0, "tennis: the winner gets ONE win on the table tennis board", [await wins("Dan", "tennis"), await wins("Eve", "tennis")]);
-    await leave(D, E);
+    // ------------------------------------------------------------------ Ludo: the server throws every die and moves every token; a token home is the server's own result
+    { D.clear(); E.clear(); D.send({ t: "bcreate", game: "ludo", n: 2, mode: "quick", cue: "start", tbl: "" }); const rl = await D.wait(m => m.t === "broom" && m.game === "ludo");
+      E.send({ t: "bjoin", code: rl.code, cue: "start", tbl: "" }); await E.wait(m => m.t === "broom" && m.seats.every(Boolean)); m = await start(D, E);
+      const seatOf = c => m.seats.findIndex(x => x && x.name === c.name); let on = true;
+      const player = c => (async () => { let seen = 0; while (on) { const v = [...c.msgs].reverse().find(x => x.t === "lview");
+        if (v && v.seq !== seen && !v.g.over && v.g.turn === seatOf(c)) { seen = v.seq; if (v.g.phase === "roll") c.send({ t: "lact", k: "roll" }); else if (v.g.phase === "move") { const ch = R.ldChoices(v.g); if (ch.length) c.send({ t: "lact", k: "move", i: ch[0] }); } }
+        await sleep(30); } })();
+      player(D); player(E); const el = await D.wait(m => m.t === "bend", 90000); on = false; await sleep(300);
+      ok(el && el.why === "home" && el.winner >= 0, "ludo: the match is played to a token home (the server's dice and moves)", el);
+      const lw = el ? m.seats[el.winner].name : "";
+      ok(el && await wins(lw, "ludo") === 1 && await wins(lw === "Dan" ? "Eve" : "Dan", "ludo") === 0, "ludo: the winner gets ONE win on the Ludo board", [await wins("Dan", "ludo"), await wins("Eve", "ludo")]);
+      await leave(D, E); }
 
     // ------------------------------------------------------------------ Mafia: every real player on the winning side counts, in a match of 3 or more real players
     A.clear(); B.clear(); C.clear(); A.send({ t: "bcreate", game: "mafia", cue: "start" }); const rm0 = await A.wait(m => m.t === "broom" && m.game === "mafia");
@@ -200,7 +204,7 @@ const iso = t => new Date(t).toISOString().slice(0, 10);
   // last week's database: the boards of the games are filled by hand (like the live server filled them), the server is started (it closes the old week at start)
   const now = Date.now(), cur = weekStart(now), prev = iso(cur - 7 * 864e5), file = path.join(tmp, "db.json");
   const PL = ["Ann", "Bob", "Cat", "Dan", "Eve"], acct = {}, db = { users: {}, codes: {}, purchases: {}, meta: { state: { week: prev } }, clubs: {}, dms: {}, p2p: {} };
-  // wins: shashka Ann 9 / Bob 7 / Cat 7 (Bob won first) / Dan 2 / Eve 1;  mafia Eve 5 / Dan 4 / Cat 1;  hockey Bob 3;  tennis nobody;  magic Cat 2 / Ann 2 (Ann won first)
+  // wins: shashka Ann 9 / Bob 7 / Cat 7 (Bob won first) / Dan 2 / Eve 1;  mafia Eve 5 / Dan 4 / Cat 1;  hockey Bob 3;  ludo nobody;  magic Cat 2 / Ann 2 (Ann won first)
   const W = { Ann: { shashka: 9, magic: 2 }, Bob: { shashka: 7, hockey: 3 }, Cat: { shashka: 7, mafia: 1, magic: 2 }, Dan: { shashka: 2, mafia: 4 }, Eve: { shashka: 1, mafia: 5 } };
   const AT = { Ann: { shashka: 5, magic: 100 }, Bob: { shashka: 10, hockey: 5 }, Cat: { shashka: 20, mafia: 3, magic: 200 }, Dan: { shashka: 4, mafia: 9 }, Eve: { shashka: 7, mafia: 6 } };
   PL.forEach((n, i) => { const nn = String(i).padStart(2, "0"), id = ("g" + nn).padEnd(16, "a"), token = ("t" + nn + "g").padEnd(48, "k"), code = ("G" + nn).padEnd(7, "Z"); acct[n] = { id, token };
@@ -222,20 +226,20 @@ const iso = t => new Date(t).toISOString().slice(0, 10);
     ok(PL.every(n => g[n].tc === bal[n]), "the wallet of every winner: 12 (start) + the prizes: Ann 312, Bob 262, Cat 212, Dan 112, Eve 162", PL.map(n => n + ":" + g[n].tc).join());
     const wl = (await api(acct.Ann, "/api/tc")).j;
     ok(wl.tc === 312 && wl.log.filter(x => x.k === "gweekly").map(x => x.g + ":" + x.d).sort().join() === "#1 magic:150,#1 shashka:150", "/api/tc: the balance 312 and the history says the two prizes (kind gweekly, '#1 shashka' / '#1 magic')", wl);
-    ok(!PL.some(n => (g[n].grants || []).some(x => x.kind === "gweekly" && /tennis/.test(x.from))), "tennis: nobody won, nobody is paid");
+    ok(!PL.some(n => (g[n].grants || []).some(x => x.kind === "gweekly" && /ludo/.test(x.from))), "ludo: nobody won, nobody is paid");
     const again = await sync("Ann"); ok(!(again.grants || []).some(x => x.kind === "gweekly") && again.tc === 312, "a delivered prize is not delivered again (the wallet stays 312)", [again.grants, again.tc]);
     // the "last week" page of each game
     const lw = (await api(acct.Dan, "/api/gboard/lastweek?game=shashka")).j;
     ok(lw.lastWeek && lw.lastWeek.week === prev && lw.lastWeek.top.map(x => x.name).join() === "Ann,Bob,Cat,Dan,Eve" && lw.lastWeek.top[0].won === 9 && JSON.stringify(lw.prizes) === "[150,100,50]", "O'tgan hafta (shashka): the top ten of the week that ended, best first (ties: the earlier win)", lw.lastWeek);
     ok(lw.me && lw.me.rank === 4 && lw.me.won === 2 && lw.me.prize === 0, "...and Dan's own place: #4 with 2 wins, no prize", lw.me);
     const lwm = (await api(acct.Eve, "/api/gboard/lastweek?game=mafia")).j; ok(lwm.me && lwm.me.rank === 1 && lwm.me.prize === 150 && lwm.lastWeek.top.map(x => x.name).join() === "Eve,Dan,Cat", "O'tgan hafta (mafia): Eve #1 with the prize 150, the list Eve, Dan, Cat", lwm);
-    const lwt = (await api(acct.Eve, "/api/gboard/lastweek?game=tennis")).j; ok(lwt.lastWeek && lwt.lastWeek.top.length === 0 && lwt.me === null, "O'tgan hafta (tennis): nobody played: an empty list, no place for anybody", lwt);
+    const lwt = (await api(acct.Eve, "/api/gboard/lastweek?game=ludo")).j; ok(lwt.lastWeek && lwt.lastWeek.top.length === 0 && lwt.me === null, "O'tgan hafta (ludo): nobody played: an empty list, no place for anybody", lwt);
     ok((await api(acct.Eve, "/api/gboard/lastweek?game=nope")).s === 400, "an unknown game on the 'last week' page is refused");
     const all = (await api(acct.Eve, "/api/gboard/lastweek")).j;   // without a game: all five at once (the window with the five tabs)
-    ok(all.week === prev && JSON.stringify(all.prizes) === "[150,100,50]" && ["shashka", "magic", "mafia", "hockey", "tennis"].every(k => Array.isArray(all.games[k])) && all.games.mafia.map(x => x.name).join() === "Eve,Dan,Cat" && all.games.hockey.map(x => x.name).join() === "Bob" && all.games.tennis.length === 0, "O'tgan hafta without a game name: the top ten of all five games in one answer", all);
-    ok(all.me.mafia && all.me.mafia.rank === 1 && all.me.mafia.prize === 150 && all.me.shashka.rank === 5 && all.me.shashka.won === 1 && !all.me.hockey && !all.me.tennis, "...and Eve's own place in every game she played (nothing for hockey / tennis)", all.me);
+    ok(all.week === prev && JSON.stringify(all.prizes) === "[150,100,50]" && ["shashka", "magic", "mafia", "hockey", "ludo"].every(k => Array.isArray(all.games[k])) && all.games.mafia.map(x => x.name).join() === "Eve,Dan,Cat" && all.games.hockey.map(x => x.name).join() === "Bob" && all.games.ludo.length === 0, "O'tgan hafta without a game name: the top ten of all five games in one answer", all);
+    ok(all.me.mafia && all.me.mafia.rank === 1 && all.me.mafia.prize === 150 && all.me.shashka.rank === 5 && all.me.shashka.won === 1 && !all.me.hockey && !all.me.ludo, "...and Eve's own place in every game she played (nothing for hockey / Ludo)", all.me);
     // the new week starts empty
-    for (const game of ["shashka", "magic", "mafia", "hockey", "tennis"]) { const j = (await api(acct.Ann, "/api/gboard?game=" + game)).j; ok(j.total === 0 && j.me.gw === 0 && j.me.rank === null && j.week === iso(cur), `${game}: the new week's board starts empty`, j); }
+    for (const game of ["shashka", "magic", "mafia", "hockey", "ludo"]) { const j = (await api(acct.Ann, "/api/gboard?game=" + game)).j; ok(j.total === 0 && j.me.gw === 0 && j.me.rank === null && j.week === iso(cur), `${game}: the new week's board starts empty`, j); }
     // the sync answer carries last week's place of every game (the page shows "O'tgan hafta" once)
     ok(g.Ann.gLast && g.Ann.gLast.week === prev && g.Ann.gLast.g.shashka && g.Ann.gLast.g.shashka.rank === 1 && g.Ann.gLast.g.shashka.prize === 150 && g.Ann.gLast.g.magic.rank === 1, "/api/sync carries gLast: Ann's place and prize in every game she played last week", g.Ann.gLast);
     ok(g.Eve.gLast && g.Eve.gLast.g.mafia.rank === 1 && g.Eve.gLast.g.shashka.rank === 5 && g.Eve.gLast.g.shashka.prize === 0, "...Eve: mafia #1, shashka #5 without a prize", g.Eve.gLast);

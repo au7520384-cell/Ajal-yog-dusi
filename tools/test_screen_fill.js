@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The air hockey and table tennis screens fill the WHOLE screen, on every shape of phone:  node tools/test_screen_fill.js   (B8_ROOT=<repo copy>; about 2 minutes, one browser, no server)
+// The air hockey screen fills the WHOLE screen, on every shape of phone (the table tennis, which this test checked too, was taken out on Dec 10):  node tools/test_screen_fill.js   (B8_ROOT=<repo copy>; about 2 minutes, one browser, no server)
 // The owner (Nov 29): "make the hockey and the tennis fill the screen: they are squeezed in by their width and the screen is not filled; fix it, let it adapt to phones by itself, whichever way the game is entered".
 // What was wrong: both screens put a 16:9 box (the field, the score, the buttons) in the middle of the page. A 20:9 phone left a strip of 91 px at each side, a 4:3 tablet a strip of 96 px above and below: the hockey's was
 // another shade than the field (the page's own radial glow against the field's flat dark), the tennis's was the owner's hall made dark and blurred; and the finger did nothing there (the handlers were on the box).
@@ -44,7 +44,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
   try {
     for (const [W, H, name, opt] of SHAPES) {
       const p = await open(W, H, opt);
-      for (const g of ["hk", "tt"]) {
+      for (const g of ["hk"]) {   // (the table tennis, the second screen here, was taken out on Dec 10)
         const label = `${name}, ${g === "hk" ? "air hockey" : "table tennis"}`;
         await p.evaluate(g => { if (g === "hk") hkOpen({ mode: "bot", lv: "mid", to: 7 }); else tbtOpen({ mode: "bot", lv: "mid", to: 7 }); }, g); await sleep(1400); await still(p, g); await sleep(250);
         const G = await geo(p, g), [ox0, oy0, ox1, oy1] = G.o, [wx0, wy0, wx1, wy1] = G.w, bw = wx1 - wx0, bh = wy1 - wy0, long = Math.max(bw, bh), short = Math.min(bw, bh);
@@ -61,19 +61,6 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
           const a = await mean(p, out), c = await mean(p, inn);
           if (g === "hk") ok(dist(a, c) <= 4, `${label}: no seam at the box's ${["first", "second"][i]} edge (the strip around the field is the field's own colour: ${a.map(Math.round)} / ${c.map(Math.round)})`, [a, c]);
           else { const m = await mirror(p, mid, axis); ok(dist(a, c) <= 12 && m <= 14, `${label}: no seam at the box's ${["first", "second"][i]} edge (the hall goes on as its mirror image: the strips ${a.map(Math.round)} / ${c.map(Math.round)}, the difference of the mirror halves ${m.toFixed(1)})`, [a, c, m]); }
-        }
-        if (g === "tt") {   // the hall canvas covers the page and has been painted; the canvases of the game grew by the margins of the screen
-          const T = await p.evaluate(() => { const r = e => { const q = document.getElementById(e).getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom]; }, w = document.getElementById("tbWrap").getBoundingClientRect(); return { bg: r("tbBg"), cv: r("tbCv"), gl: r("tbGl"), mx: TBF.mx, my: TBF.my, cvW: document.getElementById("tbCv").width, cvH: document.getElementById("tbCv").height, glW: document.getElementById("tbGl").width, paints: TBF.paints || 0, bgW: document.getElementById("tbBg").width, bgH: document.getElementById("tbBg").height, k: w.width / 1280 }; });
-          ok(T.bg[0] <= ox0 + 1 && T.bg[1] <= oy0 + 1 && T.bg[2] >= ox1 - 1 && T.bg[3] >= oy1 - 1 && T.paints >= 1 && T.bgW > 100 && T.bgH > 100, `${label}: the hall canvas covers the page and has been painted`, T);
-          ok(T.cvW === 1280 + 2 * T.mx && T.cvH === 720 + 2 * T.my, `${label}: the flat canvas is the field plus its margins (${T.mx} / ${T.my} px of the 1280 x 720)`, T);
-          const rr = (a, c) => Math.max(a, c) / Math.min(a, c);
-          ok(Math.abs(rr(T.bgW, T.bgH) / rr(ox1 - ox0, oy1 - oy0) - 1) < 0.01, `${label}: the hall canvas has the page's own proportions (${T.bgW} x ${T.bgH}: the picture is not squashed, on a big screen at 2x pixels either)`, T);
-          const kx = long / 1280, vert = (bw >= bh);   // (px per canvas px: the turned page's rects are turned too, so the box's long side is the 1280)
-          const ext = vert ? [(wx0 - T.cv[0]) / kx, (T.cv[2] - wx1) / kx, (wy0 - T.cv[1]) / kx, (T.cv[3] - wy1) / kx] : [(wy0 - T.cv[1]) / kx, (T.cv[3] - wy1) / kx, (wx0 - T.cv[0]) / kx, (T.cv[2] - wx1) / kx];
-          ok(Math.abs(ext[0] - T.mx) <= 2.5 && Math.abs(ext[1] - T.mx) <= 2.5 && Math.abs(ext[2] - T.my) <= 2.5 && Math.abs(ext[3] - T.my) <= 2.5, `${label}: the canvas reaches ${T.mx} / ${T.my} px past the box at each side (measured ${ext.map(v => v.toFixed(1))})`, [T, ext]);
-          if (name === "a 20:9 phone" || name === "a 21:9 phone") ok(T.mx === 160 && T.my === 0, `${label}: the margins at the sides are the full 160 px (a racket at the edge needs ~135), none above / below`, T);
-          if (name === "a 4:3 tablet") ok(T.mx === 0 && T.my > 100 && T.my <= 190, `${label}: the margins above / below are the strip's own (${T.my}), none at the sides`, T);
-          if (name === "exactly 16:9") ok(T.mx <= 1 && T.my <= 1 && T.glW === 1280 + 2 * T.mx, `${label}: no margin (the canvases are the box, 1280 x 720, as before)`, T);
         }
         // a finger OUTSIDE the box (a real mouse at that point) works, at the end of the table; the exit key is not a finger
         if (sideBars || topBars) {
@@ -109,15 +96,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     // ------------------------------------------------------------------ the shape of the page changes while the game is open: it follows (the phone is turned, Telegram's window is resized)
     {
       const p = await open(915, 412);
-      await p.evaluate(() => { tbtOpen({ mode: "bot", lv: "mid", to: 7 }); }); await sleep(1400);
-      const a = await p.evaluate(() => ({ mx: TBF.mx, my: TBF.my, paints: TBF.paints, sig: TBF.sig }));
-      await p.setViewportSize({ width: 1024, height: 768 }); await sleep(700);
-      const c = await p.evaluate(() => { const o = document.getElementById("tbScr").getBoundingClientRect(), w = document.getElementById("tbWrap").getBoundingClientRect(), bg = document.getElementById("tbBg"); return { mx: TBF.mx, my: TBF.my, paints: TBF.paints, sig: TBF.sig, cover: o.width >= innerWidth - 1 && o.height >= innerHeight - 1, boxTop: w.top, bgH: bg.height, cvH: document.getElementById("tbCv").height }; });
-      ok(a.mx === 160 && a.my === 0 && c.mx === 0 && c.my > 100 && c.cover && c.paints > a.paints && c.sig !== a.sig && c.boxTop > 80 && c.cvH === 720 + 2 * c.my, "table tennis: the page changes from 20:9 to 4:3 while the game is open: the margins, the canvases and the hall follow", [a, c]);
-      await p.setViewportSize({ width: 960, height: 412 }); await sleep(700);
-      const d = await p.evaluate(() => ({ mx: TBF.mx, my: TBF.my, paints: TBF.paints }));
-      ok(d.mx === 160 && d.my === 0 && d.paints > c.paints, "...and back to 21:9", d);
-      await p.evaluate(() => { tbtClose(); hkOpen({ mode: "bot", lv: "mid", to: 7 }); }); await sleep(900); await still(p, "hk");
+      await p.evaluate(() => { hkOpen({ mode: "bot", lv: "mid", to: 7 }); }); await sleep(900); await still(p, "hk");
       // a goal darkens the whole screen (ONE black layer over the owner's picture and the game's canvas, 35 %: no lighter frame round the field).  The camera zooms to the scorer at the same time (the hall behind moves),
       // so the dimming is measured against the SAME zoomed picture with the layer switched off (--hd = 0)
       const clipA = { x: 4, y: 60, width: 60, height: 200 }, m0 = await mean(p, clipA), d0 = await p.evaluate(() => getComputedStyle(document.getElementById("hkScr")).getPropertyValue("--hd").trim());

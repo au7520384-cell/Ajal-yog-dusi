@@ -16,10 +16,10 @@ const iso = t => new Date(t).toISOString().slice(0, 10);
   if (SHOT) fs.mkdirSync(SHOT, { recursive: true });
   const NAMES = ["Ann", "Bob", "Cat", "Dan", "Eve", "Fay", "Gus", "Hal", "Ivy", "Jon", "Kim", "Leo"], acct = {};
   const db = { users: {}, codes: {}, purchases: {}, meta: { state: { week: cur } }, clubs: {}, dms: {}, p2p: {} };
-  NAMES.forEach((n, i) => {   // 12 players with wins in shashka and tennis: a loaded board of 12 rows (taller than any phone's screen turned sideways)
+  NAMES.forEach((n, i) => {   // 12 players with wins in shashka and Ludo: a loaded board of 12 rows (taller than any phone's screen turned sideways)
     const nn = String(i).padStart(2, "0"), id = ("h" + nn).padEnd(16, "a"), token = ("t" + nn + "h").padEnd(48, "k"), code = ("H" + nn).padEnd(7, "Z"); acct[n] = { id, token };
     db.users[id] = { id, token, code, name: n, avatar: i + 1, frame: i % 5, level: 4 + i * 7, xp: 0, won: 0, wins: 0, games: 0, friends: [], referredBy: null, referrals: [], grants: [], inbox: [], gifted: {}, created: now - 20 * 864e5, lastSeen: now - 6 * 864e5 + i,
-      gw: { week: cur, w: { shashka: 12 - i, tennis: 6 + (i % 4) }, at: { shashka: 10 + i, tennis: 10 + i }, vs: {} } };
+      gw: { week: cur, w: { shashka: 12 - i, ludo: 6 + (i % 4) }, at: { shashka: 10 + i, ludo: 10 + i }, vs: {} } };
     db.codes[code] = id; });
   fs.writeFileSync(path.join(tmp, "db.json"), JSON.stringify(db));
   const srv = spawn("node", [path.join(ROOT, "server", "server.js")], { env: { ...process.env, PORT: String(P), DATA_DIR: tmp }, stdio: "ignore" });
@@ -47,7 +47,7 @@ const iso = t => new Date(t).toISOString().slice(0, 10);
     for (const [lang, vp, dsf, mobile, tag] of [["uz", { width: 915, height: 412 }, 2.19, true, "the owner's phone 915x412 @2.19"], ["en", { width: 844, height: 390 }, 3, true, "844x390"], ["en", { width: 740, height: 360 }, 2, true, "740x360"], ["ru", { width: 667, height: 375 }, 2, true, "667x375 (ru)"],
         ["en", { width: 568, height: 320 }, 2, true, "568x320"], ["en", { width: 393, height: 851 }, 3, true, "portrait phone 393x851 (the turned page)"], ["en", { width: 1280, height: 600 }, 1, false, "desktop 1280x600"]]) {
       const { p, ctx } = await openAs(lang, vp, dsf, mobile);
-      for (const game of ["billiard", "shashka", "tennis"]) {
+      for (const game of ["billiard", "shashka", "ludo"]) {
         if (game === "billiard") await p.evaluate(() => { lbGame = "billiard"; toMenu("home"); go("leader"); });   // the screen is opened ...
         else await p.click(`#lbGames .gch[data-g="${game}"]`);                                                 // ... and the games are pressed one after another, as the owner does
         await sleep(150); const a = await measure(p);   // the board is loading: the screen is short, the row is whole

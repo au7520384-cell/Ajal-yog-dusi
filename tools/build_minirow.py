@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""The picture of the ONE row of five games of the mini-games screen: Checkers, Chess, Mafia, Air Hockey, Table Tennis.
-The owner (Nov 28): "chess, checkers, mafia, hockey, tennis: make the scale smaller, put them in one row, like the 9-ball row".
+"""The picture of the ONE row of five games of the mini-games screen: Checkers, Chess, Mafia, Air Hockey, Ludo.
+The owner (Nov 28): "chess, checkers, mafia, hockey, tennis: make the scale smaller, put them in one row, like the 9-ball row". (Dec 10: table tennis was taken out, Ludo took its place:
+the fifth card is made by tools/make_ludo_card.py from his arcade card, art/minirow/hk_ban_ludo.webp = hk_ban.webp with the Ludo card.)
 
-It is MADE from his two pictures (art/minirow/sh_ban.webp: the three cards of the old Board games row, 1500 x 844; art/minirow/hk_ban.webp: the two cards of the old Arcade row, 1020 x 1024):
+It is MADE from his two pictures (art/minirow/sh_ban.webp: the three cards of the old Board games row, 1500 x 844; art/minirow/hk_ban_ludo.webp: the two cards of the old Arcade row, 1020 x 1024, its right card made the Ludo card):
 every card is cut out of its picture (its gold frame, its crown, the leaves around it, its reflection on the floor), the arcade cards are scaled to the height of the board cards (x 0.77), every card gets a
 glow of its own colour, and the five are put on one dark stage with the same gap. The 8 ball of the old board picture stays at the first card; the 9 ball of it (it lay over the corner of the Mafia card and was cut
 by the picture's edge) is taken away: the corner it hid is the mirror of the other corner (the card is symmetric), the floor under it is filled from its surroundings.
@@ -18,7 +19,7 @@ from scipy import ndimage as ndi
 import cv2
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ART = os.path.join(HERE, "..", "art", "minirow")
-sh_path = os.path.join(ART, "sh_ban.webp"); hk_path = os.path.join(ART, "hk_ban.webp"); out_img = os.path.join(ART, "minirow.webp"); out_json = os.path.join(ART, "minirow.json")
+sh_path = os.path.join(ART, "sh_ban.webp"); hk_path = os.path.join(ART, "hk_ban_ludo.webp"); out_img = os.path.join(ART, "minirow.webp"); out_json = os.path.join(ART, "minirow.json")
 if len(sys.argv) >= 5: sh_path, hk_path, out_img, out_json = sys.argv[1:5]
 sh = Image.open(sh_path).convert("RGB"); hk = Image.open(hk_path).convert("RGB")
 assert sh.size == (1500, 844) and hk.size == (1020, 1024), (sh.size, hk.size)
@@ -32,7 +33,7 @@ SH_CARDS = [
 ]
 HK_CARDS = [
     dict(id="air", frame=(10, 128, 495, 908), roi=[(148, 168), (148, 100), (200, 84), (232, 28), (268, 28), (300, 84), (352, 100), (352, 168)], tint=(70, 140, 255), extra=[]),
-    dict(id="tt", frame=(520, 118, 1006, 908), roi=[(666, 168), (666, 100), (715, 84), (745, 50), (782, 50), (812, 84), (860, 100), (860, 168)], tint=(90, 255, 120), extra=[]),
+    dict(id="ludo", frame=(520, 118, 1006, 908), roi=[(666, 168), (666, 100), (715, 84), (745, 50), (782, 50), (812, 84), (860, 100), (860, 168)], tint=(255, 80, 130), extra=[]),
 ]
 
 def _no_ball(img, box, keep_rect):   # the 9 ball: inpainted from its surroundings inside keep_rect

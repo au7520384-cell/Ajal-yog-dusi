@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The weekly boards of the other games on the PLAYER'S side (server: server/test_gboard.js):  node tools/test_gboard_ui.js   (B8_ROOT=<repo copy>; SHOT=<dir> saves pictures; about 2 minutes)
-// The owner (Dec 2): "each game (shashka, chess, mafia, air hockey, table tennis) gets its own rating, a 7-day contest like billiard's, prizes 1st 150, 2nd 100, 3rd 50, announced after the 7 days like billiard's,
+// The owner (Dec 2): "each game (shashka, chess, mafia, air hockey, table tennis - Ludo since Dec 10) gets its own rating, a 7-day contest like billiard's, prizes 1st 150, 2nd 100, 3rd 50, announced after the 7 days like billiard's,
 // use billiard's rating look, everything in a row".
 //  - the rating screen has a ROW of games (billiard + the five); billiard is the default and its tabs work as before
 //  - a game's board: billiard's header (emblem, title, countdown, the prizes 150 / 100 / 50, "O'tgan hafta"), billiard's rows, the number is WINS with a cup; my own row is marked; an empty board says so; a note says what counts
@@ -69,7 +69,7 @@ const iso = t => new Date(t).toISOString().slice(0, 10);
     let { p, ctx } = await openAs("Cat"); await sleep(1500);
     await board(p, "billiard");
     let i = await info(p);
-    ok(i.chips.length === 6 && i.chips.map(c => c.g).join() === "billiard,shashka,magic,mafia,hockey,tennis", "the rating screen has a row of 6 games: billiard + shashka, chess, mafia, air hockey, table tennis", i.chips);
+    ok(i.chips.length === 6 && i.chips.map(c => c.g).join() === "billiard,shashka,magic,mafia,hockey,ludo", "the rating screen has a row of 6 games: billiard + shashka, chess, mafia, air hockey, Ludo", i.chips);
     ok(i.chips[0].on && i.chips.filter(c => c.on).length === 1 && i.game === "billiard" && i.tabsOn.join() === "world", "billiard is on by default, with its own tab (world)", { chips: i.chips.map(c => c.on), tabs: i.tabsOn });
     ok(i.coins && !i.cups && i.cols.toLowerCase().includes("weekly"), "billiard's rows still show the coins won, the column says 'Weekly winnings'", { cols: i.cols, coins: i.coins });
     ok(i.pzCash === 3 && i.pzTcn === 0, "billiard's prizes stay cash (💵): three cash icons, no table coin", { cash: i.pzCash, tcn: i.pzTcn });
@@ -90,20 +90,20 @@ const iso = t => new Date(t).toISOString().slice(0, 10);
     ok(/table coins/i.test(i.note) && /virtual/i.test(i.note), "...and the note says the prize is table coins, a virtual in-game coin", i.note);
     ok(!i.over, "the page does not scroll sideways", i);
     await shot(p, "02_shashka.png");
-    // ---- mafia: another note; a game nobody won (tennis): empty
+    // ---- mafia: another note; a game nobody won (Ludo): empty
     await p.click('#lbGames .gch[data-g="mafia"]'); await p.waitForFunction(() => /mafia|Mafia/i.test((document.querySelector("#lbInfo .ttl") || {}).textContent || "") || document.querySelectorAll("#lbList .lbr").length, null, { timeout: 15000 }); await sleep(300);
     i = await info(p);
     ok(i.names.join() === "Cat,Dan,Eve" && i.amts.map(x => x.replace(/\D/g, "")).join() === "7,6,6" && i.me[0] === true && /at least 3 real players/i.test(i.note), "mafia: Cat 7, Dan 6, Eve 6 (Dan won first); Cat is #1 and marked; the note names the 3-player rule", { n: i.names, a: i.amts, note: i.note });
-    await p.click('#lbGames .gch[data-g="tennis"]'); await sleep(900);
+    await p.click('#lbGames .gch[data-g="ludo"]'); await sleep(900);
     i = await info(p);
-    ok(i.names.length === 0 && /./.test(i.empty) && i.pz.join() === "150,100,50" && /real players/i.test(i.note), "table tennis: nobody has won yet: an empty board says so, the prizes and the note are still there", { empty: i.empty, pz: i.pz });
-    await shot(p, "03_tennis_empty.png");
+    ok(i.names.length === 0 && /./.test(i.empty) && i.pz.join() === "150,100,50" && /real players/i.test(i.note), "Ludo: nobody has won yet: an empty board says so, the prizes and the note are still there", { empty: i.empty, pz: i.pz });
+    await shot(p, "03_ludo_empty.png");
     await p.click('#lbGames .gch[data-g="hockey"]'); await sleep(900); i = await info(p);
     ok(i.names.join() === "Dan" && i.amts[0].replace(/\D/g, "") === "3" && i.me.join() === "false", "air hockey: Dan with 3 wins", i);
     // ---- "O'tgan hafta" of a game (no week has closed yet: the window opens, empty)
     await p.click("#lbLast"); await p.waitForSelector("#modal .wk", { timeout: 5000 }); await sleep(300);
     const w = await p.evaluate(() => ({ tabs: [...document.querySelectorAll("#modal .wktab")].map(t => [t.dataset.wk, t.classList.contains("on")]), pz: [...document.querySelectorAll("#modal .wkpz div b")].map(x => x.textContent), rows: document.querySelectorAll("#modal .wkrow").length, empty: !!document.querySelector("#modal .wkempty"), cols: [...document.querySelectorAll("#modal .wkcols span")].map(x => x.textContent), rank: (document.querySelector("#modal .wkrank") || {}).textContent, over: document.getElementById("modal").scrollWidth > innerWidth + 1 }));
-    ok(w.tabs.map(t => t[0]).join() === "shashka,magic,mafia,hockey,tennis" && w.tabs.filter(t => t[1]).map(t => t[0]).join() === "hockey", "'O'tgan hafta': billiard's window with a tab for each of the five games, the current game's tab is on", w.tabs);
+    ok(w.tabs.map(t => t[0]).join() === "shashka,magic,mafia,hockey,ludo" && w.tabs.filter(t => t[1]).map(t => t[0]).join() === "hockey", "'O'tgan hafta': billiard's window with a tab for each of the five games, the current game's tab is on", w.tabs);
     ok(w.pz.join() === "150,100,50" && w.rows === 0 && w.empty && w.rank === "—", "...before any week has closed: no rows, 'no result yet', no rank, the prizes", w);
     ok(/WINS|G'ALABALAR/i.test(w.cols[2]), "...the last column says WINS", w.cols);
     await shot(p, "04_lastweek_empty.png");
@@ -147,9 +147,9 @@ const iso = t => new Date(t).toISOString().slice(0, 10);
     await p.click('#modal .wktab[data-wk="magic"]'); await sleep(300);
     const mg = await p.evaluate(() => ({ rank: (document.querySelector("#modal .wkrank") || {}).textContent, rows: [...document.querySelectorAll("#modal .wkrow .nm")].map(x => x.textContent), got: (document.querySelector("#modal .wkgot") || {}).textContent || "", on: (document.querySelector("#modal .wktab.on") || {}).dataset.wk }));
     ok(mg.on === "magic" && mg.rank === "2" && mg.rows.join() === "Bob,Ann" && /\+100/.test(mg.got), "the chess tab: Bob 5, Ann 2 (Ann is #2, +100 credited)", mg);
-    await p.click('#modal .wktab[data-wk="tennis"]'); await sleep(300);
+    await p.click('#modal .wktab[data-wk="ludo"]'); await sleep(300);
     const tn = await p.evaluate(() => ({ rank: (document.querySelector("#modal .wkrank") || {}).textContent, rows: document.querySelectorAll("#modal .wkrow").length, empty: !!document.querySelector("#modal .wkempty"), got: !!document.querySelector("#modal .wkgot") }));
-    ok(tn.rank === "—" && tn.rows === 0 && tn.empty && !tn.got, "the table tennis tab: nobody played: no rows, no rank, nothing credited", tn);
+    ok(tn.rank === "—" && tn.rows === 0 && tn.empty && !tn.got, "the Ludo tab: nobody played: no rows, no rank, nothing credited", tn);
     await p.evaluate(() => document.getElementById("modal").classList.remove("on")); await sleep(300);
     await p.evaluate(async () => { try { await Net.sync(); } catch (e) {} }); await sleep(1500);
     ok(!(await p.evaluate(() => !!document.querySelector("#modal.on .wk"))), "the window does not open again in the same week", await p.evaluate(() => document.getElementById("modal").className));

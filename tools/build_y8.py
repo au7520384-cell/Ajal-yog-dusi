@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Y8 upload zip (its HTML is made English for the ad network: tools/portal_html.py):  python3 tools/build_y8.py [out_dir]  -> bilyard8-y8.zip  (index.html + img/ + a/ + tt3d/ + icon.svg)
+"""Y8 upload zip (its HTML is made English for the ad network: tools/portal_html.py):  python3 tools/build_y8.py [out_dir]  -> bilyard8-y8.zip  (index.html + img/ + a/ + icon.svg)
 The old Y8 zip was ONE 40 MB index.html with every picture inside it: the player stared at a black screen for about a minute while the browser read it.
 This one is the light build (tools/build_web.py: a ~2.5 MB page, pictures and sounds are separate files that load when the game shows them), made for a portal:
 the API stays on CONFIG.server (Render), no service worker, no HD pack, no download screen (index.html skips it on y8.com / inside a frame).
@@ -16,17 +16,9 @@ os.makedirs(out)
 shutil.copytree(os.path.join(tmp, "img"), os.path.join(out, "img")); shutil.copytree(os.path.join(tmp, "a"), os.path.join(out, "a"))
 shutil.copy(os.path.join(tmp, "index.html"), os.path.join(out, "index.html")); shutil.copy(os.path.join(root, "icon.svg"), os.path.join(out, "icon.svg"))
 shutil.rmtree(tmp)
-# The 3D table tennis (README "Table tennis in 3D"): three.js, the bat and the ball (0.9 MB). The Y8 zip did not carry them and the page draws the flat flag discs where they are not there (the owner, Dec 5, a screenshot of Y8:
-# "look at the tennis on Y8"). The page draws 3D on a portal only when TB3_PORTAL_FILES is true: it is turned on here, with the files. (CREDITS.txt stays out: the credits are in the game's Settings.)
-TT_FILES = ["three.min.js", "paddle.glb", "ball.glb"]
-os.makedirs(os.path.join(out, "tt3d"))
-for f in TT_FILES: shutil.copy(os.path.join(root, "tt3d", f), os.path.join(out, "tt3d", f))
 # Y8 (Nov 16): "the static HTML text is Uzbek ... Google judges the page from its HTML ... Uzbek isn't a supported publisher language, so AdX declines the in-game requests": the raw HTML of the page is English (tools/portal_html.py)
 sys.path.insert(0, os.path.join(root, "tools")); import portal_html
 ip = os.path.join(out, "index.html"); html = open(ip, encoding="utf-8").read()
-FLAG = "const TB3_PORTAL_FILES = false;"
-if html.count(FLAG) != 1: sys.exit("the page has no '" + FLAG + "': the 3D table tennis cannot be turned on for the Y8 zip")
-html = html.replace(FLAG, "const TB3_PORTAL_FILES = true;")
 FLAG = "const NO_WORLD = false;"   # the world chat stays ON in the Y8 zip (the owner, Dec 5: the lobby must be postable to it): only a CrazyGames zip turns this on, so the zip must carry it as false
 if html.count(FLAG) != 1: sys.exit("the page has no '" + FLAG + "': the world chat switch is gone from the Y8 page")
 html, moved = portal_html.english_static(html); left = portal_html.leftover(html)

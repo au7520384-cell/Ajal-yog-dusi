@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // The matches that "Start" finds (the random-opponent search) count on the weekly boards of all five games:  node server/test_bsearch_rating.js   (B8_ROOT=<repo copy>; about 1 minute)
 // The owner (Dec 10), after the search was added: "Shashka shaxmat mafiya hokkey tennis hammasida aniq reyting ishlaydi aa" (= "the rating surely works in checkers, chess, mafia, hockey and tennis, right?").
+// The table tennis is Ludo since Dec 10 (the owner: "Tennisni olib tashaver"), so its block plays a Ludo match found by Start.
 // Every match here is started ONLY by the search (two or three lone hosts press Start, the server joins them), then played to a result the server vouches for
 // (the same rules as server/test_gboard.js: legal moves, the server's own score, 3+ real Mafia players), and /api/gboard must show the win.
 const { spawn } = require("child_process"), path = require("path"), fs = require("fs"), os = require("os");
@@ -36,7 +37,7 @@ function client(acct, name) {
   const SH = shMoves(18);
 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "b8srchr-"));
-  const env = { ...process.env, PORT: String(P), DATA_DIR: tmp, BROOM_GRACE_MS: "1500", BROOM_OPEN_GRACE_MS: "4000", ARC_TO_TEST: "1,2", MAFIA_SCALE: "0.03" };
+  const env = { ...process.env, PORT: String(P), DATA_DIR: tmp, BROOM_GRACE_MS: "1500", BROOM_OPEN_GRACE_MS: "4000", ARC_TO_TEST: "1,2", MAFIA_SCALE: "0.03", LUDO_SCALE: "0.05" };
   const srv = spawn("node", [path.join(ROOT, "server", "server.js")], { env, stdio: ["ignore", "ignore", "pipe"] });
   let errs = ""; srv.stderr.on("data", d => { errs += d; });
   const up = async () => { for (let i = 0; i < 80; i++) { try { if ((await fetch(base + "/api/health")).ok) return true; } catch (e) {} await sleep(300); } return false; };
@@ -84,13 +85,18 @@ function client(acct, name) {
       ok(await wins(atk, "hockey") === 1 && await wins(dfn, "hockey") === 0, "hockey (found by Start): the scorer gets ONE win on the air hockey board", [atk.name, await wins(atk, "hockey"), await wins(dfn, "hockey")]);
       await E.leave(); await F.leave(); }
 
-    // ------------------------------------------------------------------ table tennis: two swinging racquets make the point
-    { const m = await pair(G, H, "tennis", { to: 1 }); let wave = true;
-      const waver = c => (async () => { let i = 0; while (wave) { const sd = i++ % 2 ? 1 : -1; c.send({ t: "ainp", z: sd * 70, y: 30, hz: sd * 150, hy: 200 }); await sleep(90); } })();
-      waver(G); waver(H); const e = await G.wait(x => x.t === "bend", 60000); wave = false; await sleep(400);
-      ok(e && e.why === "score" && e.winner >= 0, "tennis (found by Start): the server plays the point and ends the match", e);
-      const w = e ? (e.winner === 0 ? (m.seats[0].name === "Gus" ? G : H) : (m.seats[1].name === "Gus" ? G : H)) : null, l = w === G ? H : G;
-      ok(w && await wins(w, "tennis") === 1 && await wins(l, "tennis") === 0, "tennis (found by Start): the winner gets ONE win on the table tennis board", [w && w.name, w && await wins(w, "tennis"), await wins(l, "tennis")]);
+    // ------------------------------------------------------------------ Ludo (2 seats, quick mode): the server throws every die; both phones ask (lact roll / move a token) until one token is home
+    { const m = await pair(G, H, "ludo", { n: 2, mode: "quick" }); ok(m && m.mode === "quick" && m.seats.length === 2, "ludo (found by Start): a 2-seat quick match", m && [m.mode, m.seats.length]);
+      const seatOf = c => m.seats.findIndex(x => x && x.name === c.name); let acts = 0;
+      const player = c => (async () => { let seen = 0; for (;;) { const v = [...c.msgs].reverse().find(x => x.t === "lview"); if (c.msgs.some(x => x.t === "bend")) return;
+        if (v && v.seq !== seen) { seen = v.seq; const g = v.g, me = seatOf(c); if (!g.over && g.turn === me) { if (g.phase === "roll") { c.send({ t: "lact", k: "roll" }); acts++; } else if (g.phase === "move") { const ch = R.ldChoices(g); if (ch.length) { c.send({ t: "lact", k: "move", i: ch[ch.length - 1] }); acts++; } } } }
+        await sleep(30); } })();
+      const pg = player(G), ph = player(H); const e = await G.wait(x => x.t === "bend", 90000); await H.wait(x => x.t === "bend", 3000); await Promise.all([pg, ph]); await sleep(300);
+      const last = [...G.msgs].reverse().find(x => x.t === "lview");
+      ok(e && e.why === "home" && e.winner >= 0 && last && last.g.over && last.g.no >= 16, "ludo (found by Start): played to a token home (the server's own moves)", [e, last && last.g.no]);
+      ok(acts > 10, "ludo: the phones' own taps (lact roll / move i) were played", acts);
+      const w = e ? (m.seats[e.winner].name === "Gus" ? G : H) : null, l = w === G ? H : G;
+      ok(w && await wins(w, "ludo") === 1 && await wins(l, "ludo") === 0, "ludo (found by Start): the winner gets ONE win on the Ludo board", [w && w.name, w && await wins(w, "ludo"), await wins(l, "ludo")]);
       await G.leave(); await H.leave(); }
 
     // ------------------------------------------------------------------ Mafia: three lone hosts press Start, the server gathers them, bots fill the rest
@@ -113,7 +119,7 @@ function client(acct, name) {
       I.auto = false; await I.leave(); }
 
     // ------------------------------------------------------------------ the rating screen's data: every game has its board, the prizes 150 / 100 / 50 and the end of the week
-    for (const g of ["shashka", "magic", "mafia", "hockey", "tennis"]) { const b = await gb(J, g); ok(b && b.game === g && Array.isArray(b.top) && String(b.prizes) === "150,100,50" && b.endsAt > Date.now(), `${g}: /api/gboard answers (board, prizes 150/100/50, end of the week)`, b); }
+    for (const g of ["shashka", "magic", "mafia", "hockey", "ludo"]) { const b = await gb(J, g); ok(b && b.game === g && Array.isArray(b.top) && String(b.prizes) === "150,100,50" && b.endsAt > Date.now(), `${g}: /api/gboard answers (board, prizes 150/100/50, end of the week)`, b); }
     ok(!/TypeError|ReferenceError/.test(errs), "the server logged no error", errs.slice(0, 500));
   } catch (e) { fail++; console.log("FAIL: exception", e && e.stack); }
   srv.kill(); try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}

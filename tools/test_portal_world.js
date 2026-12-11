@@ -8,9 +8,9 @@
 // What is checked:
 //  - the pages: Y8 / Playgama / GameMonetize say NO_WORLD = false, the CrazyGames page says NO_WORLD = true (the one build without a world chat), no page has the Y8_ZIP flag of the wrong fix; the HTML is English (CLAUDE.md rule 1)
 //  - every portal page: the flags (ON_PORTAL, brWorldOk() true, NO_WORLD false), the 🌐 button on the home screen opens the chat, a line one portal player writes reaches another
-//  - the room windows of shashka, Magic Chess, Mafia, Air hockey and Table tennis (Y8 and Playgama: all five; GameMonetize: shashka and tennis) and the billiards lobby: the host has the 🌐 key, a tap posts it
+//  - the room windows of shashka, Magic Chess, Mafia, Air hockey and Ludo (Ludo took the table tennis's place on Dec 10) (Y8 and Playgama: all five; GameMonetize: shashka and Ludo) and the billiards lobby: the host has the 🌐 key, a tap posts it
 //    (the server says 200), the OTHER player's world chat window lists the card (the game, the seats, the host; the code is not in the list), Join asks the host, a "yes" puts both in the room
-//  - the stakes (the table coin, tcPortal()) are still hidden on the portals: no chips, no wallet key, no banner (the three chips of Air hockey / Table tennis are the match length); the 📤 invite key is still
+//  - the stakes (the table coin, tcPortal()) are still hidden on the portals: no chips, no wallet key, no banner (the three chips of Air hockey are the match length, Ludo's are the players and the mode); the 📤 invite key is still
 //    hidden (it opens Telegram / web links: NO_SOCIAL); no page errors
 // The control (the plain page): everything is there as before, the stake chips, the wallet key and the world key (the test would catch a check that is blind).
 const { chromium } = require("playwright"), { spawn } = require("child_process"), http = require("http"), path = require("path"), fs = require("fs"), os = require("os"), cp = require("child_process");
@@ -39,10 +39,10 @@ const MOCK = store => `(function () {
     advertisement: {isInterstitialSupported: false, isRewardedSupported: false, on: on, showInterstitial: function () {}},
     achievements: {unlock: function () { return Promise.resolve(); }}, leaderboards: {type: "not_available"}};
 })();`;
-const GAMES = ["shashka", "magic", "mafia", "hockey", "tennis"], SEATS = { shashka: 2, magic: 2, mafia: 8, hockey: 2, tennis: 2 };
+const GAMES = ["shashka", "magic", "mafia", "hockey", "ludo"], SEATS = { shashka: 2, magic: 2, mafia: 8, hockey: 2, ludo: 4 };   // (Ludo took the table tennis's place on Dec 10; its room window opens with 4 seats)
 // who posts what: the server lets one player post 3 times in 2 minutes (its own flood limit), so a portal page gets two hosts: [host A's posts, host B's posts]; "lobby" is the billiards lobby.
 // The guest also JOINS the first post of host A (ask -> yes -> both in the room). GameMonetize: one host, a sample of three.
-const PLAN = { y8: [["shashka", "magic", "mafia"], ["hockey", "tennis", "lobby"]], playgama: [["shashka", "magic", "mafia"], ["hockey", "tennis", "lobby"]], gamemonetize: [["shashka", "tennis", "lobby"]] };
+const PLAN = { y8: [["shashka", "magic", "mafia"], ["hockey", "ludo", "lobby"]], playgama: [["shashka", "magic", "mafia"], ["hockey", "ludo", "lobby"]], gamemonetize: [["shashka", "ludo", "lobby"]] };
 
 (async () => {
   // ------------------------------------------------------------------ 1) the pages
@@ -101,9 +101,9 @@ const PLAN = { y8: [["shashka", "magic", "mafia"], ["hockey", "tennis", "lobby"]
   const lobbiesOk = async p => { for (let i = 0; i < 8; i++) { const w = await lobbies(p); if (w) return w; await sleep(1200); } return { lobbies: [], raw: "" }; };
   const goneFor = (p, hn) => until(async () => { const w = await lobbies(p); return !!w && !w.lobbies.some(x => x.name === hn); }, 14000, 1000);
   const leave = p => p.evaluate(() => { try { shLeaveOnline(); } catch (e) {} try { brClose(); } catch (e) {} try { lbDrop(); } catch (e) {} });
-  const grab = p => p.evaluate(() => ({ acts: [...document.querySelectorAll("#brRoom [data-a]")].map(x => x.dataset.a), chips: document.querySelectorAll("#brRoom [data-tcp]").length, box: !!document.querySelector("#brRoom .tcs"), wallet: !!document.querySelector("#brRoom [data-tcw]"), len: document.querySelectorAll("#brRoom [data-arcto]").length, banner: !!document.querySelector("#brRoom .tcb"), stake: (BR.R && BR.R.stake) | 0, globe: /🌐 (Dunyo chati|World chat)/i.test(document.getElementById("brRoom").textContent) }));
+  const grab = p => p.evaluate(() => ({ acts: [...document.querySelectorAll("#brRoom [data-a]")].map(x => x.dataset.a), chips: document.querySelectorAll("#brRoom [data-tcp]").length, box: !!document.querySelector("#brRoom .tcs"), wallet: !!document.querySelector("#brRoom [data-tcw]"), len: document.querySelectorAll("#brRoom [data-arcto]").length, ldn: document.querySelectorAll("#brRoom [data-ldn]").length, ldm: document.querySelectorAll("#brRoom [data-ldm]").length, banner: !!document.querySelector("#brRoom .tcb"), stake: (BR.R && BR.R.stake) | 0, globe: /🌐 (Dunyo chati|World chat)/i.test(document.getElementById("brRoom").textContent) }));
   const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.join(OUT, name) }); };
-  const gameTitle = (p, g) => p.evaluate(g => { const gi = (typeof BGLIST !== "undefined" && BGLIST.find(x => x.id === g)) || (typeof ARC_GAMES !== "undefined" && ARC_GAMES[g]) || { name: g }; return T(gi.name); }, g);
+  const gameTitle = (p, g) => p.evaluate(g => { const gi = (typeof BGLIST !== "undefined" && BGLIST.find(x => x.id === g)) || (typeof ARC_GAMES !== "undefined" && ARC_GAMES[g]) || (g === "ludo" ? { name: "Ludo" } : { name: g }); return T(gi.name); }, g);
 
   // the host opens a room of `game` and posts it to the world chat with the 🌐 key; the other player's world chat window lists the card; `join`: he asks, the host says yes, both are in the room
   const postRoom = async (kind, H, G, game, join) => {
@@ -124,9 +124,12 @@ const PLAN = { y8: [["shashka", "magic", "mafia"], ["hockey", "tennis", "lobby"]
     ok(key && key.shown && !key.dis, `${tag}: the host's room window has the 🌐 key`, { key, post });
     const bad = x => x && (x.chips > 0 || x.box || x.wallet || x.banner || x.stake > 0);
     ok(!bad(pre) && !bad(post), `${tag}: the stakes are still hidden here (no chips, no wallet key, no banner)`, { pre, post });
-    ok(!post.acts.includes("share"), `${tag}: the 📤 invite key is still hidden (it opens Telegram / web links)`, post.acts);
-    if (game === "hockey" || game === "tennis") ok(pre.len === 3, `${tag}: the three chips are the match length (goals / points), not stakes`, pre);
-    if (SHOTS && (game === "tennis" || game === "hockey" || game === "shashka")) await shot(H, `world_${kind}_${game}_room.png`);
+    // 📤 is on a portal too since Dec 10 (README "Dec 10: the room windows ..."): it shares the TEXT with the code only, never a link out of the portal
+    const sh = await H.evaluate(async () => { const got = []; try { Object.defineProperty(navigator, "share", { value: d => { got.push(JSON.stringify(d)); return Promise.resolve(); }, configurable: true }); } catch (e) {} await brShare(); return got[0] || ""; });
+    ok(post.acts.includes("share") && sh.includes(code) && !/https?:|t\.me|\?b=/.test(sh), `${tag}: the 📤 invite key shares the code only (no link out of the portal)`, { acts: post.acts, sh });
+    if (game === "hockey") ok(pre.len === 3, `${tag}: the three chips are the match length (goals), not stakes`, pre);
+    if (game === "ludo") ok(pre.ldn === 2 && pre.ldm === 3, `${tag}: the chips are the players (2 / 4) and the mode (3), not stakes`, pre);
+    if (SHOTS && (game === "ludo" || game === "hockey" || game === "shashka")) await shot(H, `world_${kind}_${game}_room.png`);
     if (!key) { await leave(H); return; }
     const n0 = H._posts.length;
     await H.evaluate(() => { window.__toasts = []; document.querySelector('#brRoom [data-a="world"]').click(); });
@@ -139,7 +142,7 @@ const PLAN = { y8: [["shashka", "magic", "mafia"], ["hockey", "tennis", "lobby"]
     await G.evaluate(() => { try { WorldChat.close(); } catch (e) {} WorldChat.open(); });
     const title = await gameTitle(G, game);
     ok(await until(async () => (await cards(G)).some(c => c.host === hn && c.t.includes(title) && /Join/.test(c.btn) && !c.dis), 9000), `${tag}: the other player's world chat window lists the card ("${title}", ${hn}, a Join key)`, await cards(G));
-    if (SHOTS && (game === "tennis" || game === "hockey" || game === "shashka")) await shot(G, `world_${kind}_${game}_card.png`);
+    if (SHOTS && (game === "ludo" || game === "hockey" || game === "shashka")) await shot(G, `world_${kind}_${game}_card.png`);
     if (join) {
       await G.evaluate(h => { const c = [...document.querySelectorAll("#wLobList .wlc")].find(x => x.textContent.includes(h)); c.querySelector("[data-w]").click(); }, hn);
       ok(await until(() => H.evaluate(() => !!document.querySelector("#wReq .wrq .y")), 8000), `${tag}: Join asks the host (a yes / no banner over his room window)`);

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Air hockey and table tennis online with a friend, end to end:  node tools/test_arcade_online.js   (B8_ROOT=<repo copy>; SHOT=dir saves pictures; about 2.5 minutes; the real server + 2 Chromium phones)
-// The owner (Nov 28): "air hockey and table tennis need lobbies like chess and checkers: Create -> a code -> the partner enters it in ONE place and joins; billing must work".
-//  - the arcade lists have an Online row; it opens the room window (🌐 name · Online), the host picks the length (3 / 5 / 7 goals, 3 / 7 / 11 points) and the stake, makes the room (a code), the friend enters the code in the 🔑 box (lower case works)
-//  - the host starts: both phones open their own screen (the server plays the match); my own end is always the near one (the phone of the second seat turns the picture round), a finger moves MY mallet / racket and the other phone sees it
+// Air hockey online with a friend, end to end:  node tools/test_arcade_online.js   (B8_ROOT=<repo copy>; SHOT=dir saves pictures; about 2.5 minutes; the real server + 2 Chromium phones)
+// The owner (Nov 28): "air hockey and table tennis need lobbies like chess and checkers: Create -> a code -> the partner enters it in ONE place and joins; billing must work". (The table tennis was taken out on Dec 10: Ludo took its place, tools/test_ludo_ui.js.)
+//  - the arcade lists have an Online row; it opens the room window (🌐 name · Online), the host picks the length (3 / 5 / 7 goals) and the stake, makes the room (a code), the friend enters the code in the 🔑 box (lower case works)
+//  - the host starts: both phones open their own screen (the server plays the match); my own end is always the near one (the phone of the second seat turns the picture round), a finger moves MY mallet and the other phone sees it
 //  - a stake match played to the end: the result window on both phones (who won, the score, what the stake moved), the wallets, a rematch; leaving gives the match up (a confirmation first); a phone that is reloaded gets its match back
 const { chromium } = require("playwright"), { spawn } = require("child_process"), path = require("path"), fs = require("fs"), os = require("os"), crypto = require("crypto"), STRIPE = "whsec_ao";
 const sleep = ms => new Promise(r => setTimeout(r, ms)), ROOT = process.env.B8_ROOT || path.resolve(__dirname, ".."), SHOT = process.env.SHOT || "";
@@ -27,12 +27,12 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
   const shot = (p, n) => SHOT ? p.screenshot({ path: path.join(SHOT, n + ".png") }) : 0;
   const modal = p => p.evaluate(() => document.getElementById("modal").classList.contains("on") ? { t: document.getElementById("mTitle").textContent, txt: (document.getElementById("mText") || {}).textContent || "", btns: [...document.querySelectorAll("#mBtns button")].map(x => x.textContent) } : null);
   const clickBtn = (p, re) => p.evaluate(r => { const bt = [...document.querySelectorAll("#mBtns button")].find(x => new RegExp(r, "i").test(x.textContent)); if (bt) bt.click(); return !!bt; }, re);
-  // a finger on a screen's table: (x, z) of the table (hockey) / (z, lx) of the table (tennis: across, and how far in front of the racket's base line toward the net; the finger is on the table's plane at the racket head's height) -> a pointer event at the point of the screen it shows (the phone maps it back through the picture's own corners)
+  // a finger on the hockey screen's table: (x, z) of the table -> a pointer event at the point of the screen it shows (the phone maps it back through the picture)
   const finger = (p, game, type, a, bb) => p.evaluate(([game, type, a, bb]) => {
-    const w = document.getElementById(game === "hockey" ? "hkWrap" : "tbWrap"), c = game === "hockey" ? hkProj(a, 0, bb) : tbtProj(-TBT_XP + bb, TBT_K.hr, a), m = [...w.querySelectorAll(".hk-m")].map(i => i.getBoundingClientRect());
+    const w = document.getElementById("hkWrap"), c = hkProj(a, 0, bb), m = [...w.querySelectorAll(".hk-m")].map(i => i.getBoundingClientRect());
     const x = m[0].left + c[0] / 1280 * (m[1].left - m[0].left) + c[1] / 720 * (m[2].left - m[0].left), y = m[0].top + c[0] / 1280 * (m[1].top - m[0].top) + c[1] / 720 * (m[2].top - m[0].top);
     w.dispatchEvent(new PointerEvent(type, { pointerId: 51, clientX: x, clientY: y, bubbles: true, cancelable: true })); return true; }, [game, type, a, bb]);
-  const st = (p, game) => p.evaluate(game => game === "hockey" ? { on: HK.on, mode: HK.mode, st: HK.st, sc: HK.sc.join(), to: HK.to, names: HK.names.join("|"), ml: HK.ml.map(m => [+m.x.toFixed(1), +m.z.toFixed(1)]), pk: [+HK.pk.x.toFixed(1), +HK.pk.z.toFixed(1)], q: ARO.q.length, my: ARO.my, hud: document.getElementById("hkHud").textContent.replace(/\s+/g, " ") } : { on: TBT.on, mode: TBT.mode, st: TBT.st, sc: TBT.sc.join(), to: TBT.to, names: TBT.names.join("|"), p: TBT.p.map(x => [+x.z.toFixed(1), +x.y.toFixed(1), +x.lx.toFixed(1)]), b: [+TBT.b.x.toFixed(1), +TBT.b.y.toFixed(1), +TBT.b.z.toFixed(1)], q: ARO.q.length, my: ARO.my, srv: TBT.srv, hud: document.getElementById("tbHud").textContent.replace(/\s+/g, " ") }, game);
+  const st = (p, game) => p.evaluate(game => game === "hockey" ? { on: HK.on, mode: HK.mode, st: HK.st, sc: HK.sc.join(), to: HK.to, names: HK.names.join("|"), ml: HK.ml.map(m => [+m.x.toFixed(1), +m.z.toFixed(1)]), pk: [+HK.pk.x.toFixed(1), +HK.pk.z.toFixed(1)], q: ARO.q.length, my: ARO.my, hud: document.getElementById("hkHud").textContent.replace(/\s+/g, " ") } : null, game);
   try {
     const A = await mk("Alice"), B = await mk("Bob");
 
@@ -114,65 +114,20 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     ok(w2[0] + w2[1] === w1[0] + w1[1], "the rematch left at once moves no coins (void): both got their stake back", [w1, w2]);
     await B.evaluate(() => { if (HK.on) arcLeave(); }); await sleep(400);
 
-    // ------------------------------------------------------------------ table tennis: the room, the screen, the swipe serve
-    await A.evaluate(() => { toMenu("mini"); tbtPick(); }); await sleep(600);
-    await A.evaluate(() => document.querySelector('#mExtra [data-id="online"]').click()); await sleep(600);
-    { const tw = await A.evaluate(() => ({ head: document.querySelector("#brRoom .tn-head b").textContent, chips: [...document.querySelectorAll("#brRoom [data-arcto]")].map(x => x.textContent).join(), want: BR.want, room: !!BR.R, on: document.getElementById("brRoom").classList.contains("on"), body: document.querySelector("#brRoom .tn-body").textContent.slice(0, 200) }));
-      ok(/Table tennis|Stol tennisi/i.test(tw.head) && tw.chips === "First to 3 points,First to 7 points,First to 11 points", "the table tennis list has its Online row; its room window offers 3 / 7 / 11 points", tw); }
-    await A.evaluate(() => document.querySelector('#brRoom [data-a="create"]').click()); await until(async () => await A.evaluate(() => /^[A-Z2-9]{4}$/.test((document.querySelector("#brRoom .tn-codev") || {}).textContent || "")), 8000);
-    const code3 = await A.evaluate(() => document.querySelector("#brRoom .tn-codev").textContent);
-    await B.evaluate(() => { toMenu("menu"); }); await sleep(300); await B.evaluate(() => document.getElementById("codeBtn").click()); await sleep(400);
-    await B.evaluate(c => { document.querySelector("#brRoom .tn-code").value = "Join my game: " + c; document.querySelector('#brRoom [data-a="join"]').click(); }, code3);
-    ok(await until(async () => (await Promise.all([A, B].map(p => p.evaluate(() => document.querySelectorAll("#brRoom .tn-seat:not(.free)").length)))).every(n => n === 2), 10000) && await B.evaluate(() => /Table tennis|Stol tennisi/i.test(document.querySelector("#brRoom .tn-head b").textContent)), "a pasted message with the code works in the 🔑 box too, and opens the table tennis room");
-    await A.evaluate(() => document.querySelector('#brRoom [data-a="start"]').click());
-    ok(await until(async () => (await Promise.all([A, B].map(p => p.evaluate(() => TBT.on && TBT.mode === "online")))).every(Boolean), 10000), "Start opens the table tennis screen on both phones");
-    await sleep(1500);
-    const ta = await st(A, "tennis"), tb = await st(B, "tennis");
-    ok(ta.q > 10 && tb.q > 10 && ta.to === 7 && ta.names === "Alice|Bob" && tb.names === "Bob|Alice" && /First to 7 points/.test(ta.hud), "states come from the server; the default is first to 7; each phone shows its own player first", [ta, tb]);
-    ok(ta.srv + tb.srv === 1, "exactly one of them serves (on a phone the server is 0 = me, 1 = the other)", [ta.srv, tb.srv]);
-    const srvP = ta.srv === 0 ? A : B, rcvP = ta.srv === 0 ? B : A;
-    ok(await srvP.evaluate(() => /Tap the screen to toss the ball/.test(document.getElementById("tbHint").textContent) && document.getElementById("tbHint").classList.contains("on")), "the server's phone says 'Tap the screen to toss the ball'");
-    ok(await rcvP.evaluate(() => !document.getElementById("tbHint").classList.contains("on")), "the receiver's phone shows no serve hint");
-    // a racket follows the finger, and shows on the other phone mirrored (z -> -z)
-    await finger(rcvP, "tennis", "pointerdown", 35, 30); await sleep(700);
-    const pr = await st(rcvP, "tennis"), po = await st(srvP, "tennis");
-    ok(Math.abs(pr.p[0][0] - 35) < 4 && Math.abs(po.p[1][0] + 35) < 6, "a finger moves my racket, and the other phone shows it mirrored (z 35 -> -35)", [pr.p, po.p]);
-    ok(Math.abs(pr.p[0][2] - 30) < 6 && Math.abs(po.p[1][2] - 30) < 6 && pr.p[0][1] < 26 && po.p[1][1] < 26, "...along the table too: 30 cm in front of its base line on both phones, and its height is its own (22 cm: a finger does not lift it)", [pr.p, po.p]);
-    await finger(rcvP, "tennis", "pointermove", -20, 110); await sleep(700); const pf = await st(rcvP, "tennis"), pg = await st(srvP, "tennis");
-    ok(Math.abs(pf.p[0][2] - 110) < 8 && Math.abs(pg.p[1][2] - 110) < 8 && Math.abs(pf.p[0][0] + 20) < 4 && pf.p[0][1] < 26, "a finger pushed up the screen (toward the net) takes the racket toward the net along the table (lx 30 -> 110), on both phones, and it does not rise", [pf.p, pg.p]);
-    await finger(rcvP, "tennis", "pointermove", -20, 15); await sleep(700); const ph = await st(rcvP, "tennis"), pi = await st(srvP, "tennis");
-    ok(Math.abs(ph.p[0][2] - 15) < 8 && Math.abs(pi.p[1][2] - 15) < 8, "...and pulled down the screen it goes back, away from the net (lx 110 -> 15)", [ph.p, pi.p]);
-    // the serve (Dec 4): a TAP of the server's finger tosses the ball (the server decides it: both phones see the ball in the air), a swipe of the racket at the FALLING ball serves it (a racket that is not swung does not strike it:
-    // the ball falls on and is tossed again; after two missed tosses the server serves for the player, so a real swipe has to work within two tries)
-    await sleep(600);
-    const tossSeen = p => p.evaluate(() => new Promise(res => { const t0 = Date.now(), iv = setInterval(() => { if (TBT.tossed) { clearInterval(iv); const h = document.getElementById("tbHint"); res({ hint: h.textContent, on: h.classList.contains("on") }); } else if (Date.now() - t0 > 3000) { clearInterval(iv); res(null); } }, 8); }));
-    let served = false, tries = 0, tossA = null, tossB = null;
-    for (; tries < 2 && !served; tries++) {
-      await finger(srvP, "tennis", "pointerdown", 0, 50); await finger(srvP, "tennis", "pointerup", 0, 50);   // a tap
-      const seen = await Promise.all([tossSeen(srvP), tossSeen(rcvP)]); if (!tries) { tossA = seen[0]; tossB = seen[1]; }
-      for (let i = 0; i < 40 && !served; i++) { await finger(srvP, "tennis", i ? "pointermove" : "pointerdown", Math.round(45 * Math.sin(i * 0.5)), 50); await sleep(20); if (i % 4 === 3) served = (await st(srvP, "tennis")).st === "rally"; }
-      if (!served) served = await until(async () => (await st(srvP, "tennis")).st === "rally", 700);
-      await finger(srvP, "tennis", "pointerup", 0, 50);
-      if (!served) await sleep(2800);   // (the ball fell on the palm again: the next tap tosses it again)
-    }
-    ok(tossA && /Tap the screen or swipe the racket as the ball falls/.test(tossA.hint) && tossA.on, "a tap of the server's finger tosses the ball and the hint becomes 'Tap the screen or swipe the racket as the ball falls' (a tap on the falling ball strikes it: Dec 4)", tossA);
-    ok(!!tossB, "the other phone sees the ball in the air too (the toss is the server's)", tossB);
-    ok(served, "a swipe of the racket at the falling ball serves it: the rally begins (the server decided it), within " + tries + " tries");
-    await sleep(900); const t1 = await st(rcvP, "tennis"), t2 = await st(srvP, "tennis");
-    ok(Math.abs(t1.b[0] - t2.b[0]) > 0.1 || t1.st !== "serve", "the ball flies on both phones", [t1.b, t2.b]);
-    await shot(A, "06_tennis_A"); await shot(B, "07_tennis_B");
-    await finger(srvP, "tennis", "pointerup", 0, 0); await finger(rcvP, "tennis", "pointerup", 0, 0);
-
     // ------------------------------------------------------------------ a phone that is reloaded in the middle of a match gets it back
+    await A.evaluate(() => { toMenu("menu"); Net.send({ t: "bcreate", game: "hockey", to: 7, cue: profile.cue, tbl: "" }); }); await sleep(700);
+    { const code3 = await A.evaluate(() => BR.code); await B.evaluate(() => { toMenu("menu"); }); await B.evaluate(c => { BR.want = "hockey"; brJoin(c); }, code3); await until(async () => await A.evaluate(() => BR.R && BR.R.seats.every(Boolean)), 8000);
+      await A.evaluate(() => Net.send({ t: "bstart" }));
+      ok(await until(async () => (await Promise.all([A, B].map(p => p.evaluate(() => HK.on && HK.mode === "online")))).every(Boolean), 10000), "a friendly match (first to 7) is going on on both phones"); await sleep(800); }
     await B.reload({ waitUntil: "commit" });
     await B.waitForFunction(() => typeof profile !== "undefined" && document.getElementById("home") && !document.getElementById("boot"), null, { timeout: 150000 }); await sleep(800);
     await B.evaluate(() => { document.getElementById("modal").classList.remove("on"); window.__toasts = []; window.toast = (i, t) => { window.__toasts.push(String(t)); }; Net.ensure().then(() => Net.connect()); }); await sleep(1500);
-    await B.evaluate(() => { toMenu("mini"); tbtPick(); }); await sleep(600); await B.evaluate(() => document.querySelector('#mExtra [data-id="online"]').click());
-    { const got = await until(async () => await B.evaluate(() => TBT.on && TBT.mode === "online" && ARO.q.length > 3), 12000);
-      ok(got, "the reloaded phone opens the Online row and gets its table tennis match back (the room, the state)", got ? undefined : await B.evaluate(() => ({ open: Net.open, acct: !!Net.acct, R: BR.R && { code: BR.R.code, state: BR.R.state }, want: BR.want, aro: { on: ARO.on, room: ARO.room, q: ARO.q.length }, toasts: window.__toasts.slice(-5), mode: typeof mode !== "undefined" ? mode : "?", brOn: document.getElementById("brRoom") && document.getElementById("brRoom").classList.contains("on") }))); }
-    const tr = await st(B, "tennis"); ok(tr.names === "Bob|Alice" && tr.q > 3, "...as the same player (Bob first), with the match going on", tr);
-    await B.evaluate(() => { document.querySelector("#tbScr .hk-x").click(); }); await sleep(300); await clickBtn(B, "^Exit$"); await sleep(600);
-    ok(await until(async () => { const m = await modal(A); return m && /VICTORY/i.test(m.t); }, 8000), "the table tennis phone that stayed is told it won when the other leaves", await modal(A));
+    await B.evaluate(() => { toMenu("mini"); hkPick(); }); await sleep(600); await B.evaluate(() => document.querySelector('#mExtra [data-id="online"]').click());
+    { const got = await until(async () => await B.evaluate(() => HK.on && HK.mode === "online" && ARO.q.length > 3), 12000);
+      ok(got, "the reloaded phone opens the Online row and gets its air hockey match back (the room, the state)", got ? undefined : await B.evaluate(() => ({ open: Net.open, acct: !!Net.acct, R: BR.R && { code: BR.R.code, state: BR.R.state }, want: BR.want, aro: { on: ARO.on, room: ARO.room, q: ARO.q.length }, toasts: window.__toasts.slice(-5), mode: typeof mode !== "undefined" ? mode : "?", brOn: document.getElementById("brRoom") && document.getElementById("brRoom").classList.contains("on") }))); }
+    const tr = await st(B, "hockey"); ok(tr.names === "Bob|Alice" && tr.q > 3, "...as the same player (Bob first), with the match going on", tr);
+    await B.evaluate(() => { document.querySelector("#hkScr .hk-x").click(); }); await sleep(300); await clickBtn(B, "^Exit$"); await sleep(600);
+    ok(await until(async () => { const m = await modal(A); return m && /VICTORY/i.test(m.t); }, 8000), "the phone that stayed is told it won when the other leaves", await modal(A));
     await clickBtn(A, "Menu");
 
     // ------------------------------------------------------------------ billing, end to end: a player who cannot pay is sent to the wallet, pays $1, the 2000 coins arrive, and then the same room takes him
@@ -186,9 +141,9 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     await B.evaluate(() => { toMenu("menu"); }); await sleep(300);
     const bw0 = await B.evaluate(() => Net.api("/api/tc").then(r => r.tc)); ok(bw0 < 25, "Bob has fewer than 25 coins", bw0);
     await until(async () => (await Cc.evaluate(() => TCX.n)) >= 2000, 8000);
-    await Cc.evaluate(() => { Net.send({ t: "bcreate", game: "tennis", to: 3, stake: 25, cue: profile.cue, tbl: "" }); }); await sleep(700);
-    const code4 = await Cc.evaluate(() => BR.code); ok(/^[A-Z2-9]{4}$/.test(code4), "Carl opens a 25-coin table tennis room", code4);
-    await B.evaluate(c => { BR.want = "tennis"; brJoin(c); }, code4); await sleep(900);
+    await Cc.evaluate(() => { Net.send({ t: "bcreate", game: "hockey", to: 3, stake: 25, cue: profile.cue, tbl: "" }); }); await sleep(700);
+    const code4 = await Cc.evaluate(() => BR.code); ok(/^[A-Z2-9]{4}$/.test(code4), "Carl opens a 25-coin air hockey room", code4);
+    await B.evaluate(c => { BR.want = "hockey"; brJoin(c); }, code4); await sleep(900);
     const need = await B.evaluate(() => ({ wallet: !!document.getElementById("tcW"), need: (document.querySelector("#tcW .tcw-need") || {}).textContent || "", packs: [...document.querySelectorAll('#tcW [data-tcw="buy"]')].map(x => x.dataset.sku).join(), bal: (document.querySelector("#tcW [data-tcn]") || {}).textContent }));
     ok(need.wallet && /Needed: 25/.test(need.need) && need.packs === "tc_2k,tc_4k,tc_10k", "joining a 25-coin room with too few coins opens the wallet: 'Needed: 25' and the three packs ($1 / $2 / $5)", need);
     await shot(B, "08_wallet");
@@ -196,15 +151,15 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     ok(await until(async () => await B.evaluate(b0 => { const e = document.querySelector("#tcW [data-tcn]"); return !!e && parseInt(e.textContent.replace(/\D/g, ""), 10) >= b0 + 2000; }, bw0), 8000), "the 2000 coins arrive in the open wallet window by themselves (no reload)", await B.evaluate(() => (document.querySelector("#tcW [data-tcn]") || {}).textContent));
     const bw1 = await B.evaluate(() => Net.api("/api/tc").then(r => r.tc)); ok(bw1 === bw0 + 2000, "the wallet on the server: exactly +2000 (a payment is delivered once)", [bw0, bw1]);
     await clickBtn(B, "Close"); await sleep(300);
-    await B.evaluate(c => { BR.want = "tennis"; brJoin(c); }, code4);
+    await B.evaluate(c => { BR.want = "hockey"; brJoin(c); }, code4);
     ok(await until(async () => await B.evaluate(() => BR.R && BR.R.code && BR.R.seats.every(Boolean)), 8000), "...and now the same room takes him (the stake is the host's choice, the coins were all that was missing)");
     await Cc.evaluate(() => Net.send({ t: "bstart" }));
-    ok(await until(async () => (await Promise.all([Cc, B].map(p => p.evaluate(() => TBT.on && TBT.mode === "online")))).every(Boolean), 10000), "the table tennis stake match starts on both phones");
+    ok(await until(async () => (await Promise.all([Cc, B].map(p => p.evaluate(() => HK.on && HK.mode === "online")))).every(Boolean), 10000), "the air hockey stake match starts on both phones");
     await sleep(800); const hold = await Promise.all([Cc, B].map(p => p.evaluate(() => Net.api("/api/tc").then(r => [r.tc, r.hold]))));
     ok(hold.every(h => h[1] === 25), "both stakes (25) are held", hold);
     await Cc.evaluate(() => arcLeave()); await sleep(800); const aft = await Promise.all([Cc, B].map(p => p.evaluate(() => Net.api("/api/tc").then(r => [r.tc, r.hold]))));
     ok(aft.every(h => h[1] === 0) && aft[0][0] + aft[1][0] === hold[0][0] + hold[1][0] + 50, "a match left at once gives both stakes back (void): nothing is held, nothing lost", [hold, aft]);
-    await B.evaluate(() => { if (TBT.on) arcLeave(); });
+    await B.evaluate(() => { if (HK.on) arcLeave(); });
   } catch (e) { fail++; console.log("EXCEPTION", e && e.stack || e); }
   ok(errs.length === 0, "no page errors", errs.slice(0, 5));
   console.log(`pass ${pass}, fail ${fail}`); try { await b.close(); } catch (e) {} srv.kill(); process.exit(fail ? 1 : 0);

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The room window of checkers / chess / mafia / air hockey / table tennis: Start alone = look for a random opponent (the owner, Dec 10:
+// The room window of checkers / chess / mafia / air hockey (and Ludo, since Dec 10 in the table tennis's place: tools/test_ludo_ui.js): Start alone = look for a random opponent (the owner, Dec 10:
 // "like the 1v1 game: pressing Start looks for an opponent; when another player presses Start too, the two play each other; the lobby, the world chat, joining by the code,
 // and after copying the code he must be able to send it to a friend - like our billiards lobby").   node tools/test_room_search.js   (B8_ROOT=<repo copy>; SHOT=dir saves pictures; about 1.5 minutes)
 // Two real browsers + the real server:

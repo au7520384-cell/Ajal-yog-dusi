@@ -62,11 +62,7 @@ sub("<head>", '<head>\n' + (PG_HEAD if PG else GM_HEAD if GM else '<script src="
 # portal mode on: no card shop, no Google/Facebook, no service worker, server taken from CONFIG
 sub("const ON_PORTAL = /(^|\\.)y8\\.com$", "const CRAZY_BUILD = true;\nconst ON_PORTAL = CRAZY_BUILD || /(^|\\.)y8\\.com$")
 sub("function y8Init() {\n", "function y8Init() {\nif (CRAZY_BUILD) return " + ("playgamaInit" if PG else "gamemonetizeInit" if GM else "crazyInit") + "();\n")
-# The 3D table tennis (README "Table tennis in 3D"): the Playgama zip carries tt3d/ (three.js, the bat, the ball: 0.9 MB) and the page draws 3D bats there (the owner, Dec 5, a screenshot of Y8: "look at the tennis on Y8":
-# a portal page without the files draws the flat flag discs). GameMonetize (and CrazyGames) keep false: no files, the flat picture, nothing is fetched.
-TT_FILES = ["three.min.js", "paddle.glb", "ball.glb"]
-if PG: sub("const TB3_PORTAL_FILES = false;", "const TB3_PORTAL_FILES = true;")
-# The WORLD CHAT (index.html NO_WORLD): ON in the Playgama and GameMonetize zips like everywhere else (the owner, Dec 5: "in the lobby of shashka, chess, mafia, hockey, tennis I cannot post the lobby to the world chat"); only a CrazyGames zip keeps it off
+# The WORLD CHAT (index.html NO_WORLD): ON in the Playgama and GameMonetize zips like everywhere else (the owner, Dec 5: "in the lobby of shashka, chess, mafia, hockey, tennis I cannot post the lobby to the world chat"; the tennis is Ludo since Dec 10); only a CrazyGames zip keeps it off
 # (that portal is not in use and its chat rules were never checked).
 if not PG and not GM: sub("const NO_WORLD = false;", "const NO_WORLD = true;")
 else: assert "const NO_WORLD = false;" in src, "the world chat switch (NO_WORLD) is gone from the page"
@@ -542,8 +538,6 @@ with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as zf:
     zf.writestr("index.html", src)
     if PG: zf.writestr("playgama-bridge-config.json", PG_CONFIG)   # next to index.html, as the Playgama required steps ask
     for n, raw in IMGS.items(): zf.writestr(n, raw)
-    if PG:
-        for f in TT_FILES: zf.write(os.path.join(root, "tt3d", f), "tt3d/" + f)
     for f in []:   # index.html only: the portal rejects uploads with other file types
         p = os.path.join(root, f)
         if os.path.exists(p): zf.write(p, f)
@@ -551,8 +545,5 @@ open(os.path.join(out, "playgama_index.html" if PG else "gamemonetize_index.html
 os.makedirs(os.path.join(out, "crazy_site", "img"), exist_ok=True)
 open(os.path.join(out, "crazy_site", "index.html"), "w", encoding="utf-8").write(src)
 for n, raw in IMGS.items(): open(os.path.join(out, "crazy_site", n), "wb").write(raw)
-if PG:
-    os.makedirs(os.path.join(out, "crazy_site", "tt3d"), exist_ok=True)
-    for f in TT_FILES: open(os.path.join(out, "crazy_site", "tt3d", f), "wb").write(open(os.path.join(root, "tt3d", f), "rb").read())
 print(len(IMGS), "images,", sum(map(len, IMGS.values())), "bytes; index.html", len(src.encode()))
 print(z, os.path.getsize(z))
