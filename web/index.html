@@ -16645,14 +16645,14 @@ function proShotStart(G, power, remote) {   // right after doShoot: the shot is 
   s.pro = {by: G.cur, mine, name: pl.name || "", brk: !!G.isBreak, easy: 0, spin: [+(G.spin || {}).x || 0, +(G.spin || {}).y || 0]};
   if (G.rule === "nine") s.low = nineLow(G);
   if (mine && !G.isBreak) { try { const e = bestShotFrom(cue.x, cue.y); s.pro.easy = e ? e.score : 0; } catch (err) { s.pro.easy = 0; } }
-  G.rec = {f: [], nums: G.balls.map(b => b.n), look: null, by: G.cur, name: pl.name || "", no: G.shotNo | 0, pre: G.balls.map(b => [b.x, b.y, b.out ? 1 : 0]), city: G.city};
+  G.rec = {f: [], o: [], nums: G.balls.map(b => b.n), look: null, by: G.cur, name: pl.name || "", no: G.shotNo | 0, pre: G.balls.map(b => [b.x, b.y, b.out ? 1 : 0]), city: G.city};
   try { G.rec.look = tableLook(G.city); } catch (e) { G.rec.look = G.city; }
 }
-function proRecFrame(G) {
+function proRecFrame(G) {   // (Dec 11: and every ball's orientation, p and q, as spinBall turned it from the real spin: the replay turns the balls as they turned)
   const r = G.rec; if (!r || r.f.length >= REC_MAX) return;
-  const a = new Float32Array(G.balls.length * 2);
-  G.balls.forEach((b, i) => { a[2 * i] = b.out ? -9999 : b.x; a[2 * i + 1] = b.y; });
-  r.f.push(a);
+  const a = new Float32Array(G.balls.length * 2), o = r.o ? new Float32Array(G.balls.length * 6) : null;
+  G.balls.forEach((b, i) => { a[2 * i] = b.out ? -9999 : b.x; a[2 * i + 1] = b.y; if (o && b.p && b.q) { o[6 * i] = b.p[0]; o[6 * i + 1] = b.p[1]; o[6 * i + 2] = b.p[2]; o[6 * i + 3] = b.q[0]; o[6 * i + 4] = b.q[1]; o[6 * i + 5] = b.q[2]; } });
+  r.f.push(a); if (o) r.o.push(o);
 }
 function proPre(G) { return {shot: G.shot, bih: G.ballInHand, cur: G.cur}; }
 function proPost(G, pre) {   // after resolveShot / resolveNine: what happened, from the state it left behind
@@ -17109,7 +17109,7 @@ function proRepEnsure() {
   ov.innerHTML = `<div class="pr-view"><canvas id="proRepC" width="${REP_W}" height="${REP_H}"></canvas></div><div class="pr-cap" id="proRepCap"></div><div class="pr-bar"><button class="btn blue" data-a="again"></button><button class="btn blue" data-a="slow"></button><button class="btn green" data-a="share"></button><button class="btn red" data-a="close"></button></div>`;
   document.body.appendChild(ov);
   ov.addEventListener("click", e => { const b = e.target.closest("button[data-a]"); if (!b) return; const R = PRO.rep; Snd.click();
-    if (b.dataset.a === "close") proRepClose(); else if (R && b.dataset.a === "again") { R.speed = 1; proRepPlay(R); } else if (R && b.dataset.a === "slow") { R.speed = R.speed === 1 ? 0.4 : 1; proRepPlay(R); } else if (R && b.dataset.a === "share") proShareClip(R); });
+    if (b.dataset.a === "close") proRepClose(); else if (R && R.recording) return; else if (R && b.dataset.a === "again") proRepPlay(R); else if (R && b.dataset.a === "slow") { R.speed = R.speed === 1 ? REP_SLOW : 1; proRepPlay(R); } else if (R && b.dataset.a === "share") proShareClip(R); });
   return ov;
 }
 function proReplay(entry, o) {
@@ -17118,7 +17118,7 @@ function proReplay(entry, o) {
   const bs = ov.querySelectorAll(".pr-bar button"); bs[0].textContent = "▶ " + T("Qayta"); bs[1].textContent = "🐢 " + T("Sekin"); bs[2].textContent = "📤 " + T("Ulashish"); bs[3].textContent = "✕ " + T("Yopish");
   bs[2].style.display = NO_SOCIAL ? "none" : "";
   $("proRepCap").textContent = entry.why ? String(entry.why) : "";
-  PRO.rep = {F, entry, o, speed: 1, raf: 0};
+  PRO.rep = {F, entry, o, speed: 1, raf: 0, bo: F.nums.map(n => ({n, p: [0, 0, 1], q: [0, -1, 0]}))};   // (the window's own balls: their turned pictures are cached on them)
   ov.classList.add("on"); proRepPlay(PRO.rep);
   if (o.share) setTimeout(() => { if (PRO.rep && PRO.rep.F === F) proShareClip(PRO.rep); }, 300);
 }
@@ -17127,20 +17127,46 @@ function proRepClose() {
   const ov = $("proRep"); if (ov) ov.classList.remove("on"); PRO.rep = null;
   const cb = R && R.o && R.o.onClose; if (cb) try { cb(); } catch (e) {}
 }
+// Speed (Dec 11, the owner: "when Slow is pressed it still runs fast"): normal = the shot's own speed (a shot longer than 10 s is played in 10 s, the clip's length);
+// Slow = a quarter of the shot's own speed (at most 40 s). It was 0.4 of the normal one, so a long shot squeezed into 10 s was played at about its real speed, and every frame was shown 2-3 times.
+const REP_SLOW = 0.25;
+function proRepRate(R) {   // recorded frames per second of the window
+  const N = R.F.f.length;
+  return R.speed === 1 ? 60 * Math.max(1, N / (REP_SEC * 60)) : Math.max(60 * R.speed, N / 40);
+}
+function proRepKeys(R) {   // the Slow key is lit while the shot is played slowly
+  const k = document.querySelector("#proRep [data-a=slow]"); if (k) k.classList.toggle("pr-on", R.speed !== 1);
+}
 function proRepPlay(R) {
   cancelAnimationFrame(R.raf); R.t0 = performance.now(); R.trail = []; R.pots = []; R.vis = null; R.last = -1; R.finished = false;
-  const N = R.F.f.length, stride = Math.max(1, N / (REP_SEC * 60)), hold = 0.9, total = N / (60 * stride * R.speed) + hold;
+  const N = R.F.f.length, rate = proRepRate(R), hold = 0.9, total = (N - 1) / rate + hold;
+  proRepKeys(R);
   const tick = now => {
     if (PRO.rep !== R) return;
-    const el = Math.max(0, (now - R.t0) / 1000), pos = Math.max(0, Math.min(N - 1, Math.floor(el * 60 * stride * R.speed)));   // (the frame's time stamp can be a few ms older than t0)
+    const el = Math.max(0, (now - R.t0) / 1000), pos = Math.max(0, Math.min(N - 1, el * rate));   // (the frame's time stamp can be a few ms older than t0; pos has a fraction: the balls are placed between two recorded frames)
     try { proRepPaint(R, pos, Math.min(1, el / total)); } catch (e) { console.error("replay", e); }
     if (el >= total) { R.finished = true; const cb = R.onEnd; R.onEnd = null; if (cb) cb(); return; }
     R.raf = requestAnimationFrame(tick);
   };
   R.raf = requestAnimationFrame(tick);
 }
-function proRepPaint(R, pos, prog) {
-  const c = $("proRepC"), g = c.getContext("2d"), F = R.F, saved = ctx, nb = F.nums.length;
+function proRepOrient(F) {   // each frame's orientation of every ball: the recorded one, or (a shot that came by a link: positions only) the rolling its path gives
+  if (F.o && F.o.length === F.f.length) return F.o;
+  if (F.oR) return F.oR;
+  const nb = F.nums.length, out = [], bs = F.nums.map((n, i) => { const p = norm3([0.35 * Math.sin(i * 1.7 + 0.4), 0.35 * Math.cos(i * 2.3 + 1.1), 1]), q0 = [Math.cos(i * 0.9), Math.sin(i * 0.9), 0], d = q0[0] * p[0] + q0[1] * p[1]; return {p, q: norm3([q0[0] - p[0] * d, q0[1] - p[1] * d, -p[2] * d])}; });
+  for (let k = 0; k < F.f.length; k++) {
+    const a = F.f[k], pr = F.f[k ? k - 1 : 0], o = new Float32Array(nb * 6);
+    for (let i = 0; i < nb; i++) {
+      const b = bs[i];
+      if (k && a[2 * i] > -9000 && pr[2 * i] > -9000) { const dx = a[2 * i] - pr[2 * i], dy = a[2 * i + 1] - pr[2 * i + 1]; if (dx * dx + dy * dy < 1600) rollBall(b, dx, dy); }
+      o.set(b.p, 6 * i); o.set(b.q, 6 * i + 3);
+    }
+    out.push(o);
+  }
+  return (F.oR = out);
+}
+function proRepPaint(R, fpos, prog) {
+  const c = $("proRepC"), g = c.getContext("2d"), F = R.F, saved = ctx, nb = F.nums.length, N = F.f.length, pos = Math.floor(fpos), t = fpos - pos, nx = Math.min(N - 1, pos + 1);
   for (let k = R.last + 1; k <= pos; k++) {   // trail of the cue ball, and the balls that left the table
     const a = F.f[k]; if (k % 2 === 0 && a[0] > -9000) R.trail.push([a[0], a[1]]);
     for (let i = 0; i < nb; i++) { const vis = a[2 * i] > -9000; if (R.vis && R.vis[i] && !vis) { const pr = F.f[Math.max(0, k - 1)]; R.pots.push({x: pr[2 * i], y: pr[2 * i + 1], k, n: F.nums[i]}); } (R.vis || (R.vis = []))[i] = vis; }
@@ -17153,9 +17179,18 @@ function proRepPaint(R, pos, prog) {
     drawTable(F.look || F.city);
     g.save(); g.translate(FX, FY);
     if (R.trail.length > 1) { g.lineWidth = 3; g.lineJoin = "round"; g.strokeStyle = "rgba(255,255,255,.32)"; g.beginPath(); R.trail.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); }
-    const a = F.f[pos];
-    for (const p of R.pots) { const age = pos - p.k; if (age < 26) { g.strokeStyle = `rgba(255,230,140,${1 - age / 26})`; g.lineWidth = 4; g.beginPath(); g.arc(p.x, p.y, 20 + age * 1.5, 0, 7); g.stroke(); } }
-    for (let i = nb - 1; i >= 0; i--) { if (a[2 * i] < -9000) continue; drawBall(iconBall(F.nums[i]), a[2 * i], a[2 * i + 1], 1); }   // (the cue ball is index 0: painted last, on top)
+    const a = F.f[pos], a1 = F.f[nx], O = proRepOrient(F), o0 = O[pos], o1 = O[nx];
+    for (const p of R.pots) { const age = fpos - p.k; if (age < 26) { g.strokeStyle = `rgba(255,230,140,${1 - age / 26})`; g.lineWidth = 4; g.beginPath(); g.arc(p.x, p.y, 20 + age * 1.5, 0, 7); g.stroke(); } }
+    const sb = sprBudget; sprBudget = 99;   // (the game's per-frame share of re-turned ball pictures is for the table behind: every ball of the window may turn)
+    try {
+      for (let i = nb - 1; i >= 0; i--) {   // the game's own textured balls, turned as they were (the cue ball is index 0: painted last, on top)
+        if (a[2 * i] < -9000) continue;
+        const b = R.bo[i], j = 6 * i, x0 = a[2 * i], y0 = a[2 * i + 1], x1 = a1[2 * i], y1 = a1[2 * i + 1], mv = x1 > -9000 && (x1 - x0) ** 2 + (y1 - y0) ** 2 < 1600, u = mv ? t : 0;
+        for (let m = 0; m < 3; m++) { b.p[m] = o0[j + m] + (o1[j + m] - o0[j + m]) * u; b.q[m] = o0[j + 3 + m] + (o1[j + 3 + m] - o0[j + 3 + m]) * u; }
+        norm3(b.p); const d = b.p[0] * b.q[0] + b.p[1] * b.q[1] + b.p[2] * b.q[2]; for (let m = 0; m < 3; m++) b.q[m] -= b.p[m] * d; norm3(b.q);
+        drawBall(b, x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, 1);
+      }
+    } finally { sprBudget = sb; }
     g.restore();
     g.setTransform(1, 0, 0, 1, 0, 0);
     const grad = g.createLinearGradient(0, REP_H - 96, 0, REP_H); grad.addColorStop(0, "rgba(0,0,0,0)"); grad.addColorStop(1, "rgba(0,0,0,.72)"); g.fillStyle = grad; g.fillRect(0, REP_H - 96, REP_W, 96);
@@ -17163,6 +17198,7 @@ function proRepPaint(R, pos, prog) {
     g.font = `22px ${FONT}`; g.fillStyle = "#fff"; if (R.entry.rec && R.entry.rec.name) g.fillText(pname(R.entry.rec.name), 22, REP_H - 52);
     g.font = `20px ${FONT}`; g.fillStyle = "#ffe9a8"; if (R.entry.why) g.fillText(String(R.entry.why), 22, REP_H - 24);
     g.textAlign = "right"; g.font = `18px ${FONT}`; g.fillStyle = "#cfe0ff"; if (!NO_SOCIAL) { const u = inviteLinks(); const s = String(u.tg || u.web || "").replace(/^https?:\/\//, "").replace(/\?.*$/, ""); g.fillText(s, REP_W - 22, REP_H - 24); }
+    if (R.speed !== 1) { const sl = "🐢 " + R.speed + "×"; g.font = `26px ${FONT}`; const sw = g.measureText(sl).width + 24; g.shadowBlur = 0; g.fillStyle = "rgba(6,10,24,.78)"; rr(REP_W - 14 - sw, 10, sw, 40, 10); g.fill(); g.strokeStyle = "rgba(159,230,255,.7)"; g.lineWidth = 2; g.stroke(); g.textAlign = "right"; g.fillStyle = "#9fe6ff"; g.fillText(sl, REP_W - 26, 31); }   // slow motion, said on the picture too (on a dark plate: the rail's pattern is behind it)
     g.shadowBlur = 0; g.fillStyle = "rgba(255,255,255,.18)"; g.fillRect(0, REP_H - 5, REP_W, 5); g.fillStyle = "#ffd24d"; g.fillRect(0, REP_H - 5, REP_W * prog, 5);
   } finally { ctx = saved; }
 }
@@ -17172,7 +17208,8 @@ function proRepRecord(R, cb) {   // plays the replay once at normal speed into t
   const mt = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"].find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } });
   let mr; try { mr = new MediaRecorder(stream, mt ? {mimeType: mt, videoBitsPerSecond: 2500000} : undefined); } catch (e) { return cb(null); }
   const chunks = []; mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-  mr.onstop = () => cb(chunks.length ? new Blob(chunks, {type: mr.mimeType || mt || "video/webm"}) : null);
+  const sp = R.speed; R.recording = true;
+  mr.onstop = () => { R.recording = false; R.speed = sp; proRepKeys(R); cb(chunks.length ? new Blob(chunks, {type: mr.mimeType || mt || "video/webm"}) : null); };
   R.speed = 1; proRepPlay(R); mr.start(250);
   R.onEnd = () => setTimeout(() => { try { mr.stop(); } catch (e) { cb(null); } }, 250);
 }
@@ -17359,6 +17396,7 @@ const PRO_PANELS = [   // left edge and width of each panel of the picture, % of
 #proRep .btn.green{border-image-source:var(--b-green2)!important}#proRep .btn.purple{border-image-source:var(--b-purple)!important}#proRep .btn.blue{border-image-source:var(--b-dark)!important}
 #proRep .btn.red{border-image-source:var(--b-green2)!important;filter:hue-rotate(-100deg)}
 html.mh460 #proRep .btn{min-height:34px;padding:2px 10px!important;border-width:8px!important;border-image-width:16px!important;font-size:16px}
+#proRep .btn.pr-on{border-image-source:var(--b-green2)!important;filter:hue-rotate(-62deg) brightness(1.08)}
 html.mh460 .pro-ps .pst b{font-size:16px}html.mh460 .pro-shr .nm b{font-size:13px}`;
   document.head.appendChild(st);
   const scr = document.createElement("div"); scr.className = "screen"; scr.id = "proScr";
