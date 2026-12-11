@@ -5,6 +5,7 @@
 //  - against a bot: the screen (board, two cards, the dice), a TAP on the dice throws it, a tap on a lit token moves it, the bot plays its turns; the match ends with the result window
 //  - online: the Online row opens the room window with the chips of the players (2 / 4) and the mode; the host makes a room, the friend types the code in the 🔑 box; Start opens the Ludo screen on both phones;
 //    (Dec 11 (3)) I win: the fireworks over the board, then behind the result window; its keys work; Menu / Play again stop it
+//    (Dec 11 (7)) a card: the flag and the country's name on top, the player's name beside the 🎁 / 💬 key
 //    (Dec 11 (2)) the big cards, the 💬 chat (quick phrases, a typed line, Back) and the 🎁 gift center (12 gifts, the price, too few coins) against the bot; online a chat line and a gift reach the other phone
 //    each phone taps only on its own turn (the server throws the dice and moves the tokens: lact / lview); both phones show the same board all the way; the result window on both; the weekly board counts the win
 const { chromium } = require("playwright"), { spawn } = require("child_process"), path = require("path"), fs = require("fs"), os = require("os");
@@ -77,8 +78,13 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     // ------------------------------------------------------------------ against a bot (quick): the taps play the match to its end
     await A.evaluate(() => document.querySelector('#ldModes [data-gm="quick"]').click());
     ok(await until(() => A.evaluate(() => LDU.on && LDU.mode === "bot" && LDU.n === 2 && LDU.gm === "quick" && document.getElementById("ldScr").classList.contains("on")), 8000), "the quick mode against one bot opens the Ludo screen");
-    { const ui = await A.evaluate(() => ({ cards: [...document.querySelectorAll("#ldScr .ld-card")].filter(c => getComputedStyle(c).display !== "none" && c.getBoundingClientRect().width > 20).length, names: [...document.querySelectorAll("#ldScr .ld-card .ld-nm b")].map(x => x.textContent).filter(Boolean), cv: [LDU.cv.width, LDU.cv.height] }));
-      ok(ui.cards === 2 && ui.names.includes("Alice") && ui.cv[0] > 200, "two players' cards (mine: Alice) and the board", ui); }
+    { const ui = await A.evaluate(() => ({ cards: [...document.querySelectorAll("#ldScr .ld-card")].filter(c => getComputedStyle(c).display !== "none" && c.getBoundingClientRect().width > 20).length, names: [...document.querySelectorAll("#ldScr .ld-card.on")].map(c => (c.querySelector(".ld-pn") || c.querySelector(".ld-nm b")).textContent).filter(Boolean), cv: [LDU.cv.width, LDU.cv.height],
+        // (the owner, Dec 11: "the countries' names beside the flags, the names beside the gift box") a player with a country: the flag and the country on top, the name beside the 🎁 / 💬 key
+        ctry: [...document.querySelectorAll("#ldScr .ld-card.on")].map(c => { const s = +c.dataset.s, p = LDU.pl[s] || {}, st = c.querySelector(".ld-st"), pn = st.querySelector(".ld-pn"), R = e => e.getBoundingClientRect(), k = c.querySelector(".ld-gf");
+          return !p.cc || (c.querySelector(".ld-nm b").textContent === countryName(p.cc) && !!(c.querySelector(".ld-fl img") || c.querySelector(".ld-fl").textContent.trim()) && !!pn && pn.textContent === ldName(s) && (k.classList.contains("off") || Math.abs((R(pn).top + R(pn).bottom) / 2 - (R(k).top + R(k).bottom) / 2) < R(k).height) && /🤖|\d/.test(st.querySelector("small").textContent)); }),
+        bc: (LDU.pl[1] || {}).cc }));
+      ok(ui.cards === 2 && ui.names.includes("Alice") && ui.cv[0] > 200, "two players' cards (mine: Alice) and the board", ui);
+      ok(ui.bc && ui.ctry.every(Boolean), "the cards: the flag and the country's name on top, the player's name beside the 🎁 / 💬 key (and under it 🤖 Bot / my coins)", ui); }
     await sleep(1200); await shot(A, "03_bot_start");
     // ------------------------------------------------------------------ Dec 11 (2): the big cards (flag + name, the avatar, the dice box beside it, my coins), the chat and the gift center
     { const c = await A.evaluate(() => { const R = e => e.getBoundingClientRect(), cs = [...document.querySelectorAll("#ldScr .ld-card.on")];
@@ -89,7 +95,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
           avIn: cs.every(x => { const a = R(x.querySelector(".ld-av")), r = R(x); return a.width >= 60 && a.left >= r.left && a.right <= r.right && a.top >= r.top && a.bottom <= r.bottom; }),
           dsIn: cs.every(x => { const a = R(x.querySelector(".ld-ds")), r = R(x); return a.width > 40 && a.left >= r.left && a.right <= r.right; }),
           clear: cs.every((x, i) => cs.every((y, j) => i === j || !cross(R(x), R(y))) && keys.every(k => !cross(R(x), k))),
-          chat: hit(me && me.querySelector('[data-a="chat"]')), gift: hit(bot && bot.querySelector('[data-a="gift"]')), coins: (me.querySelector(".ld-st").textContent || "").replace(/\D/g, "") === String(profile.coins), bot: bot && +bot.dataset.s }; });
+          chat: hit(me && me.querySelector('[data-a="chat"]')), gift: hit(bot && bot.querySelector('[data-a="gift"]')), coins: ((me.querySelector(".ld-st small") || me.querySelector(".ld-st")).textContent || "").replace(/\D/g, "") === String(profile.coins), bot: bot && +bot.dataset.s }; });
       ok(c.n === 2 && c.ava >= 60 && c.onScr && c.avIn && c.dsIn && c.clear, "the big cards: avatars of " + c.ava + " px and the dice box inside each card, all on the screen, no card over another or over the keys", c);
       ok(c.chat && c.gift && c.coins, "my card has the 💬 key and my coins, the bot's card the 🎁 key (a finger reaches both)", c);
       const tapKey = async sel => { const r = await A.evaluate(q => { const e = document.querySelector(q); if (!e) return null; const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, sel); return r ? tapAt(A, r[0], r[1]) : ""; };

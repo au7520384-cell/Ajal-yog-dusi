@@ -218,7 +218,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
 
   // ------------------------------------------------------------------ 8) translations: every text has all 15 languages
   const tr = await p.evaluate(() => {
-    const src = [...document.scripts].map(s => s.textContent).join("\n"), blk = src.slice(src.indexOf("/*PRO_BEGIN*/"), src.indexOf("/*PRO_END*/")), keys = new Set(), re = /"((?:[^"\\\n]|\\.)*)"/g; let m;
+    const src = [...document.scripts].map(s => s.textContent).join("\n"), blk = src.slice(src.indexOf("/*PRO_BEGIN*/"), src.indexOf("/*PRO_END*/")).replace(/(^|[\s;{}(),])\/\/[^\n]*/g, "$1"), keys = new Set(), re = /"((?:[^"\\\n]|\\.)*)"/g; let m;
     while ((m = re.exec(blk))) { const k = m[1].replace(/\\"/g, '"'); if (/^[A-Z0-9][A-Za-z0-9'’ ,.:!?+\-—…()\/{}]*$/.test(k) && /[a-z]{3}/.test(k) && /[ '’]/.test(k) && !/^(ROYAL|Royal|btn |pro-|font|margin|overflow|button|video|rgba)/.test(k) && !k.includes("·")) keys.add(k); }
     for (const x of ["Oson", "O'rta", "Qiyin", "Do'st", "Trick shot", "9-ball", "1-jamoa", "2-jamoa", "Dars", "Qayta", "Tahlil", "Qiyinroq", "Seriya", "Aniqlik", "Xatolar", "Zarbalar", "Urinishlar", "Saqlash", "Kombinatsiya"]) keys.add(x);
     const cand = [...keys], out = [];

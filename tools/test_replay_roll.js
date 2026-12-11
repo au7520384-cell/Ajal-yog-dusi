@@ -32,7 +32,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
   await p.evaluate(() => { const G = game; G.angle = Math.atan2(G.balls[1].y - G.balls[0].y, G.balls[1].x - G.balls[0].x); requestShot(0.9); });
   for (let i = 0; i < 160; i++) { await sleep(250); if (await p.evaluate(() => __recs.length > 0)) break; }
   const r1 = await p.evaluate(() => {
-    const F = __recs[0], N = F.f.length, nb = F.nums.length, ang = (o, a, i) => Math.acos(Math.max(-1, Math.min(1, o[6 * i] * a[6 * i] + o[6 * i + 1] * a[6 * i + 1] + o[6 * i + 2] * a[6 * i + 2])));
+    const F = __recs[0], N = F.f.length, nb = F.nums.length, ang = window.__rotAng = (o, a, i) => { const j = 6 * i, P = [o[j], o[j + 1], o[j + 2]], Q = [o[j + 3], o[j + 4], o[j + 5]], P1 = [a[j], a[j + 1], a[j + 2]], Q1 = [a[j + 3], a[j + 4], a[j + 5]], X = v => [v[0][1] * v[1][2] - v[0][2] * v[1][1], v[0][2] * v[1][0] - v[0][0] * v[1][2], v[0][0] * v[1][1] - v[0][1] * v[1][0]], d = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2], tr = d(P, P1) + d(Q, Q1) + d(X([P, Q]), X([P1, Q1])); return Math.acos(Math.max(-1, Math.min(1, (tr - 1) / 2))); };   // the angle of the turn that takes the ball from one frame to the next (trace = 1 + 2 cos)
     let movedTurned = 0, movedAll = 0, stillTurned = 0, unit = 1;
     for (let k = 1; k < N; k++) for (let i = 0; i < nb; i++) {
       const a = F.f[k], pr = F.f[k - 1]; if (a[2 * i] < -9000 || pr[2 * i] < -9000) continue;
@@ -99,13 +99,13 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     const O = proRepOrient(F); let ok = 0, all = 0;
     for (let k = 1; k < F.f.length; k++) for (let i = 0; i < F.nums.length; i++) {
       const a = F.f[k], pr = F.f[k - 1]; if (a[2 * i] < -9000 || pr[2 * i] < -9000) continue; const d = Math.hypot(a[2 * i] - pr[2 * i], a[2 * i + 1] - pr[2 * i + 1]); if (d < 2 || d > 40) continue;
-      const t = Math.acos(Math.max(-1, Math.min(1, O[k][6 * i] * O[k - 1][6 * i] + O[k][6 * i + 1] * O[k - 1][6 * i + 1] + O[k][6 * i + 2] * O[k - 1][6 * i + 2]))), want = Math.min(Math.PI, d / R);
-      all++; if (Math.abs(t - want) < 0.05 || (want > 1 && t > 0.5)) ok++;
+      const t = __rotAng(O[k], O[k - 1], i), want = d / R;
+      all++; if (Math.abs(t - want) < 0.01 + 0.02 * want) ok++;
     }
     proRepClose(); proReplay({frames: F, rec: {name: "Azizjon"}, why: "link"}, {onClose: () => {}}); await new Promise(r => setTimeout(r, 500));
     return {no: !F.o, all, ok, painted: !PRO.rep.bo.every(b => b.p[2] === 1)};
   });
-  ok(r5.no && r5.all > 50 && r5.ok / r5.all > 0.95 && r5.painted, "a shot that came by a link (positions only) rolls: each frame turns a ball by its path / R", r5);
+  ok(r5.no && r5.all > 50 && r5.ok / r5.all > 0.99 && r5.painted, "a shot that came by a link (positions only) rolls: each frame turns a ball by its path / R", r5);
 
   // ---- 6) the clip: normal speed, keys wait, the player's speed back afterwards
   const r6 = await p.evaluate(async () => {
