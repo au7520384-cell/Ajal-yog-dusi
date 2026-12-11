@@ -147,6 +147,9 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     if (leaver) { await leaver.evaluate(() => document.querySelector('#tnRoom [data-a="close"]').click()); await sleep(800); }
     const two = rest.filter(p => p !== leaver);
     ok(await until(async () => (await Promise.all(two.map(p => p.evaluate(() => document.querySelectorAll("#tnRoom .tn-seat:not(.free)").length)))).every(n => n === 2), 8000), "a player who leaves the waiting room frees his seat");
+    // (since Dec 11 Start with free seats LOOKS for players - tools/test_team_search_ui.js; two people can start at once from the search: "Start now")
+    await hostP.evaluate(() => document.querySelector('#tnRoom [data-a="search"]').click());
+    ok(await until(() => hostP.evaluate(() => !!document.querySelector('#tnRoom [data-a="start"]')), 6000), "two people: Start begins the search, and 'Start now' is there");
     await hostP.evaluate(() => document.querySelector('#tnRoom [data-a="start"]').click());
     ok(await until(async () => (await Promise.all(two.map(p => p.evaluate(() => !!(typeof game !== "undefined" && game && game.tnet && !game.over && mode === "game"))))).every(Boolean), 20000), "the host starts a second match with two phones: two bots play the empty seats");
     const cv0 = await converge(two, 0, 40000), bv = cv0.vs || await Promise.all(two.map(view));   // (a bot may break at once: the phones are compared the moment they have both stopped)

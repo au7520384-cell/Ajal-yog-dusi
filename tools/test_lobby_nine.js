@@ -2,7 +2,7 @@
 // A 9-BALL LOBBY with two real phones on the real server:  node tools/test_lobby_nine.js   (B8_ROOT=<repo copy>; about 2 min)
 // The owner (Nov 28): "9-ball has no lobby: add one (Create gives a code, the friend enters it in the one box)". The 8-ball lobby is reused: the host picks the GAME, the server tells every phone, and the
 // matches of the bracket are 9-ball matches (the diamond rack from the match's seed, the lowest ball first, the 9 wins).
-//  - the 9-ball list has a third row "online": it opens the table chooser (titled 9-ball); a table makes a lobby that is a 9-ball lobby on the host's phone and on the server (open lobbies, world chat, quick join)
+//  - the 9-ball list has a row "online" (the 4th since Dec 11: "search" before it opens the same chooser on its "find an opponent" tab, tools/test_team_search_ui.js): it opens the table chooser (titled 9-ball); a table makes a lobby that is a 9-ball lobby on the host's phone and on the server (open lobbies, world chat, quick join)
 //  - the friend enters the code in the 🔑 box and sees the same lobby (9-ball in the title)
 //  - the match: both phones have the same diamond rack (10 balls), the lowest ball is the target, the 9-ball strip is shown; a foul passes the turn WITH ball in hand on both phones; legal shots keep the
 //    two tables equal; a legal 9 wins on both phones, the server ends the tournament and pays it (entry fee + 90 % prize); a second tournament of the lobby is a 9-ball one too
@@ -34,7 +34,7 @@ const sameBalls = (a, b) => !!a && !!b && a.length === b.length && a.every((x, i
     // ---- the host: the 9-ball list has the online row, it opens the table chooser of the 9-ball game
     await A.evaluate(() => { toMenu("proScr"); proPickNine(); }); await sleep(900);
     const rows = await A.evaluate(() => [...document.querySelectorAll("#mExtra [data-id]")].map(e => ({ id: e.dataset.id, t: e.textContent.replace(/\s+/g, " ").trim() })));
-    ok(rows.length === 3 && rows.map(r => r.id).join() === "bot,hot,online", "the 9-ball list: vs a bot, two on one phone, ONLINE", rows);
+    ok(rows.length === 4 && rows.map(r => r.id).join() === "bot,hot,search,online", "the 9-ball list: vs a bot, two on one phone, ONLINE: find an opponent (Dec 11), ONLINE: with friends", rows);
     ok(/Online/i.test((rows[2] || {}).t || ""), "...the online row says Online", rows[2]);
     await A.evaluate(() => document.querySelector('#mExtra [data-id="online"]').click()); await sleep(800);
     const ch = await A.evaluate(() => ({ scr: document.getElementById("lbScr").classList.contains("on"), title: document.getElementById("lbTitle").textContent, rule: LBX.rule, from: LBX.from, tables: document.querySelectorAll("#lbBody .lbt").length }));

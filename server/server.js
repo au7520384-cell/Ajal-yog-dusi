@@ -1634,12 +1634,12 @@ const routes = {
   async "POST /api/challenge"(req, u) {
     const b = await jsonBody(req), f = db.users[String(b.to || "")];
     if (!f) return [404, {error: "not_found"}];
-    const code = String(b.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8), city = String(b.city || "lon").slice(0, 8), game = BG_MAX[String(b.game || "")] ? String(b.game) : "";   // (game: the room of a board / arcade game - the room window's "Challenge a friend"; none: a billiards lobby)
+    const code = String(b.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8), city = String(b.city || "lon").slice(0, 8), game = BG_MAX[String(b.game || "")] || String(b.game || "") === "team" ? String(b.game) : "";   // (game: the room of a board / arcade game - the room window's "Challenge a friend"; none: a billiards lobby)
     if (code.length < 4) return [400, {error: "bad_code"}];
     f.inbox = (f.inbox || []).filter(m => !(m.kind === "challenge" && m.fromId === u.id)).slice(-50);
     f.inbox.push({kind: "challenge", fromId: u.id, from: u.name, avatar: u.avatar, code, city, ...(game ? {game} : {}), at: Date.now()});
     wsSend(clients.get(f.id), {t: "challenge", from: u.name, code, city, ...(game ? {game} : {})});
-    if (isFriend(u, f)) tgPush(f, "play", {name: u.name}, {start: game ? "b_" + code : code, key: "play:" + u.id, gap: 10 * 60e3});
+    if (isFriend(u, f)) tgPush(f, "play", {name: u.name}, {start: game === "team" ? "t_" + code : game ? "b_" + code : code, key: "play:" + u.id, gap: 10 * 60e3});
     markDirty();
     return {ok: true};
   },
@@ -2301,11 +2301,11 @@ function swapSocket(L, old, ws) {   // ... and his seat in the lobby / the brack
   adoptRoom(old, ws);
 }
 const mkProfile = (u, cue, tbl) => ({name: u.name, avatar: u.avatar, frame: u.frame || 0, country: u.country || "", level: u.level, cue: String(cue || "start").slice(0, 16), tbl: String(tbl || "").slice(0, 8), tblNo: (u.editions || {})[String(tbl || "")] || 0, code: u.code, club: u.club && db.clubs[u.club] ? db.clubs[u.club].name : "", cb: u.club && db.clubs[u.club] ? [db.clubs[u.club].badge | 0, db.clubs[u.club].color | 0] : null});
-function startRoom(a, b, city, T, match, cup) {   // a sits in seat 0, b in seat 1 (cup: {S, mt} when it is a match of a public cup)
+function startRoom(a, b, city, T, match, cup, rule) {   // a sits in seat 0, b in seat 1 (cup: {S, mt} when it is a match of a public cup; rule "nine": a match of the 9-ball queue)
   for (const s of [a, b]) if (s && s.pref && db.users[s.uid]) s.profile = mkProfile(db.users[s.uid], s.pref.cue, s.pref.tbl);   // the cue / table / avatar the player has NOW (he may have changed them while sitting in the lobby)
   const first = crypto.randomInt(2);
   const room = {id: crypto.randomUUID(), city, p: [a, b], seed: crypto.randomInt(2 ** 31), over: false, reports: {}, specs: new Set(), startedAt: Date.now(), first, last: null, tour: T || null, tourMatch: match || null, cup: cup || null,
-    rx: [0, 0], sn: [0, 0], log: [[], []], away: [0, 0], timers: [null, null], rule: T && T.rule === "nine" ? "nine" : "eight"};   // rule: the game of a lobby match (9-ball or 8-ball). rx: shot / state / result / resign messages taken from each seat; sn + log: the shots and positions relayed from each seat (numbered, so a phone that was away gets the ones it missed)
+    rx: [0, 0], sn: [0, 0], log: [[], []], away: [0, 0], timers: [null, null], rule: (T && T.rule === "nine") || rule === "nine" ? "nine" : "eight"};   // rule: the game of a lobby match (9-ball or 8-ball). rx: shot / state / result / resign messages taken from each seat; sn + log: the shots and positions relayed from each seat (numbered, so a phone that was away gets the ones it missed)
   rooms.set(room.id, room);
   for (const s of [a, b]) if (s && s.spec) { const r = s.spec; r.specs.delete(s); s.spec = null; specCount(r); }   // a player who was watching another match of the lobby now plays his own
   room.p.forEach((s, seat) => { s.room = room; s.seat = seat; });
@@ -2585,7 +2585,8 @@ const trooms = new Map();   // code -> {code, id, state: "open" | "run", host, d
 const TCODE_CH = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const TEAM_GRACE = +process.env.TEAM_GRACE_MS || 25e3;          // a phone that drops in a running match has this long to come back, then a bot plays its seat
 const TEAM_OPEN_GRACE = +process.env.TEAM_OPEN_GRACE_MS || 3 * 60e3;   // ... and in the waiting room (the share sheet / another app drops the socket) this long
-const TEAM_T = new Set(["tcreate", "tjoin", "tmove", "tleave", "tstart", "tresume", "tend", "taim", "tshot", "tstate", "tchat", "tneed"]);
+const TEAM_T = new Set(["tcreate", "tjoin", "tmove", "tleave", "tstart", "tresume", "tend", "taim", "tshot", "tstate", "tchat", "tneed", "tsearch", "tvoice"]);
+const TEAM_GATHER = +process.env.TEAM_GATHER_MS || 30e3;   // a searching room with 2 - 3 people starts after this long (the bots play the free seats); 4 people start at once
 const TEAM_RELAY = new Set(["taim", "tshot", "tstate", "tchat", "tneed", "tend"]);
 const tcode = c => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
 const codeTaken = c => brooms.has(c) || trooms.has(c) || lobbies.has(c);   // (one namespace: a code names ONE room, whatever kind it is - the page's single "enter a code" box asks which)
@@ -2597,7 +2598,7 @@ function tElect(r) {   // the driver: the lowest human seat that is connected (w
   const here = tHumans(r); return here.length ? here[0] : 0;
 }
 function tPub(r) {
-  return {t: "troom", code: r.code, id: r.state === "run" ? r.id : "", state: r.state, host: r.host, driver: r.driver,
+  return {t: "troom", code: r.code, id: r.state === "run" ? r.id : "", state: r.state, host: r.host, driver: r.driver, srch: 1, search: r.search && r.state === "open" ? 1 : 0, sat: r.search && r.state === "open" ? Date.now() - r.search : 0, gather: TEAM_GATHER,
     seats: [0, 1, 2, 3].map(i => r.uids[i] && !r.gone[i] ? {...pubProfile(r.prof[i]), uid: r.uids[i], away: r.away[i] ? 1 : 0} : (r.uids[i] ? {...pubProfile(r.prof[i]), uid: r.uids[i], gone: 1} : null))};
 }
 function tBroadcast(r) { const m = tPub(r); for (let i = 0; i < 4; i++) if (r.seats[i] && r.uids[i] && !r.gone[i]) wsSend(r.seats[i], m); }
@@ -2632,6 +2633,60 @@ function teamAttach(r, i, ws) {   // a seat's (new) socket: the same player come
   const old = r.seats[i]; if (old && old !== ws && old.troom === r.code) old.troom = null;
   r.seats[i] = ws; ws.troom = r.code; clearTimeout(r.timers[i]); r.timers[i] = null; r.away[i] = 0;
 }
+// ---- "Start" with free seats: other players are looked for (the owner, Dec 11: "2v2 has no opponent search like the shashka room"). A searching room (r.search = when it began) takes the players of the other
+// searching rooms into its free seats: the earliest room keeps its code, two people who sit on one side stay together (a pair needs a whole free side), a lone player goes to the side with fewer people (the sides
+// stay even). 4 people: the match starts at once; 2 or 3: after TEAM_GATHER, the bots the host's phone sent play the free seats; alone: it searches on until the host cancels. A friend can still come by the code.
+function tBotsOf(list) {   // the bots a phone sent (its own names / avatars): cleaned
+  return [0, 1, 2, 3].map(i => { const b = Array.isArray(list) ? list[i] : null; if (!b || typeof b !== "object") return null;
+    return {name: String(b.name || "Bot").replace(/[\u0000-\u001f<>]/g, "").slice(0, 16), avatar: int(b.avatar, 999), frame: int(b.frame, 999), level: Math.max(1, int(b.level, 99)), country: String(b.country || "").toUpperCase().slice(0, 2), cue: String(b.cue || "start").slice(0, 16)}; });
+}
+function tLaunch(r, bots) {   // the match begins: a free seat is played by its bot
+  r.search = 0;
+  bots = [0, 1, 2, 3].map(i => (r.uids[i] ? null : (bots && bots[i]) || {name: "Bot", avatar: crypto.randomInt(40), frame: 0, level: 10 + crypto.randomInt(10), country: "", cue: "start"}));
+  r.state = "run"; r.id = crypto.randomUUID(); r.seed = crypto.randomInt(2 ** 31); r.first = crypto.randomInt(2); r.bots = bots;
+  for (let i = 0; i < 4; i++) { r.away[i] = 0; if (r.uids[i] && !tLive(r, i)) { r.away[i] = Date.now(); } }
+  r.driver = tElect(r); r.at = Date.now();
+  for (let i = 0; i < 4; i++) if (r.away[i] && r.seats[i] !== null) { clearTimeout(r.timers[i]); r.timers[i] = setTimeout(() => { r.timers[i] = null; if (r.away[i] && trooms.get(r.code) === r) tDrop(r, i, "away"); }, TEAM_GRACE); }
+  const mm = tMatchMsg(r); for (let i = 0; i < 4; i++) if (r.seats[i] && tHere(r, i)) wsSend(r.seats[i], mm);
+}
+function tFits(A, B) {   // where the players of room B would sit in room A: [[seat in B, seat in A]...], or null when they do not all fit (friends are never split)
+  const ps = tHumans(B); if (!ps.length || ps.some(i => !tLive(B, i) || A.uids.includes(B.uids[i]))) return null;
+  const taken = new Set(), plan = [];
+  const freeIn = s => [2 * s, 2 * s + 1].filter(i => !A.uids[i] && !taken.has(i)), people = s => [2 * s, 2 * s + 1].filter(i => A.uids[i] || taken.has(i)).length;
+  const groups = [0, 1].map(s => ps.filter(i => i >> 1 === s)).filter(g => g.length).sort((a, b) => b.length - a.length);
+  for (const g of groups) {
+    if (g.length === 2) { const s = [0, 1].find(x => freeIn(x).length === 2); if (s === undefined) return null; const f = freeIn(s); g.forEach((i, k) => { plan.push([i, f[k]]); taken.add(f[k]); }); }
+    else { const sides = [0, 1].filter(x => freeIn(x).length).sort((a, b) => people(a) - people(b)); if (!sides.length) return null; const t = freeIn(sides[0])[0]; plan.push([g[0], t]); taken.add(t); }
+  }
+  return plan;
+}
+function tMoveSeat(B, i, A, j) {   // the player of seat i of room B sits down in seat j of room A
+  const ws = B.seats[i], uid = B.uids[i], prof = B.prof[i]; clearTimeout(B.timers[i]); B.timers[i] = null;
+  B.seats[i] = null; B.uids[i] = null; B.prof[i] = null; B.away[i] = 0; B.gone[i] = false;
+  A.uids[j] = uid; A.prof[j] = prof; A.gone[j] = false; teamAttach(A, j, ws);
+}
+function tReady(r) {   // a searching room: 4 people start at once, 2 - 3 after the gathering time
+  if (!r.search || r.state !== "open" || trooms.get(r.code) !== r) return;
+  const live = tHumans(r).filter(i => tLive(r, i)).length;
+  if (live >= 4 || (live >= 2 && Date.now() - r.search >= TEAM_GATHER)) tLaunch(r, r.wantBots);
+}
+function tMatchUp() {   // the searching rooms, the earliest first: each takes the players of the later ones that fit
+  const all = [...trooms.values()].filter(o => o.search && o.state === "open").sort((a, b) => a.search - b.search);
+  for (let k = 0; k < all.length; k++) {
+    const A = all[k]; if (!A.search || A.state !== "open" || trooms.get(A.code) !== A) continue;
+    let moved = false;
+    for (const B of all.slice(k + 1)) {
+      if (tHumans(A).length >= 4) break;
+      if (!B.search || B.state !== "open" || trooms.get(B.code) !== B) continue;
+      const plan = tFits(A, B); if (!plan) continue;
+      for (const [i, j] of plan) tMoveSeat(B, i, A, j);
+      tClose(B); moved = true;
+    }
+    if (moved) tBroadcast(A);
+    tReady(A);
+  }
+}
+setInterval(() => { for (const r of trooms.values()) if (r.search) return tMatchUp(); }, 3000).unref();   // (the gathering time ends, a searcher that was away a moment is back: looked at again)
 function teamMessage(ws, m, u) {
   if (m.t === "tcreate") {
     if (!bucket(ws, "tcreate", 5, 20000) || (ws.room && !ws.room.over)) return wsSend(ws, {t: "terr", why: "busy"});
@@ -2652,7 +2707,7 @@ function teamMessage(ws, m, u) {
     const free = [1, 2, 3, 0].filter(i => !r.uids[i] || r.gone[i]);
     if (!free.length) return wsSend(ws, {t: "terr", why: "full"});
     const i = free[0]; r.uids[i] = ws.uid; r.prof[i] = mkProfile(u, m.cue, m.tbl); r.gone[i] = false; teamAttach(r, i, ws);
-    return tBroadcast(r);
+    tBroadcast(r); return tReady(r);
   }
   const r = ws.troom && trooms.get(ws.troom);
   if (m.t === "tresume") {   // the phone lost its connection (or came back from the background): it takes its seat again
@@ -2680,15 +2735,22 @@ function teamMessage(ws, m, u) {
     if (r.host !== seat || r.state !== "open") return;
     const hs = tHumans(r).filter(i => tLive(r, i));
     if (hs.length < 2) return wsSend(ws, {t: "terr", why: "min"});
-    const bots = [0, 1, 2, 3].map(i => {
-      const b = Array.isArray(m.bots) ? m.bots[i] : null; if (r.uids[i] || !b || typeof b !== "object") return null;
-      return {name: String(b.name || "Bot").replace(/[\u0000-\u001f<>]/g, "").slice(0, 16), avatar: int(b.avatar, 999), frame: int(b.frame, 999), level: Math.max(1, int(b.level, 99)), country: String(b.country || "").toUpperCase().slice(0, 2), cue: String(b.cue || "start").slice(0, 16)};
-    });
-    r.state = "run"; r.id = crypto.randomUUID(); r.seed = crypto.randomInt(2 ** 31); r.first = crypto.randomInt(2); r.bots = bots;
-    for (let i = 0; i < 4; i++) { r.away[i] = 0; if (r.uids[i] && !tLive(r, i)) { r.away[i] = Date.now(); } }
-    r.driver = tElect(r); r.at = Date.now();
-    for (let i = 0; i < 4; i++) if (r.away[i] && r.seats[i] !== null) { clearTimeout(r.timers[i]); r.timers[i] = setTimeout(() => { r.timers[i] = null; if (r.away[i] && trooms.get(r.code) === r) tDrop(r, i, "away"); }, TEAM_GRACE); }
-    const mm = tMatchMsg(r); for (let i = 0; i < 4; i++) if (r.seats[i] && tHere(r, i)) wsSend(r.seats[i], mm);
+    return tLaunch(r, tBotsOf(m.bots));
+  }
+  if (m.t === "tsearch") {   // the host starts (on: 1, with the bots for the free seats) or stops (on: 0) the search for other players
+    if (r.host !== seat || r.state !== "open" || !bucket(ws, "tsearch", 6, 5000)) return;
+    if (!m.on) { r.search = 0; return tBroadcast(r); }
+    r.wantBots = tBotsOf(m.bots);
+    if (tHumans(r).filter(i => tLive(r, i)).length >= 4) return tLaunch(r, r.wantBots);
+    if (!r.search) r.search = Date.now();
+    tBroadcast(r); return tMatchUp();
+  }
+  if (m.t === "tvoice") {   // WebRTC signalling between the seats of the room (the waiting room and the match): the phones' voice module reads it as "bvoice"
+    if (!bucket(ws, "tvoice", 240, 100)) return;
+    const k = String(m.k || ""); if (!LVOICE_KINDS.has(k)) return;
+    const d = m.d && typeof m.d === "object" && JSON.stringify(m.d).length < 16000 ? m.d : null, out = {t: "bvoice", from: ws.uid, k, d, re: m.re ? 1 : 0, team: 1};
+    if (m.to) { const j = r.uids.indexOf(String(m.to).slice(0, 40)); if (j >= 0 && j !== seat && tLive(r, j)) wsSend(r.seats[j], out); }
+    else for (let i = 0; i < 4; i++) if (i !== seat && tLive(r, i)) wsSend(r.seats[i], out);
     return;
   }
   if (r.state !== "run" || !TEAM_RELAY.has(m.t)) return;
@@ -3323,12 +3385,12 @@ wss.on("connection", (ws, req) => {
         if (L.players.length >= L.max) return wsSend(ws, {t: "lobbyfull"});
         L.players.push(ws); ws.lobby = code; lobbyBroadcast(L); return lobbyWelcome(L, ws);   // (also while a tournament runs: he watches it and plays in the next one)
       }
-      const qk = code ? "code:" + code : city;
+      const nine = !code && m.rule === "nine", qk = code ? "code:" + code : city + (nine ? ":nine" : "");   // (the 9-ball venues have their own queue: a 9-ball player meets a 9-ball player)
       const q = queues.get(qk) || []; queues.set(qk, q);
       const opp = q.find(o => o.uid !== ws.uid && o.readyState === 1);
-      if (!opp) { if (code && m.join) return wsSend(ws, {t: "nocode"}); q.push(ws); return wsSend(ws, {t: "queued", city, waiting: q.length}); }
+      if (!opp) { if (code && m.join) return wsSend(ws, {t: "nocode"}); q.push(ws); return wsSend(ws, {t: "queued", city, waiting: q.length, rule: nine ? "nine" : undefined}); }
       q.splice(q.indexOf(opp), 1);
-      startRoom(opp, ws, city);
+      startRoom(opp, ws, city, null, null, null, nine ? "nine" : "");
     } else if (m.t === "start") {   // the lobby host starts the tournament (2-8 players)
       const L = ws.lobby && lobbies.get(ws.lobby);
       if (!L || L.host !== ws || L.state !== "open") return;
