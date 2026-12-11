@@ -4,6 +4,7 @@
 //  - the way in: the Ludo card of the row of five (mini-games) opens the list (against bots 2 / 4, one phone, online); a bot row asks the mode in the owner's window (Dec 11: the gold emblem, six colored rows, the gold key; X / Back close it)
 //  - against a bot: the screen (board, two cards, the dice), a TAP on the dice throws it, a tap on a lit token moves it, the bot plays its turns; the match ends with the result window
 //  - online: the Online row opens the room window with the chips of the players (2 / 4) and the mode; the host makes a room, the friend types the code in the 🔑 box; Start opens the Ludo screen on both phones;
+//    (Dec 11 (3)) I win: the fireworks over the board, then behind the result window; its keys work; Menu / Play again stop it
 //    (Dec 11 (2)) the big cards, the 💬 chat (quick phrases, a typed line, Back) and the 🎁 gift center (12 gifts, the price, too few coins) against the bot; online a chat line and a gift reach the other phone
 //    each phone taps only on its own turn (the server throws the dice and moves the tokens: lact / lview); both phones show the same board all the way; the result window on both; the weekly board counts the win
 const { chromium } = require("playwright"), { spawn } = require("child_process"), path = require("path"), fs = require("fs"), os = require("os");
@@ -124,8 +125,29 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       const s = await state(A); ok(s && s.over && s.over.why === "home", "the match against the bot is played to its end (a token home)", s && (s.over || { tok: s.tok, no: s.no, turn: s.turn, phase: s.phase, busy: s.busy, secs: Math.round((Date.now() - t0) / 1000) }));
       ok(rolls > 3, "my taps on the dice threw it (" + rolls + " throws; " + moves + " taps on a lit token)", { rolls, moves });
       ok(await until(async () => { const m = await modal(A); return m && /VICTORY|DEFEAT/i.test(m.t) && m.btns.some(x => /Play again/i.test(x)); }, 6000), "the result window (VICTORY / DEFEAT, Play again, Menu)", await modal(A));
+      const fw = await A.evaluate(() => { const c = document.getElementById("ldFw"), m = document.getElementById("modal"); return { win: /VICTORY/i.test(document.getElementById("mTitle").textContent), fw: !!c, docked: !!c && c.parentNode === m, n: LDFW.n }; });
+      ok(fw.win ? fw.fw && fw.docked && fw.n >= 2 : !fw.fw, "the win show: fireworks behind the result window when I win, none when I lose", fw);
       await shot(A, "04_bot_result"); await clickBtn(A, "Menu"); await sleep(500);
-      ok(await A.evaluate(() => !LDU.on && !document.getElementById("ldScr").classList.contains("on")), "'Menu' closes the Ludo screen"); }
+      ok(await A.evaluate(() => !LDU.on && !document.getElementById("ldScr").classList.contains("on") && !document.getElementById("ldFw")), "'Menu' closes the Ludo screen (and the show)"); }
+    // (Dec 11 (3)) the win show, sure to be seen: a match against a bot, my four tokens home on my turn (the owner's video of another Ludo app: fireworks and applause when you win)
+    for (const key of ["Menu", "Play again"]) {
+      await A.evaluate(() => ldGo({ mode: "bot", n: 2, gm: "classic" })); await sleep(900);
+      await until(async () => { const s = await state(A); return s && s.mine && s.phase === "roll" && !s.busy; }, 15000);
+      await A.evaluate(() => { const G = LDU.G; G.tok[0] = [57, 57, 57, 57]; G.over = { winner: 0, why: "home" }; ldFinish(); }); await sleep(900);
+      const lit = 'const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let lit = 0; for (let i = 3; i < d.length; i += 40) if (d[i] > 30) lit++;';
+      const f1 = await A.evaluate(new Function(`const c = document.getElementById("ldFw"); if (!c) return null; ${lit} return { body: c.parentNode === document.body, pe: getComputedStyle(c).pointerEvents, n: LDFW.n, lit, fwApi: ["fwApplause", "fwLaunch", "fwBoom", "fwStop", "fwWarm"].every(k => typeof Snd[k] === "function") };`));
+      ok(f1 && f1.body && f1.pe === "none" && f1.n >= 2 && f1.lit > 20 && f1.fwApi, "I win: rockets rise and burst over the board at once (a canvas that takes no finger; the sounds' calls are there)", f1);
+      await until(async () => { const m = await modal(A); return m && /VICTORY/i.test(m.t); }, 4000); await sleep(1800);
+      const f2 = await A.evaluate(new Function(`const c = document.getElementById("ldFw"), m = document.getElementById("modal"); if (!c) return null; const pn = m.querySelector(".panel"), bt = [...document.querySelectorAll("#mBtns button")];
+        const hits = bt.length > 1 && bt.every(b => { const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && b.contains(e); }); ${lit}
+        return { docked: c.parentNode === m && m.firstChild === c, under: +getComputedStyle(pn).zIndex > +getComputedStyle(c).zIndex, hits, b: LDFW.b, lit, full: Math.abs(c.clientWidth - m.clientWidth) < 2 && Math.abs(c.clientHeight - m.clientHeight) < 2 };`));
+      ok(f2 && f2.docked && f2.under && f2.hits && f2.b >= 3 && f2.lit > 20 && f2.full, "the result window opens: the show goes on behind it (the whole screen), its keys still take the finger", f2);
+      if (key === "Menu") await shot(A, "05_win_fireworks");
+      await clickBtn(A, key); await sleep(600);
+      const f3 = await A.evaluate(() => ({ fw: !!document.getElementById("ldFw"), on: LDFW.on, ld: LDU.on }));
+      ok(!f3.fw && !f3.on && f3.ld === (key !== "Menu"), "'" + key + "': the show stops" + (key === "Menu" ? " with the screen" : ", a new match begins"), f3);
+      if (key !== "Menu") { await A.evaluate(() => ldClose()); await sleep(300); }
+    }
 
     // ------------------------------------------------------------------ online: the room window, a room for a friend, his code, Start
     await A.evaluate(() => { toMenu("mini"); ldPick(); }); await sleep(600);
@@ -186,6 +208,8 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       ok(ms.every(Boolean), "the result window on both phones");
       const ma = await modal(A), mb = await modal(B);
       ok(ma && mb && /VICTORY/i.test(ma.t) !== /VICTORY/i.test(mb.t), "one phone says VICTORY, the other DEFEAT", [ma && ma.t, mb && mb.t]);
+      const fo = await Promise.all([A, B].map(p => p.evaluate(() => ({ win: /VICTORY/i.test(document.getElementById("mTitle").textContent), fw: !!document.getElementById("ldFw") }))));
+      ok(fo.every(x => x.fw === x.win), "online: the fireworks on the winner's phone only", fo);
       await shot(A, "09_online_result_A"); await shot(B, "10_online_result_B");
       const W = /VICTORY/i.test(ma.t) ? A : B, L = W === A ? B : A;
       await sleep(600); const gw = await Promise.all([W, L].map(p => p.evaluate(() => Net.api("/api/gboard?game=ludo").then(r => r.me ? r.me.gw : -1))));
