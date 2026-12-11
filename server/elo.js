@@ -99,6 +99,8 @@ function create({getDb, markDirty = () => {}, push = () => {}, row = u => ({name
     return {game, cc: c, at: S.at, next: S.at + SNAP_MS, every: SNAP_MS, min: MIN_GAMES, start: START, stats: {players: st.players, games: st.games, rated: st.rated},
       top: sc.rows, me: u ? {...row(u), ...mine(u, game, c)} : null, all};
   }
-  return {GAMES, START, MIN_GAMES, PAIR_DAY, SNAP_MS, expect, kOf, get, d7, duel, ludo, sides, snap, view, mine};
+  // the rating shown next to a player's name in a match / room (a new player: START; a bot or no account: undefined)
+  const tag = (uid, game) => { if (!GAMES.includes(game)) return undefined; const u = user(uid); if (!u) return undefined; const e = get(u, game); return e ? Math.round(e.r) : START; };
+  return {GAMES, START, MIN_GAMES, PAIR_DAY, SNAP_MS, expect, kOf, get, d7, duel, ludo, sides, snap, view, mine, tag};
 }
 module.exports = {create, GAMES, START, expect, kOf, dayOf};

@@ -37,6 +37,7 @@ function unit() {
   const z = E.duel("eight", "b", "a", 1);
   ok(z && z.a.d > 20, "the outsider wins: more than 20 points", z);
   ok(E.duel("eight", "a", "b", 1) === null, "the 4th rated match of the same pair in a day does not count");
+  ok(E.tag("a", "eight") === Math.round(db.users.a.elo.eight.r) && E.tag("c", "eight") === 1200 && E.tag("bot:x", "eight") === undefined && E.tag("zz", "eight") === undefined && E.tag("a", "snooker") === undefined, "tag(): the rating next to a name (a new player 1200, a bot / no account / an unknown game: none)", [E.tag("a", "eight"), E.tag("c", "eight")]);
   ok(E.duel("nine", "a", "b", 1) !== null, "...another game of the same pair is counted on its own");
   ok(E.duel("eight", "a", "bot:x", 1) === null && E.duel("eight", "a", "nobody", 1) === null && E.duel("eight", "a", "a", 1) === null && E.duel("snooker", "a", "c", 1) === null, "a bot, an unknown account, the same account, an unknown game: nothing");
   const dr = E.duel("shashka", "c", "d", 0.5);
@@ -133,6 +134,7 @@ async function server() {
     ok(g.ex && g.ex.game === "eight" && g.ex.r === 1220 && g.ex.d === 20 && g.ex.n === 1 && g.ey && g.ey.r === 1180 && g.ey.d === -20, "8-ball: both phones are told their new Elo at once (+20 / -20)", [g.ex, g.ey]);
     g = await pool(A, B, { shots: 0 });
     ok(g.e && !g.ex && !g.ey, "8-ball: a match without a single shot does not count", [g.e, g.ex]);
+    ok(g.mx && Array.isArray(g.mx.elo) && g.mx.elo[g.mx.seat] === 1220 && g.mx.elo[1 - g.mx.seat] === 1180 && JSON.stringify(g.my.elo) === JSON.stringify(g.mx.elo), "8-ball: the match message tells both phones both ratings (shown next to the names)", [g.mx && g.mx.elo, g.mx && g.mx.seat]);
     g = await pool(A, B, { end: "disagree" });
     ok(g.e && !g.ex && !g.ey, "8-ball: the two phones disagree about the winner: it does not count", [g.e, g.ex]);
     g = await pool(A, B, { end: "resign", resign: 1, shots: 3 });
@@ -143,6 +145,7 @@ async function server() {
     g = await pool(A, B); ok(g.e && !g.ex && !g.ey, "8-ball: the 4th match of the same pair today does not", [g.e, g.ex]);
     g = await pool(C, D); ok(g.ex && g.ex.game === "eight" && g.ex.r === 1220, "8-ball: other players are counted as usual", g.ex);
     g = await pool(C, A, { rule: "nine" });
+    ok(g.mx && JSON.stringify(g.mx.elo) === "[1200,1200]", "9-ball: the match message carries the 9-ball ratings (not the 8-ball ones)", g.mx && g.mx.elo);
     ok(g.mx && g.mx.rule === "nine" && g.ex && g.ex.game === "nine" && g.ex.r === 1220 && g.ey && g.ey.game === "nine" && g.ey.r === 1180, "9-ball: its own rating (the 8-ball one does not move)", [g.ex, g.ey]);
 
     await sleep(600);
@@ -193,7 +196,10 @@ async function server() {
     const winner = res === C ? D : C, ew = winner.last("elo"), el = res.last("elo");
     ok(!pl.err && ew && el && ew.game === "shashka" && ew.d === 20 && el.d === -20, "shashka: a resignation after 8 moves counts: a win for the other", [pl.err, ew, el]);
     C.send({ t: "bleave" }); D.send({ t: "bleave" }); await sleep(300);
-    m = await board(A, B); pl = await moves(m, 3); A.clear(); B.clear();
+    m = await board(A, B);
+    { const sa = m.ma.seats.find(q => q && q.name === "Ann"), sb = m.ma.seats.find(q => q && q.name === "Bob"), rb = m.ma.seats.find(q => q && q.name === "Bob");
+      ok(sa && sb && sa.elo === ea.r && sb.elo === eb.r && rb, "shashka: the room's seats carry each player's shashka rating (shown next to the names)", [sa && sa.elo, sb && sb.elo, ea.r, eb.r]); }
+    pl = await moves(m, 3); A.clear(); B.clear();
     m.W.send({ t: "bover", room: m.ma.room, winner: m.W === A ? 0 : 1, why: "stuck" }); await A.wait(q => q.t === "bend", 3000); await sleep(200);
     ok(!A.last("elo") && !B.last("elo"), "shashka: a phone that claims a win the rules do not show: nothing", [A.last("elo"), B.last("elo")]);
     A.send({ t: "bleave" }); B.send({ t: "bleave" }); await sleep(300);

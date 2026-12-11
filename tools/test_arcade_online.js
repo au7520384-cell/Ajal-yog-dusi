@@ -67,7 +67,8 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     await sleep(1500);
     const sa = await st(A, "hockey"), sb = await st(B, "hockey");
     ok(sa.q > 10 && sb.q > 10 && sa.st === "play" && sb.st === "play" && sa.to === 3 && sb.to === 3 && sa.sc === "0,0", "states come from the server on both phones (the puck is in play, first to 3)", [sa, sb]);
-    ok(sa.names === "Alice|Bob" && sb.names === "Bob|Alice" && /Alice · Bob/.test(sa.hud) && /First to 3/.test(sa.hud) && /Bob · Alice/.test(sb.hud), "each phone shows its own player first (Alice · Bob / Bob · Alice) and the length", [sa.hud, sb.hud]);
+    ok(sa.names === "Alice|Bob" && sb.names === "Bob|Alice" && /Alice[^·]* · Bob/.test(sa.hud) && /First to 3/.test(sa.hud) && /Bob[^·]* · Alice/.test(sb.hud), "each phone shows its own player first (Alice · Bob / Bob · Alice) and the length", [sa.hud, sb.hud]);
+    ok(/Alice 📈1\D?200 · Bob 📈1\D?200/.test(sa.hud) && /Bob 📈1\D?200 · Alice 📈1\D?200/.test(sb.hud), "the skill rating (Mahorat reytingi) stands next to both names on the hockey HUD (new players: 1 200)", [sa.hud, sb.hud]);
     ok(sa.ml[0][0] < 0 && sb.ml[0][0] < 0 && sa.ml[1][0] > 0 && sb.ml[1][0] > 0, "my end is always the near one: my mallet is on the near half on both phones (the second seat's picture is turned round)", [sa.ml, sb.ml]);
     // the hockey screen has the voice keys of the room
     ok(await A.evaluate(() => !!document.querySelector('#hkScr [data-a="mic"]') && !!document.querySelector('#hkScr [data-a="spk"]') && getComputedStyle(document.querySelector('#hkScr [data-a="mic"]')).display !== "none"), "the screen has the microphone and speaker keys of the room");

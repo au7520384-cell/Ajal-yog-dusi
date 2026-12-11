@@ -2,7 +2,9 @@
 // THE ELO RATING SCREEN on a real phone page and the real server:  node tools/test_elo_ui.js   (B8_ROOT=<repo copy>; about 2 min)
 // The owner (Dec 11): "let us add a rating like theirs (Gramora's national rating), ours nicer; it counts points, it is not reset to 0 like the weekly one, the best stay on it and the others can pass
 // them; 8-ball, 9-ball, shashka, chess, mafia, hockey, Ludo; ours is counted for the whole world, not only Uzbekistan". The server side is server/test_elo.js; this is the page:
-//  - the ratings screen has a 7th, gold tab "📈 Elo"; it opens the Elo screen on the game the ratings screen was showing
+//  - the ratings screen has a 7th, gold tab "📈 Mahorat reytingi" (the skill rating: Dec 11 (12), "Elo" alone did not say it is a rating); it opens the screen on the game the ratings screen was showing,
+//    and the first time it explains the rating (once)
+//  - the ratings next to the names: the billiards match message, a shashka room's seats and the board's player cards; the result window's line "📈 Mahorat reytingi 1 200 → 1 220 +20"
 //  - real matches between real accounts (two raw phones on the server) put the players on the table: rank, rating, games, win %; the page's own account is the gold "me" card (its rating, its rank)
 //  - the 7 games' chips switch the table (9-ball has its own); a game nobody played shows the empty table; my card says how many games I still need
 //  - World / my country: the country's table has only that country's players, its title is the country's name
@@ -32,7 +34,7 @@ async function pool(x, y, rule) {   // x beats y in a played match: the queue, a
   await x.wait(m => m.t === "end", 7000); return x.wait(m => m.t === "elo", 3000);
 }
 const UZ_WORDS = ["Jahon reytingi", "Milliy reyting", "Butun dunyo", "daqiqada yangilanadi", "O'yinchilar", "Partiyalar", "Reytingli", "7 kun", "Eng yuqori", "O'rin", " partiya", "Hali jadvalda",
-  "Hali hech kim", "Jadvalga chiqish", "Dunyo", "Davlat", "reytingi bor", "Botlarga qarshi", "darhol o'zgaradi", "nolga tushmaydi", "Kuchliroq raqib", "Yopish", "Elo reyting"];
+  "Hali hech kim", "Jadvalga chiqish", "Dunyo", "Davlat", "reytingi bor", "Botlarga qarshi", "darhol o'zgaradi", "nolga tushmaydi", "Kuchliroq raqib", "Yopish", "Elo reyting", "Mahorat reytingi", "haqiqiy kuchingiz"];
 const LOOK = () => {   // what the Elo screen shows now
   const tx = s => { const e = document.querySelector(s); return e ? e.textContent.replace(/\s+/g, " ").trim() : null; };
   return { on: document.getElementById("eloScr") && document.getElementById("eloScr").classList.contains("on"), game: ELO_UI.game, scope: ELO_UI.scope, title: tx("#eloTtl"), hero: tx("#eloHero"), me: tx("#eloMe"),
@@ -80,13 +82,18 @@ const FIT = () => {   // labels cut off, columns out of line, sideways overflow
     // ---- the ratings screen: the gold Elo tab opens the Elo screen on the same game
     await p.evaluate(() => go("leader")); await sleep(1200);
     const tab = await p.evaluate(() => { const t = document.getElementById("lbEloTab"), tabs = [...document.querySelectorAll("#leader .lbtabs .tab")]; return t ? { txt: t.textContent, last: tabs[tabs.length - 1] === t, gold: t.classList.contains("elotab"), n: tabs.length, inside: t.getBoundingClientRect().right <= innerWidth + 1 } : null; });
-    ok(tab && tab.txt === "📈 Elo" && tab.last && tab.gold && tab.inside, "the ratings screen has the gold \"📈 Elo\" tab, last, inside the screen", tab);
+    ok(tab && tab.txt === "📈 Mahorat reytingi" && tab.last && tab.gold && tab.inside, "the ratings screen has the gold \"📈 Mahorat reytingi\" tab (the skill rating), last, inside the screen", tab);
     await p.evaluate(() => document.getElementById("lbEloTab").click()); await sleep(1500);
+    const intro = await p.evaluate(() => ({ on: document.getElementById("modal").classList.contains("on"), t: document.getElementById("mTitle").textContent, n: document.querySelectorAll("#mExtra .eloHelp p").length, x: document.getElementById("mExtra").textContent, flag: profile.eloIntro }));
+    ok(intro.on && intro.t === "Mahorat reytingi" && intro.n === 6 && /shaxmatdagi jahon reytingi \(Elo\)/.test(intro.x) && intro.flag === 1, "the first opening explains the rating (what it is: counted like the world chess rating, Elo)", intro);
+    await p.evaluate(() => document.querySelector("#mBtns button").click()); await sleep(400);
+    await p.evaluate(() => go("leader")); await sleep(500); await p.evaluate(() => document.getElementById("lbEloTab").click()); await sleep(1200);
+    ok(!(await p.evaluate(() => document.getElementById("modal").classList.contains("on"))), "...only the first time");
     let L = await p.evaluate(LOOK);
-    ok(L.on && L.game === "eight" && L.scope === "world" && /Elo/.test(L.title) && L.chips.length === 7 && /8-ball/.test(L.chipOn) && /^9-ball/.test(L.chips[1]), "the tab opens the Elo screen: 8-ball (the ratings screen's billiards), the world, 7 games", L);
+    ok(L.on && L.game === "eight" && L.scope === "world" && L.title === "Mahorat reytingi" && L.chips.length === 7 && /8-ball/.test(L.chipOn) && /^9-ball/.test(L.chips[1]), "the tab opens the Elo screen: 8-ball (the ratings screen's billiards), the world, 7 games", L);
     ok(L.rows.length === 3 && L.rows[0].name === "Ann" && L.rows[0].me && L.rows[1].name === "Cat" && L.rows[2].name === "Bob" && L.rows.every(r => /^\d[\d\s]*$/.test(r.rt.replace(/\u00a0|\u202f/g, " "))), "8-ball's world table: Ann first (it is me, gold), then Cat, then Bob", L.rows);
     ok(L.rows[0].wp === "100%" && /2/.test(L.rows[0].n) && L.rows[2].wp === "0%", "a row: games played, win %", L.rows);
-    ok(/1[\s\u00a0\u202f]?239/.test(L.me) && /#1/.test(L.me) && /2 partiya/.test(L.me), "my card: my rating (1 239: +20 against Bob, +19.4 against Cat who was a little behind), my rank #1, my games", L.me);
+    ok(/1[\s\u00a0\u202f]?239Reyting/.test(L.me) && /#1/.test(L.me) && /2 partiya/.test(L.me), "my card (the unit under the big number: Reyting): my rating (1 239: +20 against Bob, +19.4 against Cat who was a little behind), my rank #1, my games", L.me);
     ok(/Jahon reytingi/.test(L.hero) && /Har 1 daqiqada yangilanadi/.test(L.hero) && /3O'yinchilar2Partiyalar3Reytingli/.test(L.hero.replace(/\s/g, "")), "the world's card: its title, when it is drawn again (this server: every 0.4 s, shown as 1 minute), 3 players, 2 matches, 3 rated", L.hero);
     let F = await p.evaluate(FIT);
     ok(F.line && F.line.every(d => d <= 6) && F.ov <= 0 && !F.cut.length && F.side <= 0, "the header lines up with the rows, nothing is cut off, no sideways overflow", F);
@@ -108,8 +115,8 @@ const FIT = () => {   // labels cut off, columns out of line, sideways overflow
     ok(L.game === "shashka" && L.empty && !L.rows.length && /Hali hech kim/.test(emptyTxt) && /kamida 1 ta/.test(emptyTxt), "a game nobody played: the empty table (\"play at least 1 rated game\")", [L, emptyTxt]);
     // ---- the help
     await p.evaluate(() => document.getElementById("eloInfo").click()); await sleep(700);
-    const help = await p.evaluate(() => ({ on: document.getElementById("modal").classList.contains("on"), n: document.querySelectorAll("#mExtra .eloHelp p").length, t: document.getElementById("mExtra").textContent, fit: document.getElementById("mExtra").scrollHeight <= document.getElementById("mExtra").clientHeight + 1 }));
-    ok(help.on && help.n === 6 && /1[\s\u00a0\u202f]?200/.test(help.t) && /har 1 daqiqada/.test(help.t) && /kamida 1 ta/.test(help.t) && /kuniga 3/.test(help.t), "the ⓘ help: 6 lines (start 1 200, the table's period, the minimum of games, 3 a day with one opponent)", help);
+    const help = await p.evaluate(() => ({ on: document.getElementById("modal").classList.contains("on"), title: document.getElementById("mTitle").textContent, n: document.querySelectorAll("#mExtra .eloHelp p").length, t: document.getElementById("mExtra").textContent, fit: document.getElementById("mExtra").scrollHeight <= document.getElementById("mExtra").clientHeight + 1 }));
+    ok(help.on && help.title === "Mahorat reytingi" && /\(Elo\)/.test(help.t) && help.n === 6 && /1[\s\u00a0\u202f]?200/.test(help.t) && /har 1 daqiqada/.test(help.t) && /kamida 1 ta/.test(help.t) && /kuniga 3/.test(help.t), "the ⓘ help: 6 lines (start 1 200, the table's period, the minimum of games, 3 a day with one opponent)", help);
     ok(help.fit, "the help fits a 915x412 phone without scrolling", help);
     await p.evaluate(() => document.querySelector("#mBtns button").click()); await sleep(500);
 
@@ -128,12 +135,39 @@ const FIT = () => {   // labels cut off, columns out of line, sideways overflow
       ok(be && be.game === "eight" && be.d < 0, "Bob is told his loss", { be, bob: Bo.msgs.map(m => m.t + (m.reason ? ":" + m.reason : "")), page: await p.evaluate(() => ({ mode, scr: (document.querySelector(".screen.on") || {}).id })) });
       await sleep(900);
       const t = await p.evaluate(() => ({ toast: [...document.querySelectorAll("#toasts > *, .toast")].map(e => e.textContent.replace(/\s+/g, " ").trim()).join(" | "), mine: ELO_UI.mine && ELO_UI.mine.eight }));
-      ok(/8-ball/.test(t.toast) && /\+\d/.test(t.toast) && /Elo/.test(t.toast) && t.mine && t.mine.r > 1240 && t.mine.n === 3, "the page is told at once: a toast \"8-ball: <rating> (+<points>)\", its rating is the new one", t);
-      await p.evaluate(() => { if (typeof game !== "undefined" && game && game.net) try { leaveGame && leaveGame(); } catch (e) {} go("eloScr"); }); await sleep(1800);
+      ok(/8-ball/.test(t.toast) && /\+\d/.test(t.toast) && /Mahorat reytingi/.test(t.toast) && t.mine && t.mine.r > 1240 && t.mine.n === 3, "the page is told at once: a toast \"8-ball: <rating> (+<points>)\", its rating is the new one", t);
+      const fo = await p.evaluate(async () => { const f = await window.__fo; return f && f.net ? { elo: f.net.elo, seat: f.net.seat } : null; });
+      ok(fo && Array.isArray(fo.elo) && fo.elo[fo.seat] === 1239 && fo.elo[1 - fo.seat] === bm.elo[bm.seat] && bm.elo[bm.seat] < 1200, "the match message brings both ratings (mine 1 239, Bob's): shown next to the names", { fo, bob: bm.elo });
+      const hud = await p.evaluate(async () => { const f = await window.__fo; earlyNet.length = 0; /* (the test's bare "shot"s of this match are not replayed) */ startMatch("ai", CITIES[0], f.opp, f.net); await new Promise(r => setTimeout(r, 400)); const e = game.players.map(q => q.elo); game.over = true; return e; });
+      ok(hud[0] === 1239 && hud[1] === fo.elo[1 - fo.seat], "the match's players carry the ratings (the panel draws them next to the names)", hud);
+      await p.evaluate(() => resultScreen(true, "", {name: "Bob", avatar: 2, frame: 0}, 0, [{label: "Menyu", cls: "gray", fn: () => {}}])); await sleep(900);
+      const rl = await p.evaluate(() => { const r = document.querySelector("#resList .rrow.eloRow"); return r ? r.textContent.replace(/[\s\u00a0\u202f]+/g, " ").trim() : null; });
+      ok(rl && rl.includes("Mahorat reytingi") && rl.includes(`1 239 → ${(t.mine.r + "").replace(/\B(?=(\d{3})+$)/g, " ")}`) && /\+\d/.test(rl), "the result screen shows \"📈 Mahorat reytingi 1 239 → <new> +<points>\"", rl);
+      await p.evaluate(() => { toMenu(); go("eloScr"); }); await sleep(1800);
       L = await p.evaluate(LOOK);
       const r = Math.round(t.mine ? t.mine.r : 0);
       ok(L.on && L.rows[0] && L.rows[0].me && /3 partiya/.test(L.me) && L.me.replace(/[\s\u00a0\u202f]/g, "").includes(String(r)), "the card and the table show the new rating and 3 games", { L, r });
       Bo.ws.close();
+    }
+
+    // ---- a shashka room with Bob: the ratings next to the names (the room's seats, the board's cards), the result window's line
+    {
+      await p.evaluate(() => { toMenu("mini"); shPick(); }); await sleep(700);
+      await p.evaluate(() => document.querySelector('#mExtra [data-id="online"]').click()); await sleep(600);
+      await p.evaluate(() => document.querySelector('#brRoom [data-a="create"]').click()); await sleep(1500);
+      const code = await p.evaluate(() => (document.querySelector("#brRoom .tn-codev") || {}).textContent || "");
+      const Bo = client(acc.Bob); await Bo.open(); Bo.send({ t: "bjoin", code, cue: "start" }); await sleep(1500);
+      const seats = await p.evaluate(() => [...document.querySelectorAll("#brRoom .tn-seat:not(.free)")].map(e => ({ nm: e.querySelector("b").textContent, elo: (e.querySelector(".eloTag") || {}).textContent })));
+      ok(/^[A-Z2-9]{4}$/.test(code) && seats.length === 2 && seats.every(x => (x.elo || "").replace(/[\s\u00a0\u202f]/g, "") === "1200"), "the room's seats show each player's shashka rating (a new player: 1 200)", { code, seats });
+      await p.evaluate(() => document.querySelector('#brRoom [data-a="start"]').click()); await sleep(2500);
+      const cards = await p.evaluate(() => ({ on: SHU.on && SHU.mode === "online", tags: [...document.querySelectorAll("#shScr .sh-nm .eloTag")].map(e => e.textContent) }));
+      ok(cards.on && cards.tags.length === 2 && cards.tags.every(x => x.replace(/[\s\u00a0\u202f]/g, "") === "1200"), "the board's player cards show both ratings next to the names", cards);
+      ok(await p.evaluate(() => eloResWhere("shashka") === null), "...no result line while the match is on");
+      await p.evaluate(() => shEndNow(SHU.my, "resign")); await sleep(1800);
+      await p.evaluate(() => eloOnPush({ t: "elo", game: "shashka", r: 1220, d: 20, n: 1, s: 1, min: 1 })); await sleep(500);
+      const rw = await p.evaluate(() => ({ on: document.getElementById("modal").classList.contains("on"), line: ((document.querySelector("#mExtra .eloRes") || {}).textContent || "").replace(/[\s\u00a0\u202f]+/g, " ").trim(), up: !!document.querySelector("#mExtra .eloRes em.up") }));
+      ok(rw.on && rw.line.includes("Mahorat reytingi") && rw.line.includes("1 200 → 1 220") && rw.line.includes("+20") && rw.up, "the result window shows \"📈 Mahorat reytingi 1 200 → 1 220 +20\" (green)", rw);
+      await p.evaluate(() => { document.getElementById("modal").classList.remove("on"); shClose(); }); Bo.ws.close(); await sleep(600);
     }
 
     // ---- 16 languages: no Uzbek left, nothing cut off, at two phone sizes
@@ -143,13 +177,17 @@ const FIT = () => {   // labels cut off, columns out of line, sideways overflow
       await p.setViewportSize({ width: w, height: h }); await sleep(500);
       for (const l of langs) {
         const r = await p.evaluate(async l => {
-          applyLang(l); go("eloScr"); await new Promise(r => setTimeout(r, 350));
+          applyLang(l); go("leader"); await new Promise(r => setTimeout(r, 300));
+          const t = document.getElementById("lbEloTab"), tr = t.getBoundingClientRect(), row = t.parentNode;
+          const tab = { txt: t.textContent, inside: tr.right <= innerWidth + 1 && tr.left >= -1, cut: t.scrollWidth > t.clientWidth + 1, row: row.scrollWidth > row.clientWidth + 1 };
+          go("eloScr"); await new Promise(r => setTimeout(r, 350));
           const scr = document.getElementById("eloScr").innerText; eloHelp(); await new Promise(r => setTimeout(r, 150));
           const hlp = document.getElementById("mTitle").textContent + " " + document.getElementById("mExtra").innerText; document.getElementById("modal").classList.remove("on");
-          return { scr, hlp };
+          return { scr, hlp, tab };
         }, l);
         const F2 = await p.evaluate(FIT);
         if (l !== "uz") { const left = UZ_WORDS.filter(s => (r.scr + " " + r.hlp).includes(s)); ok(!left.length, `${l} ${w}x${h}: no Uzbek text left`, left); }
+        ok(r.tab.inside && !r.tab.cut && (l === "uz" || !r.tab.txt.includes("Mahorat")), `${l} ${w}x${h}: the gold tab "${r.tab.txt}" is inside the screen, not cut off`, r.tab);
         ok(!F2.cut.length && F2.side <= 0 && F2.ov <= 2 && (!F2.line || F2.line.every(d => d <= 6)), `${l} ${w}x${h}: nothing cut off, the columns line up, no sideways overflow`, F2);
       }
     }
