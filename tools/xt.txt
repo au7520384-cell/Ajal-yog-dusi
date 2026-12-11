@@ -2179,3 +2179,13 @@ Bir katakdagi 2 ta tosh devor bo'ladi: raqib undan o'tolmaydi‖2 tokens on one 
 Vaqt tugadi!‖Time's up!|Время вышло!|Süre doldu!|¡Se acabó el tiempo!|O tempo acabou!|انتهى الوقت!|Waktu habis!|समय समाप्त!|Temps écoulé !|Zeit ist um!|시간 종료!|時間切れ！|时间到！|หมดเวลา!|Hết giờ!
 {0} ochko‖{0} pts|{0} очк.|{0} puan|{0} pts|{0} pts|{0} نقطة|{0} poin|{0} अंक|{0} pts|{0} Pkt.|{0}점|{0}点|{0}分|{0} แต้ม|{0} điểm
 {0} birinchi bo'lib urdi!‖{0} captured first!|{0} сбил первым!|{0} ilk kıran oldu!|¡{0} capturó primero!|{0} capturou primeiro!|{0} أسقط أولًا!|{0} memakan duluan!|{0} ने पहले काटा!|{0} a pris en premier !|{0} hat zuerst geschlagen!|{0} 님이 먼저 잡았습니다!|{0}が先に取った！|{0} 率先吃子！|{0} กินได้ก่อน!|{0} đá quân trước!
+Sovg'alar markazi‖Gift center|Центр подарков|Hediye merkezi|Centro de regalos|Central de presentes|مركز الهدايا|Pusat hadiah|उपहार केंद्र|Centre de cadeaux|Geschenkcenter|선물 센터|ギフトセンター|礼物中心|ศูนย์ของขวัญ|Trung tâm quà tặng
+Pomidor‖Tomato|Помидор|Domates|Tomate|Tomate|طماطم|Tomat|टमाटर|Tomate|Tomate|토마토|トマト|番茄|มะเขือเทศ|Cà chua
+Tuxum‖Egg|Яйцо|Yumurta|Huevo|Ovo|بيضة|Telur|अंडा|Œuf|Ei|달걀|たまご|鸡蛋|ไข่|Trứng
+Bolg'a‖Hammer|Молоток|Çekiç|Martillo|Martelo|مطرقة|Palu|हथौड़ा|Marteau|Hammer|망치|ハンマー|锤子|ค้อน|Búa
+Bayram‖Party|Праздник|Parti|Fiesta|Festa|احتفال|Pesta|पार्टी|Fête|Party|파티|パーティー|派对|ปาร์ตี้|Tiệc
+Qarsak‖Applause|Аплодисменты|Alkış|Aplausos|Aplausos|تصفيق|Tepuk tangan|तालियाँ|Applaudissements|Applaus|박수|拍手|鼓掌|ปรบมือ|Vỗ tay
+O'pich‖Kiss|Поцелуй|Öpücük|Beso|Beijo|قبلة|Cium|चुंबन|Bisou|Kuss|뽀뽀|キス|飞吻|จุ๊บ|Nụ hôn
+Shippak‖Slipper|Тапок|Terlik|Chancla|Chinelo|شبشب|Sandal|चप्पल|Pantoufle|Hausschuh|슬리퍼|スリッパ|拖鞋|รองเท้าแตะ|Dép
+Qor to'pi‖Snowball|Снежок|Kartopu|Bola de nieve|Bola de neve|كرة ثلج|Bola salju|बर्फ़ का गोला|Boule de neige|Schneeball|눈덩이|雪玉|雪球|ก้อนหิมะ|Quả cầu tuyết
+Kimga‖To|Кому|Kime|Para|Para|إلى|Untuk|किसे|À|An|받는 사람|宛先|送给|ถึง|Gửi

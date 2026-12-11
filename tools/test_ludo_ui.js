@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Ludo on the page, end to end:  node tools/test_ludo_ui.js   (B8_ROOT=<repo copy>; SHOT=dir saves pictures; about 3 minutes; the real server + 2 Chromium phones, 915 x 412)
 // The owner (Dec 10): "take the table tennis out, put Ludo in: 2 or 4 players, modes, entry / win coins, an online search like shashka / chess / mafia / hockey, the ads like the billiards".
-//  - the way in: the Ludo card of the row of five (mini-games) opens the list (against bots 2 / 4, one phone, online); a bot row asks the mode (classic / quick / kill, as rows)
+//  - the way in: the Ludo card of the row of five (mini-games) opens the list (against bots 2 / 4, one phone, online); a bot row asks the mode in the owner's window (Dec 11: the gold emblem, six colored rows, the gold key; X / Back close it)
 //  - against a bot: the screen (board, two cards, the dice), a TAP on the dice throws it, a tap on a lit token moves it, the bot plays its turns; the match ends with the result window
 //  - online: the Online row opens the room window with the chips of the players (2 / 4) and the mode; the host makes a room, the friend types the code in the 🔑 box; Start opens the Ludo screen on both phones;
+//    (Dec 11 (2)) the big cards, the 💬 chat (quick phrases, a typed line, Back) and the 🎁 gift center (12 gifts, the price, too few coins) against the bot; online a chat line and a gift reach the other phone
 //    each phone taps only on its own turn (the server throws the dice and moves the tokens: lact / lview); both phones show the same board all the way; the result window on both; the weekly board counts the win
 const { chromium } = require("playwright"), { spawn } = require("child_process"), path = require("path"), fs = require("fs"), os = require("os");
 const sleep = ms => new Promise(r => setTimeout(r, ms)), ROOT = process.env.B8_ROOT || path.resolve(__dirname, ".."), SHOT = process.env.SHOT || "";
@@ -54,16 +55,70 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     ok(list.rows.join() === "b2,b4,local,online" && /Ludo/.test(list.title), "the Ludo list: against bots 2 / 4 players, one phone, online", list);
     await shot(A, "01_list");
     await A.evaluate(() => document.querySelector('#mExtra [data-id="b2"]').click()); await sleep(600);
-    const modes = await A.evaluate(() => [...document.querySelectorAll("#mExtra [data-gm]")].map(r => [r.dataset.gm, r.querySelector(".nm b").textContent, (r.querySelector(".pro-sub") || {}).textContent || ""]));
+    const modes = await A.evaluate(() => [...document.querySelectorAll("#ldModes.on [data-gm]")].map(r => [r.dataset.gm, r.querySelector(".ldpk-tx b").textContent, (r.querySelector(".ldpk-tx small") || {}).textContent || ""]));
     ok(modes.map(m => m[0]).join() === "classic,quick,kill,hunt,wall,blitz" && modes.every(m => m[1] && m[2].length > 10), "a bot row asks the mode: six rows (classic / quick / kill / hunt / wall / blitz), each with its name and what is different", modes);
+    await sleep(900);   // (the window's own entrance)
+    { const w = await A.evaluate(() => { const el = document.getElementById("ldModes"), R = n => n.getBoundingClientRect(), W = el.clientWidth, H = el.clientHeight, inside = n => { const r = R(n); return r.left >= -1 && r.top >= -1 && r.right <= W + 1 && r.bottom <= H + 1 && r.width > 4; };
+        const rows = [...el.querySelectorAll("[data-gm]")], txt = rows.map(r => r.querySelector(".ldpk-tx")), hit = n => { const r = n.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width * 0.6, r.top + r.height / 2); return !!e && n.contains(e); };
+        return { modal: document.getElementById("modal").classList.contains("on"), art: ["ldpk_hdr", "ldpk_btn", "ldpk_x", "ldpk_r1", "ldpk_r6", "ldpk_ctl"].every(k => typeof IMG[k] === "string" && (IMG[k].startsWith("data:image/") || /\.(webp|png|jpe?g)(\?|$)/.test(IMG[k]))),
+          all: [...rows, el.querySelector(".ldpk-hdr"), el.querySelector(".ldpk-btn"), el.querySelector(".ldpk-x"), el.querySelector(".ldpk-frame")].every(inside), hits: rows.every(hit),
+          fits: txt.every(t => { const s = t.querySelector("small"), b = t.querySelector("b"); return s.scrollHeight <= s.clientHeight + 1 && b.scrollWidth <= b.clientWidth + 1; }),
+          rib: el.querySelector(".ldpk-rib").textContent, key: el.querySelector(".ldpk-btn").textContent.trim(), keyFs: parseFloat(getComputedStyle(el.querySelector(".ldpk-pl")).fontSize), bi: getComputedStyle(rows[0].firstChild).borderImageSource.slice(0, 20) }; });
+      ok(!w.modal && w.art && w.all && w.hits && w.fits && /2/.test(w.rib) && w.key === "Close" && w.keyFs >= 11 && /^url\("(data:image|http)/.test(w.bi), "the mode window is the owner's picture: the emblem with the subtitle, six art rows (a tap reaches each), the gold 'Close' key and the X, all on the screen, every text fits", w); }
     await shot(A, "02_modes");
+    await A.evaluate(() => document.querySelector("#ldModes .ldpk-x").click()); await sleep(300);
+    ok(await A.evaluate(() => !document.getElementById("ldModes").classList.contains("on") && !LDPK && !LDU.on), "the X closes the mode window (no match starts)");
+    await A.evaluate(() => ldAskMode({ mode: "bot", n: 2 })); await sleep(300);
+    await A.evaluate(() => history.back()); await sleep(500);
+    ok(await A.evaluate(() => !document.getElementById("ldModes").classList.contains("on") && !LDPK && !LDU.on), "Back closes the mode window as it closes a pop-up");
+    await A.evaluate(() => ldAskMode({ mode: "bot", n: 2 })); await sleep(700);
 
     // ------------------------------------------------------------------ against a bot (quick): the taps play the match to its end
-    await A.evaluate(() => document.querySelector('#mExtra [data-gm="quick"]').click());
+    await A.evaluate(() => document.querySelector('#ldModes [data-gm="quick"]').click());
     ok(await until(() => A.evaluate(() => LDU.on && LDU.mode === "bot" && LDU.n === 2 && LDU.gm === "quick" && document.getElementById("ldScr").classList.contains("on")), 8000), "the quick mode against one bot opens the Ludo screen");
     { const ui = await A.evaluate(() => ({ cards: [...document.querySelectorAll("#ldScr .ld-card")].filter(c => getComputedStyle(c).display !== "none" && c.getBoundingClientRect().width > 20).length, names: [...document.querySelectorAll("#ldScr .ld-card .ld-nm b")].map(x => x.textContent).filter(Boolean), cv: [LDU.cv.width, LDU.cv.height] }));
       ok(ui.cards === 2 && ui.names.includes("Alice") && ui.cv[0] > 200, "two players' cards (mine: Alice) and the board", ui); }
     await sleep(1200); await shot(A, "03_bot_start");
+    // ------------------------------------------------------------------ Dec 11 (2): the big cards (flag + name, the avatar, the dice box beside it, my coins), the chat and the gift center
+    { const c = await A.evaluate(() => { const R = e => e.getBoundingClientRect(), cs = [...document.querySelectorAll("#ldScr .ld-card.on")];
+        const hit = e => { if (!e) return false; const r = R(e), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.width > 20 && !!t && (t === e || e.contains(t)); };
+        const cross = (a, b) => !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
+        const me = cs.find(x => ldMine(+x.dataset.s)), bot = cs.find(x => !ldMine(+x.dataset.s)), keys = [...document.querySelectorAll("#ldScr .ld-side .ld-b, #ldScr .ld-info")].filter(e => R(e).width > 0).map(R);
+        return { ava: LDU.ava, n: cs.length, onScr: cs.every(x => { const r = R(x); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5; }),
+          avIn: cs.every(x => { const a = R(x.querySelector(".ld-av")), r = R(x); return a.width >= 60 && a.left >= r.left && a.right <= r.right && a.top >= r.top && a.bottom <= r.bottom; }),
+          dsIn: cs.every(x => { const a = R(x.querySelector(".ld-ds")), r = R(x); return a.width > 40 && a.left >= r.left && a.right <= r.right; }),
+          clear: cs.every((x, i) => cs.every((y, j) => i === j || !cross(R(x), R(y))) && keys.every(k => !cross(R(x), k))),
+          chat: hit(me && me.querySelector('[data-a="chat"]')), gift: hit(bot && bot.querySelector('[data-a="gift"]')), coins: (me.querySelector(".ld-st").textContent || "").replace(/\D/g, "") === String(profile.coins), bot: bot && +bot.dataset.s }; });
+      ok(c.n === 2 && c.ava >= 60 && c.onScr && c.avIn && c.dsIn && c.clear, "the big cards: avatars of " + c.ava + " px and the dice box inside each card, all on the screen, no card over another or over the keys", c);
+      ok(c.chat && c.gift && c.coins, "my card has the 💬 key and my coins, the bot's card the 🎁 key (a finger reaches both)", c);
+      const tapKey = async sel => { const r = await A.evaluate(q => { const e = document.querySelector(q); if (!e) return null; const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, sel); return r ? tapAt(A, r[0], r[1]) : ""; };
+      // the chat: a quick phrase, a typed line (a bubble on my card), Back closes it
+      await tapKey('#ldScr .ld-card.on [data-a="chat"]'); await sleep(500);
+      const ch = await A.evaluate(() => { const p = document.getElementById("ldChatP"); if (!p) return null; const r = p.getBoundingClientRect(); return { q: p.querySelectorAll(".ld-qp [data-m]").length, e: p.querySelectorAll(".ld-em [data-m]").length, inp: !!p.querySelector(".ld-ty input"), in: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth }; });
+      ok(ch && ch.q >= 6 && ch.e >= 6 && ch.inp && ch.in, "💬 opens the chat: quick phrases, emojis and a text box, all on the screen", ch);
+      const qp = await A.evaluate(() => { const b = document.querySelector("#ldChatP .ld-qp [data-m]"); b.click(); return b.textContent; }); await sleep(400);
+      const bub = () => A.evaluate(() => { const c = [...document.querySelectorAll("#ldScr .ld-card.on")].find(x => ldMine(+x.dataset.s)), b = c && c.querySelector(".ld-bub.on"); return b ? b.textContent : ""; });
+      ok(!(await A.evaluate(() => !!document.getElementById("ldChatP"))) && (await bub()) === qp, "a quick phrase: the panel closes, the phrase shows in a bubble on my card", [qp, await bub()]);
+      await sleep(800); await A.evaluate(() => ldChatOpen()); await sleep(300);
+      await A.evaluate(() => { const i = document.querySelector("#ldChatP input"); i.value = "<b>nice</b> game"; document.querySelector("#ldChatP .ld-ty button").click(); }); await sleep(400);
+      ok((await bub()) === "bnice/b game", "a typed line shows as plain text in my bubble (no markup)", await bub());
+      await sleep(800); await A.evaluate(() => ldChatOpen()); await sleep(300); await A.evaluate(() => history.back()); await sleep(500);
+      ok(await A.evaluate(() => !document.querySelector("#ldScr .ld-pan") && LDU.on && !document.getElementById("modal").classList.contains("on")), "Back closes the chat panel (the match goes on, no menu)");
+      // the gift center: 12 gifts, the bot chosen; a tomato costs 50 coins and flies to the bot; the rose is free; too few coins: the key is off
+      await tapKey('#ldScr .ld-card.on [data-a="gift"]'); await sleep(500);
+      const gp = await A.evaluate(() => { const p = document.getElementById("ldGiftP"); if (!p) return null; const r = p.getBoundingClientRect(); return { n: p.querySelectorAll(".ld-gt").length, to: [...p.querySelectorAll("[data-to].on")].map(x => +x.dataset.to), free: !!p.querySelector('.ld-gt[data-g="rose"] .free'), in: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth, cn: p.querySelector(".ld-cn .v").textContent.replace(/\D/g, "") === String(profile.coins) }; });
+      ok(gp && gp.n === 12 && gp.to.join() === String(c.bot) && gp.free && gp.in && gp.cn, "🎁 on the bot's card opens the gift center: 12 gifts (the rose free), the bot chosen, my coins, all on the screen", gp);
+      await shot(A, "03b_gift_center");
+      const c0 = await A.evaluate(() => profile.coins);
+      await A.evaluate(() => { document.querySelector('#ldGiftP [data-g="tomato"]').click(); document.querySelector("#ldGiftP .ld-send").click(); }); await sleep(250);
+      const fl = await A.evaluate(() => ({ fly: !!document.querySelector("#ldFx .ld-fly"), pan: !!document.getElementById("ldGiftP"), coins: profile.coins }));
+      ok(fl.fly && !fl.pan && fl.coins === c0 - 50, "Send: the panel closes, the tomato flies and 50 coins come off", { ...fl, c0 });
+      ok(await until(() => A.evaluate(() => !!document.querySelector("#ldFx .ld-splat")), 2500, 60), "...and it splats on the bot's avatar");
+      await sleep(1300); ok(await A.evaluate(b => ldGiftSend("rose", b) && profile.coins, c.bot) === c0 - 50, "the rose costs nothing");
+      await sleep(1300); await A.evaluate(() => { profile.coins = 20; ldUI(); ldGiftOpen(-5); document.querySelector('#ldGiftP [data-g="gem"]').click(); }); await sleep(200);
+      const poor = await A.evaluate(b => ({ off: document.querySelector("#ldGiftP .ld-send").disabled, tile: document.querySelector('#ldGiftP [data-g="gem"]').classList.contains("poor"), sent: ldGiftSend("gem", b), coins: profile.coins, toast: (window.__toasts || []).slice(-1)[0] }), c.bot);
+      ok(poor.off && poor.tile && !poor.sent && poor.coins === 20 && /coins/i.test(poor.toast || ""), "too few coins: the gem's key is off, nothing is paid, 'Not enough coins'", poor);
+      await A.evaluate(c => { ldPanClose(); profile.coins = c; save(); ldUI(); }, c0 - 50); await sleep(300); }
     { let taps = 0, rolls = 0, moves = 0; const t0 = Date.now();
       while (Date.now() - t0 < 300000) { const s = await state(A); if (!s || s.over) break; const a = await act(A); if (a) { taps++; if (a.startsWith("roll")) rolls++; else moves++; } await sleep(a ? 250 : 120); }   // (about a minute; the last square wants an exact roll: give it time)
       const s = await state(A); ok(s && s.over && s.over.why === "home", "the match against the bot is played to its end (a token home)", s && (s.over || { tok: s.tok, no: s.no, turn: s.turn, phase: s.phase, busy: s.busy, secs: Math.round((Date.now() - t0) / 1000) }));
@@ -98,6 +153,13 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       ok(c[0].names.join() === c[1].names.join() && c[0].names.includes("Alice") && c[0].names.includes("Bob"), "both phones list the same two players", c);
       ok(c.every(x => (x.rot + x.my) % 4 === 3), "each phone turns the board so that ITS colour is the bottom-left corner", c); }
     await sleep(1500); await shot(A, "07_online_A"); await shot(B, "08_online_B");
+    // the chat line and a gift go through the server to the other phone (Dec 11 (2))
+    { await A.evaluate(() => ldChatSend("hello friends"));
+      ok(await until(() => B.evaluate(() => [...document.querySelectorAll("#ldScr .ld-card.on .ld-bub.on")].some(b => b.textContent === "hello friends" && !ldMine(+b.closest(".ld-card").dataset.s))), 5000), "online: a chat line written on one phone shows in a bubble on the friend's card on the other");
+      const c0 = await A.evaluate(() => profile.coins);
+      ok(await A.evaluate(() => ldGiftSend("egg", LDU.net.seat ^ 1)), "online: the gift is sent");
+      ok(await until(() => B.evaluate(() => !!document.querySelector("#ldFx .ld-fly, #ldFx .ld-splat")), 4000, 50), "...it flies on the friend's phone too");
+      ok(await A.evaluate(c => profile.coins === c - 50, c0), "...and its price came off the sender's coins only"); await sleep(2500); }
     // a finger reaches every key (the board's canvas fills the screen: the keys, the cards and the dice must lie above it) and the column of keys stays clear of the corner cards
     { const k = await A.evaluate(() => { const out = {}; for (const sel of ['[data-a="x"]', '[data-a="snd"]', '[data-a="mic"]', '[data-a="spk"]', "#ldDice"]) { const e = document.querySelector("#ldScr " + sel), r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); out[sel] = r.width > 20 && !!t && (t === e || e.contains(t)); }
         const side = document.querySelector("#ldScr .ld-l").getBoundingClientRect(); out.clear = [...document.querySelectorAll("#ldScr .ld-card.on")].every(c => { const r = c.getBoundingClientRect(); return r.right <= side.left || r.left >= side.right || r.bottom <= side.top || r.top >= side.bottom; }); return out; });

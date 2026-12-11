@@ -2769,7 +2769,8 @@ const ARC = require("./arcade.js");   // online air hockey: the server plays the
 const BG_MAX = {shashka: 2, magic: 2, mafia: 8, hockey: 2, ludo: 4};   // (ludo: 2 or 4 seats, the host chooses: bcreate)
 const arcRooms = new Set();   // the rooms whose match is being played right now
 const BROOM_GRACE = +process.env.BROOM_GRACE_MS || 30e3, BROOM_OPEN_GRACE = +process.env.BROOM_OPEN_GRACE_MS || 3 * 60e3;
-const BG_T = new Set(["bcreate", "bjoin", "bleave", "bstart", "bsearch", "bmove", "bover", "boffer", "brematch", "bresume", "bvoice", "mact", "ainp", "lact"]);
+const BG_T = new Set(["bcreate", "bjoin", "bleave", "bstart", "bsearch", "bmove", "bover", "boffer", "brematch", "bresume", "bvoice", "mact", "ainp", "lact", "ldchat", "ldgift"]);
+const LD_GIFT_IDS = new Set(["rose", "kiss", "clap", "tomato", "egg", "hammer", "slipper", "snow", "party", "bomb", "crown", "gem"]);   // the Ludo gift center's things (the page pays for them with its coins)
 const bHere = (r, i) => !!r.uids[i], bLive = (r, i) => bHere(r, i) && !r.away[i] && r.seats[i] && r.seats[i].readyState === 1;
 const bPresent = r => [...r.uids.keys()].filter(i => bHere(r, i));
 function bPub(r) { return {t: "broom", code: r.code, game: r.game, max: r.max, state: r.state, host: r.host, stake: r.stake | 0, to: r.to | 0, mode: r.mode || undefined, srch: 1, search: r.search && r.state === "open" ? 1 : 0, sat: r.search && r.state === "open" ? Date.now() - r.search : 0, id: r.state === "run" ? r.id : "", seats: [...r.uids.keys()].map(i => r.uids[i] ? {...pubProfile(r.prof[i]), uid: r.uids[i], away: r.away[i] ? 1 : 0} : null)}; }
@@ -3205,6 +3206,17 @@ function boardMessage(ws, m, u) {
   if (r.state !== "run") return;
   if (m.t === "mact") return r.game === "mafia" ? mfAct(r, seat, m) : undefined;
   if (m.t === "lact") return r.game === "ludo" ? ldAct(r, seat, m) : undefined;
+  if (m.t === "ldchat" || m.t === "ldgift") {   // a Ludo match's chat line / a thrown gift: to the other seats (the bots have no phone)
+    if (r.game !== "ludo") return;
+    if (m.t === "ldchat") {
+      if (!bucket(ws, "ldchat", 6, 1500)) return;
+      const msg = cleanChat(String(m.msg || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 40)); if (!msg) return;
+      return bToAll(r, {t: "ldchat", room: r.id, s: seat, msg}, seat);
+    }
+    if (!bucket(ws, "ldgift", 5, 2000)) return;
+    const g = String(m.g || ""), to = Number.isInteger(m.to) ? m.to : -2; if (!LD_GIFT_IDS.has(g) || to < -1 || to >= r.max || to === seat) return;
+    return bToAll(r, {t: "ldgift", room: r.id, s: seat, to, g}, seat);
+  }
   if (r.game === "ludo") return;   // (a Ludo match has no moves to relay, no draw offers: the server plays it)
   if (m.t === "ainp") {   // an arcade match: where the finger wants the mallet / the racket (the server moves it, with the same speed limit as the phone)
     if (!r.arc || !bucket(ws, "ainp", 90, 12)) return; r.arc.input(seat, m); return;   // (a phone sends at most one every 33 ms = 30 a second: the limit is 90 at once, then one more every 12 ms = 83 a second. It was "100, 1000" = ONE a second after the first 100: a finger that moved for 4 seconds used the 100 up and every later message - the racket, the toss, the strike - was thrown away)

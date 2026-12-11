@@ -9,6 +9,7 @@
 //  - a turn that runs out is played for the seat; the third in a row a friendly seat is played by a bot until its player taps again; a stake seat is out
 //  - leaving: a friendly seat is taken by a bot (the match goes on); a stake seat is out; the last player left wins
 //  - a stake match never has bots, holds every entry, pays the winner 90% of the pool; a match ended by leaving in its first moves moves no coins
+//  - (Dec 11 (2)) ldchat / ldgift: a line of the match chat and a thrown gift go to the other seats only (no markup, 40 characters, a known gift to a seat in the room), a flood is cut
 //  - the weekly board counts a win by bringing the tokens home against another real player; bresume brings back the match and its state
 const { spawn } = require("child_process"), path = require("path"), fs = require("fs"), os = require("os");
 const sleep = ms => new Promise(r => setTimeout(r, ms)), ROOT = process.env.B8_ROOT || path.resolve(__dirname, ".."), P = +process.env.TEST_PORT || 8815, base = `http://localhost:${P}`;
@@ -199,6 +200,24 @@ function client(acct, name) {
       const W = e && (e.winner === C.seat ? C : D); ok(W && await wins(W) === (W === C ? g0[0] : g0[1]) + 1, "...and it is a weekly win", W && [await wins(W), g0]);
       await C.leave(); await D.leave(); }
 
+
+    // ------------------------------------------------------------------ Dec 11 (2): the match chat and the gift center: the server passes them to the OTHER seats only, cleaned and checked
+    { const rc = await C.room({ n: 2, mode: "classic" }); D.clear(); D.send({ t: "bjoin", code: rc.code, cue: "start", tbl: "" }); await D.wait(m => m.t === "broom" && m.seats.every(Boolean), 3000);
+      C.clear(); D.clear(); C.send({ t: "bstart" }); const mc = await C.wait(m => m.t === "bmatch", 3000); await D.wait(m => m.t === "bmatch", 3000);
+      C.seat = seatIn(mc, C); D.seat = seatIn(mc, D); await sleep(200); C.clear(); D.clear();
+      C.send({ t: "ldchat", msg: "<i>hi</i> " + "x".repeat(80) }); const lc = await D.wait(m => m.t === "ldchat", 2000); await sleep(200);
+      ok(lc && lc.s === C.seat && lc.room === mc.room && !/[<>]/.test(lc.msg) && lc.msg.length <= 40 && /^ihi\/i x/.test(lc.msg), "ldchat: the other seat gets the line (the sender's seat, no markup, at most 40 characters)", lc);
+      ok(!C.msgs.some(m => m.t === "ldchat"), "...the sender does not get its own line back");
+      C.send({ t: "ldgift", to: D.seat, g: "tomato" }); const lg = await D.wait(m => m.t === "ldgift", 2000);
+      ok(lg && lg.s === C.seat && lg.to === D.seat && lg.g === "tomato" && lg.room === mc.room, "ldgift: a gift to a seat reaches the others", lg);
+      await sleep(2100); D.clear();
+      for (const bad of [{ to: -1, g: "knife" }, { to: C.seat, g: "rose" }, { to: 9, g: "rose" }, { to: "1", g: "rose" }, { to: -2, g: "rose" }]) C.send({ t: "ldgift", ...bad });
+      await sleep(400); ok(!D.msgs.some(m => m.t === "ldgift"), "an unknown gift, a gift to oneself, to a seat not in the room, a seat that is not a number: not passed on", D.msgs.filter(m => m.t === "ldgift"));
+      await sleep(2100); D.clear(); for (let i = 0; i < 9; i++) C.send({ t: "ldgift", to: -1, g: "rose" }); await sleep(500);
+      const n = D.msgs.filter(m => m.t === "ldgift").length; ok(n >= 1 && n <= 5, "a flood of gifts is cut (at most 5 in 2 s): " + n + " of 9 passed", n);
+      await sleep(1600); D.clear(); for (let i = 0; i < 10; i++) C.send({ t: "ldchat", msg: "spam " + i }); await sleep(500);
+      const k = D.msgs.filter(m => m.t === "ldchat").length; ok(k >= 1 && k <= 6, "a flood of chat lines is cut (at most 6 in 1.5 s): " + k + " of 10 passed", k);
+      await C.leave(); await D.leave(); }
     // ------------------------------------------------------------------ the weekly board answers for Ludo
     { const b = (await api(A3.acct, "/api/gboard?game=ludo")).j; ok(b && b.game === "ludo" && String(b.prizes) === "150,100,50" && b.total >= 1, "/api/gboard?game=ludo: the board, the prizes 150 / 100 / 50, the win of the stake match", b); }
     ok(!/TypeError|ReferenceError|SyntaxError/.test(errs), "the server logged no error", errs.slice(0, 600));
