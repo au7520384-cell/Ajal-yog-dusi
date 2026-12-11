@@ -4151,7 +4151,7 @@ function mfMake(k) {   // the buffer of one of them, built the first time it is 
 // put my recording in its place), 7.85 s: bangs (the show's bursts fall on them: LDFW_HITS) and two whistles; the show plays it twice. tools/add_ludo_fw_rec.py, tools/art/ludo_salyut.m4a
 const FW_REC = "a/513c47798ccd0b.mp3";
 const fwSrc = new Set(); let fwRecBuf = null, fwRecBusy = null;
-function fwRecGet() {   // decoded once (Snd.fwWarm does it when a Ludo match starts)
+function fwRecGet() {   // decoded once (Snd.fwWarm does it when a match starts)
   if (fwRecBuf || !ac) return Promise.resolve(fwRecBuf);
   return fwRecBusy || (fwRecBusy = fetch(FW_REC).then(r => r.arrayBuffer()).then(buf => new Promise((res, rej) => ac.decodeAudioData(buf, res, rej))).then(b => (fwRecBuf = b)).catch(() => null).finally(() => { fwRecBusy = null; }));
 }
@@ -4368,7 +4368,7 @@ night() { if (!ok()) return; const t = now(); tone(t, 98, 1.7, 0.16, "sine", 73)
 day() { if (!ok()) return; const b = mfMake("morning"); if (b) play(b, 0.85, 0.97 + Math.random() * 0.06); },   // the morning: four birds and a breath of air
 shot() { if (!ok()) return; const b = mfMake("shot"); if (b) play(b, 1, 0.95 + Math.random() * 0.1); },   // a rifle in a street of brick walls: the crack, the blast, the echoes, the glass
 owl() { if (!ok()) return; const b = mfMake("owl"); if (b) play(b, 0.9, 0.94 + Math.random() * 0.12); },   // an owl far off, as the night falls
-fwWarm() { if (ac) fwRecGet(); },   // the win show's recording, decoded a little ahead (a Ludo match has begun)
+fwWarm() { if (ac) fwRecGet(); },   // the win show's recording, decoded a little ahead (a match has begun: Ludo, checkers, chess, hockey, Mafia; a cup's ceremony)
 fwRec(at) {   // the owner's fireworks recording, from performance.now() = at (decoded late: it starts at once from where it would be, so its bangs stay on the bursts)
   if (!ok()) return;
   const go = b => { if (!b || !ac || !LDFW.cv) return; const d = (at - performance.now()) / 1000; if (-d < b.duration - 0.3) fwPlay(b, 0.85, 0, 1, Math.max(0, d), Math.max(0, -d)); };
@@ -11460,19 +11460,21 @@ function shareCup(c) { try { if (typeof Net !== "undefined" && Net.acct) Net.api
 function cupCeremony(c, coins, xp, then) {   // the final is won: the cup rises on a full-screen stage with rays and confetti
 const old = $("cupCer"); if (old) old.remove();
 const el = document.createElement("div"); el.id = "cupCer"; el.style.setProperty("--a1", c.ac[0]); el.style.setProperty("--a2", c.ac[1]);
+const ds = document.documentElement.style, upx = (k, d) => { const v = ds.getPropertyValue(k); return /px/.test(v) ? parseFloat(v) : d; }, VW = upx("--u-vw", innerWidth / 100), VH = upx("--u-vh", innerHeight / 100);
+if (/px/.test(ds.getPropertyValue("--u-vh"))) el.style.zoom = ds.getPropertyValue("--uiz") || 1;   // phones / a turned page: zoomed like the other boxes (levelUpFx); without it a phone held flat lost the title and the "Continue" key off the screen
 el.innerHTML = `<div class="ccrays"></div><div class="ccglow"></div><div class="cctitle"><small>${T("TABRIKLAYMIZ!")}</small><b>${esc(T(c.name)).toUpperCase()}<br>${esc(T("CHEMPIONI"))}</b></div><img class="cccup" src="${cupImg(c)}" alt="">
 <div class="ccwho">${avHTML(profile.avatar, profile.frame, 64)}<b>${esc(profile.name)}</b></div><div class="ccrew"><span><span class="coin"></span> +${fmt(coins)}</span><span class="ccxp">XP +${xp}</span></div><button class="btn green ccgo">${T("Davom etish")}</button>`;
 document.body.appendChild(el);
 const cols = [c.ac[0], "#fff", "#ffd24d", "#ff5a7a", "#5ad8ff", "#7aff9a"], timers = [];
-const conf = n => { for (let i = 0; i < n; i++) { const p = document.createElement("i"), sz = 6 + Math.random() * 8; p.className = "ccf"; p.style.cssText = `left:${Math.random() * 100}vw;width:${sz}px;height:${sz * 1.6}px;background:${cols[i % cols.length]}`; el.appendChild(p);
-p.animate([{transform: "translate(0,-12vh) rotate(0deg)", opacity: 1}, {transform: `translate(${(Math.random() - 0.5) * 200}px,112vh) rotate(${Math.random() * 900 - 450}deg)`, opacity: 1}], {duration: 2600 + Math.random() * 2400, easing: "cubic-bezier(.3,.1,.6,1)", delay: Math.random() * 500}).onfinish = () => p.remove(); } };
+const conf = n => { for (let i = 0; i < n; i++) { const p = document.createElement("i"), sz = 6 + Math.random() * 8; p.className = "ccf"; p.style.cssText = `left:${(Math.random() * 100 * VW).toFixed(1)}px;width:${sz}px;height:${sz * 1.6}px;background:${cols[i % cols.length]}`; el.appendChild(p);
+p.animate([{transform: `translate(0,${(-12 * VH).toFixed(1)}px) rotate(0deg)`, opacity: 1}, {transform: `translate(${(Math.random() - 0.5) * 200}px,${(112 * VH).toFixed(1)}px) rotate(${Math.random() * 900 - 450}deg)`, opacity: 1}], {duration: 2600 + Math.random() * 2400, easing: "cubic-bezier(.3,.1,.6,1)", delay: Math.random() * 500}).onfinish = () => p.remove(); } };
 const T0 = (fn, ms) => timers.push(setTimeout(fn, ms));
-try { Snd.whoosh(); } catch (e) {}
+try { Snd.whoosh(); Snd.fwWarm(); } catch (e) {}
 T0(() => { try { Snd.levelUp(); vib([30, 40, 60]); } catch (e) {} conf(70); }, 1100);
-T0(() => { try { Snd.win(); } catch (e) {} burst(); }, 1500);
+T0(() => { try { Snd.win(); } catch (e) {} try { ldFwStart(() => 1, el); } catch (e) {} }, 1500);   // (the fireworks show on the stage, behind the cup; Dec 11 (6))
 T0(() => { try { Snd.coin(6); } catch (e) {} }, 2300);
 for (let k = 1; k <= 5; k++) T0(() => conf(40), 1900 + k * 1100);
-el.querySelector(".ccgo").onclick = () => { timers.forEach(clearTimeout); el.classList.add("out"); setTimeout(() => { el.remove(); then && then(); }, 260); };
+el.querySelector(".ccgo").onclick = () => { timers.forEach(clearTimeout); el.classList.add("out"); setTimeout(() => { el.remove(); try { then && then(); } finally { ldFwDock(); } }, 260); };   // (the show goes on behind the result window)
 }
 function openCabinet() {   // the trophy cabinet: every championship cup with how many times and when it was last won
 const old = $("cabinet"); if (old) old.remove();
@@ -17923,6 +17925,7 @@ function shEnsure() {
   return ov;
 }
 function shOpen(o) {   // o: {mode: "bot" | "local" | "online", lv, my (1 White | -1 Black), pl: [White's player, Black's player], net}
+  try { Snd.fwWarm(); } catch (e) {}
   const ov = shEnsure(); SHU.tok++; SHU.on = true; SHU.mode = o.mode; SHU.lv = o.lv || "mid"; SHU.my = o.my || 1; SHU.flip = SHU.mode !== "local" && SHU.my < 0; SHU.G = shNew();
   SHU.sel = []; SHU.busy = 0; SHU.q = []; SHU.offer = 0; SHU.fin = 0; SHU.net = o.net || null; SHU.pl = o.pl;
   ov.classList.add("on"); ov.dataset.mode = SHU.mode; ov.querySelector('[data-a="undo"]').style.display = SHU.mode === "online" ? "none" : ""; ov.querySelector('[data-a="hint"]').style.display = SHU.mode === "online" ? "none" : "";   // (a hint is for practice: against a bot or two on one phone, never in a match with a person)
@@ -18034,12 +18037,12 @@ function shFinish(over) {
   if (SHU.mode === "online") { try { bgOver(SHU, over); } catch (e) {} }
   const tok = SHU.tok, win = over.winner, mineWon = SHU.mode === "local" ? true : win === SHU.my, draw = win === 0;
   if (SHU.mode === "bot") { const st = proStore(); st.rec = st.rec || {}; const r = st.rec["sh_" + SHU.lv] = st.rec["sh_" + SHU.lv] || {w: 0, l: 0, d: 0}; if (draw) r.d = (r.d | 0) + 1; else if (mineWon) r.w++; else r.l++; save(); }
-  try { if (draw) Snd.warn(); else if (mineWon) { burst(); Snd.win(); } else Snd.lose(); } catch (e) {}
+  try { if (draw) Snd.warn(); else if (mineWon) { Snd.win(); ldFwStart(() => tok === SHU.tok && SHU.on); } else Snd.lose(); } catch (e) {}   // (a win: the fireworks show, Dec 11 (6))
   setTimeout(() => {
     if (tok !== SHU.tok || !SHU.on) return;
     const title = draw ? T("Durang") : SHU.mode === "local" ? TT("{0} yutdi!", shNm(win)) : mineWon ? T("G'ALABA!") : T("MAG'LUBIYAT"), why = T(SH_WHY[over.why] || "");
     const again = () => { if (SHU.mode === "online") return bgRematch(SHU); const mv = SHU.mode === "bot" ? -SHU.my : 1; shOpen({mode: SHU.mode, lv: SHU.lv, my: SHU.mode === "bot" ? mv : 1, pl: SHU.mode === "bot" ? [SHU.pl[1], SHU.pl[0]] : SHU.pl}); };
-    openModal({icon: draw ? "🤝" : mineWon ? "img:laurel8" : "😞", title, text: why, buttons: [{label: T("Yana o'ynash"), cls: "green", fn: () => y8Break(again)}, {label: T("Menyu"), cls: "gray", fn: () => y8Break(() => shClose())}], scene: !draw && mineWon ? "room" : ""});
+    openModal({icon: draw ? "🤝" : mineWon ? "img:laurel8" : "😞", title, text: why, buttons: [{label: T("Yana o'ynash"), cls: "green", fn: () => y8Break(again)}, {label: T("Menyu"), cls: "gray", fn: () => y8Break(() => shClose())}], scene: !draw && mineWon ? "room" : ""}); ldFwDock();
   }, 1100);
 }
 function shEndNow(winner, why) {   // the match is decided outside the rules (a resignation, an agreed draw, the opponent left)
@@ -18751,6 +18754,7 @@ function mcEnsure() {
   return ov;
 }
 function mcOpen(o) {   // o: {mode: "bot" | "local" | "online", lv, my, pl: [White's player, Black's player], net}
+  try { Snd.fwWarm(); } catch (e) {}
   const ov = mcEnsure(); MCU.tok++; MCU.on = true; MCU.mode = o.mode; MCU.lv = o.lv || "mid"; MCU.my = o.my || 1; MCU.flip = MCU.mode !== "local" && MCU.my < 0; MCU.G = mcNew();
   MCU.sel = null; MCU.busy = 0; MCU.q = []; MCU.offer = 0; MCU.fin = 0; MCU.net = o.net || null; MCU.pl = o.pl;
   ov.classList.add("on"); ov.querySelector('[data-a="undo"]').style.display = MCU.mode === "online" ? "none" : "";
@@ -18861,12 +18865,12 @@ function mcFinish(over) {
   if (MCU.mode === "online") { try { bgOver(MCU, over); } catch (e) {} }
   const tok = MCU.tok, win = over.winner, mineWon = MCU.mode === "local" ? true : win === MCU.my, draw = win === 0;
   if (MCU.mode === "bot") { const st = proStore(); st.rec = st.rec || {}; const r = st.rec["mc_" + MCU.lv] = st.rec["mc_" + MCU.lv] || {w: 0, l: 0, d: 0}; if (draw) r.d = (r.d | 0) + 1; else if (mineWon) r.w++; else r.l++; save(); }
-  try { if (draw) Snd.warn(); else if (mineWon) { burst(); Snd.win(); } else Snd.lose(); } catch (e) {}
+  try { if (draw) Snd.warn(); else if (mineWon) { Snd.win(); ldFwStart(() => tok === MCU.tok && MCU.on); } else Snd.lose(); } catch (e) {}   // (a win: the fireworks show, Dec 11 (6))
   setTimeout(() => {
     if (tok !== MCU.tok || !MCU.on) return;
     const title = draw ? T("Durang") : MCU.mode === "local" ? TT("{0} yutdi!", shNm(win)) : mineWon ? T("G'ALABA!") : T("MAG'LUBIYAT"), why = T(MC_WHY[over.why] || "");
     const again = () => { if (MCU.mode === "online") return bgRematch(MCU); const sw = MCU.mode === "bot"; mcOpen({mode: MCU.mode, lv: MCU.lv, my: sw ? -MCU.my : 1, pl: sw ? [MCU.pl[1], MCU.pl[0]] : MCU.pl}); };
-    openModal({icon: draw ? "🤝" : mineWon ? "img:laurel8" : "😞", title, text: why, buttons: [{label: T("Yana o'ynash"), cls: "green", fn: () => y8Break(again)}, {label: T("Menyu"), cls: "gray", fn: () => y8Break(() => mcClose())}], scene: !draw && mineWon ? "room" : ""});
+    openModal({icon: draw ? "🤝" : mineWon ? "img:laurel8" : "😞", title, text: why, buttons: [{label: T("Yana o'ynash"), cls: "green", fn: () => y8Break(again)}, {label: T("Menyu"), cls: "gray", fn: () => y8Break(() => mcClose())}], scene: !draw && mineWon ? "room" : ""}); ldFwDock();
   }, 1300);
 }
 function mcEndNow(winner, why) { const G = MCU.G; if (!G || G.over) return; G.over = {winner, why}; MCU.busy = 0; mcRender(); mcFinish(G.over); }
@@ -19011,6 +19015,7 @@ function wzEnsure() {
   return ov;
 }
 function wzOpen(o) {   // o: the same as mcOpen2d: {mode: "bot" | "local" | "online", lv, my, pl, net}
+  try { Snd.fwWarm(); } catch (e) {}
   const ov = wzEnsure(); MCU.tok++; MCU.on = true; MCU.use3d = true; MCU.mode = o.mode; MCU.lv = o.lv || "mid"; MCU.my = o.my || 1; MCU.flip = false; MCU.G = mcNew();
   MCU.sel = null; MCU.busy = 0; MCU.q = []; MCU.offer = 0; MCU.fin = 0; MCU.net = o.net || null; MCU.pl = o.pl; WZ.ready = false; clearTimeout(WZ.fin);
   const q = new URLSearchParams({embed: "1", mode: o.mode === "online" ? "net" : o.mode === "local" ? "2p" : "ai", human: String(MCU.my), level: String({easy: 0, mid: 1, hard: 2}[MCU.lv] ?? 1), lang: LANG === "uz" || LANG === "ru" ? LANG : "en"});
@@ -19149,6 +19154,7 @@ function mfOpen(m) {   // the server says: the match begins (also again to a pho
   if (!same) { MFX.v = null; MFX.key = ""; MFX.overFor = ""; MFX.pay = null; MFX.stake = 0; MFX.st = 0; }
   brClose(); try { $("modal").classList.remove("on"); } catch (e) {}
   for (const o of Object.values(BGS)) if (o.U.on) { o.U.on = false; o.U.tok++; for (const id of ["shScr", "mcScr", "wzScr"]) { const el = $(id); if (el) el.classList.remove("on"); } }
+  try { Snd.fwWarm(); } catch (e) {}
   MFX.on = true; BR.mf = true; mfEnsure().classList.add("on"); const t = {mic: T("Ovozli suhbat"), spk: T("Ovoz"), exit: T("Chiqish")}; for (const b of $("mfScr").querySelectorAll(".sh-b")) b.title = t[b.dataset.a] || "";
   if (MFX.early && MFX.early.room === MFX.room) { const e = MFX.early; MFX.early = null; mfView(e); } else mfRender();
   clearInterval(MFX.clock); MFX.clock = setInterval(mfTick, 250); try { RV.paint(); } catch (e) {}
@@ -19170,7 +19176,7 @@ function mfSfx(v) {   // the sounds of the game (the owner, Nov 25: shashka has 
     else if (ph === "night") { if (L.k === "out") { Snd.bell(); later(() => Snd.night(), 1100); later(() => Snd.owl(), 2100); } else if (L.k === "tie") { Snd.knock(); later(() => Snd.night(), 700); later(() => Snd.owl(), 1700); } else { Snd.night(); later(() => Snd.owl(), 900); } }   // the night falls: a low drone, then an owl far off
     else if (ph === "day") { if (L.k === "died") { Snd.shot(); if (v.you >= 0 && L.seat === v.you) later(() => Snd.lose(), 1200); later(() => Snd.day(), 2600); } else { Snd.heal(); later(() => Snd.day(), 600); } }   // a rifle shot in the night, then the morning birds (when the picture of the shot gives way)
     else if (ph === "vote") Snd.bell();
-    else if (ph === "over") { const mine = v.you >= 0 && ((v.winner === "mafia") === (v.role === "mafia")); later(() => (mine ? Snd.win() : Snd.lose()), 300); }
+    else if (ph === "over") { const mine = v.you >= 0 && ((v.winner === "mafia") === (v.role === "mafia")), r = MFX.room; later(() => { if (mine) { Snd.win(); ldFwStart(() => MFX.on && MFX.room === r); } else Snd.lose(); }, 300); }   // (my side won: the fireworks show, Dec 11 (6))
   } catch (e) {}
 }
 function mfTick() { const v = MFX.v, bar = $("mfBar"); if (!v || !bar) return; const left = Math.max(0, v.until - mfNow()); bar.style.width = (v.phase === "over" ? 0 : Math.min(100, left / MFX.total * 100)) + "%"; const t = $("mfTt"); if (t && v.phase !== "over") { t.dataset.s = Math.ceil(left / 1000); const sec = Math.ceil(left / 1000); t.dataset.low = sec <= 5 ? "1" : "0"; if (sec <= 5 && sec > 0 && (v.phase === "day" || v.phase === "vote") && MFX.tk !== MFX.key + sec) { MFX.tk = MFX.key + sec; try { Snd.wheelTick(); } catch (e) {} } } }
@@ -19246,7 +19252,7 @@ function mfOver() {
   const mine = v.you >= 0 && ((v.winner === "mafia") === (v.role === "mafia")), rows = v.roles.map((r, i) => { const s = MFX.seats[i] || {}; return `<div class="mf-res${(v.winner === "mafia") === (r === "mafia") ? " win" : ""}">${avHTML(s.avatar | 0, 0, 28)}<b>${esc(pname(s.name || "") || "")}</b><span>${mfMini(r)} ${T(MF_ROLE[r][1])}</span></div>`; }).join("");
   const dc = MFX.stake && MFX.pay && v.you >= 0 ? MFX.pay[v.you] : null;   // (a stake match: the coins this match moved for me)
   openModal({icon: mine ? "img:laurel8" : "😞", title: T(v.winner === "mafia" ? "Mafiya g'alaba qozondi!" : "Tinch aholi g'alaba qozondi!"), text: "", extra: `${dc === null || dc === undefined ? "" : `<div class="tcres ${dc > 0 ? "w" : dc < 0 ? "l" : ""}">🎲 ${dc > 0 ? "+" : ""}${fmt(dc)}</div>`}<div class="mf-resl">${rows}</div>`,
-    buttons: [{label: T("Yana o'ynash"), cls: "green", fn: () => { mfClose(); shRoomOpen("mafia"); }}, {label: T("Menyu"), cls: "gray", fn: () => mfLeave()}], scene: mine ? "win" : ""});
+    buttons: [{label: T("Yana o'ynash"), cls: "green", fn: () => { mfClose(); shRoomOpen("mafia"); }}, {label: T("Menyu"), cls: "gray", fn: () => mfLeave()}], scene: mine ? "win" : ""}); ldFwDock();
 }
 function mfClose() { mfOvClear(); MFX.on = false; BR.mf = false; MFX.v = null; MFX.early = null; clearInterval(MFX.clock); const ov = $("mfScr"); if (ov) ov.classList.remove("on"); try { RV.setGate(null); } catch (e) {} }
 function mfLeave() { mfClose(); try { shLeaveOnline(); } catch (e) {} }
@@ -19773,6 +19779,7 @@ function hkEnsure() {
   return ov;
 }
 function hkOpen(o) {   // o: {mode: "bot" | "local" | "online", lv, to}   (online: the players, the length and the stake come from ARO, pro_gz: the server plays the match)
+  try { Snd.fwWarm(); } catch (e) {}
   const ov = hkEnsure(); HK.tok++; HK.on = true; HK.mode = o.mode; HK.lv = o.lv || "mid"; HK.to = o.to || 1; HK.sc = [0, 0]; HK.ptr = {}; HK.seed = (Date.now() & 0xffff) + 1;
   if (o.mode === "online") { HK.cc = ["", ""]; HK.flags = ARO.flags.slice(); HK.names = ARO.names.slice(); }
   else { const mine = ctryCode({country: profile.country}) || "UZ", all = COUNTRY_CODES.filter(c => c !== mine), other = all[Math.floor(hkRnd() * all.length)] || "JP";
@@ -19792,11 +19799,11 @@ function hkClose() { HK.tok++; HK.on = false; cancelAnimationFrame(HK.raf); try 
 function hkFinish() {
   HK.st = "over"; try { Snd.airHum(false); } catch (e) {} const tok = HK.tok, w = HK.sc[0] > HK.sc[1] ? 0 : 1, mineWon = HK.mode === "local" ? true : w === 0;
   if (HK.mode === "bot") { const st = proStore(); st.rec = st.rec || {}; const r = st.rec["hk_" + HK.lv] = st.rec["hk_" + HK.lv] || {w: 0, l: 0, d: 0}; if (mineWon) r.w++; else r.l++; save(); }
-  try { if (mineWon) { burst(); Snd.win(); } else Snd.lose(); } catch (e) {}
+  try { if (mineWon) { Snd.win(); ldFwStart(() => tok === HK.tok && HK.on); } else Snd.lose(); } catch (e) {}   // (a win: the fireworks show, Dec 11 (6))
   setTimeout(() => {
     if (tok !== HK.tok || !HK.on) return; const o = {mode: HK.mode, lv: HK.lv, to: HK.to};
     openModal({icon: mineWon ? "img:laurel8" : "😞", title: HK.mode === "local" ? TT("{0} yutdi!", HK.names[w]) : mineWon ? T("G'ALABA!") : T("MAG'LUBIYAT"), text: `${HK.sc[0]} : ${HK.sc[1]}`,
-      buttons: [{label: T("Yana o'ynash"), cls: "green", fn: () => y8Break(() => hkOpen(o))}, {label: T("Menyu"), cls: "gray", fn: () => y8Break(() => hkClose())}], scene: mineWon ? "room" : ""});
+      buttons: [{label: T("Yana o'ynash"), cls: "green", fn: () => y8Break(() => hkOpen(o))}, {label: T("Menyu"), cls: "gray", fn: () => y8Break(() => hkClose())}], scene: mineWon ? "room" : ""}); ldFwDock();
   }, 900);
 }
 // ---- the way in: the card of the Arcade row of the mini-games screen, the list of opponents, the length of the match
@@ -20555,24 +20562,29 @@ function ldFinish() {   // the end of a match on this phone (once per match: a s
 }
 // ---- the win show (the owner, Dec 11, a video of another Ludo app's win: "Buni yutsa qara mushaklar otilib qarsaklar" = "when you win, look: fireworks shooting up, applause"):
 // rockets rise from the bottom and burst all over the screen, first over the board, then (ldFwDock) behind the result window, with the bangs and the crowd (Snd.fw*); tools/add_ludo_fireworks.py
+// (Dec 11 (6), the owner: "Endi buni hammasiga ishlat mushakni billiard kuboklarida yutganda shashka shaxmat mafiya hokkey" = "now use these fireworks for all: the billiard cups, checkers, chess, mafia, hockey":
+//  ldFwStart(alive, host) is every game's win show; tools/add_fw_all_games.py)
 const LDFW = {on: 0, n: 0, b: 0, cv: null};
 const LDFW_COL = [[46, 100], [0, 100], [125, 90], [212, 100], [280, 95], [188, 100], [330, 100], [56, 100], [24, 100]];   // hue, saturation: gold, red, green, blue, violet, cyan, pink, yellow, orange
 const LDFW_HITS = [[0.06, 1], [1.695, 0.85], [1.87, 0.45], [1.965, 0.5], [3.935, 1], [4.07, 0.5], [4.26, 0.8], [4.43, 1], [4.515, 0.7], [4.685, 0.8], [5.045, 0.85], [5.25, 0.8], [5.825, 0.3], [6.045, 0.35], [6.18, 0.3]];   // the bangs of the owner's recording (s, size): a shell bursts on each
 const LDFW_PLAYS = [0.9, 8.75];   // his recording (7.85 s) starts at these seconds of the show: twice, one after the other
 const LDFW_KIND = [["peony", 26], ["two", 16], ["ring", 12], ["willow", 12], ["glitter", 14], ["cross", 8], ["heart", 6], ["star", 6]];
-function ldFwStart() {   // I won (or, on one phone, somebody did): the show begins
+function ldFwStart(alive, host) {   // I won (or, on one phone, somebody did): the show begins. alive: while it says yes, the match it celebrates is still on the screen (default: this Ludo match); host: a stage of its own (the cup's ceremony)
   ldFwStop(1);
+  const tok = LDU.tok; alive = alive || (() => tok === LDU.tok && LDU.on);
   const cv = document.createElement("canvas"); cv.id = "ldFw"; document.body.appendChild(cv);
   const t = performance.now();
   const q = []; for (const p of LDFW_PLAYS) for (const [h, z] of LDFW_HITS) { const T = (z < 0.5 ? 0.75 : 0.85) + Math.random() * 0.3; q.push([Math.max(0, p + h - T), p + h, z]); }   // [rocket up, burst, size]
-  Object.assign(LDFW, {on: 1, cv, cx: cv.getContext("2d"), p: [], r: [], fl: [], gw: [], q: q.sort((a, b) => a[0] - b[0]), t0: t, last: t, tok: LDU.tok, dock: 0, n: 0, b: 0});
+  Object.assign(LDFW, {on: 1, cv, cx: cv.getContext("2d"), p: [], r: [], fl: [], gw: [], q: q.sort((a, b) => a[0] - b[0]), t0: t, last: t, alive, dock: null, n: 0, b: 0});
+  if (host) ldFwDock(host);
   requestAnimationFrame(() => cv.classList.add("on"));
   LDFW_PLAYS.forEach(p => setTimeout(() => { try { if (LDFW.cv === cv) Snd.fwRec(t + p * 1000); } catch (e) {} }, Math.max(0, p * 1000 - 600)));   // his recording, twice (each asked for a little before: a sleeping sound wakes up for the second): its bangs fall on the bursts
   LDFW.raf = requestAnimationFrame(ldFwFrame);
 }
-function ldFwDock() {   // the result window is open: the show goes on behind it (between its dark veil and the window)
-  const F = LDFW, m = $("modal"); if (!F.cv || !m || !m.classList.contains("on")) return;
-  m.insertBefore(F.cv, m.firstChild); F.dock = 1;
+function ldFwDock(host) {   // the result window is open: the show goes on behind it (between its dark veil and the window); host: a stage (the cup's ceremony: over its rays, under its title, cup and keys)
+  const F = LDFW, m = host || $("modal"); if (!F.cv || !m || (!host && !m.classList.contains("on"))) return;
+  const at = host ? host.querySelector(".ccglow") : null;
+  m.insertBefore(F.cv, at ? at.nextSibling : m.firstChild); F.dock = m;
 }
 function ldFwStop(hard) {
   const F = LDFW; if (!F.cv) return;
@@ -20617,8 +20629,9 @@ function ldFwLaunch(F, W, H, u, t, e) {   // a rocket from the bottom of the scr
   F.n++;
 }
 function ldFwFrame(now) {
-  const F = LDFW, m = $("modal"); if (!F.cv) return;
-  if (F.tok !== LDU.tok || !LDU.on || (F.dock && !(m && m.classList.contains("on")))) return ldFwStop(1);   // a key of the window, Back, a new match, the screen left
+  const F = LDFW, d = F.dock; if (!F.cv) return;
+  let live = 0; try { live = F.alive(); } catch (e) {}
+  if (!live || (d && !(d.isConnected && (d.id !== "modal" || d.classList.contains("on"))))) return ldFwStop(1);   // a key of the window, Back, a new match, the screen left, the stage gone
   F.raf = requestAnimationFrame(ldFwFrame);
   const cv = F.cv, cx = F.cx, dpr = Math.min(1.5, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
@@ -20872,6 +20885,7 @@ function ldOnRoom(m) {   // (called by the one "broom" handler: Net.on keeps ONE
 #ldFw.on{opacity:1}
 #modal>#ldFw{position:absolute;z-index:0;background:none}   /* behind the result window, over its dark veil */
 #modal:has(>#ldFw)>.panel{position:relative;z-index:1}
+#cupCer>#ldFw{position:absolute;z-index:auto;background:none}   /* the cup's ceremony: over its rays, under its title, cup and keys */
 #ldScr::before{content:"";position:absolute;inset:0;background:repeating-conic-gradient(from 0deg at 50% 45%,#ffffff07 0 6deg,#0000 6deg 12deg);pointer-events:none}
 body:has(#ldScr.on) #modal{z-index:99990}body:has(#ldScr.on) #toasts{z-index:99991}
 #ldCv{position:absolute;left:0;top:0;touch-action:none}
@@ -21322,10 +21336,10 @@ function arcOnEnd(m) {
   const d = m.stake && m.pay ? m.pay[ARO.my] : 0, line = m.stake && m.pay ? (m.void ? T("O'yin boshida tugadi: tikish qaytdi") : draw ? T("Durang: tikish qaytdi") : d > 0 ? "🎲 +" + fmt(d) : "🎲 " + fmt(d)) : "";
   setTimeout(() => {
     if (!ARO.on || ARO.room !== String(m.room)) return;
-    try { if (mine) { burst(); Snd.win(); } else if (!draw) Snd.lose(); } catch (e) {}
+    try { if (mine) { Snd.win(); const r = ARO.room; ldFwStart(() => ARO.on && ARO.room === r); } else if (!draw) Snd.lose(); } catch (e) {}   // (a win: the fireworks show, Dec 11 (6))
     const again = () => { Net.send({t: "brematch"}); toast("🔁", T("Raqib kutilmoqda…"), ""); };
     openModal({icon: mine ? "img:laurel8" : draw ? "🤝" : "😞", title: draw ? T("Durang") : mine ? T("G'ALABA!") : T("MAG'LUBIYAT"), text: [sc, why, line].filter(Boolean).join(" · "),
-      buttons: [{label: T("Yana o'ynash"), cls: "green", fn: () => { again(); arcWaitRematch(); }}, {label: T("Menyu"), cls: "gray", fn: () => arcLeave()}], scene: mine ? "room" : ""});
+      buttons: [{label: T("Yana o'ynash"), cls: "green", fn: () => { again(); arcWaitRematch(); }}, {label: T("Menyu"), cls: "gray", fn: () => arcLeave()}], scene: mine ? "room" : ""}); ldFwDock();
   }, 900);
 }
 function arcWaitRematch() { /* the server starts the new match (bmatch) when both want it: arcStart() opens it; until then the old screen stays under the toast */ }
