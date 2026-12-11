@@ -97,12 +97,25 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       await tapKey('#ldScr .ld-card.on [data-a="chat"]'); await sleep(500);
       const ch = await A.evaluate(() => { const p = document.getElementById("ldChatP"); if (!p) return null; const r = p.getBoundingClientRect(); return { q: p.querySelectorAll(".ld-qp [data-m]").length, e: p.querySelectorAll(".ld-em [data-m]").length, inp: !!p.querySelector(".ld-ty input"), in: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth }; });
       ok(ch && ch.q >= 6 && ch.e >= 6 && ch.inp && ch.in, "💬 opens the chat: quick phrases, emojis and a text box, all on the screen", ch);
+      // (Dec 11 (4)) the owner's chat pictures: 15 emojis, his 9 animated 3D stickers, one key after the other jumps out by itself
+      const st = await A.evaluate(() => { const p = document.getElementById("ldChatP"), im = [...p.querySelectorAll(".lc-st [data-s] img")]; return { e: p.querySelectorAll(".ld-em [data-m]").length, n: im.length, ids: [...p.querySelectorAll(".lc-st [data-s]")].map(b => b.dataset.s).join(), img: im.every(i => i.complete && i.naturalWidth >= 100 && getComputedStyle(i).animationName !== "none"), u: parseFloat(getComputedStyle(p).getPropertyValue("--u")), title: getComputedStyle(p.querySelector(".lc-t")).backgroundClip || getComputedStyle(p.querySelector(".lc-t")).webkitBackgroundClip }; });
+      ok(st.e === 15 && st.n === 9 && st.ids === "wave,heart,like,joy,cool,love,plead,angry,party" && st.img && st.u >= 0.5 && st.u <= 1, "the chat of his pictures: 15 emojis and his 9 3D stickers, each one moving (the window scaled to the screen)", st);
+      ok(await until(() => A.evaluate(() => !!document.querySelector("#ldChatP .lc-fx .lc-big")), 3500, 60), "...an emoji jumps out big over its key by itself, with its effect");
       const qp = await A.evaluate(() => { const b = document.querySelector("#ldChatP .ld-qp [data-m]"); b.click(); return b.textContent; }); await sleep(400);
       const bub = () => A.evaluate(() => { const c = [...document.querySelectorAll("#ldScr .ld-card.on")].find(x => ldMine(+x.dataset.s)), b = c && c.querySelector(".ld-bub.on"); return b ? b.textContent : ""; });
       ok(!(await A.evaluate(() => !!document.getElementById("ldChatP"))) && (await bub()) === qp, "a quick phrase: the panel closes, the phrase shows in a bubble on my card", [qp, await bub()]);
       await sleep(800); await A.evaluate(() => ldChatOpen()); await sleep(300);
       await A.evaluate(() => { const i = document.querySelector("#ldChatP input"); i.value = "<b>nice</b> game"; document.querySelector("#ldChatP .ld-ty button").click(); }); await sleep(400);
       ok((await bub()) === "bnice/b game", "a typed line shows as plain text in my bubble (no markup)", await bub());
+      const mine = () => A.evaluate(() => { const c = [...document.querySelectorAll("#ldScr .ld-card.on")].find(x => ldMine(+x.dataset.s)), b = c && c.querySelector(".ld-bub.on"), i = b && b.querySelector("img"); return b ? { cls: b.className, img: i ? i.getAttribute("src") === IMG.ldst_love : null, big: (b.querySelector("b") || {}).textContent || "", fx: b.querySelectorAll(".lc-p").length } : null; });
+      await sleep(800); await A.evaluate(() => ldChatOpen()); await sleep(300);
+      await A.evaluate(() => document.querySelector('#ldChatP .lc-st [data-s="love"]').click()); await sleep(150);
+      const pop = await A.evaluate(() => ({ big: !!document.querySelector("#ldChatP .lc-fx .lc-big img"), pan: !!document.getElementById("ldChatP") }));
+      await sleep(800); const sk = await mine();
+      ok(pop.big && pop.pan && sk && /\bstk\b/.test(sk.cls) && sk.img && sk.fx > 0 && !(await A.evaluate(() => !!document.getElementById("ldChatP"))), "a tapped sticker jumps out big in the window, then shows as his 3D sticker on my card, with hearts around it", { pop, sk });
+      await sleep(800); await A.evaluate(() => ldChatOpen()); await sleep(300);
+      await A.evaluate(() => document.querySelector('#ldChatP .ld-em [data-m="😡"]').click()); await sleep(950); const eb = await mine();
+      ok(eb && /\bbig\b/.test(eb.cls) && eb.big === "😡" && eb.fx > 0, "a lone emoji shows big on my card with its effect (😡: fire and steam)", eb);
       await sleep(800); await A.evaluate(() => ldChatOpen()); await sleep(300); await A.evaluate(() => history.back()); await sleep(500);
       ok(await A.evaluate(() => !document.querySelector("#ldScr .ld-pan") && LDU.on && !document.getElementById("modal").classList.contains("on")), "Back closes the chat panel (the match goes on, no menu)");
       // the gift center: 12 gifts, the bot chosen; a tomato costs 50 coins and flies to the bot; the rose is free; too few coins: the key is off
@@ -182,6 +195,8 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       ok(await A.evaluate(() => ldGiftSend("egg", LDU.net.seat ^ 1)), "online: the gift is sent");
       ok(await until(() => B.evaluate(() => !!document.querySelector("#ldFx .ld-fly, #ldFx .ld-splat")), 4000, 50), "...it flies on the friend's phone too");
       ok(await A.evaluate(c => profile.coins === c - 50, c0), "...and its price came off the sender's coins only"); await sleep(2500); }
+    { await A.evaluate(() => ldChatSend(ldStk("party")));   // a sticker goes as its emoji + an invisible mark (the server passes the short line on)
+      ok(await until(() => B.evaluate(() => [...document.querySelectorAll("#ldScr .ld-card.on .ld-bub.on.stk img")].some(i => i.getAttribute("src") === IMG.ldst_party && !ldMine(+i.closest(".ld-card").dataset.s))), 5000), "online: a sticker sent on one phone shows as the same 3D sticker on the friend's card on the other"); await sleep(1500); }
     // a finger reaches every key (the board's canvas fills the screen: the keys, the cards and the dice must lie above it) and the column of keys stays clear of the corner cards
     { const k = await A.evaluate(() => { const out = {}; for (const sel of ['[data-a="x"]', '[data-a="snd"]', '[data-a="mic"]', '[data-a="spk"]', "#ldDice"]) { const e = document.querySelector("#ldScr " + sel), r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); out[sel] = r.width > 20 && !!t && (t === e || e.contains(t)); }
         const side = document.querySelector("#ldScr .ld-l").getBoundingClientRect(); out.clear = [...document.querySelectorAll("#ldScr .ld-card.on")].every(c => { const r = c.getBoundingClientRect(); return r.right <= side.left || r.left >= side.right || r.bottom <= side.top || r.top >= side.bottom; }); return out; });
