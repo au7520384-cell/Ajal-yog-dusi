@@ -100,8 +100,10 @@ const role2 = (v, others) => { const pool = others.filter(i => !(v.mates || []).
     ok(cnt("mafia") === 3 && cnt("doctor") === 1 && cnt("sheriff") === 1 && cnt("citizen") === 3, "8 seats: 3 mafia, a doctor, a sheriff, 3 citizens", rs);
     ok(v8.filter(x => x.v.role === "mafia").every(x => JSON.stringify(x.v.mates.sort()) === JSON.stringify(v8.filter(y => y.v.role === "mafia" && y.v.you !== x.v.you).map(y => y.v.you).sort())), "the three mafia know each other (and only they)");
     ok(!!(await many[0].wait(m => m.t === "mview" && m.v.phase === "over", 60000)), "8 people play to the end");
+    await sleep(400); const ev = many.map(c => ({ e: c.last("elo"), v: ([...c.msgs].reverse().find(m => m.t === "mview" && m.v.phase === "over") || {}).v }));   // (Dec 11: the Elo rating, server/elo.js)
+    ok(ev.every(x => x.e && x.e.game === "mafia" && x.v && (x.e.s === 1) === ((x.v.role === "mafia") === (x.v.winner === "mafia")) && (x.e.s === 1 ? x.e.d > 0 : x.e.d < 0)), "Elo: each of the 8 people is told the new Mafia rating: up for the winning side, down for the other", ev.map(x => [x.e, x.v && x.v.role, x.v && x.v.winner]));
     for (const c of [...cs, ...many, extra]) c.drop();
   } catch (e) { fail++; console.log("EXCEPTION", e && e.stack || e); }
-  srv.kill("SIGTERM"); fs.rmSync(tmp, { recursive: true, force: true });
+  await new Promise(r => { srv.once("exit", r); srv.kill("SIGTERM"); setTimeout(r, 5000); }); fs.rmSync(tmp, { recursive: true, force: true });   // (the server saves what changed when it stops: wait for it, or the folder is not empty yet)
   console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);
 })();

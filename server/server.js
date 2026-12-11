@@ -457,6 +457,31 @@ function gwShadow(r, path) {   // the server's shadow copy of a board match with
     if (magic) BR_RULES.mcPlay(r.sg, mv); else BR_RULES.shPlay(r.sg, mv);
   } catch (e) { r.sgBad = true; }
 }
+const ELO_BOARD = new Set(["shashka", "magic", "hockey"]);
+function eloBoard(r, winner, natural) {   // Elo: a 1-on-1 board / arcade match the server vouches for (winner: a seat, -1 a draw). natural: ended by the rules / the score; a resignation, the clock, a draw by agreement or leaving counts after the first moves (8 moves, 2 goals)
+  if (r.max !== 2 || !ELO_BOARD.has(r.game) || !r.id || r.eloDone === r.id || (winner !== 0 && winner !== 1 && winner !== -1)) return;
+  const played = r.arc ? r.arc.points() : r.moves.length;
+  if (!natural && played < (r.arc ? 2 : 8)) return;
+  r.eloDone = r.id; ELO.duel(r.game, r.uids[0], r.uids[1], winner === 0 ? 1 : winner === 1 ? 0 : 0.5);
+}
+function eloOver(r, seat, why) {   // Elo: a phone says a board match without a stake is over: the server's shadow copy of the rules decides it (a win or a draw), or the phone resigns
+  if (r.max !== 2 || r.stake || r.arc) return;
+  if (r.sg && !r.sgBad && r.sg.over) { const o = r.sg.over; return eloBoard(r, o.winner === 0 ? -1 : o.winner > 0 ? r.first : 1 - r.first, true); }
+  if (String(why) === "resign") eloBoard(r, 1 - seat, false);
+}
+function eloMafia(r) {   // Elo: a Mafia match with at least GW_MAFIA_MIN real players: the winning side against the losing one (who left: no win, a loss stays a loss)
+  const mf = r.mf; if (!mf || mf.eloDone || !mf.g.over) return; mf.eloDone = true;
+  if (!mf.hum || mf.hum.length < GW_MAFIA_MIN) return;
+  const g = mf.g, win = g.over.winner, A = [], B = [];
+  for (const x of mf.hum) ((g.role[x.i] === "mafia") === (win === "mafia") ? A : B).push(x.uid);
+  ELO.sides("mafia", A, B, mf.gone);
+}
+function eloLudo(r) {   // Elo: a Ludo match won by a real player against at least one other real player (after the first turns; a player who left loses)
+  const L = r.ld; if (!L || L.eloDone || !L.g.over) return; L.eloDone = true;
+  const g = L.g, x = L.part.find(p => p.i === g.over.winner);
+  if (!x || L.part.length < 2 || L.left.has(x.uid) || (g.no | 0) < 8) return;
+  ELO.ludo(x.uid, L.part.filter(p => p !== x).map(p => p.uid));
+}
 function mfCount(r) {   // a Mafia match is decided: every real player who stayed to the end and was on the winning side gets a win (at least GW_MAFIA_MIN real players: nobody climbs the board against bots alone)
   const mf = r.mf; if (!mf || mf.counted || !mf.g.over) return; mf.counted = true;
   const g = mf.g, win = g.over.winner;
@@ -1740,6 +1765,10 @@ const routes = {
       instant: LEAGUE_INSTANT(lg), lgPrize: LEAGUE_PRIZE_1ST[Math.min(lg, LEAGUE_PRIZE_1ST.length - 1)],
       top: all.slice(0, 100).map(publicUser), me: {...publicUser(u), rank: rank < 0 ? null : rank + 1}, total: n};
   },
+  "GET /api/elo"(req, u) {   // the Elo table of one game (?game= eight / nine / shashka / magic / mafia / hockey / ludo) for the world or one country (?cc=UZ): drawn every 15 minutes; this player's own numbers are live
+    const q = new URL(req.url, "http://x").searchParams, v = ELO.view(String(q.get("game") || ""), String(q.get("cc") || "").toUpperCase(), u);
+    return v || [400, {error: "bad_game"}];
+  },
   "GET /api/gboard"(req, u) {   // the weekly board of one of the other games
     const game = new URL(req.url, "http://x").searchParams.get("game") || "";
     if (!GW_GAMES.includes(game)) return [400, {error: "bad_game"}];
@@ -2404,6 +2433,7 @@ function finish(room, winnerSeat, reason) {
   const wu = w && db.users[w.uid], lu = l && db.users[l.uid];
   if (wu) { wu.wins++; wu.games++; if (!room.tour && !room.cup) { wu.won += CITY_PRIZE[room.city] || 0; addWeekly(wu, CITY_PRIZE[room.city] || 0); } }
   if (lu) lu.games++;
+  try { if (w && l && w.uid && l.uid && reason !== "timeout" && !room.eloNo && (room.sn[0] | 0) + (room.sn[1] | 0) >= (reason === "normal" ? 1 : 4)) ELO.duel(room.rule === "nine" ? "nine" : "eight", w.uid, l.uid, 1); } catch (e) { console.error("elo:", e.message); }   // (Elo: a match with at least one shot; a resignation / leaving counts after the first shots; a cup's lottery and two phones that disagree do not)
   markDirty();
   for (const s of [a, b]) { wsSend(s, {t: "end", winner: winnerSeat, reason}); if (s) s.room = null; }
   for (const sp of room.specs) { wsSend(sp, {t: "specEnd", winner: winnerSeat, reason}); sp.spec = null; }
@@ -2827,7 +2857,9 @@ Object.assign(routes, {
 // (WebRTC signalling only, the audio never touches the server). Same away / gone idea as the 2v2 rooms: a phone that drops keeps its seat for a while (open room: 3 min, match: BROOM_GRACE_MS, then it forfeits).
 const brooms = new Map();   // code -> {code, game, max, id, state: "open" | "run", host, seats, uids, prof, away, timers, first, turn, moves, rem, at}
 const MAFIA = require("./mafia.js"), MF_SCALE = +process.env.MAFIA_SCALE || 1;   // MAFIA_SCALE: the phases of Mafia last this share of their time (the tests run it at 0.04)
-const ARC = require("./arcade.js");   // online air hockey: the server plays the match (see server/arcade.js)
+const ARC = require("./arcade.js");
+const ELO = require("./elo.js").create({getDb: () => db, markDirty, push: (uid, m) => { const w = clients.get(uid); if (w && w.readyState === 1) wsSend(w, m); },   // the Elo rating of the online games (server/elo.js): a rated match tells both phones their new rating ({t: "elo"})
+  row: u => { const p = publicUser(u); return {id: p.id, name: p.name, avatar: p.avatar, frame: p.frame, level: p.level, country: p.country, club: p.club, cb: p.cb}; }});   // online air hockey: the server plays the match (see server/arcade.js)
 const BG_MAX = {shashka: 2, magic: 2, mafia: 8, hockey: 2, ludo: 4};   // (ludo: 2 or 4 seats, the host chooses: bcreate)
 const arcRooms = new Set();   // the rooms whose match is being played right now
 const BROOM_GRACE = +process.env.BROOM_GRACE_MS || 30e3, BROOM_OPEN_GRACE = +process.env.BROOM_OPEN_GRACE_MS || 3 * 60e3;
@@ -2850,6 +2882,7 @@ function bEnd(r, winner, why, extra) {   // the match is over (a phone reported 
 function bSettle(r, winner, why) {   // a 1-on-1 match is decided (winner: a seat, -1 a draw): with a stake the coins move now, then the room is told
   if (r.state !== "run") return;
   try { gwBoard(r, winner, why); } catch (e) { console.error("game board:", e.message); }
+  try { eloBoard(r, winner, r.arc ? why === "score" && !!r.arc.over : r.g ? !!r.g.over : false); } catch (e) { console.error("elo:", e.message); }
   if (!r.stake) return bEnd(r, winner, why);
   const S = r.stake, id = r.id, seats = [0, 1], held = seats.map(i => { const u = r.uids[i] && db.users[r.uids[i]]; return u && u.tcHold && u.tcHold[id] ? u : null; });
   const natural = why === "mate" || why === "stuck" || why === "score", played = r.arc ? r.arc.points() : r.moves.length;
@@ -2875,7 +2908,8 @@ function bDrop(r, i, why) {   // the seat is given up
   if (r.game === "mafia" && was && r.mf) { r.seats[i] = null; r.away[i] = 0; return mfToBot(r, i); }   // (a bot plays the seat from now on)
   if (r.game === "ludo" && was && r.ld) { r.seats[i] = null; r.away[i] = 0; return ldLeave(r, i, why); }   // (friendly: a bot plays the seat on; stake: the seat is out)
   const stakeLeft = was && r.max === 2 && r.stake && bPresent(r).length === 2;   // (a stake match: the one who stays gets the pool, settled before the seat is emptied)
-  if (stakeLeft) { r.seats[i] = null; bSettle(r, 1 - i, why === "away" ? "away" : "left"); }   // (the leaver's socket is let go first: the result and the room are told to the one who stays, not to a phone that has already left - its wallet is pushed on its own)
+  if (stakeLeft) { r.seats[i] = null; bSettle(r, 1 - i, why === "away" ? "away" : "left"); }
+  else if (was && r.max === 2 && r.uids[1 - i]) { try { eloBoard(r, 1 - i, false); } catch (e) { console.error("elo:", e.message); } }   // (Elo: leaving a match without a stake loses it, after the first moves)   // (the leaver's socket is let go first: the result and the room are told to the one who stays, not to a phone that has already left - its wallet is pushed on its own)
   r.seats[i] = null; r.uids[i] = null; r.prof[i] = null; r.away[i] = 0;
   if (!bPresent(r).length) return bClose(r);
   if (r.host === i) r.host = bPresent(r)[0];
@@ -2987,7 +3021,7 @@ function mfSettle(r) {   // the game is over: the winning team (the players who 
   mf.pay = pay;
 }
 function mfPush(r) {   // something changed: everybody gets its view, the next timer is set, the bots plan
-  const g = r.mf.g; if (g.over) { mfSettle(r); try { mfCount(r); } catch (e) { console.error("mafia board:", e.message); } } mfSendAll(r);
+  const g = r.mf.g; if (g.over) { mfSettle(r); try { mfCount(r); } catch (e) { console.error("mafia board:", e.message); } try { eloMafia(r); } catch (e) { console.error("elo:", e.message); } } mfSendAll(r);
   clearTimeout(r.mf.timer); if (g.over) { r.mf.timer = setTimeout(() => mfEnd(r), 400); return; }
   r.mf.timer = setTimeout(() => { MAFIA.tick(g, Date.now()); mfPush(r); }, Math.max(20, g.until - Date.now()) + 5);
   mfPlan(r);
@@ -3062,7 +3096,7 @@ function ldStart(r) {
 function ldPush(r, wait) {   // something changed (or the match began): everybody gets the state, then the next step is planned (a bot's, a single possible move, the clock of a person)
   const L = r.ld; if (!L) return; const g = L.g, tok = r.id; L.seq++; ldStop(r);
   const anim = (wait | 0) + ldAnim(g.ev), seq = L.seq, later = (ms, fn) => { L.timer = setTimeout(() => { if (r.ld === L && r.id === tok && L.seq === seq && r.state === "run" && brooms.get(r.code) === r) fn(); }, ms); };
-  if (g.over) { ldSettle(r); try { ldCount(r); } catch (e) { console.error("ludo board:", e.message); } L.until = 0; ldSend(r); return later(anim + 700, () => ldEnd(r)); }
+  if (g.over) { ldSettle(r); try { ldCount(r); } catch (e) { console.error("ludo board:", e.message); } try { eloLudo(r); } catch (e) { console.error("elo:", e.message); } L.until = 0; ldSend(r); return later(anim + 700, () => ldEnd(r)); }
   const s = g.turn;
   if (L.bot[s]) { L.until = 0; ldSend(r); return later(anim + Math.round((400 + crypto.randomInt(450)) * Math.min(1, LD_SCALE * 4)), () => ldPlayFor(r, s)); }
   if (g.phase === "move") { const ch = BR_RULES.ldChoices(g); if (ch.length === 1) { L.until = 0; ldSend(r); return later(anim + Math.round(380 * Math.min(1, LD_SCALE * 4)), () => { if (BR_RULES.ldMove(g, ch[0])) ldPush(r); }); } }
@@ -3317,6 +3351,7 @@ function boardMessage(ws, m, u) {
     if (r.stake) { if (String(m.why) === "resign") return bSettle(r, 1 - seat, "resign"); return; }   // (a stake match: only a resignation is taken from a phone - and only against its own sender)
     const w = Number.isInteger(m.winner) && m.winner >= 0 && m.winner < r.max ? m.winner : -1;
     try { gwOver(r, seat, m.why); } catch (e) { console.error("game board:", e.message); }
+    try { eloOver(r, seat, m.why); } catch (e) { console.error("elo:", e.message); }
     return bEnd(r, w, m.why);
   }
 }
@@ -3497,7 +3532,7 @@ wss.on("connection", (ws, req) => {
       room.reports[ws.seat] = w;
       const r = room.reports;
       // both devices simulate the same game; if they disagree, the loser's own report wins (nobody gains by lying about losing)
-      if (r[0] !== undefined && r[1] !== undefined) finish(room, r[0] === r[1] ? r[0] : (r[0] !== 0 ? r[0] : r[1]), "normal");
+      if (r[0] !== undefined && r[1] !== undefined) { if (r[0] !== r[1]) room.eloNo = 1; finish(room, r[0] === r[1] ? r[0] : (r[0] !== 0 ? r[0] : r[1]), "normal"); }   // (the two phones disagree: the match does not move the Elo rating)
       else setTimeout(() => { if (!room.over) finish(room, w, "normal"); }, 5000);
     } else if (m.t === "resign" && ws.room) {
       finish(ws.room, 1 - ws.seat, "resign");
