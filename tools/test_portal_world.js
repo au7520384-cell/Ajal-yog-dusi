@@ -128,7 +128,7 @@ const PLAN = { y8: [["shashka", "magic", "mafia"], ["hockey", "ludo", "lobby"]],
     const sh = await H.evaluate(async () => { const got = []; try { Object.defineProperty(navigator, "share", { value: d => { got.push(JSON.stringify(d)); return Promise.resolve(); }, configurable: true }); } catch (e) {} await brShare(); return got[0] || ""; });
     ok(post.acts.includes("share") && sh.includes(code) && !/https?:|t\.me|\?b=/.test(sh), `${tag}: the 📤 invite key shares the code only (no link out of the portal)`, { acts: post.acts, sh });
     if (game === "hockey") ok(pre.len === 3, `${tag}: the three chips are the match length (goals), not stakes`, pre);
-    if (game === "ludo") ok(pre.ldn === 2 && pre.ldm === 3, `${tag}: the chips are the players (2 / 4) and the mode (3), not stakes`, pre);
+    if (game === "ludo") ok(pre.ldn === 2 && pre.ldm === 6 && !pre.chips && !pre.wallet && !pre.stake, `${tag}: the chips are the players (2 / 4) and the mode (6: Classic, Quick, Capture, 1 hit, Wall, Blitz), not stakes`, pre);
     if (SHOTS && (game === "ludo" || game === "hockey" || game === "shashka")) await shot(H, `world_${kind}_${game}_room.png`);
     if (!key) { await leave(H); return; }
     const n0 = H._posts.length;
