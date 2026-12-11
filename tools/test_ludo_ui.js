@@ -139,22 +139,26 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       ok(rolls > 3, "my taps on the dice threw it (" + rolls + " throws; " + moves + " taps on a lit token)", { rolls, moves });
       ok(await until(async () => { const m = await modal(A); return m && /VICTORY|DEFEAT/i.test(m.t) && m.btns.some(x => /Play again/i.test(x)); }, 6000), "the result window (VICTORY / DEFEAT, Play again, Menu)", await modal(A));
       const fw = await A.evaluate(() => { const c = document.getElementById("ldFw"), m = document.getElementById("modal"); return { win: /VICTORY/i.test(document.getElementById("mTitle").textContent), fw: !!c, docked: !!c && c.parentNode === m, n: LDFW.n }; });
-      ok(fw.win ? fw.fw && fw.docked && fw.n >= 2 : !fw.fw, "the win show: fireworks behind the result window when I win, none when I lose", fw);
+      ok(fw.win ? fw.fw && fw.docked && fw.n >= 1 : !fw.fw, "the win show: fireworks behind the result window when I win, none when I lose", fw);
       await shot(A, "04_bot_result"); await clickBtn(A, "Menu"); await sleep(500);
       ok(await A.evaluate(() => !LDU.on && !document.getElementById("ldScr").classList.contains("on") && !document.getElementById("ldFw")), "'Menu' closes the Ludo screen (and the show)"); }
     // (Dec 11 (3)) the win show, sure to be seen: a match against a bot, my four tokens home on my turn (the owner's video of another Ludo app: fireworks and applause when you win)
     for (const key of ["Menu", "Play again"]) {
       await A.evaluate(() => ldGo({ mode: "bot", n: 2, gm: "classic" })); await sleep(900);
       await until(async () => { const s = await state(A); return s && s.mine && s.phase === "roll" && !s.busy; }, 15000);
-      await A.evaluate(() => { const G = LDU.G; G.tok[0] = [57, 57, 57, 57]; G.over = { winner: 0, why: "home" }; ldFinish(); }); await sleep(900);
+      await A.evaluate(() => { window.__fwb = []; window.__fwr = [];   // (Dec 11 (5)) when each shell bursts and when the owner's recording is asked for, in seconds of the show
+        if (!window.__fwSpy) { window.__fwSpy = 1; const ob = window.ldFwBurst, orr = Snd.fwRec; window.ldFwBurst = function (F) { __fwb.push((performance.now() - LDFW.t0) / 1000); return ob.apply(this, arguments); }; Snd.fwRec = function (at) { __fwr.push((at - LDFW.t0) / 1000); return orr.apply(this, arguments); }; }
+        const G = LDU.G; G.tok[0] = [57, 57, 57, 57]; G.over = { winner: 0, why: "home" }; ldFinish(); }); await sleep(900);
       const lit = 'const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let lit = 0; for (let i = 3; i < d.length; i += 40) if (d[i] > 30) lit++;';
-      const f1 = await A.evaluate(new Function(`const c = document.getElementById("ldFw"); if (!c) return null; ${lit} return { body: c.parentNode === document.body, pe: getComputedStyle(c).pointerEvents, n: LDFW.n, lit, fwApi: ["fwApplause", "fwLaunch", "fwBoom", "fwStop", "fwWarm"].every(k => typeof Snd[k] === "function") };`));
-      ok(f1 && f1.body && f1.pe === "none" && f1.n >= 2 && f1.lit > 20 && f1.fwApi, "I win: rockets rise and burst over the board at once (a canvas that takes no finger; the sounds' calls are there)", f1);
+      const f1 = await A.evaluate(new Function(`const c = document.getElementById("ldFw"); if (!c) return null; ${lit} return { body: c.parentNode === document.body, pe: getComputedStyle(c).pointerEvents, n: LDFW.n, lit, fwApi: ["fwRec", "fwStop", "fwWarm"].every(k => typeof Snd[k] === "function") };`));
+      ok(f1 && f1.body && f1.pe === "none" && f1.n >= 1 && f1.lit > 4 && f1.fwApi, "I win: a rocket rises over the board at once (it bursts on the first bang of the owner's recording) (a canvas that takes no finger; the sounds' calls are there)", f1);
       await until(async () => { const m = await modal(A); return m && /VICTORY/i.test(m.t); }, 4000); await sleep(1800);
       const f2 = await A.evaluate(new Function(`const c = document.getElementById("ldFw"), m = document.getElementById("modal"); if (!c) return null; const pn = m.querySelector(".panel"), bt = [...document.querySelectorAll("#mBtns button")];
         const hits = bt.length > 1 && bt.every(b => { const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && b.contains(e); }); ${lit}
         return { docked: c.parentNode === m && m.firstChild === c, under: +getComputedStyle(pn).zIndex > +getComputedStyle(c).zIndex, hits, b: LDFW.b, lit, full: Math.abs(c.clientWidth - m.clientWidth) < 2 && Math.abs(c.clientHeight - m.clientHeight) < 2 };`));
       ok(f2 && f2.docked && f2.under && f2.hits && f2.b >= 3 && f2.lit > 20 && f2.full, "the result window opens: the show goes on behind it (the whole screen), its keys still take the finger", f2);
+      const sy = await A.evaluate(() => { const t = (performance.now() - LDFW.t0) / 1000, exp = []; for (const p of LDFW_PLAYS) for (const [h] of LDFW_HITS) exp.push(p + h); const off = __fwb.map(b => Math.min(...exp.map(x => Math.abs(x - b)))); return { t: +t.toFixed(2), p0: LDFW_PLAYS[0], rec: __fwr.map(x => +x.toFixed(3)), n: __fwb.length, due: exp.filter(x => x < t - 0.15).length, off: +Math.max(0, ...off).toFixed(3) }; });
+      ok(sy.rec.length >= 1 && Math.abs(sy.rec[0] - sy.p0) < 0.01 && sy.n >= 3 && sy.n >= sy.due && sy.off < 0.12, "the owner's recording plays 0.9 s after the win (the first rocket bursts on its first bang) and every shell bursts on a bang of it (within 0.12 s; none missed)", sy);
       if (key === "Menu") await shot(A, "05_win_fireworks");
       await clickBtn(A, key); await sleep(600);
       const f3 = await A.evaluate(() => ({ fw: !!document.getElementById("ldFw"), on: LDFW.on, ld: LDU.on }));
