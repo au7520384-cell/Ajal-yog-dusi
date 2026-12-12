@@ -18624,11 +18624,16 @@ function bspCurRoom() {   // the match on screen (played or watched)
   if (typeof MFX !== "undefined" && MFX.on) return MFX.room; if (typeof ARO !== "undefined" && ARO.on) return ARO.room; if (typeof LDU !== "undefined" && LDU.on && LDU.mode === "online" && LDU.net) return LDU.net.room;
   return "";
 }
+function bspEyeHtml(room) {   // what the pill says ("" = no pill)
+  const n = BSPN.room === room ? BSPN.n : 0, show = !!room && (BSP.on ? BSP.room === room : n > 0);
+  return show ? (BSP.on ? `<b>● ${esc(T("Jonli tomosha"))}</b>` : "") + (n > 0 ? `<span>👁 ${n}</span>` : "") : "";
+}
 function bspEye() {   // the pill at the top: "🔴 Live · 👁 3" for a watcher, "👁 3" for the players of a watched match
-  let e = $("bspEye"); const room = bspCurRoom(), n = BSPN.room === room ? BSPN.n : 0, show = !!room && (BSP.on ? BSP.room === room : n > 0);
-  if (!show) { if (e) e.style.display = "none"; return; }
+  let e = $("bspEye"); const room = bspCurRoom(), t = bspEyeHtml(room);
+  { const lo = typeof LDU !== "undefined" && LDU.on && $("ldScr"), li = lo && lo.querySelector(".ld-info");   // Ludo: the board fills the screen's height, a pill at the top would lie on its top cells - it goes into the mode box at the side
+    if (li) { let s = li.querySelector(".ld-eye"); if (!s && t) { s = document.createElement("span"); s.className = "ld-eye"; li.appendChild(s); } if (s && s.__t !== t) { s.innerHTML = t; s.__t = t; s.style.display = t ? "" : "none"; } if (e) e.style.display = "none"; return; } }
+  if (!t) { if (e) e.style.display = "none"; return; }
   if (!e) { e = document.createElement("div"); e.id = "bspEye"; document.body.appendChild(e); }
-  const t = (BSP.on ? `<b>● ${esc(T("Jonli tomosha"))}</b>` : "") + (n > 0 ? `<span>👁 ${n}</span>` : "");
   if (e.__t !== t) { e.innerHTML = t; e.__t = t; } e.style.display = "flex";
   { const wz = $("wzScr"); e.classList.toggle("low", !!(wz && wz.classList.contains("on"))); }   // (the 3D chess hall has its own keys along the top: the pill goes to the bottom)
 }
@@ -20697,7 +20702,7 @@ function ldUI() {   // the cards, the dice, the side keys, the info
   dice.classList.toggle("go", mineRoll); if (!LDU.rolling) ldFace(G.dice || LDU.face);
   const ws = ov.querySelector('[data-a="snd"]'); if (ws) ws.textContent = profile.muted ? "🔇" : "🔊";
   const net = LDU.mode === "online", st = net && LDU.net.stake;
-  ov.querySelector(".ld-info").innerHTML = `<b>${LD_MICON[G.mode] || ""} ${esc(T(LD_MNAME[G.mode]))}</b><small>${esc(TT("{0} o'yinchi", G.n))}</small>${G.mode === "blitz" ? `<span class="ld-clk">${ldClockText()}</span>` : ""}${st ? `<span class="ld-pot">🎲 ${esc(TT("Yutuq: {0}", fmt(ldPrize(st, LDU.net.part || G.n))))}</span>` : ""}`;
+  ov.querySelector(".ld-info").innerHTML = `<b>${LD_MICON[G.mode] || ""} ${esc(T(LD_MNAME[G.mode]))}</b><small>${esc(TT("{0} o'yinchi", G.n))}</small>${G.mode === "blitz" ? `<span class="ld-clk">${ldClockText()}</span>` : ""}${st ? `<span class="ld-pot">🎲 ${esc(TT("Yutuq: {0}", fmt(ldPrize(st, LDU.net.part || G.n))))}</span>` : ""}${(t => `<span class="ld-eye"${t ? "" : ' style="display:none"'}>${t}</span>`)(LDU.mode === "online" ? bspEyeHtml(bspCurRoom()) : "")}`;   // (the watchers: "● Watching live · 👁 2" / "👁 2", kept by bspEye)
   try { RV.paint(); } catch (e) {}   // (the mic and the speaker: shown in an online match only)
   ldHintSet(mineRoll ? T("Zarni bosing") : !G.over && G.phase === "move" && ldMine(G.turn) && !LDU.anim && LDU.hl.length > 1 ? T("Yuradigan toshni tanlang") : "");
 }
@@ -21476,6 +21481,7 @@ html.rot #modal .panel.ldmp{max-width:min(760px,94vh);width:min(760px,94vh)}html
 #ldScr:not(.port) .ld-side.ld-l{flex-direction:row;flex-wrap:wrap;justify-content:center;align-content:center;width:100px;left:max(4px,calc((var(--bx) - 100px) / 2))}   /* (online: 4 keys - two rows of two, so the column never reaches the corner cards) */
 .ld-info{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;padding:8px 10px;border-radius:14px;background:#0006;border:1px solid #ffffff30;max-width:calc(100% - 12px)}
 .ld-info b{font:800 15px/1.1 var(--fh,system-ui);color:#ffe27a;letter-spacing:.5px}.ld-clk{font:800 17px/1.1 system-ui;color:#fff;font-variant-numeric:tabular-nums}.ld-clk.low{color:#ff6b6b;animation:ldPulse .8s ease-in-out infinite alternate}@keyframes ldPulse{to{transform:scale(1.1)}}.ld-info small{font:700 11px/1.2 system-ui;opacity:.85}.ld-pot{font:800 12px/1.2 system-ui;color:#9dffb0}
+.ld-eye{display:flex;align-items:center;justify-content:center;gap:6px;font:700 12px/1.2 system-ui;color:#fff;white-space:nowrap}.ld-eye b{color:#ff5a5a;font-weight:800}.ld-eye span{color:#ffe27a}
 #ldScr.port .ld-side{top:10px;transform:none;flex-direction:row;width:auto}#ldScr.port .ld-side.ld-l{left:10px}#ldScr.port .ld-side.ld-r{right:10px}
 .ld-ban{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%) scale(.6);font:400 clamp(26px,7vh,54px)/1.05 var(--fh,system-ui);color:#ffe27a;text-shadow:0 3px 0 #000,0 0 18px #ff9a2a;opacity:0;pointer-events:none;white-space:nowrap;z-index:5;text-align:center}
 .ld-ban.on{animation:ldban 1.3s ease-out forwards}.ld-ban.bad{color:#ff9a9a;text-shadow:0 3px 0 #000,0 0 18px #ff2a2a}.ld-ban.cut{color:#fff;text-shadow:0 3px 0 #000,0 0 18px #ff5a2a}.ld-ban.home{color:#9dffb0;text-shadow:0 3px 0 #000,0 0 18px #2aff6a}.ld-ban.six{font-size:clamp(40px,12vh,90px)}.ld-ban.turn{color:#fff;font-size:clamp(20px,5vh,38px)}.ld-ban.msg{font-size:clamp(17px,4.6vh,32px);white-space:normal;width:max-content;max-width:min(76vw,540px);line-height:1.15;color:#fff;background:linear-gradient(#2a1a58f0,#140c30f0);border:2px solid #ffd76a;border-radius:14px;padding:.35em .85em .4em;text-shadow:0 2px 0 #000;box-shadow:0 6px 20px #000a}.ld-ban.msg.bad{color:#ffe0e0;border-color:#ff7f7f}.ld-ban.msg.on{animation-duration:1.9s}

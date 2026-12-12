@@ -146,6 +146,8 @@ function client(acct, name) {
     C.send({ t: "lact", k: "roll" }); await sleep(3500);
     ok(await W.evaluate(n => LDU.net.seq > n, s0), "Ludo: the views keep coming", await W.evaluate(() => LDU.net.seq));
     ok(await W.evaluate(() => !ldSoc() && ![0, 1].some(s => ldMine(s))), "Ludo: no seat is his, no chat / gifts of his own");
+    ok(await until(() => W.evaluate(L => { const s = document.querySelector("#ldScr .ld-info .ld-eye"), e = document.getElementById("bspEye"), side = document.querySelector("#ldScr .ld-side.ld-r"); if (!s || s.style.display === "none" || (e && e.style.display !== "none")) return false;
+      const a = s.getBoundingClientRect(), b = side.getBoundingClientRect(); return s.textContent.includes(L) && /👁\s*1/.test(s.textContent) && a.left >= b.left - 1 && a.right <= b.right + 1; }, LIVE), 5000), "Ludo: '● Watching live · 👁 1' is in the mode box at the side (the board fills the height: no pill on its top cells)");
     C.send({ t: "ldchat", msg: "salom" });
     ok(await until(() => W.evaluate(() => [...document.querySelectorAll(".ld-bub.on")].some(x => /salom/i.test(x.textContent))), 5000), "Ludo: the player's chat bubble is shown to the watcher");
     await shot("04_ludo");
@@ -188,6 +190,43 @@ function client(acct, name) {
       const r = await backTo(); ok(r.clicked && !r.st.bsp && !(await W.evaluate(() => MFX.on)), "Mafia: Back closes the table", r.st);
     } else { ok(false, "the Mafia game did not end in 90 s"); }
     ok(!(await sentPlay()).length, "the Mafia watcher sent nothing", await sentPlay());
+
+    // ================================================================== the PLAYER's side: the page plays, a socket client watches - the player sees only "👁 1", nothing of his screen is covered or changed
+    {
+      A.clear(); C.clear(); await W.evaluate(() => { document.getElementById("modal").classList.remove("on"); }); await sleep(1500);
+      // checkers: the page makes the room, Cem joins with the code, Ann watches
+      await W.evaluate(() => { toMenu("mini"); shPick(); }); await sleep(700); await W.evaluate(() => document.querySelector('#mExtra [data-id="online"]').click()); await sleep(600);
+      await W.evaluate(() => document.querySelector('#brRoom [data-a="create"]').click());
+      ok(await until(() => W.evaluate(() => /^[A-Z2-9]{4}$/.test((document.querySelector("#brRoom .tn-codev") || {}).textContent || "")), 8000), "player's side: the page makes a checkers room");
+      const pc = await W.evaluate(() => document.querySelector("#brRoom .tn-codev").textContent);
+      C.send({ t: "bjoin", code: pc }); await until(() => W.evaluate(() => document.querySelectorAll("#brRoom .tn-seat:not(.free)").length === 2), 8000);
+      await W.evaluate(() => document.querySelector('#brRoom [data-a="start"]').click());
+      ok(await until(() => W.evaluate(() => SHU.on && SHU.mode === "online" && SHU.net && !SHU.net.spec && SHU.net.seat >= 0), 10000), "player's side: the page plays checkers");
+      const pr = await W.evaluate(() => SHU.net.room); A.send({ t: "bspec", room: pr });
+      ok(await until(async () => { const t = await eye(); return /👁\s*1/.test(t) && !t.includes(LIVE); }, 6000), "player's side: the player sees '👁 1' (someone watches), not 'Watching live'", await eye());
+      const pv = await W.evaluate(() => { const e = document.getElementById("bspEye"), r = e.getBoundingClientRect(), b = document.getElementById("shBoard").getBoundingClientRect(), keys = [...document.querySelectorAll('#shScr [data-a]')].filter(x => getComputedStyle(x).display !== "none").map(x => x.getBoundingClientRect());
+        const hit = q => !(r.right <= q.left || r.left >= q.right || r.bottom <= q.top || r.top >= q.bottom); return { pe: getComputedStyle(e).pointerEvents, board: [...document.querySelectorAll("#shBoard .sq")].some(q => hit(q.getBoundingClientRect())), bb: [Math.round(b.top), Math.round(r.bottom)], keys: keys.some(hit), mine: typeof shTurnMine === "function", resign: getComputedStyle(document.querySelector('#shScr [data-a="resign"]')).display }; });
+      ok(pv.pe === "none" && !pv.board && !pv.keys && pv.resign !== "none", "player's side: the pill lets every tap through, lies on neither the board nor a key; the player keeps his resign key", pv);
+      await shot("07_player_checkers");
+      A.send({ t: "bunspec" }); C.send({ t: "bover", room: pr, winner: 0, why: "resign" }); await sleep(1500);
+      await W.evaluate(() => { document.getElementById("modal").classList.remove("on"); try { shClose(); } catch (e) {} }); await sleep(800);
+      // Ludo: the page makes the room, Cem joins, Ann watches
+      A.clear(); C.clear();
+      await W.evaluate(() => { toMenu("mini"); ldPick(); }); await sleep(600); await W.evaluate(() => document.querySelector('#mExtra [data-id="online"]').click()); await sleep(800);
+      await W.evaluate(() => { document.querySelector('#brRoom [data-ldn="2"]').click(); document.querySelector('#brRoom [data-ldm="quick"]').click(); }); await sleep(200);
+      await W.evaluate(() => document.querySelector('#brRoom [data-a="create"]').click());
+      ok(await until(() => W.evaluate(() => /^[A-Z2-9]{4}$/.test((document.querySelector("#brRoom .tn-codev") || {}).textContent || "")), 8000), "player's side: the page makes a Ludo room");
+      const lc = await W.evaluate(() => document.querySelector("#brRoom .tn-codev").textContent);
+      C.send({ t: "bjoin", code: lc }); await until(() => W.evaluate(() => document.querySelectorAll("#brRoom .ld-rs:not(.free)").length === 2), 8000);
+      await W.evaluate(() => document.querySelector('#brRoom [data-a="start"]').click());
+      ok(await until(() => W.evaluate(() => LDU.on && LDU.mode === "online" && LDU.net && !LDU.net.spec && LDU.net.seat >= 0), 10000), "player's side: the page plays Ludo");
+      A.send({ t: "bspec", room: await W.evaluate(() => LDU.net.room) });
+      ok(await until(() => W.evaluate(L => { const s = document.querySelector("#ldScr .ld-info .ld-eye"), e = document.getElementById("bspEye"); return !!s && s.style.display !== "none" && /👁\s*1/.test(s.textContent) && !s.textContent.includes(L) && !(e && e.style.display !== "none"); }, LIVE), 6000), "player's side: Ludo shows '👁 1' in the mode box at the side, no pill over the board");
+      await shot("08_player_ludo");
+      A.send({ t: "bunspec" }); await sleep(1500);
+      ok(await W.evaluate(() => { const s = document.querySelector("#ldScr .ld-info .ld-eye"); return !s || s.style.display === "none"; }), "player's side: the watcher leaves, the 👁 is gone");
+      C.send({ t: "bleave" }); await sleep(1200); await W.evaluate(() => { document.getElementById("modal").classList.remove("on"); try { ldNetLeave(); } catch (e) {} });
+    }
 
     ok(!errs.length, "no errors in the page", errs.slice(0, 6));
     ok(!/TypeError|ReferenceError|board spec/.test(srvErr), "no server errors", srvErr.slice(0, 600));
