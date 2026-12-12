@@ -2314,6 +2314,7 @@ function dropSeat(room, seat) {   // the phone of this seat lost its connection:
   if (room.over || room.away[seat]) return;
   room.away[seat] = Date.now();
   wsSend(room.p[1 - seat], {t: "oppAway", room: room.id, grace: MATCH_GRACE});
+  for (const sp of room.specs) wsSend(sp, {t: "specAway", room: room.id, seat});   // the watchers are told too: a player whose cue stands still is not "frozen", his connection dropped
   room.timers[seat] = setTimeout(() => { room.timers[seat] = null; if (!room.over && room.away[seat]) finish(room, 1 - seat, "left"); }, MATCH_GRACE);
 }
 function adoptRoom(old, ws) {   // the same player on a new socket takes over the live match of the old one
@@ -2321,7 +2322,7 @@ function adoptRoom(old, ws) {   // the same player on a new socket takes over th
   const seat = room.p.indexOf(old); if (seat < 0) return;
   room.p[seat] = ws; ws.room = room; ws.seat = seat; old.room = null;
   clearTimeout(room.timers[seat]); room.timers[seat] = null;
-  if (room.away[seat]) { room.away[seat] = 0; wsSend(room.p[1 - seat], {t: "oppBack", room: room.id}); }
+  if (room.away[seat]) { room.away[seat] = 0; wsSend(room.p[1 - seat], {t: "oppBack", room: room.id}); for (const sp of room.specs) wsSend(sp, {t: "specBack", room: room.id, seat}); }
 }
 function swapSocket(L, old, ws) {   // ... and his seat in the lobby / the bracket
   const sw = a => { const i = a.indexOf(old); if (i >= 0) a[i] = ws; };
@@ -3455,7 +3456,7 @@ wss.on("connection", (ws, req) => {
       if (!room || room.over || room.specs.size >= 200) return wsSend(ws, {t: "nospec"});
       room.specs.add(ws); ws.spec = room;
       specCount(room);
-      wsSend(ws, {t: "spec", room: room.id, seed: room.seed, first: room.first, rule: room.rule === "nine" ? "nine" : undefined, city: room.city, p: room.p.map(s => { const {code, ...r} = s.profile; return r; }), state: room.last, specs: room.specs.size, list: specList(room), log: room.slog || []});
+      wsSend(ws, {t: "spec", room: room.id, seed: room.seed, first: room.first, rule: room.rule === "nine" ? "nine" : undefined, city: room.city, p: room.p.map(s => { const {code, ...r} = s.profile; return r; }), state: room.last ? (({n, ...r}) => r)(room.last) : null, specs: room.specs.size, list: specList(room), log: room.slog || []});
     } else if (m.t === "unspec") {
       if (ws.spec) { const r = ws.spec; r.specs.delete(ws); ws.spec = null; specCount(r); }
     } else if (m.t === "schat" && ws.spec && !ws.spec.over) {   // a spectator writes to the players and the other spectators

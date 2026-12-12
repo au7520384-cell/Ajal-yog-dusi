@@ -76,6 +76,20 @@ async function scenario(name, P, opt) {
         ok(tw && tw.turnSeat === ta.turnSeat, `shot ${k + 1}: the ${w.nm} watcher sees the real turn`, [tw && tw.turnSeat, ta.turnSeat]);
       }
     }
+    // the tube of potted balls holds exactly the balls that are off the table, also for the watcher who came in late (owner, Dec 12: an empty tube under a nearly empty table)
+    const trayOf = p => p.evaluate(() => ({ tray: game.tray.map(q => q.b.n).sort((a, b) => a - b), out: game.balls.filter(b => b.out && b.n !== 0 && b.n !== "gold").map(b => b.n).sort((a, b) => a - b) }));
+    for (const w of [{ nm: "player", p: A }, ...watchers]) { const r = await trayOf(w.p); ok(JSON.stringify(r.tray) === JSON.stringify(r.out), `the ${w.nm}'s tube of potted balls holds exactly the balls off the table (${r.out.length})`, r); }
+    if (late) {   // a table that arrives with more balls off it (a watcher who comes in late, a corrected table): they are put in the tube at once, at rest; balls put back on the table leave it
+      const r = await late.p.evaluate(() => {
+        const G = game, st = b => [b.x, b.y, b.out ? 1 : 0], on = G.balls.filter(b => !b.out && b.n !== 0 && b.n !== 8).slice(0, 2).map(b => b.n);
+        const m = { balls: G.balls.map(st), turn: G.net.spec ? G.cur : seatOf(G.cur), groups: [G.groups[0], G.groups[1]], bih: G.ballInHand, brk: false };
+        const n0 = G.tray.length; on.forEach(n => { m.balls[G.balls.findIndex(b => b.n === n)][2] = 1; }); applyState(m);
+        const add = G.tray.filter(q => on.includes(q.b.n)), n1 = G.tray.length;
+        on.forEach(n => { m.balls[G.balls.findIndex(b => b.n === n)][2] = 0; }); applyState(m);
+        return { on, n0, n1, rest: add.every(q => q.vy === 0 && q.delay === 0 && q.s > 0), n2: G.tray.length };
+      });
+      ok(r.on.length === 2 && r.n1 === r.n0 + 2 && r.rest && r.n2 === r.n0, "a table with two more balls off it puts them in the late watcher's tube at once (at rest), and takes them out again when they are back on the table", r);
+    }
     // every shot was played on the watcher's own screen (a late one only the ones after it came in)
     for (const w of watchers) { const n = await w.p.evaluate(() => window.__rs); const want = w.nm === "late" ? made - 2 : made; ok(n >= want, `the ${w.nm} watcher played every shot on his screen (${n} of ${want})`, n); }
     if (opt.slow) { const busy = await watchers[0].p.evaluate(() => window.__busy); ok(busy >= 1, "the slow watcher really had a shot arrive while the previous one was still rolling (" + busy + " times): that path was tested", busy); }
