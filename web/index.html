@@ -2202,6 +2202,8 @@ body:has(#specUi.on) #liveFeed{left:calc(max(2px,env(safe-area-inset-left)) + 10
 .lvvn{flex:none;width:104px;text-align:center;line-height:1.15}
 .lvvn b{display:block;font-family:var(--fh,system-ui);color:#ffd24d;font-size:15px}.lvvn small{display:block;color:#9fb0d8;font-size:11px}.lvvn em{font-style:normal;color:#ffe9a0;font-size:12px}
 .lvact{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:84px}
+.lvgrp{gap:0}.lvgrp>*{margin-left:-8px}.lvgrp>*:first-child{margin-left:0}.lvmore{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#2a3a6e;color:#ffe27a;font:800 12px/1 system-ui,sans-serif;border:2px solid #3d4f96;margin-left:-8px}
+.lvvn b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lvgames{margin-top:-2px}
 .lveye{background:#0b1226;border-radius:10px;padding:2px 10px;color:#fff;font-weight:800;font-size:14px}
 @media (max-height:460px){.lvr2{padding:5px 8px;margin-bottom:5px}.lvn b{font-size:13px}.lvvn{width:84px}.lvvn b{font-size:13px}.lvtabs button{padding:6px 4px;font-size:13px}}
 /* Watch (live matches) in the ratings screen's style */
@@ -12245,27 +12247,38 @@ Net.on("cuperr", () => {   // (busy: in a match or lobby of mine)
   const pend = CUPSRV.pending; if (!pend) return; CUPSRV.pending = null; pend.done = true;
   cupRefund(pend.c, pend.slot); toast("😕", T("Hozir kubokka qo'shilib bo'lmaydi"), T("Kirish to'lovi qaytarildi")); if (mode === "menu") go("tourScr");
 });
-let liveCC = "", liveTimer = 0, liveTab = "all";
+let liveCC = "", liveTimer = 0, liveTab = "all", liveGame = "";   // (liveGame: the game chip, "" = every game)
 function buildLive() {
 const box = $("liveBody"); if (!box) return;
 clearInterval(liveTimer);
 const feeOf = m => (CITIES.find(c => c.id === m.city) || {fee: 0}).fee;
+const lvBoard = m => {   // a board / arcade match: the game in the middle, two players (or the first and the faces of the others), "Watch" = bspJoin
+  const ui = GB_UI[m.game], p = (m.p || []).map(x => ({...x, name: (x.bot ? "🤖 " : "") + pname(x.name || "Player")})), many = p.length > 2;
+  const right = !many ? lvp2(p[1] || {}, true) : `<div class="lvp2 r lvgrp">${p.slice(1, 4).map(x => avHTML(x.avatar | 0, x.frame | 0, 32)).join("")}${p.length > 4 ? `<span class="lvmore">+${p.length - 4}</span>` : ""}</div>`;
+  return `<div class="lvr2 lvbg">${lvp2(p[0] || {}, false)}<div class="lvvn"><b>${ui.e} ${esc(T(ui.n))}</b><small>${many ? "👥 " + p.length : ""}</small><em>${m.stake ? "🎲 " + fmtS(m.stake) : ""}</em></div>${right}<div class="lvact"><span class="lveye">👁 ${m.specs | 0}</span><button class="btn green" data-bspec="${esc(String(m.room))}">${T("Ko'rish")}</button></div></div>`;
+};
 const lvp2 = (p, right) => { const nm = `<div class="lvn"><b>${esc(p.name)}</b>${clubTag(p, 16)}<small>${lbStar(p.level)}${flagHTML(p.country, 12)}</small></div>`; return `<div class="lvp2${right ? " r" : ""}">${right ? avHTML(p.avatar, p.frame, 44) + nm : nm + avHTML(p.avatar, p.frame, 44)}</div>`; };
 const load = () => {
 if (!$("liveScr").classList.contains("on")) return clearInterval(liveTimer);
-Net.api("/api/live" + (liveCC && liveTab === "all" ? "?country=" + liveCC : "")).then(r => {
+Net.api("/api/live?all=1" + (liveCC && liveTab === "all" ? "&country=" + liveCC : "")).then(r => {   // (all=1: the board / arcade matches too - checkers, chess, Mafia, hockey, Ludo - Dec 12)
 const chips = Object.entries(r.countries || {}).sort((a, b) => b[1] - a[1]);
 let list = (r.live || []).slice();
+const gOf = m => m.game && GB_UI[m.game] ? m.game : "billiard", games = [...new Set(list.map(gOf))];
+if (liveGame && !GB_UI[liveGame]) liveGame = "";
+if (liveGame) list = list.filter(m => gOf(m) === liveGame);
 if (liveTab === "fr") list = list.filter(m => m.friend);
-else if (liveTab === "top") list = list.sort((a, b) => feeOf(b) - feeOf(a) || b.specs - a.specs).slice(0, 10);
+else if (liveTab === "top") list = list.sort((a, b) => (b.game ? b.stake | 0 : feeOf(b)) - (a.game ? a.stake | 0 : feeOf(a)) || b.specs - a.specs).slice(0, 10);
 const empty = liveTab === "fr" ? T("Do'stlaringiz hozir o'ynamayapti") : T("Hozir jonli o'yin yo'q");
 box.innerHTML = `<div class="lvtabs">${[["all", "Barcha o'yinlar"], ["fr", "Do'stlar"], ["top", "Top o'yinlar"]].map(([k, n]) => `<button data-lt="${k}" class="${liveTab === k ? "on" : ""}">${T(n)}</button>`).join("")}</div>
 ${liveTab === "all" ? `<div class="lvchips"><button data-cc="" class="${liveCC ? "" : "on"}">🌍 ${T("Barcha davlatlar")}</button>${chips.map(([c, n]) => `<button data-cc="${c}" class="${liveCC === c ? "on" : ""}">${flagHTML(c, 14)} ${n}</button>`).join("")}</div>` : ""}
-${list.length ? list.map(m => { const city = CITIES.find(c => c.id === m.city); return `<div class="lvr2">${lvp2(m.p[0], false)}<div class="lvvn"><b>${city ? esc(city.name) : ""}</b><small>${city ? esc(T(city.sub)) : ""}</small><em>${city ? "🪙 " + fmtS(city.fee) : ""}</em></div>${lvp2(m.p[1], true)}<div class="lvact"><span class="lveye">👁 ${m.specs | 0}</span><button class="btn green" data-spec="${m.room}">${T("Ko'rish")}</button></div></div>`; }).join("")
+${games.length > 1 || liveGame ? `<div class="lvchips lvgames"><button data-lg="" class="${liveGame ? "" : "on"}">🎮 ${T("Hammasi")}</button>${Object.keys(GB_UI).filter(g => games.includes(g) || g === liveGame).map(g => `<button data-lg="${g}" class="${liveGame === g ? "on" : ""}">${GB_UI[g].e} ${esc(T(GB_UI[g].n))}</button>`).join("")}</div>` : ""}
+${list.length ? list.map(m => { if (m.game) return lvBoard(m); const city = CITIES.find(c => c.id === m.city); return `<div class="lvr2">${lvp2(m.p[0], false)}<div class="lvvn"><b>${city ? esc(city.name) : ""}</b><small>${city ? esc(T(city.sub)) : ""}</small><em>${city ? "🪙 " + fmtS(city.fee) : ""}</em></div>${lvp2(m.p[1], true)}<div class="lvact"><span class="lveye">👁 ${m.specs | 0}</span><button class="btn green" data-spec="${m.room}">${T("Ko'rish")}</button></div></div>`; }).join("")
 : `<div class="lvempty"><div style="font-size:44px">📺</div><b>${empty}</b><p>${T("Onlayn o'ynang — sizning o'yiningizni boshqalar ko'rishi mumkin!")}</p><button class="btn orange" id="lvDemo">${T("Demo o'yin")}</button></div>`}`;
 box.querySelectorAll("[data-lt]").forEach(b => b.onclick = () => { liveTab = b.dataset.lt; buildLive(); });
 box.querySelectorAll("[data-cc]").forEach(b => b.onclick = () => { liveCC = b.dataset.cc; buildLive(); });
 box.querySelectorAll("[data-spec]").forEach(b => b.onclick = () => joinSpectate(b.dataset.spec));
+box.querySelectorAll("[data-bspec]").forEach(b => b.onclick = () => { try { Snd.click(); } catch (e) {} bspJoin(b.dataset.bspec); });
+box.querySelectorAll("[data-lg]").forEach(b => b.onclick = () => { liveGame = b.dataset.lg; buildLive(); });
 const d = $("lvDemo"); if (d) d.onclick = () => startMatch("watch", pick(CITIES));
 }).catch(() => { box.innerHTML = `<div class="lvempty"><div style="font-size:44px">📡</div><p>${T("Server bilan aloqa yo'q. Internetni tekshiring.")}</p><button class="btn orange" id="lvDemo">${T("Demo o'yin")}</button></div>`; const d = $("lvDemo"); if (d) d.onclick = () => startMatch("watch", pick(CITIES)); });
 };
@@ -18127,7 +18140,7 @@ const SHU = {on: false, G: null, mode: "", my: 1, flip: false, lv: "mid", sel: [
 const shNm = side => side > 0 ? T("Oq") : T("Qora");
 const shCell = i => { const r = i >> 3, c = i & 7; return SHU.flip ? [7 - r, 7 - c] : [r, c]; };
 const shMy = () => SHU.mode === "local" ? SHU.G.side : SHU.my;
-const shTurnMine = () => { const G = SHU.G; return !!G && !G.over && !SHU.busy && (SHU.mode === "local" || (G.side === SHU.my && !(SHU.mode === "online" && SHU.net && SHU.net.wait))); };
+const shTurnMine = () => { const G = SHU.G; return !!G && !G.over && !SHU.busy && !(SHU.net && SHU.net.spec) && (SHU.mode === "local" || (G.side === SHU.my && !(SHU.mode === "online" && SHU.net && SHU.net.wait))); };
 const SH_CROWN = '<svg viewBox="0 0 24 24"><path d="M3 18.5l1.6-10 4.6 4.2L12 5.5l2.8 7.2 4.6-4.2 1.6 10z" fill="#ffe27a" stroke="#8a5a10" stroke-width="1.2" stroke-linejoin="round"/><rect x="3" y="18.5" width="18" height="2.4" rx="1" fill="#ffcf3d" stroke="#8a5a10" stroke-width="1"/></svg>';
 function bgmWatch(ov) {   // html.bgm (see the page's CSS) follows the screen of a board game: on while #shScr or #mcScr is on, whoever turns it on or off (the menu under it is hidden and still, the demo / cue canvases rest)
   const sync = () => document.documentElement.classList.toggle("bgm", !!document.querySelector("#shScr.on, #mcScr.on"));
@@ -18154,6 +18167,7 @@ function shOpen(o) {   // o: {mode: "bot" | "local" | "online", lv, my (1 White 
   SHU.sel = []; SHU.busy = 0; SHU.q = []; SHU.offer = 0; SHU.fin = 0; SHU.net = o.net || null; SHU.pl = o.pl;
   ov.classList.add("on"); ov.dataset.mode = SHU.mode; ov.querySelector('[data-a="undo"]').style.display = SHU.mode === "online" ? "none" : ""; ov.querySelector('[data-a="hint"]').style.display = SHU.mode === "online" ? "none" : "";   // (a hint is for practice: against a bot or two on one phone, never in a match with a person)
   ov.classList.toggle("tilt3d", !!profile.sh3d); ov.querySelector('[data-a="tilt"]').classList.toggle("on", !!profile.sh3d);
+  ov.querySelector('[data-a="resign"]').style.display = SHU.net && SHU.net.spec ? "none" : "";   // (a match I watch: no resigning, no draw offers)
   for (const b of ov.querySelectorAll(".sh-b")) { const a = b.dataset.a; b.title = {mic: T("Ovozli suhbat"), spk: T("Ovoz"), undo: T("Yurishni qaytarish"), draw: T("Durang taklif qilish"), resign: T("Taslim bo'lish"), exit: T("Chiqish"), tilt: T("3D ko'rinish"), hint: T("Maslahat")}[a] || ""; }
   shRender(); shAfter();
 }
@@ -18195,11 +18209,12 @@ function shRender() {
   let msg = "";
   if (G.over) msg = "";
   else if (SHU.mode === "local") msg = TT("{0} yuradi", shNm(G.side)) + (must.size ? " · " + T("Yeyish majburiy!") : "");
+  else if (SHU.net && SHU.net.spec) msg = TT("{0} yuradi", pname((SHU.pl[G.side > 0 ? 0 : 1] || {}).name || ""));   // (a match I watch)
   else if (G.side === SHU.my) msg = must.size ? T("Yeyish majburiy!") : T("Sizning navbatingiz");
   else msg = SHU.mode === "bot" ? T("Bot o'ylayapti…") : T("Raqib o'ylayapti…");
   if (G.over && SHU.net && SHU.net.wait) msg = T("Raqib kutilmoqda…");
-  $("shMsg").textContent = msg; $("shMsg").classList.toggle("must", mine && must.size > 0); $("shMsg").classList.toggle("wait", !G.over && SHU.mode !== "local" && G.side !== SHU.my);   // (the pill of the opponent's turn has three waiting dots)
-  ov.querySelector('[data-a="draw"]').style.display = SHU.mode === "online" && SHU.net && SHU.net.wait ? "none" : "";
+  $("shMsg").textContent = msg; $("shMsg").classList.toggle("must", mine && must.size > 0); $("shMsg").classList.toggle("wait", !G.over && SHU.mode !== "local" && (G.side !== SHU.my || !!(SHU.net && SHU.net.spec)));   // (the pill of the opponent's turn has three waiting dots)
+  ov.querySelector('[data-a="draw"]').style.display = SHU.mode === "online" && SHU.net && (SHU.net.wait || SHU.net.spec) ? "none" : "";
 }
 function shTap(i) {
   const G = SHU.G; if (!G || G.over || SHU.busy || !shTurnMine()) return;
@@ -18258,6 +18273,7 @@ function shRemote(path) {   // the opponent's move (online): checked against the
 const SH_WHY = {stuck: "Raqibning yurishi qolmadi", repeat: "Bir xil holat 3 marta takrorlandi", kings: "30 yurish yeyishsiz", resign: "Taslim bo'ldi", agreed: "Kelishilgan durang", left: "Raqib chiqib ketdi"};
 function shFinish(over) {
   const G = SHU.G; if (SHU.fin) return; SHU.fin = 1;
+  if (SHU.net && SHU.net.spec) return bgSpecFinish(SHU, over, SH_WHY, () => shClose());   // (a match I watch: no report, no stats)
   if (SHU.mode === "online") { try { bgOver(SHU, over); } catch (e) {} }
   const tok = SHU.tok, win = over.winner, mineWon = SHU.mode === "local" ? true : win === SHU.my, draw = win === 0;
   if (SHU.mode === "bot") { const st = proStore(); st.rec = st.rec || {}; const r = st.rec["sh_" + SHU.lv] = st.rec["sh_" + SHU.lv] || {w: 0, l: 0, d: 0}; if (draw) r.d = (r.d | 0) + 1; else if (mineWon) r.w++; else r.l++; save(); }
@@ -18290,7 +18306,7 @@ function shUndo() {   // takes back my last move (and the bot's answer): the gam
 }
 function shExit() {
   const G = SHU.G; if (!G) return shClose();
-  if (SHU.mode === "online" && !G.over && SHU.net && !SHU.net.wait) return openModal({icon: "🚪", title: T("O'yindan chiqasizmi?"), text: T("Mag'lubiyat hisoblanadi"), buttons: [{label: T("Chiqish"), cls: "red", fn: () => shClose()}, {label: T("Davom etish"), cls: "gray", fn: () => {}}]});
+  if (SHU.mode === "online" && !G.over && SHU.net && !SHU.net.wait && !SHU.net.spec) return openModal({icon: "🚪", title: T("O'yindan chiqasizmi?"), text: T("Mag'lubiyat hisoblanadi"), buttons: [{label: T("Chiqish"), cls: "red", fn: () => shClose()}, {label: T("Davom etish"), cls: "gray", fn: () => {}}]});
   shClose();
 }
 
@@ -18481,7 +18497,7 @@ function brIn(m) {
   if (!g || g.U.net.room !== m.room) { if (m.room && BR.early.length < 40) BR.early.push(m); return; }
   if (m.t === "bmove") {
     const N = g.U.net, no = m.n | 0;
-    if (no === N.n + 1 && Array.isArray(m.path)) { N.n++; if (m.tl) N.clk = {until: Date.now() + m.tl, seat: N.seat}; g.remote(m.path); }
+    if (no === N.n + 1 && Array.isArray(m.path)) { N.n++; if (m.tl) N.clk = {until: Date.now() + m.tl, seat: N.spec ? 1 - (m.from | 0) : N.seat}; g.remote(m.path); }
     else if (no > N.n + 1) brResume();   // (a move was missed: the list is asked for again)
   } else if (m.t === "bsync") brSync(Array.isArray(m.moves) ? m.moves : []);
 }
@@ -18495,7 +18511,7 @@ function brSync(moves) {   // the server's list of moves is the truth
   for (let k = N.moves.length; k < moves.length; k++) { const mv = g.rules.find(N, moves[k]); if (!mv) break; g.rules.play(N, mv); }
   U.net.n = N.moves.length; g.render(); g.after();
 }
-const brResume = () => { try { Net.send({t: "bresume", code: BR.code}); } catch (e) {} };
+const brResume = () => { if (BSP.on) return bspAgain(); try { Net.send({t: "bresume", code: BR.code}); } catch (e) {} };   // (a watcher asks for the match again: bspec)
 function bgSend(U, path) { U.net.n++; if (U.net.tlm) U.net.clk = {until: Date.now() + U.net.tlm, seat: 1 - U.net.seat}; Net.send({t: "bmove", path}); }   // my move: counted and sent
 function bgOver(U, over) {   // my phone's own end of the match: the first report counts
   const N = U.net; if (!N) return;
@@ -18503,11 +18519,13 @@ function bgOver(U, over) {   // my phone's own end of the match: the first repor
 }
 function bgRematch(U) { if (U.net) U.net.wait = true; Net.send({t: "brematch"}); const g = brGame(); if (g) g.render(); toast("🔁", T("Raqib kutilmoqda…"), ""); }
 function shIllegal(path) { toast("⚠️", T("Raqibning yurishi qabul qilinmadi"), ""); brResume(); }
-function shLeaveOnline() { BR.busy = 0; try { ARO.on = false; ARO.q = []; } catch (e) {} if (BR.code) { try { Net.send({t: "bleave"}); } catch (e) {} } BR.R = null; BR.code = ""; try { RV.stop(); } catch (e) {} for (const g of Object.values(BGS)) g.U.net = null; }
+function shLeaveOnline() { if (BSP.on) { try { ARO.on = false; ARO.q = []; ARO.spec = false; } catch (e) {} for (const g of Object.values(BGS)) g.U.net = null; return bspLeave(); }   // (a match I watched: the watcher's place is given up, nothing else)
+  BR.busy = 0; try { ARO.on = false; ARO.q = []; } catch (e) {} if (BR.code) { try { Net.send({t: "bleave"}); } catch (e) {} } BR.R = null; BR.code = ""; try { RV.stop(); } catch (e) {} for (const g of Object.values(BGS)) g.U.net = null; }
 Net.on("bmatch", m => { try { brStart(m); } catch (e) { console.error("board start", e); } });
 Net.on("bmove", m => { try { brIn(m); } catch (e) { console.error("board move", e); } });
 Net.on("bsync", m => { try { brIn(m); } catch (e) { console.error("board sync", e); } });
 Net.on("bend", m => {
+  if (BSP.on && m.room === BSP.room) { BSP.over = true; bspEnd(m); }   // (a match I watch is over: the server has let me go)
   try { tcResult(m); } catch (e) { console.error("table coins", e); }   // (the server has settled the stake: pro_e)
   try { arcOnEnd(m); } catch (e) { console.error("arcade end", e); }   // (an air hockey match: pro_gz)
   const g = brGame(); if (!g || g.U.net.room !== m.room) return;
@@ -18544,6 +18562,112 @@ setInterval(() => {   // a dropped connection in a room or a match: reconnect an
   if (Date.now() - BR.tryAt > 2500) { BR.tryAt = Date.now(); Net.ensure().then(() => Net.connect()).catch(() => {}); }
 }, 1000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && BR.code) setTimeout(() => { try { if (Net.open) brResume(); } catch (e) {} }, 1500); });
+// ---- WATCHING a board game from the Live screen (the owner, Dec 12: "shashka, chess, mafia, hockey and Ludo must be watchable from Live too"; the server's side: "WATCHING a board game" in server/server.js).
+// The watcher opens the game's own screen with a watcher's net (seat -1, spec: true): nothing can be tapped, offered or said, nothing is counted; the moves / views / snapshots come like a player's,
+// the seats come with `bsroom` (who is away), the number of watchers with `bspecs` (the players see it too: the 👁 pill), and the end with `bend` (a window with the winner and the way back to Live).
+const BSP = {on: false, want: "", room: "", game: "", seats: [], first: 0, over: false, down: 0, tryAt: 0, asked: 0}, BSPN = {room: "", n: 0};
+function bspJoin(room) {
+  if (!room) return;
+  if (brGame() || (typeof MFX !== "undefined" && MFX.on) || (typeof ARO !== "undefined" && ARO.on) || (typeof LDU !== "undefined" && LDU.on && LDU.mode === "online")) return toast("🎱", T("Avval joriy o'yinni tugating"), "");
+  if (BR.code) { shLeaveOnline(); try { brClose(); } catch (e) {} }   // (a waiting room of mine is given up: one place at a time)
+  Net.ensure().then(() => Net.connect()).then(() => {
+    BSP.want = room; Net.send({t: "bspec", room});
+    setTimeout(() => { if (BSP.want === room) { BSP.want = ""; toast("📡", T("Server bilan aloqa yo'q. Internetni tekshiring."), ""); } }, 6000);
+  }).catch(() => toast("📡", T("Server bilan aloqa yo'q. Internetni tekshiring."), ""));
+}
+function bspCloseOthers(keep) { for (const o of Object.values(BGS)) if (o !== keep && o.U.on) { o.U.on = false; o.U.tok++; for (const id of (o.id === "magic" ? ["mcScr", "wzScr"] : ["shScr"])) { const el = $(id); if (el) el.classList.remove("on"); } } }
+function bspOpen(m) {
+  if (!m || !m.room) return;
+  const room = String(m.room), same = BSP.on && BSP.room === room;
+  BSP.want = ""; BSP.asked = 0; BSP.seats = Array.isArray(m.seats) ? m.seats : []; BSPN.room = room; BSPN.n = m.specs | 0;
+  if (same) { bspSeatsUi(); return bspEye(); }   // (asked again after a lost connection: the state follows - bsync / lview / ast / mview)
+  Object.assign(BSP, {on: true, room, game: String(m.game || ""), first: m.first | 0, over: false, down: 0});
+  try { $("modal").classList.remove("on"); } catch (e) {}
+  const g = BSP.game;
+  if (g === "mafia") { bspCloseOthers(null); mfOpenSpec(m); }
+  else if (g === "hockey") { bspCloseOthers(null); arcStartSpec(m); }
+  else if (g === "ludo") { bspCloseOthers(null); ldNetOpenSpec(m); }
+  else {
+    const G = BGS[g]; if (!G) { bspLeave(); return; }
+    bspCloseOthers(G);
+    const mk = s => { const p = BSP.seats[s] || {}; return {name: p.name || "Player", avatar: p.avatar | 0, frame: p.frame | 0, elo: p.elo}; }, white = BSP.first;
+    G.open({mode: "online", my: 1, pl: [mk(white), mk(1 - white)], net: {room, code: "", seat: -1, spec: true, first: white, n: 0, wait: false, stake: m.stake | 0, tlm: m.tlm | 0, clk: m.tl ? {until: Date.now() + m.tl, seat: white} : null}});
+  }
+  bspEye();
+}
+function bspLeave() {   // the watcher leaves (the screen's ✕ / the window's Back): the server is told, the Live list is fresh again
+  if (!BSP.on) return; const was = !BSP.over;
+  BSP.on = false; BSP.room = ""; BSP.want = ""; BSP.over = false; BSP.seats = []; bspEye();
+  if (was) { try { Net.send({t: "bunspec"}); } catch (e) {} }
+  try { if ($("liveScr").classList.contains("on")) buildLive(); } catch (e) {}
+}
+const bspAgain = () => { if (!BSP.on || BSP.over) return; BSP.asked = Date.now(); try { Net.send({t: "bspec", room: BSP.room}); } catch (e) {} };
+function bspExitScreen() {   // whatever screen the watched match is on: closed (each one gives the watcher's place up through shLeaveOnline)
+  try { if (typeof MFX !== "undefined" && MFX.on) return mfLeave(); if (typeof ARO !== "undefined" && ARO.on) return arcLeave(); if (typeof LDU !== "undefined" && LDU.on && LDU.mode === "online") return ldNetLeave(); const g = brGame(); if (g) return g.id === "magic" ? mcClose() : shClose(); } catch (e) {}
+  bspLeave();
+}
+function bspEnd(m) {   // the end of a watched match that its own screen does not show (Mafia / Ludo closed in the middle: everybody left)
+  const why = String(m.why || "");
+  if (why !== "closed") return;
+  const shown = (BSP.game === "mafia" && typeof MFX !== "undefined" && MFX.v && MFX.v.phase === "over") || (BSP.game === "ludo" && typeof LDU !== "undefined" && LDU.G && LDU.G.over);
+  if (shown || BSP.game === "hockey" || BGS[BSP.game]) return;   // (the hockey and the boards show it themselves)
+  setTimeout(() => { if (BSP.on) openModal({icon: "📺", title: T("O'yin tugagan"), text: "", buttons: [{label: T("Orqaga"), cls: "gray", fn: () => bspExitScreen()}]}); }, 600);
+}
+function bspSeatsUi() {   // the seats changed (a player left and a bot took his place, a name): the watched screen shows it
+  try {
+    if (BSP.game === "mafia" && typeof MFX !== "undefined" && MFX.on && MFX.spec) { const s = BSP.seats.filter(Boolean); if (s.length) { MFX.seats = s; mfRender(); } }
+    else if (BSP.game === "ludo" && typeof LDU !== "undefined" && LDU.on && LDU.net && LDU.net.spec) ldSeats(BSP.seats);
+  } catch (e) {}
+}
+function bspCurRoom() {   // the match on screen (played or watched)
+  const g = brGame(); if (g && g.U.net) return g.U.net.room;
+  if (typeof MFX !== "undefined" && MFX.on) return MFX.room; if (typeof ARO !== "undefined" && ARO.on) return ARO.room; if (typeof LDU !== "undefined" && LDU.on && LDU.mode === "online" && LDU.net) return LDU.net.room;
+  return "";
+}
+function bspEye() {   // the pill at the top: "🔴 Live · 👁 3" for a watcher, "👁 3" for the players of a watched match
+  let e = $("bspEye"); const room = bspCurRoom(), n = BSPN.room === room ? BSPN.n : 0, show = !!room && (BSP.on ? BSP.room === room : n > 0);
+  if (!show) { if (e) e.style.display = "none"; return; }
+  if (!e) { e = document.createElement("div"); e.id = "bspEye"; document.body.appendChild(e); }
+  const t = (BSP.on ? `<b>● ${esc(T("Jonli tomosha"))}</b>` : "") + (n > 0 ? `<span>👁 ${n}</span>` : "");
+  if (e.__t !== t) { e.innerHTML = t; e.__t = t; } e.style.display = "flex";
+  { const wz = $("wzScr"); e.classList.toggle("low", !!(wz && wz.classList.contains("on"))); }   // (the 3D chess hall has its own keys along the top: the pill goes to the bottom)
+}
+setInterval(bspEye, 1000);
+{ const st = document.createElement("style"); st.textContent = `#bspEye{position:fixed;left:50%;top:calc(6px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:99985;display:none;align-items:center;gap:8px;padding:3px 12px;border-radius:999px;background:#000000b0;border:1px solid #ffffff33;color:#fff;font:700 13px/1.3 system-ui,sans-serif;pointer-events:none;white-space:nowrap;zoom:var(--uiz,1)}
+#bspEye b{color:#ff5a5a;font-weight:800}#bspEye span{color:#ffe27a}#bspEye.low{top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px))}`; document.head.appendChild(st); }
+Net.on("bspec", m => { try { bspOpen(m); } catch (e) { console.error("board watch", e); } });
+Net.on("nobspec", m => {
+  const asked = BSP.want; BSP.want = "";
+  if (BSP.on && BSP.asked) { BSP.asked = 0; if (!BSP.over) { BSP.over = true; toast("📺", T("O'yin tugagan"), ""); } return; }   // (asked again after a lost connection: the match is gone)
+  if (!asked) return;
+  if (m && m.why === "busy") return toast("🎱", T("Avval joriy o'yinni tugating"), "");
+  toast("📺", T("O'yin tugagan"), ""); try { if ($("liveScr").classList.contains("on")) buildLive(); } catch (e) {}
+});
+Net.on("bspecs", m => { BSPN.room = String(m.room || ""); BSPN.n = m.n | 0; bspEye(); });
+Net.on("bsroom", m => {
+  if (!BSP.on || m.room !== BSP.room || !Array.isArray(m.seats)) return;
+  const old = BSP.seats; BSP.seats = m.seats;
+  if (!BSP.over) m.seats.forEach((s, i) => { const o = old[i]; if (!s || !o || s.bot || o.bot || s.name !== o.name) return;
+    if (s.away && !o.away) toast("📡", TT("{0} ulanishini yo'qotdi — kutilmoqda…", pname(s.name)), "");
+    else if (o.away && !s.away) toast("✅", TT("{0} qaytdi", pname(s.name)), ""); });
+  bspSeatsUi();
+});
+setInterval(() => {   // a dropped connection while watching: reconnect and ask for the match again
+  if (!BSP.on || BSP.over) { BSP.down = 0; return; }
+  if (Net.open) { if (BSP.down) { BSP.down = 0; bspAgain(); } return; }
+  BSP.down = BSP.down || Date.now();
+  if (Date.now() - BSP.tryAt > 2500) { BSP.tryAt = Date.now(); Net.ensure().then(() => Net.connect()).catch(() => {}); }
+}, 1000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && BSP.on && !BSP.over) setTimeout(() => { try { if (Net.open) bspAgain(); } catch (e) {} }, 1500); });
+function bgSpecFinish(U, over, WHY, close) {   // the end of a match I watch (shashka, chess): who won and why, the way back - no stats, no "again", no offers
+  const tok = U.tok, w = over.winner, draw = w === 0, closed = over.why === "closed", nm = side => pname(((U.pl || [])[side > 0 ? 0 : 1] || {}).name || "");
+  try { if (draw || closed) Snd.warn(); else Snd.win(); } catch (e) {}
+  setTimeout(() => {
+    if (tok !== U.tok || !U.on) return;
+    const why = closed ? "" : over.why === "resign" ? TT("{0} taslim bo'ldi", nm(-w)) : over.why === "left" || over.why === "away" ? TT("{0} o'yinni tark etdi", nm(-w)) : over.why === "time" ? T("Vaqt tugadi!") : T(WHY[over.why] || "");
+    openModal({icon: closed ? "📺" : draw ? "🤝" : "🏆", title: closed ? T("O'yin tugagan") : draw ? T("Durang") : TT("{0} yutdi!", nm(w)), text: why, buttons: [{label: T("Orqaga"), cls: "gray", fn: () => close()}]});
+  }, 1100);
+}
 
 // ---- the room window
 function brEnsure() {
@@ -18748,7 +18872,7 @@ const RV = (() => {
   }
   function paint() {
     const talk = want && mic && !MicHub.muted() && !listenOnly, so = MicHub.spkOff();
-    const onl = !!brGame() || !!BR.mf || (typeof ARO !== "undefined" && ARO.on) || (typeof LDU !== "undefined" && LDU.on && LDU.mode === "online");   // (BR.mf: the Mafia screen is on; ARO.on: an air hockey match; LDU: an online Ludo match)
+    const onl = !BSP.on && (!!brGame() || !!BR.mf || (typeof ARO !== "undefined" && ARO.on) || (typeof LDU !== "undefined" && LDU.on && LDU.mode === "online"));   // (a watcher: no voice)   // (BR.mf: the Mafia screen is on; ARO.on: an air hockey match; LDU: an online Ludo match)
     for (const b of document.querySelectorAll('#brRoom [data-a="mic"],#tnRoom [data-a="mic"],#shScr [data-a="mic"],#mcScr [data-a="mic"],#wzScr [data-a="mic"],#mfScr [data-a="mic"],#hkScr [data-a="mic"],#ldScr [data-a="mic"]')) { b.style.display = onl || b.closest("#brRoom,#tnRoom") ? "" : "none"; b.className = "sh-b" + (!want ? "" : talk ? " on" : " mute"); const ic = talk ? IC.mic : IC.micOff; if (b.dataset.i !== ic) { b.dataset.i = ic; b.innerHTML = ic; } b.title = T(!want ? "Ovozli xona" : talk ? "Mikrofon yoqiq" : listenOnly ? "Faqat eshitish rejimi" : "Mikrofon o'chiq"); }
     for (const b of document.querySelectorAll('#brRoom [data-a="spk"],#tnRoom [data-a="spk"],#shScr [data-a="spk"],#mcScr [data-a="spk"],#wzScr [data-a="spk"],#mfScr [data-a="spk"],#hkScr [data-a="spk"],#ldScr [data-a="spk"]')) { b.style.display = onl || b.closest("#brRoom,#tnRoom") ? "" : "none"; b.className = "sh-b" + (so ? " off" : ""); const ic = so ? IC.spkOff : IC.spk; if (b.dataset.i !== ic) { b.dataset.i = ic; b.innerHTML = ic; } }
     for (const a of els) a.muted = sm() || (gate && a._uid && !gate.from(a._uid));
@@ -18962,7 +19086,7 @@ function mcSvg(type, white, cls = "") {   // the piece as an <svg> (the gradient
 }
 const MC_NAMES = ["", "Piyoda", "Ot", "Fil", "Rux", "Farzin", "Shoh"];
 const mcCell = i => { const r = i >> 3, c = i & 7; return MCU.flip ? [7 - r, 7 - c] : [r, c]; };
-const mcTurnMine = () => { const G = MCU.G; return !!G && !G.over && !MCU.busy && (MCU.mode === "local" || (G.side === MCU.my && !(MCU.net && MCU.net.wait))); };
+const mcTurnMine = () => { const G = MCU.G; return !!G && !G.over && !MCU.busy && !(MCU.net && MCU.net.spec) && (MCU.mode === "local" || (G.side === MCU.my && !(MCU.net && MCU.net.wait))); };
 function mcEnsure() {
   let ov = $("mcScr"); if (ov) return ov;
   ov = document.createElement("div"); ov.id = "mcScr";
@@ -18984,6 +19108,7 @@ function mcOpen(o) {   // o: {mode: "bot" | "local" | "online", lv, my, pl: [Whi
   const ov = mcEnsure(); MCU.tok++; MCU.on = true; MCU.mode = o.mode; MCU.lv = o.lv || "mid"; MCU.my = o.my || 1; MCU.flip = MCU.mode !== "local" && MCU.my < 0; MCU.G = mcNew();
   MCU.sel = null; MCU.busy = 0; MCU.q = []; MCU.offer = 0; MCU.fin = 0; MCU.net = o.net || null; MCU.pl = o.pl;
   ov.classList.add("on"); ov.querySelector('[data-a="undo"]').style.display = MCU.mode === "online" ? "none" : "";
+  { const r = ov.querySelector('[data-a="resign"]'); if (r) r.style.display = MCU.net && MCU.net.spec ? "none" : ""; }   // (a match I watch: no resigning)
   for (const b of ov.querySelectorAll(".sh-b")) { const a = b.dataset.a; b.title = {mic: T("Ovozli suhbat"), spk: T("Ovoz"), undo: T("Yurishni qaytarish"), draw: T("Durang taklif qilish"), resign: T("Taslim bo'lish"), exit: T("Chiqish")}[a] || ""; }
   mcRender(); mcAfter();
 }
@@ -19013,11 +19138,12 @@ function mcRender() {
   let msg = "";
   if (G.over) msg = "";
   else if (MCU.mode === "local") msg = TT("{0} yuradi", shNm(G.side)) + (G.check ? " · " + T("Shoh!") : "");
+  else if (MCU.net && MCU.net.spec) msg = TT("{0} yuradi", pname((MCU.pl[G.side > 0 ? 0 : 1] || {}).name || "")) + (G.check ? " · " + T("Shoh!") : "");   // (a match I watch)
   else if (G.side === MCU.my) msg = G.check ? T("Shoh!") + " · " + T("Sizning navbatingiz") : T("Sizning navbatingiz");
   else msg = (MCU.mode === "bot" ? T("Bot o'ylayapti…") : T("Raqib o'ylayapti…")) + (G.check ? " · " + T("Shoh!") : "");
   if (G.over && MCU.net && MCU.net.wait) msg = T("Raqib kutilmoqda…");
   $("mcMsg").textContent = msg; $("mcMsg").classList.toggle("must", !!G.check && !G.over);
-  ov.querySelector('[data-a="draw"]').style.display = MCU.mode === "online" && MCU.net && MCU.net.wait ? "none" : "";
+  ov.querySelector('[data-a="draw"]').style.display = MCU.mode === "online" && MCU.net && (MCU.net.wait || MCU.net.spec) ? "none" : "";
 }
 function mcTap(i) {
   const G = MCU.G; if (!G || G.over || MCU.busy || !mcTurnMine()) return;
@@ -19088,6 +19214,7 @@ function mcRemote(path) {   // the opponent's move (online): checked against the
 const MC_WHY = {mate: "Mat", stalemate: "Pat: yurish qolmadi", repeat: "Bir xil holat 3 marta takrorlandi", fifty: "50 yurish yeyishsiz va piyodasiz", material: "Mat qilish uchun material yetarli emas", resign: "Taslim bo'ldi", agreed: "Kelishilgan durang", left: "Raqib chiqib ketdi"};
 function mcFinish(over) {
   const G = MCU.G; if (MCU.fin) return; MCU.fin = 1;
+  if (MCU.net && MCU.net.spec) return bgSpecFinish(MCU, over, MC_WHY, () => mcClose());   // (a match I watch, flat or 3D)
   if (MCU.mode === "online") { try { bgOver(MCU, over); } catch (e) {} }
   const tok = MCU.tok, win = over.winner, mineWon = MCU.mode === "local" ? true : win === MCU.my, draw = win === 0;
   if (MCU.mode === "bot") { const st = proStore(); st.rec = st.rec || {}; const r = st.rec["mc_" + MCU.lv] = st.rec["mc_" + MCU.lv] || {w: 0, l: 0, d: 0}; if (draw) r.d = (r.d | 0) + 1; else if (mineWon) r.w++; else r.l++; save(); }
@@ -19118,7 +19245,7 @@ function mcUndo() {   // takes back my last move (and the bot's answer): the gam
 }
 function mcExit() {
   const G = MCU.G; if (!G) return mcClose();
-  if (MCU.mode === "online" && !G.over && MCU.net && !MCU.net.wait) return openModal({icon: "🚪", title: T("O'yindan chiqasizmi?"), text: T("Mag'lubiyat hisoblanadi"), buttons: [{label: T("Chiqish"), cls: "red", fn: () => mcClose()}, {label: T("Davom etish"), cls: "gray", fn: () => {}}]});
+  if (MCU.mode === "online" && !G.over && MCU.net && !MCU.net.wait && !MCU.net.spec) return openModal({icon: "🚪", title: T("O'yindan chiqasizmi?"), text: T("Mag'lubiyat hisoblanadi"), buttons: [{label: T("Chiqish"), cls: "red", fn: () => mcClose()}, {label: T("Davom etish"), cls: "gray", fn: () => {}}]});
   mcClose();
 }
 function mcStartBot(lvId) { const my = Math.random() < 0.5 ? 1 : -1, me = shPlayerMe(), bt = shBotPlayer(lvId); mcOpen({mode: "bot", lv: lvId, my, pl: my > 0 ? [me, bt] : [bt, me]}); }
@@ -19245,12 +19372,13 @@ function wzOpen(o) {   // o: the same as mcOpen2d: {mode: "bot" | "local" | "onl
   const ov = wzEnsure(); MCU.tok++; MCU.on = true; MCU.use3d = true; MCU.mode = o.mode; MCU.lv = o.lv || "mid"; MCU.my = o.my || 1; MCU.flip = false; MCU.G = mcNew();
   MCU.sel = null; MCU.busy = 0; MCU.q = []; MCU.offer = 0; MCU.fin = 0; MCU.net = o.net || null; MCU.pl = o.pl; WZ.ready = false; clearTimeout(WZ.fin);
   const q = new URLSearchParams({embed: "1", mode: o.mode === "online" ? "net" : o.mode === "local" ? "2p" : "ai", human: String(MCU.my), level: String({easy: 0, mid: 1, hard: 2}[MCU.lv] ?? 1), lang: LANG === "uz" || LANG === "ru" ? LANG : "en"});
+  if (o.net && o.net.spec) q.set("watch", "1");   // (a match I watch from Live: the hall takes no move of mine)
   if (profile.muted) q.set("sound", "0");   // (the game is muted: the hall starts silent; its own sound key is still there)
   if (WZ.played) q.set("quick", "1");   // (the hall was seen once in this session: the next game goes straight to the board)
   $("wzFrame").src = new URL("wizard-chess/index.html?" + q, location.href).href;
   clearInterval(WZ.sndT); WZ.snd = null; WZ.sndT = setInterval(wzSnd, 250);
   ov.classList.add("on"); const on = o.mode === "online";
-  for (const b of ov.querySelectorAll(".wz-btns .sh-b")) { const a = b.dataset.a; b.title = {mic: T("Ovozli suhbat"), spk: T("Ovoz"), draw: T("Durang taklif qilish"), resign: T("Taslim bo'lish"), exit: T("Chiqish")}[a] || ""; if (a !== "exit") b.style.display = on ? "" : "none"; }
+  for (const b of ov.querySelectorAll(".wz-btns .sh-b")) { const a = b.dataset.a; b.title = {mic: T("Ovozli suhbat"), spk: T("Ovoz"), draw: T("Durang taklif qilish"), resign: T("Taslim bo'lish"), exit: T("Chiqish")}[a] || ""; if (a !== "exit") b.style.display = on && !(o.net && o.net.spec) ? "" : "none"; }
   try { RV.paint(); } catch (e) {}
 }
 function wzSnd() {   // the platform's silence goes into the hall too (an ad, the portal's pause, a hidden page): the frame has its own sound
@@ -19271,6 +19399,7 @@ function wzAfter() {
 }
 function wzMine(uci) {   // my move from the page: checked by the rules here, sent to the friend
   const G = MCU.G; if (!G || G.over) return;
+  if (MCU.net && MCU.net.spec) return wzRender();   // (a watcher moves nothing: the hall is set back)
   const path = mcPathOfUci(uci), mv = mcFind(G, path);
   if (!mv) return wzRender();   // (it cannot happen: the page has the same rules; if it does, the page gets this phone's game)
   try { bgSend(MCU, path); } catch (e) { console.error("wz net", e); }
@@ -19381,13 +19510,21 @@ function mfEnsure() {
 }
 function mfOpen(m) {   // the server says: the match begins (also again to a phone that came back)
   const me = brMy(); if (!me || !Array.isArray(m.seats) || !m.room || !m.seats.some(s => s && s.uid === me)) return;
-  const same = MFX.on && MFX.room === String(m.room);
+  const same = MFX.on && MFX.room === String(m.room) && !MFX.spec; MFX.spec = false;
   MFX.room = String(m.room); MFX.seats = m.seats.filter(Boolean); BR.code = String(m.code || BR.code); BR.game = "mafia";
   if (!same) { MFX.v = null; MFX.key = ""; MFX.overFor = ""; MFX.pay = null; MFX.stake = 0; MFX.st = 0; }
   brClose(); try { $("modal").classList.remove("on"); } catch (e) {}
   for (const o of Object.values(BGS)) if (o.U.on) { o.U.on = false; o.U.tok++; for (const id of ["shScr", "mcScr", "wzScr"]) { const el = $(id); if (el) el.classList.remove("on"); } }
   try { Snd.fwWarm(); } catch (e) {}
   MFX.on = true; BR.mf = true; mfEnsure().classList.add("on"); const t = {mic: T("Ovozli suhbat"), spk: T("Ovoz"), exit: T("Chiqish")}; for (const b of $("mfScr").querySelectorAll(".sh-b")) b.title = t[b.dataset.a] || "";
+  if (MFX.early && MFX.early.room === MFX.room) { const e = MFX.early; MFX.early = null; mfView(e); } else mfRender();
+  clearInterval(MFX.clock); MFX.clock = setInterval(mfTick, 250); try { RV.paint(); } catch (e) {}
+}
+function mfOpenSpec(m) {   // a match I watch from Live (BSP): the public view only (no role), no taps, no voice
+  MFX.spec = true; MFX.room = String(m.room); MFX.seats = (m.seats || []).filter(Boolean);
+  MFX.v = null; MFX.key = ""; MFX.overFor = ""; MFX.pay = null; MFX.stake = m.stake | 0; MFX.st = 0;
+  try { Snd.fwWarm(); Snd.mfWarm(); } catch (e) {}
+  MFX.on = true; mfEnsure().classList.add("on"); const t = {mic: T("Ovozli suhbat"), spk: T("Ovoz"), exit: T("Chiqish")}; for (const b of $("mfScr").querySelectorAll(".sh-b")) b.title = t[b.dataset.a] || "";
   if (MFX.early && MFX.early.room === MFX.room) { const e = MFX.early; MFX.early = null; mfView(e); } else mfRender();
   clearInterval(MFX.clock); MFX.clock = setInterval(mfTick, 250); try { RV.paint(); } catch (e) {}
 }
@@ -19408,7 +19545,7 @@ function mfSfx(v) {   // the sounds of the game (the owner, Nov 25: shashka has 
     else if (ph === "night") { if (L.k === "out") { Snd.bell(); later(() => Snd.night(), 1100); later(() => Snd.owl(), 2100); } else if (L.k === "tie") { Snd.knock(); later(() => Snd.night(), 700); later(() => Snd.owl(), 1700); } else { Snd.night(); later(() => Snd.owl(), 900); } }   // the night falls: a low drone, then an owl far off
     else if (ph === "day") { if (L.k === "died") { Snd.shot(); if (v.you >= 0 && L.seat === v.you) later(() => Snd.lose(), 1200); later(() => Snd.day(), 2600); } else { Snd.heal(); later(() => Snd.day(), 600); } }   // a rifle shot in the night, then the morning birds (when the picture of the shot gives way)
     else if (ph === "vote") Snd.bell();
-    else if (ph === "over") { const mine = v.you >= 0 && ((v.winner === "mafia") === (v.role === "mafia")), r = MFX.room; later(() => { if (mine) { Snd.win(); ldFwStart(() => MFX.on && MFX.room === r); } else Snd.lose(); }, 300); }   // (my side won: the fireworks show, Dec 11 (6))
+    else if (ph === "over") { const mine = v.you >= 0 && ((v.winner === "mafia") === (v.role === "mafia")), r = MFX.room; later(() => { if (mine) { Snd.win(); ldFwStart(() => MFX.on && MFX.room === r); } else if (MFX.spec) Snd.bell(); else Snd.lose(); }, 300); }   // (a watcher: the bell of the end)   // (my side won: the fireworks show, Dec 11 (6))
   } catch (e) {}
 }
 function mfTick() { const v = MFX.v, bar = $("mfBar"); if (!v || !bar) return; const left = Math.max(0, v.until - mfNow()); bar.style.width = (v.phase === "over" ? 0 : Math.min(100, left / MFX.total * 100)) + "%"; const t = $("mfTt"); if (t && v.phase !== "over") { t.dataset.s = Math.ceil(left / 1000); const sec = Math.ceil(left / 1000); t.dataset.low = sec <= 5 ? "1" : "0"; if (sec <= 5 && sec > 0 && (v.phase === "day" || v.phase === "vote") && MFX.tk !== MFX.key + sec) { MFX.tk = MFX.key + sec; try { Snd.wheelTick(); } catch (e) {} } } }
@@ -19452,12 +19589,13 @@ function mfRender() {
   $("mfSeats").innerHTML = h; ov.classList.toggle("mw", ph === "over" && v.winner === "mafia");
   // my role
   const R = me >= 0 ? MF_ROLE[v.role] : null, mates = (v.mates || []).map(mfName).join(", ");
+  $("mfRole").style.display = R ? "" : "none";   // (a watcher has no role: no empty box)
   const rsig = R ? v.role + "|" + mates : ""; if ($("mfRole").dataset.sig !== rsig) { $("mfRole").dataset.sig = rsig; $("mfRole").innerHTML = R ? `<span class="mf-ri" style="--c:${MFA.col[v.role]}">${mfaFace(v.role)}</span><div><small>${T("Sizning rolingiz")}</small><b>${T(R[1])}</b><em>${T(R[2])}</em>${mates ? `<small>${T("Sheriklaringiz")}: ${esc(mates)}</small>` : ""}</div>` : ""; }
   // what to do now
   let msg = "";
   if (ph === "reveal") msg = T("Rollar tarqatilmoqda");
   else if (ph === "over") msg = T(v.winner === "mafia" ? "Mafiya g'alaba qozondi!" : "Tinch aholi g'alaba qozondi!");
-  else if (!meAlive) msg = T("Siz o'ldingiz. Tomosha qilyapsiz.");
+  else if (!meAlive) msg = MFX.spec ? "👁 " + T("Jonli tomosha") : T("Siz o'ldingiz. Tomosha qilyapsiz.");
   else if (ph === "night") msg = v.role === "mafia" ? T("Kimni o'ldirasiz?") : v.role === "doctor" ? T("Kimni saqlaysiz?") : v.role === "sheriff" ? T("Kimni tekshirasiz?") : T("Shahar uxlayapti…");
   else if (ph === "day") msg = T("Muhokama qiling va mafiyani toping");
   else if (ph === "vote") msg = T("Kimni chiqarib yuborasiz?");
@@ -19467,11 +19605,11 @@ function mfRender() {
   for (const f of (v.found || []).slice(-2).reverse()) L.unshift("🕵️ " + TT(f.mafia ? "{0}: mafiya!" : "{0}: mafiya emas", mfName(f.seat)));
   $("mfLog").innerHTML = L.map(x => `<div>${esc(x)}</div>`).join("");
   // the key under the roles
-  const go = ov.querySelector('[data-a="go"]'); go.style.display = ph === "over" || (meAlive && ((ph === "day" && !v.ready) || ph === "vote")) ? "" : "none"; go.textContent = ph === "over" ? T("Yana o'ynash") : ph === "day" ? T("Ovoz berishga o'tish") : T("Hech kimni");   // (the end: the key is "again" - the screen never just stands there)
+  const go = ov.querySelector('[data-a="go"]'); go.style.display = (ph === "over" && !MFX.spec) || (meAlive && ((ph === "day" && !v.ready) || ph === "vote")) ? "" : "none"; go.textContent = ph === "over" ? T("Yana o'ynash") : ph === "day" ? T("Ovoz berishga o'tish") : T("Hech kimni");   // (the end: the key is "again" - the screen never just stands there)
   mfTick();
 }
 function mfVoice() {   // the night is silent except between the mafia, the dead only listen, the day is for the living, the end for everybody
-  const v = MFX.v; if (!v) return;
+  const v = MFX.v; if (!v || MFX.spec) return;   // (a watcher is not in the voice room)
   const uid = i => MFX.seats[i] ? String(MFX.seats[i].uid) : "", live = new Set(v.alive.map((a, i) => a ? uid(i) : "").filter(Boolean)), mafia = new Set((v.role === "mafia" ? [v.you, ...(v.mates || [])] : []).map(uid).filter(Boolean)), meAlive = v.you >= 0 && v.alive[v.you];
   let g = null;
   if (v.phase === "reveal") g = {to: () => false, from: () => false};
@@ -19483,10 +19621,11 @@ function mfOver() {
   const v = MFX.v; if (!v || v.phase !== "over" || !MFX.on) return;
   const mine = v.you >= 0 && ((v.winner === "mafia") === (v.role === "mafia")), rows = v.roles.map((r, i) => { const s = MFX.seats[i] || {}; return `<div class="mf-res${(v.winner === "mafia") === (r === "mafia") ? " win" : ""}">${avHTML(s.avatar | 0, 0, 28)}<b>${esc(pname(s.name || "") || "")}</b><span>${mfMini(r)} ${T(MF_ROLE[r][1])}</span></div>`; }).join("");
   const dc = MFX.stake && MFX.pay && v.you >= 0 ? MFX.pay[v.you] : null;   // (a stake match: the coins this match moved for me)
+  if (MFX.spec) return openModal({icon: "🏆", title: T(v.winner === "mafia" ? "Mafiya g'alaba qozondi!" : "Tinch aholi g'alaba qozondi!"), text: "", extra: `<div class="mf-resl">${rows}</div>`, buttons: [{label: T("Orqaga"), cls: "gray", fn: () => mfLeave()}]});   // (a match I watched: every role, the way back)
   openModal({icon: mine ? "img:laurel8" : "😞", title: T(v.winner === "mafia" ? "Mafiya g'alaba qozondi!" : "Tinch aholi g'alaba qozondi!"), text: "", extra: `${dc === null || dc === undefined ? "" : `<div class="tcres ${dc > 0 ? "w" : dc < 0 ? "l" : ""}">🎲 ${dc > 0 ? "+" : ""}${fmt(dc)}</div>`}<div class="mf-resl">${rows}</div>`,
     buttons: [{label: T("Yana o'ynash"), cls: "green", fn: () => { mfClose(); shRoomOpen("mafia"); }}, {label: T("Menyu"), cls: "gray", fn: () => mfLeave()}], scene: mine ? "win" : ""}); ldFwDock();
 }
-function mfClose() { mfOvClear(); MFX.on = false; BR.mf = false; MFX.v = null; MFX.early = null; clearInterval(MFX.clock); const ov = $("mfScr"); if (ov) ov.classList.remove("on"); try { RV.setGate(null); } catch (e) {} }
+function mfClose() { mfOvClear(); MFX.on = false; MFX.spec = false; BR.mf = false; MFX.v = null; MFX.early = null; clearInterval(MFX.clock); const ov = $("mfScr"); if (ov) ov.classList.remove("on"); try { RV.setGate(null); } catch (e) {} }
 function mfLeave() { mfClose(); try { shLeaveOnline(); } catch (e) {} }
 function mfExit() {
   const v = MFX.v; if (!v || v.phase === "over" || v.you < 0) return mfLeave();
@@ -19875,7 +20014,7 @@ function eloResShow(m) {   // the push may come before the result window opens (
 Net.on("wallet", m => { try { tcSet(m.tc, m.hold); } catch (e) { console.error("wallet", e); } });
 // ---- what a stake match moved for me (the server's `bend` carries `pay`: seat -> coins)
 function tcResult(m) {
-  if (!m || !m.stake || !m.pay) return;
+  if (!m || !m.stake || !m.pay || (BSP.on && m.room === BSP.room)) return;
   const g = brGame(), my = g && g.U.net ? g.U.net.seat : BR.my, d = m.pay[my];
   if (d === undefined) return;
   if (m.void) toast("🤝", T("O'yin boshida tugadi: tikish qaytdi"), "");
@@ -20164,7 +20303,7 @@ function hkEnsure() {
   const move = e => { const k = HK.ptr[e.pointerId]; if (k === undefined) return; const c = pt(e), t = hkUnproj(c.x, c.y); HK.ml[k].tx = t.x; HK.ml[k].tz = t.z; };
   /* the handlers are on the whole screen (ov), not on the 16:9 box: on a 20:9 phone the box leaves a strip at each side and a finger there used to do nothing; the marks give the same map outside the box */
   ov.addEventListener("pointerdown", e => {
-    if (!HK.on || e.target.closest(".hk-x,[data-a]")) return; const c = pt(e), t = hkUnproj(c.x, c.y);
+    if (!HK.on || e.target.closest(".hk-x,[data-a]") || (HK.mode === "online" && ARO.spec)) return; const c = pt(e), t = hkUnproj(c.x, c.y);   // (a match I watch: the finger moves nothing)
     const k = HK.mode === "local" ? (t.x < 0 ? 0 : 1) : 0; if (Object.values(HK.ptr).includes(k)) return;
     HK.ptr[e.pointerId] = k; try { ov.setPointerCapture(e.pointerId); } catch (x) {} move(e); e.preventDefault(); const hn = $("hkHint"); if (hn) hn.classList.remove("on");
   });
@@ -20570,7 +20709,7 @@ const LD_GIFTS = [   // k: what it does where it lands; p: the price in coins (t
   {id: "party", e: "🎉", n: "Bayram", p: 100, k: "confetti"}, {id: "bomb", e: "💣", n: "Bomba", p: 150, k: "boom"}, {id: "crown", e: "👑", n: "Toj", p: 300, k: "crown"}, {id: "gem", e: "💎", n: "Olmos", p: 500, k: "gem"}];
 const LD_GIFT = Object.fromEntries(LD_GIFTS.map(g => [g.id, g]));
 const LD_NICE = new Set(["rose", "kiss", "clap", "party", "crown", "gem"]);
-const ldSoc = () => LDU.mode === "bot" || LDU.mode === "online";   // (one phone for 2-4 people: nobody to write to)
+const ldSoc = () => LDU.mode === "bot" || (LDU.mode === "online" && !(LDU.net && LDU.net.spec));   // (a watcher: the bubbles and the gifts of the players are shown, he sends none)   // (one phone for 2-4 people: nobody to write to)
 function ldAt(el) {   // the middle of an element in the Ludo screen's own pixels (also on a turned page: offsets, not the screen's rectangles)
   const ov = $("ldScr"); let x = el.offsetWidth / 2, y = el.offsetHeight / 2, n = el;
   while (n && n !== ov) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
@@ -21075,6 +21214,7 @@ function ldFwFrame(now) {
 }
 function ldExitAsk() {
   const G = LDU.G;
+  if (LDU.mode === "online" && LDU.net && LDU.net.spec) return ldNetLeave();   // (a match I watch: no question)
   if (!G || G.over) return LDU.mode === "online" ? ldNetLeave() : ldClose();
   const stake = LDU.mode === "online" && LDU.net && LDU.net.stake;
   openModal({icon: "🚪", title: T("O'yindan chiqasizmi?"), text: LDU.mode !== "online" ? "" : stake ? T("Tikishingiz yutqaziladi") : T("Chiqsangiz, o'rningizga bot o'ynaydi"),
@@ -21197,6 +21337,14 @@ function ldNetOpen(m) {   // the server says: the match begins (also again to a 
   try { RV.members(); } catch (e) {}
   const early = (LDU.early || []).filter(x => x.room === m.room); LDU.early = []; for (const x of early) ldView(x);
 }
+function ldNetOpenSpec(m) {   // a match I watch from Live (BSP): the first seat at the bottom, no taps, no chat, no voice
+  const seats = Array.isArray(m.seats) ? m.seats : [];
+  LDU.net = {room: String(m.room), seat: -1, spec: true, seq: 0, until: 0, skew: 0, stake: m.stake | 0, bot: [], turn: 15000, part: 0};
+  LDU.G = null; LDU.pl = []; ldSeats(seats);
+  const n = seats.filter(Boolean).length; LDU.G = ldNew(n === 2 ? [0, 2] : n === 3 ? [0, 1, 2] : [0, 1, 2, 3], m.mode); LDU.rot = (3 - LDU.G.cols[0] + 4) % 4;
+  ldGo({mode: "online", n, gm: m.mode || "classic"});
+  const early = (LDU.early || []).filter(x => x.room === m.room); LDU.early = []; for (const x of early) ldView(x);
+}
 function ldSeats(seats) { LDU.pl = seats.filter(Boolean).map(s => ({name: s.name || "Player", avatar: s.avatar | 0, frame: s.frame | 0, cc: /^[A-Za-z]{2}$/.test(s.country || "") ? String(s.country).toUpperCase() : "", away: s.away ? 1 : 0, uid: s.uid, elo: typeof s.elo === "number" ? s.elo : undefined})); if (LDU.on) ldUI(); }
 function ldView(m) {   // the server's state after a step: the events are shown (one step after another), then the state is the truth
   if (!LDU.on || LDU.mode !== "online" || !LDU.net || String(m.room) !== LDU.net.room) { if (m.room && (LDU.early = LDU.early || []).length < 30) LDU.early.push(m); return; }
@@ -21221,6 +21369,12 @@ async function ldPump() {
 function ldNetOver() {   // the match is over (the server's last state): the result, then back to the room
   const N = LDU.net, G = LDU.G; if (!N || N.done === N.room) return; N.done = N.room;
   const w = G.over.winner, mine = w === N.seat, d = N.pay ? N.pay[N.seat] : undefined;
+  if (N.spec) {   // a match I watched: the winner, the fireworks, the way back
+    const tk = LDU.tok; try { Snd.win(); ldFwStart(); } catch (e) {}
+    ldBan(TT("{0} yutdi!", ldName(w)), "win", 2000);
+    setTimeout(() => { if (tk !== LDU.tok || !LDU.on) return; openModal({icon: "🏆", title: TT("{0} yutdi!", ldName(w)), text: [G.over.why === "left" ? T("Raqiblar chiqib ketdi") : "", ldOverText(G)].filter(Boolean).join(" · "), buttons: [{label: T("Orqaga"), cls: "gray", fn: () => ldNetLeave()}]}); ldFwDock(); }, 1500);
+    return;
+  }
   try { if (mine) { Snd.win(); ldFwStart(); } else Snd.lose(); } catch (e) {}
   ldBan(mine ? T("G'ALABA!") : TT("{0} yutdi!", ldName(w)), mine ? "win" : "bad", 2000);
   const line = d === undefined || !N.stake ? "" : d > 0 ? "🎲 +" + fmt(d) : d === 0 ? T("Tikish qaytdi") : "🎲 " + fmt(d), tok = LDU.tok;
@@ -21667,9 +21821,16 @@ function arcStart(m) {   // the server says: the match begins (also again to a p
   if (ARO.on && ARO.room === String(m.room)) return;   // (the same match: the whole state comes with `ast`)
   BR.code = String(m.code || BR.code); BR.game = m.game; brClose(); try { $("modal").classList.remove("on"); } catch (e) {}
   const mi = arcSeatInfo(m.seats[my], my), oi = arcSeatInfo(m.seats[1 - my], 1 - my);
-  Object.assign(ARO, {on: true, game: m.game, room: String(m.room), my, q: [], to: m.to | 0, stake: m.stake | 0, first: m.first | 0, sent: null, sentAt: 0, away: false, ended: "", lastAt: 0, hit: 0, names: [mi.name, oi.name], flags: [mi.flag, oi.flag], mine: m.seats[my], opp: m.seats[1 - my]});
+  Object.assign(ARO, {on: true, spec: false, game: m.game, room: String(m.room), my, q: [], to: m.to | 0, stake: m.stake | 0, first: m.first | 0, sent: null, sentAt: 0, away: false, ended: "", lastAt: 0, hit: 0, names: [mi.name, oi.name], flags: [mi.flag, oi.flag], mine: m.seats[my], opp: m.seats[1 - my]});
   if (typeof LDU !== "undefined" && LDU.on) ldClose(); hkOpen({mode: "online", to: ARO.to});
   arcVoiceUI();
+}
+function arcStartSpec(m) {   // a match I watch from Live (BSP): seat 0 at the near end, both mallets from the server, no finger, no voice
+  if (typeof LDU !== "undefined" && LDU.on) ldClose();
+  const seats = m.seats || [], s0 = arcSeatInfo(seats[0], 0), s1 = arcSeatInfo(seats[1], 1);
+  Object.assign(ARO, {on: true, spec: true, game: m.game, room: String(m.room), my: 0, q: [], to: m.to | 0, stake: m.stake | 0, first: m.first | 0, sent: null, sentAt: 0, away: false, ended: "", lastAt: 0, hit: 0, names: [s0.name, s1.name], flags: [s0.flag, s1.flag], mine: seats[0], opp: seats[1]});
+  hkOpen({mode: "online", to: ARO.to});
+  const hn = $("hkHint"); if (hn) { hn.textContent = "👁 " + T("Jonli tomosha"); hn.classList.add("on"); }
 }
 Net.on("ast", m => { try { arcIn(m); } catch (e) { console.error("arcade state", e); } });
 function arcIn(m) {
@@ -21692,7 +21853,7 @@ function arcPick(now) {
 function arcDue(now, fn) { const t = now - ARC_DELAY; for (const it of ARO.q) if (!it.done && it.at <= t) { it.done = true; fn(it.s, t - it.at > 400); } }   // (late: the phone was in the background, the sounds of those moments are not played)
 // ---- my finger: where the server should put my mallet (the page's own pointer code sets HK.ml[0].tx; this sends it)
 function arcSendInput(now) {
-  if (!ARO.on || !Net.open) return; if (now - ARO.sentAt < 33) return;
+  if (!ARO.on || ARO.spec || !Net.open) return; if (now - ARO.sentAt < 33) return;
   let m = null;
   if (ARO.game === "hockey") { const k = HK.ml[0]; m = {t: "ainp", x: Math.round(arcM(k.tx) * 10) / 10, z: Math.round(arcM(k.tz) * 10) / 10}; }
   else return;
@@ -21716,22 +21877,34 @@ function hkOnlineStep(dt) {
     const {a, b, f, ex} = pr, p = HK.pk, pa = a.pk, pb = b.pk;
     p.x = arcM(arcLerp(pa[0], pb[0], f) + pb[2] * ex); p.z = arcM(arcLerp(pa[1], pb[1], f) + pb[3] * ex); p.vx = arcM(arcLerp(pa[2], pb[2], f)); p.vz = arcM(arcLerp(pa[3], pb[3], f));
     const o = HK.ml[1], oa = a.ml[1 - my], ob = b.ml[1 - my]; o.x = arcM(arcLerp(oa[0], ob[0], f)); o.z = arcM(arcLerp(oa[1], ob[1], f)); o.vx = arcM(arcLerp(oa[2], ob[2], f)); o.vz = arcM(arcLerp(oa[3], ob[3], f));
-    const sv = ARO.q[ARO.q.length - 1].s.ml[my];   // (the server's idea of my mallet: when mine is far from it - it was held by the puck, or the clamp differs - mine is pulled toward it)
+    if (ARO.spec) { const ma = a.ml[0], mb = b.ml[0]; m0.x = arcLerp(ma[0], mb[0], f); m0.z = arcLerp(ma[1], mb[1], f); m0.vx = arcLerp(ma[2], mb[2], f); m0.vz = arcLerp(ma[3], mb[3], f); m0.tx = m0.x; m0.tz = m0.z; }   // (a match I watch: the near mallet is seat 0's, as the server has it)
+    else { const sv = ARO.q[ARO.q.length - 1].s.ml[my];   // (the server's idea of my mallet: when mine is far from it - it was held by the puck, or the clamp differs - mine is pulled toward it)
     const t = hkClampMallet(0, m0.tx, m0.tz), cap = 560 * dt; let dx = t.x - m0.x, dz = t.z - m0.z; const d = Math.hypot(dx, dz); if (d > cap) { dx *= cap / d; dz *= cap / d; }
     m0.x += dx; m0.z += dz; m0.vx = dx / dt; m0.vz = dz / dt;
-    const sx = arcM(sv[0]), sz = arcM(sv[1]), gap = Math.hypot(sx - m0.x, sz - m0.z); if (gap > 12) { const k = Math.min(1, 6 * dt); m0.x += (sx - m0.x) * k; m0.z += (sz - m0.z) * k; }
+    const sx = arcM(sv[0]), sz = arcM(sv[1]), gap = Math.hypot(sx - m0.x, sz - m0.z); if (gap > 12) { const k = Math.min(1, 6 * dt); m0.x += (sx - m0.x) * k; m0.z += (sz - m0.z) * k; } }
   }
   if (HK.st === "goal") HK.zoom.t += dt;
   arcSendInput(now); arcWatch();
 }
 // the other phone went away / came back: said once
 function arcWatch() {
+  if (ARO.spec) return;   // (a watcher hears of the seats from bsroom)
   const R = BR.R, gone = !!(R && R.seats && R.seats[1 - ARO.my] && R.seats[1 - ARO.my].away);
   if (gone !== ARO.away) { ARO.away = gone; if (gone) toast("📡", T("Raqib aloqasi uzildi: kutamiz…"), ""); else toast("✅", T("Raqib qaytdi"), ""); }
 }
 // ---- the end of the match (the server's `bend`: winner, the reason, and with a stake what it moved)
 function arcOnEnd(m) {
   if (!ARO.on || String(m.room) !== ARO.room || ARO.ended === ARO.room) return; ARO.ended = ARO.room;
+  if (ARO.spec) {   // a match I watched: who won and why, the way back
+    const w = m.winner, closed = String(m.why) === "closed", draw = w < 0, sc = HK.sc ? HK.sc.join(" : ") : "", nm = i => pname(ARO.names[i] || "");
+    const why = closed ? "" : m.why === "resign" ? TT("{0} taslim bo'ldi", nm(1 - w)) : m.why === "left" || m.why === "away" ? TT("{0} o'yinni tark etdi", nm(1 - w)) : "";
+    setTimeout(() => {
+      if (!ARO.on || ARO.room !== String(m.room)) return;
+      try { if (draw || closed) Snd.warn(); else Snd.win(); } catch (e) {}
+      openModal({icon: closed ? "📺" : draw ? "🤝" : "🏆", title: closed ? T("O'yin tugagan") : draw ? T("Durang") : TT("{0} yutdi!", nm(w)), text: [sc, why].filter(Boolean).join(" · "), buttons: [{label: T("Orqaga"), cls: "gray", fn: () => arcLeave()}]});
+    }, 900);
+    return;
+  }
   const mine = m.winner === ARO.my, draw = m.winner < 0, st = HK, sc = st.sc ? st.sc.join(" : ") : "";
   const why = {score: "", left: T("Raqib chiqib ketdi"), away: T("Raqibning aloqasi uzildi"), resign: T("Taslim bo'ldi")}[String(m.why)] || "";
   const d = m.stake && m.pay ? m.pay[ARO.my] : 0, line = m.stake && m.pay ? (m.void ? T("O'yin boshida tugadi: tikish qaytdi") : draw ? T("Durang: tikish qaytdi") : d > 0 ? "🎲 +" + fmt(d) : "🎲 " + fmt(d)) : "";
@@ -21747,7 +21920,7 @@ function arcWaitRematch() { /* the server starts the new match (bmatch) when bot
 // leave the match: a match that is running is given up (the server settles the stake: a loss, or void if it was left at the very start)
 function arcLeaveAsk() {
   if (!ARO.on) return;
-  if (ARO.ended === ARO.room) return arcLeave();
+  if (ARO.ended === ARO.room || ARO.spec) return arcLeave();
   openModal({icon: "🚪", title: T("O'yindan chiqasizmi?"), text: T("Mag'lubiyat hisoblanadi"), buttons: [{label: T("Chiqish"), cls: "red", fn: () => arcLeave()}, {label: T("Davom etish"), cls: "gray", fn: () => {}}]});
 }
 function arcLeave() {

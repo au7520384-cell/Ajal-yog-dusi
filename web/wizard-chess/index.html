@@ -590,7 +590,7 @@ const QS=new URLSearchParams(location.search), EMBED=QS.get('embed')==='1', QUIC
 // ---------------------------------------------------------------- text
 const I18N={
   uz:{whiteToMove:'Oqlar yuradi',blackToMove:'Qoralar yuradi',whiteThinks:'Oqlar o‘ylayapti…',blackThinks:'Qoralar o‘ylayapti…',
-    playingWhite:'Oq bo‘lib o‘ynayapsiz',playingBlack:'Qora bo‘lib o‘ynayapsiz',twoPlayers:'Ikki kishilik',
+    playingWhite:'Oq bo‘lib o‘ynayapsiz',playingBlack:'Qora bo‘lib o‘ynayapsiz',watching:'Jonli tomosha',twoPlayers:'Ikki kishilik',
     playAsBlack:'Qora bo‘lib o‘ynash',playAsWhite:'Oq bo‘lib o‘ynash',aiMove:'AI yurishi',undo:'Orqaga',newGame:'Yangi o‘yin',
     player:'O‘yinchi',overhead:'Tepadan',side:'Yondan',cathedral:'Sobor',hide:'UI yashirish [H]',show:'UI ko‘rsatish',
     level:'Daraja',levels:['Oson','O‘rta','Qiyin','Usta'],opponent:'Raqib',vsAI:'AI',vsFriend:'Do‘st',sound:'Ovoz',on:'yoniq',off:'o‘chiq',
@@ -603,7 +603,7 @@ const I18N={
     hintTouch:'<b>Donani bosing</b>, keyin katakni · Bir barmoq: aylantirish · Ikki barmoq: yaqinlashtirish va surish',
     noWebGL:'Bu qurilmada 3D (WebGL) ishlamayapti. O‘yinni boshqa brauzerda oching.',fullscreen:'To‘liq ekran',lang:'Til'},
   en:{whiteToMove:'White to Move',blackToMove:'Black to Move',whiteThinks:'White is thinking…',blackThinks:'Black is thinking…',
-    playingWhite:'Playing as White',playingBlack:'Playing as Black',twoPlayers:'Two players',
+    playingWhite:'Playing as White',playingBlack:'Playing as Black',watching:'Watching live',twoPlayers:'Two players',
     playAsBlack:'Play as Black',playAsWhite:'Play as White',aiMove:'AI Move',undo:'Undo',newGame:'New Game',
     player:'Player Cam',overhead:'Overhead',side:'Side',cathedral:'Cathedral',hide:'Hide UI [H]',show:'Show UI',
     level:'Level',levels:['Easy','Medium','Hard','Master'],opponent:'Opponent',vsAI:'AI',vsFriend:'Friend',sound:'Sound',on:'on',off:'off',
@@ -616,7 +616,7 @@ const I18N={
     hintTouch:'<b>Tap a piece</b>, then a square · One finger: orbit · Two fingers: zoom and pan',
     noWebGL:'3D (WebGL) is not available on this device. Try another browser.',fullscreen:'Full screen',lang:'Language'},
   ru:{whiteToMove:'Ход белых',blackToMove:'Ход чёрных',whiteThinks:'Белые думают…',blackThinks:'Чёрные думают…',
-    playingWhite:'Вы играете белыми',playingBlack:'Вы играете чёрными',twoPlayers:'Вдвоём',
+    playingWhite:'Вы играете белыми',playingBlack:'Вы играете чёрными',watching:'Прямой эфир',twoPlayers:'Вдвоём',
     playAsBlack:'Играть чёрными',playAsWhite:'Играть белыми',aiMove:'Ход ИИ',undo:'Отменить',newGame:'Новая игра',
     player:'Игрок',overhead:'Сверху',side:'Сбоку',cathedral:'Собор',hide:'Скрыть UI [H]',show:'Показать UI',
     level:'Уровень',levels:['Лёгкий','Средний','Сложный','Мастер'],opponent:'Соперник',vsAI:'ИИ',vsFriend:'Друг',sound:'Звук',on:'вкл',off:'выкл',
@@ -637,6 +637,7 @@ if(EMBED){
   settings.human=QS.get('human')==='-1'?-1:1;
   const lv=+QS.get('level'); if(lv>=0&&lv<4) settings.level=lv|0;
   if(QS.get('sound')==='0') settings.sound=false;   // (the game is muted: the hall starts silent, its own sound key still works)
+  settings.watch=settings.mode==='net'&&QS.get('watch')==='1';   // (a match watched from Live: no move is taken from this phone)
 }
 const t=k=>{ const d=I18N[settings.lang]||I18N.uz; return d[k]!==undefined?d[k]:I18N.uz[k]; };
 
@@ -1912,7 +1913,7 @@ function status(){
   if(insufficient(s)) return {over:true,type:'material'};
   return {over:false,check:chk};
 }
-const humanTurn=()=>settings.mode==='2p'||game.s.side===settings.human;
+const humanTurn=()=>!settings.watch&&(settings.mode==='2p'||game.s.side===settings.human);
 const canAct=()=>!busy&&!gameOver&&!aiPending&&!introRunning;
 
 // ---------------------------------------------------------------- selection
@@ -2414,7 +2415,7 @@ function updateHUD(){
   $('turn').textContent=aiPending?(white?t('whiteThinks'):t('blackThinks')):(white?t('whiteToMove'):t('blackToMove'));
   $('dot').classList.toggle('black',!white);
   $('status').classList.toggle('thinking',aiPending);
-  $('sideChip').textContent=settings.mode==='2p'?t('twoPlayers'):settings.human>0?t('playingWhite'):t('playingBlack');
+  $('sideChip').textContent=settings.watch?t('watching'):settings.mode==='2p'?t('twoPlayers'):settings.human>0?t('playingWhite'):t('playingBlack');
   $('bSide').textContent=settings.human>0?t('playAsBlack'):t('playAsWhite');
   $('bSide').disabled=settings.mode==='2p'; $('bSide').style.opacity=settings.mode==='2p'?.45:1;
   for(const id of ['bSide','bAI','bUndo','bNew','bLevel','bMode']) $(id).hidden=settings.mode==='net';   // (a game against a friend: no computer, no taking back, the game outside starts the next one)
