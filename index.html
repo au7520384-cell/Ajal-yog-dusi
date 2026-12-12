@@ -18145,7 +18145,7 @@ function shRender() {
   const sel = SHU.sel, cands = sel.length ? legal.filter(m => sel.every((s, k) => m.path[k] === s)) : [], nexts = new Set(cands.filter(m => m.path.length > sel.length).map(m => m.path[sel.length]));
   const last = new Set(), must = mine && legal.length && legal[0].caps.length ? new Set(legal.map(m => m.path[0])) : new Set();
   board.querySelectorAll(".sq").forEach(el => { const i = +el.dataset.i, [r, c] = shCell(i), lf = c * 12.5 + "%", tp = r * 12.5 + "%"; if (el.style.left !== lf) el.style.left = lf; if (el.style.top !== tp) el.style.top = tp;
-    { const lb = (r === 7 ? "abcdefgh"[SHU.flip ? 7 - (i & 7) : i & 7] : "") + (c === 0 ? 8 - (SHU.flip ? 7 - (i >> 3) : i >> 3) : ""); if (el.dataset.l !== lb) el.dataset.l = lb; } el.classList.toggle("last", last.has(i)); el.classList.toggle("sel", sel[0] === i || sel.includes(i)); el.classList.toggle("opt", nexts.has(i)); });
+    { const lb = (r === 7 ? "abcdefgh"[i & 7] : "") + (c === 0 ? 8 - (i >> 3) : "");   /* (the cell's own name, turned board or not) */ if (el.dataset.l !== lb) el.dataset.l = lb; } el.classList.toggle("last", last.has(i)); el.classList.toggle("sel", sel[0] === i || sel.includes(i)); el.classList.toggle("opt", nexts.has(i)); });
   let h = "";
   for (let i = 0; i < 64; i++) { const p = G.b[i]; if (!p) continue; const [r, c] = shCell(i);
     h += `<div class="pc ${p > 0 ? "w" : "b"}${Math.abs(p) === 2 ? " k" : ""}${must.has(i) ? " must" : ""}${sel.length && sel[0] === i ? " up" : ""}" data-i="${i}" style="left:${c * 12.5}%;top:${r * 12.5}%"><i>${Math.abs(p) === 2 ? SH_CROWN : ""}</i></div>`; }
@@ -18964,7 +18964,7 @@ function mcRender() {
   const last = G.last ? new Set([G.last.f, G.last.t]) : new Set(), ksq = G.check && !G.over ? mcKingSq(G.P.b, G.P.side) : -1, matedK = G.over && G.over.why === "mate" ? mcKingSq(G.P.b, G.P.side) : -1;
   board.querySelectorAll(".sq").forEach(el => { const i = +el.dataset.i, [r, c] = mcCell(i); el.style.left = c * 12.5 + "%"; el.style.top = r * 12.5 + "%";
     el.classList.toggle("last", last.has(i)); el.classList.toggle("sel", sel === i); el.classList.toggle("opt", targets.get(i) === "o"); el.classList.toggle("hit", targets.get(i) === "x"); el.classList.toggle("chk", i === ksq || i === matedK);
-    el.dataset.l = (r === 7 ? "abcdefgh"[MCU.flip ? 7 - (i & 7) : i & 7] : "") + (c === 0 ? 8 - (MCU.flip ? 7 - (i >> 3) : i >> 3) : ""); });
+    el.dataset.l = (r === 7 ? "abcdefgh"[i & 7] : "") + (c === 0 ? 8 - (i >> 3) : "");   /* (the cell's own name, turned board or not) */ });
   let h = "";
   for (let i = 0; i < 64; i++) { const p = G.P.b[i]; if (!p) continue; const [r, c] = mcCell(i);
     h += `<div class="mp ${p > 0 ? "w" : "b"} t${Math.abs(p)}${sel === i ? " up" : ""}" data-i="${i}" style="left:${c * 12.5}%;top:${r * 12.5}%">${mcSvg(p, p > 0)}</div>`; }
@@ -19181,7 +19181,7 @@ function wzCheck() {
   if (WZ.ok !== null || WZ.asking) return; WZ.asking = true;
   let gl = false; try { const c = document.createElement("canvas"), x = c.getContext("webgl2") || c.getContext("webgl"); gl = !!x; try { const e = x && x.getExtension("WEBGL_lose_context"); if (e) e.loseContext(); } catch (e) {} } catch (e) {}
   if (!gl) { WZ.ok = false; WZ.why = "nogl"; return; }
-  if (ON_PORTAL) { WZ.ok = false; WZ.why = "portal"; return; }
+  // (Dec 12: a portal zip carries wizard-chess/ too: the portals get the 3D hall, tools/wizard_portal.py)
   if (!/^https?:$/.test(location.protocol)) { WZ.ok = false; WZ.why = "file"; return; }
   fetch(new URL("wizard-chess/ok.json", location.href).href, {cache: "no-store"}).then(r => r.ok ? r.json().catch(() => null) : (WZ.why = "http" + r.status, null)).then(j => { WZ.ok = !!(j && j.v === 1); if (!WZ.ok && !WZ.why) WZ.why = "json"; }).catch(() => { WZ.ok = false; WZ.why = "net"; });
 }
@@ -19210,11 +19210,17 @@ function wzOpen(o) {   // o: the same as mcOpen2d: {mode: "bot" | "local" | "onl
   if (profile.muted) q.set("sound", "0");   // (the game is muted: the hall starts silent; its own sound key is still there)
   if (WZ.played) q.set("quick", "1");   // (the hall was seen once in this session: the next game goes straight to the board)
   $("wzFrame").src = new URL("wizard-chess/index.html?" + q, location.href).href;
+  clearInterval(WZ.sndT); WZ.snd = null; WZ.sndT = setInterval(wzSnd, 250);
   ov.classList.add("on"); const on = o.mode === "online";
   for (const b of ov.querySelectorAll(".wz-btns .sh-b")) { const a = b.dataset.a; b.title = {mic: T("Ovozli suhbat"), spk: T("Ovoz"), draw: T("Durang taklif qilish"), resign: T("Taslim bo'lish"), exit: T("Chiqish")}[a] || ""; if (a !== "exit") b.style.display = on ? "" : "none"; }
   try { RV.paint(); } catch (e) {}
 }
+function wzSnd() {   // the platform's silence goes into the hall too (an ad, the portal's pause, a hidden page): the frame has its own sound
+  const on = !(window.__B8_MUTE || document.hidden || (typeof Y8 !== "undefined" && Y8.busy));
+  if (on !== WZ.snd) { WZ.snd = on; try { wzPost({t: "sound", on}); } catch (e) {} }
+}
 function wzClose() {
+  clearInterval(WZ.sndT); WZ.snd = null;
   MCU.tok++; MCU.on = false; MCU.busy = 0; clearTimeout(WZ.fin); const ov = $("wzScr"); if (ov) ov.classList.remove("on");
   const f = $("wzFrame"); if (f) f.src = "about:blank";   // (the hall's memory is let go)
   try { shLeaveOnline(); } catch (e) {}
@@ -19251,7 +19257,7 @@ function wzFail(why) {   // the page could not draw the hall (the frame's WebGL 
 addEventListener("message", ev => {
   if (!MCU.on || !MCU.use3d || ev.source !== wzWin()) return;
   const d = ev.data; if (!d || d.wc !== 1) return;
-  if (d.t === "ready") { WZ.ready = true; WZ.played = true; if (MCU.mode === "online" && MCU.G && MCU.G.moves.length) wzRender(); }
+  if (d.t === "ready") { WZ.ready = true; WZ.played = true; WZ.snd = null; wzSnd(); if (MCU.mode === "online" && MCU.G && MCU.G.moves.length) wzRender(); }
   else if (d.t === "move" && MCU.mode === "online") wzMine(String(d.uci || ""));
   else if (d.t === "fail") wzFail(d.why);
 });

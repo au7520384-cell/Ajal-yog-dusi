@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Y8 upload zip (its HTML is made English for the ad network: tools/portal_html.py):  python3 tools/build_y8.py [out_dir]  -> bilyard8-y8.zip  (index.html + img/ + a/ + icon.svg)
+"""Y8 upload zip (its HTML is made English for the ad network: tools/portal_html.py):  python3 tools/build_y8.py [out_dir]  -> bilyard8-y8.zip  (index.html + img/ + a/ + wizard-chess/ + icon.svg)
 The old Y8 zip was ONE 40 MB index.html with every picture inside it: the player stared at a black screen for about a minute while the browser read it.
 This one is the light build (tools/build_web.py: a ~2.5 MB page, pictures and sounds are separate files that load when the game shows them), made for a portal:
 the API stays on CONFIG.server (Render), no service worker, no HD pack, no download screen (index.html skips it on y8.com / inside a frame).
@@ -14,6 +14,7 @@ subprocess.check_call([sys.executable, os.path.join(root, "tools", "build_web.py
 if os.path.isdir(out): shutil.rmtree(out)
 os.makedirs(out)
 shutil.copytree(os.path.join(tmp, "img"), os.path.join(out, "img")); shutil.copytree(os.path.join(tmp, "a"), os.path.join(out, "a"))
+shutil.copytree(os.path.join(tmp, "wizard-chess"), os.path.join(out, "wizard-chess"))   # the 3D Wizard Chess hall (Dec 12: the portals showed only the flat board; tools/wizard_portal.py)
 shutil.copy(os.path.join(tmp, "index.html"), os.path.join(out, "index.html")); shutil.copy(os.path.join(root, "icon.svg"), os.path.join(out, "icon.svg"))
 shutil.rmtree(tmp)
 # Y8 (Nov 16): "the static HTML text is Uzbek ... Google judges the page from its HTML ... Uzbek isn't a supported publisher language, so AdX declines the in-game requests": the raw HTML of the page is English (tools/portal_html.py)

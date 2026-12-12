@@ -4,9 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Wizard Chess</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Cormorant+SC:wght@600;700&family=IM+Fell+English+SC&display=swap">
+<link rel="stylesheet" href="fonts/fonts.css"><!-- (Royal Billiard 8: the fonts are local, no Google Fonts request: tools/wizard_portal.py) -->
 <style>
 /* Layout: the whole screen is the candle-lit hall (WebGL); a thin parchment-and-gold HUD floats on top,
    inside a side gutter that clears phone system bars. One committed dark look, so no light-theme branch. */
@@ -2284,14 +2282,19 @@ function newGame(){
 // ---------------------------------------------------------------- sound (synthesised, starts on first touch)
 const sfx=(()=>{
   let ctx=null, master=null, verb=null, noise=null, roar=null;
+  let extMute=false;   // (Royal Billiard 8: the game outside says the platform wants silence: an ad, its pause, a hidden page; apart from the hall's own sound key)
+  const gainOn=()=>settings.sound&&!extMute&&!document.hidden;
+  const quiet=()=>{ if(!ctx) return; master.gain.setTargetAtTime(gainOn()?.85:0,ctx.currentTime,.05); if(extMute||document.hidden){ if(ctx.state==='running') ctx.suspend().catch(()=>{}); } else if(ctx.state==='suspended') ctx.resume().catch(()=>{}); };
+  document.addEventListener('visibilitychange',quiet);
   const out=(node,wet)=>{ node.connect(master); if(wet>0){ const g=ctx.createGain(); g.gain.value=wet; node.connect(g); g.connect(verb); } };
   const noiseSrc=t0=>{ const s=ctx.createBufferSource(); s.buffer=noise; s.loop=true; s.start(t0,Math.random()*1.5); return s; };
   const env=(g,t0,a,peak,d)=>{ g.gain.setValueAtTime(.0001,t0); g.gain.exponentialRampToValueAtTime(peak,t0+a); g.gain.exponentialRampToValueAtTime(.0001,t0+a+d); };
   function init(){
-    if(ctx){ if(ctx.state==='suspended') ctx.resume(); return; }
+    if(ctx){ if(ctx.state==='suspended'&&!extMute&&!document.hidden) ctx.resume(); return; }
     const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
     try{ ctx=new AC(); }catch(e){ ctx=null; return; }
-    master=ctx.createGain(); master.gain.value=settings.sound?.85:0;
+    setTimeout(quiet,0);   // (a hall opened during the platform's silence starts suspended)
+    master=ctx.createGain(); master.gain.value=gainOn()?.85:0;
     const comp=ctx.createDynamicsCompressor(); master.connect(comp); comp.connect(ctx.destination);
     verb=ctx.createConvolver();
     const len=ctx.sampleRate*2.8|0, ir=ctx.createBuffer(2,len,ctx.sampleRate);
@@ -2313,7 +2316,8 @@ const sfx=(()=>{
   }
   return {
     init, crackle,
-    setOn(on){ if(master) master.gain.setTargetAtTime(on?.85:0,ctx.currentTime,.05); },
+    setOn(on){ if(master) master.gain.setTargetAtTime(on&&!extMute&&!document.hidden?.85:0,ctx.currentTime,.05); },
+    ext(m){ extMute=!!m; quiet(); },
     slide(dur,jump){
       if(!ctx) return; const t0=ctx.currentTime;
       if(jump){ chime([392,523.25],.35,.05,'triangle',.04); return; }
@@ -2541,6 +2545,7 @@ if(EMBED){
     if(d.t==='apply'&&typeof d.uci==='string'){ inQ.push(d.uci); pump(); }
     else if(d.t==='load'&&Array.isArray(d.moves)){ inQ.length=0; load(d.moves.map(String)); }
     else if(d.t==='lock'){ inQ.length=0; clearSelectionInstant(); if(!gameOver) gameOver={over:true,type:'ended'}; }
+    else if(d.t==='sound'){ sfx.ext(!d.on); }
   });
 }
 function start(data){

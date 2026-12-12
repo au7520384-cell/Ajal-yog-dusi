@@ -532,12 +532,16 @@ if GM:
     if _bad: sys.exit("GameMonetize: an inline handler in the markup still calls $(: " + _bad[0][:80])
     print("GameMonetize: the game's $ helper is $b8 now:", _n, "tokens; comments stripped: index.html", _before, "->", len(src), "bytes")
     if len(src) > 5_800_000: print("WARNING: index.html is over 5.8 MB: GameMonetize has not applied an upload with a 6.1 MB index.html (5.77 MB was applied)")
+import wizard_portal
+WZ_FILES = wizard_portal.wizard_files()   # wizard-chess/: index.html (lang=en), three.min.js, ok.json, fonts/ (no request outside the zip)
+assert "wizard-chess/ok.json" in WZ_FILES and not any(b"fonts.googleapis.com" in v for v in WZ_FILES.values()), "the 3D chess page is missing or still asks Google Fonts: python3 tools/wizard_portal.py"
 os.makedirs(out, exist_ok=True)
 z = os.path.join(out, "bilyard8-playgama.zip" if PG else "bilyard8-gamemonetize.zip" if GM else "bilyard8-crazy.zip")
 with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as zf:
     zf.writestr("index.html", src)
     if PG: zf.writestr("playgama-bridge-config.json", PG_CONFIG)   # next to index.html, as the Playgama required steps ask
     for n, raw in IMGS.items(): zf.writestr(n, raw)
+    for n, raw in WZ_FILES.items(): zf.writestr(n, raw)   # the 3D Wizard Chess hall (Dec 12: the portals showed only the flat board; tools/wizard_portal.py)
     for f in []:   # index.html only: the portal rejects uploads with other file types
         p = os.path.join(root, f)
         if os.path.exists(p): zf.write(p, f)
@@ -545,5 +549,6 @@ open(os.path.join(out, "playgama_index.html" if PG else "gamemonetize_index.html
 os.makedirs(os.path.join(out, "crazy_site", "img"), exist_ok=True)
 open(os.path.join(out, "crazy_site", "index.html"), "w", encoding="utf-8").write(src)
 for n, raw in IMGS.items(): open(os.path.join(out, "crazy_site", n), "wb").write(raw)
+for n, raw in WZ_FILES.items(): os.makedirs(os.path.dirname(os.path.join(out, "crazy_site", n)), exist_ok=True); open(os.path.join(out, "crazy_site", n), "wb").write(raw)
 print(len(IMGS), "images,", sum(map(len, IMGS.values())), "bytes; index.html", len(src.encode()))
 print(z, os.path.getsize(z))

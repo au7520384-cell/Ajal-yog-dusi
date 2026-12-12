@@ -53,8 +53,10 @@ const get = async (u, h) => { const r = await fetch(u, { headers: h || {} }); re
   await b.close(); srv.kill();
 
   // the Telegram Mini App's page is Cloudflare's static build of this folder (wrangler.jsonc), not the Render server: the build carries the 3D Wizard Chess page, or the game finds no 3D page there and shows the flat board (the owner's screenshot, Nov 24)
-  { const src = fs.readdirSync(path.join(ROOT, "wizard-chess")).sort(), got = fs.existsSync(path.join(ROOT, "web", "wizard-chess")) ? fs.readdirSync(path.join(ROOT, "web", "wizard-chess")).sort() : [];
-    ok(src.join() === "index.html,ok.json,three.min.js" && got.join() === src.join() && src.every(f => Buffer.compare(fs.readFileSync(path.join(ROOT, "wizard-chess", f)), fs.readFileSync(path.join(ROOT, "web", "wizard-chess", f))) === 0), "the light build carries the 3D Wizard Chess page (web/wizard-chess = wizard-chess, byte for byte: rebuild web/ after changing the page)", [src, got]);
+  { const walk = d => fs.existsSync(d) ? fs.readdirSync(d, {withFileTypes: true}).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)).map(f => e.name + "/" + f) : [e.name]).sort() : [];
+    const src = walk(path.join(ROOT, "wizard-chess")), got = walk(path.join(ROOT, "web", "wizard-chess"));
+    ok(["index.html", "ok.json", "three.min.js", "fonts/fonts.css"].every(f => src.includes(f)) && src.filter(f => f.endsWith(".woff2")).length >= 10 && got.join() === src.join() && src.every(f => Buffer.compare(fs.readFileSync(path.join(ROOT, "wizard-chess", f)), fs.readFileSync(path.join(ROOT, "web", "wizard-chess", f))) === 0), "the light build carries the 3D Wizard Chess page with its fonts (web/wizard-chess = wizard-chess, byte for byte: rebuild web/ after changing the page)", [src.length, got.length]);
+    ok(!/fonts\.(googleapis|gstatic)\.com/.test(fs.readFileSync(path.join(ROOT, "wizard-chess", "index.html"), "utf8")), "the 3D chess page asks no Google Fonts (its fonts are in wizard-chess/fonts)");
     ok(/wizard-chess\/ok\.json\n\s+Cache-Control: no-store/.test(fs.readFileSync(path.join(ROOT, "web", "_headers"), "utf8")), "its ok.json is never cached (web/_headers)"); }
   // a stale build is ignored: a copy of the server next to a different index.html
   const t2 = path.join(tmp, "stale"); fs.mkdirSync(path.join(t2, "server"), { recursive: true }); fs.mkdirSync(path.join(t2, "web"));
