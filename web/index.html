@@ -5928,6 +5928,41 @@ if (TG && TG.requestFullscreen) { try { if (TG.isFullscreen) TG.exitFullscreen()
 if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
 else goFullscreen(true);
 }
+// A share window (the phone's share sheet: navigator.share, or Telegram's chat picker: openTelegramLink) can hand the page back out of full screen, or still "full screen" but laid out below
+// the status bar: a black strip at the top and the page squeezed in below it (the owner, Dec 17, "Taklif qilish": "the top goes black and does not come back"). goFullscreen() goes full screen
+// only on the very first tap, so nothing ever put it right. Now: the state is noted before every share; when the page is back and its full screen is gone or its height shrank,
+// the next tap brings the full screen back (left and entered again: a fresh layout). Nothing changes when the page comes back as it was.
+const FSK = {armed: 0, h: 0, w: 0, fs: false, tg: false, fix: false, tm: 0};
+const fsNow = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function fsShareMark() { clearTimeout(FSK.tm); Object.assign(FSK, {armed: Date.now(), h: innerHeight, w: innerWidth, fs: fsNow(), tg: !!(TG && TG.isFullscreen), fix: false}); }
+function fsShareLost() {
+const sameSide = (innerWidth > innerHeight) === (FSK.w > FSK.h), short = sameSide && innerHeight < FSK.h - 8;
+return (FSK.fs && (!fsNow() || short)) || (FSK.tg && !!TG && (!TG.isFullscreen || short));
+}
+function fsShareBack() {   // the page is back (the share promise settled / it is visible / focused / Telegram activated it): lay it out again a few times, and see whether the full screen was lost
+if (!FSK.armed || !(FSK.fs || FSK.tg)) { FSK.armed = 0; return; }
+clearTimeout(FSK.tm); const ds = [0, 200, 700, 1500, 3000]; let i = 0;
+const step = () => { if (!FSK.armed) return;
+  try { resize(); } catch (e) {}
+  const vis = document.visibilityState !== "hidden";
+  if (vis && fsShareLost()) FSK.fix = true;
+  if (++i < ds.length) FSK.tm = setTimeout(step, ds[i] - ds[i - 1]);
+  else if (vis && !FSK.fix) FSK.armed = 0; };   // came back as it was: nothing to do (still hidden: the next visibilitychange looks again)
+step();
+}
+function fsShareFix(ev) {   // the first tap after such a return
+if (!FSK.fix) return; FSK.fix = false; FSK.armed = 0;
+const t = ev && ev.target; if (t && t.closest && t.closest("#fsBtn,#gFs")) return;   // the player is switching full screen by hand: leave it to them
+if (FSK.tg && TG) { try { if (TG.isFullscreen) { TG.exitFullscreen(); setTimeout(() => { try { TG.requestFullscreen(); } catch (e) {} }, 400); } else TG.requestFullscreen(); } catch (e) {} return; }
+if (fsNow()) { const ex = document.exitFullscreen || document.webkitExitFullscreen; let p; try { p = ex && ex.call(document); } catch (e) {}
+  if (p && p.then) p.then(() => goFullscreen(true), () => goFullscreen(true)); else setTimeout(() => goFullscreen(true), 150); }
+else goFullscreen(true);
+}
+if (navigator.share) try { const sh = navigator.share.bind(navigator);
+  navigator.share = function (data) { fsShareMark(); const p = sh(data); Promise.resolve(p).then(fsShareBack, fsShareBack); return p; }; } catch (e) {}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && FSK.armed) fsShareBack(); });
+addEventListener("focus", () => { if (FSK.armed) fsShareBack(); });
+addEventListener("pointerup", fsShareFix, true);
 addEventListener("pointerup", () => goFullscreen(false), true);
 document.addEventListener("fullscreenchange", () => setTimeout(resize, 100));
 function rr(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
@@ -16053,6 +16088,7 @@ try { W.setHeaderColor("#0a1230"); W.setBackgroundColor("#0a1230"); } catch (e) 
 try { W.disableVerticalSwipes(); } catch (e) {}
 { const fb = $("gFs"); if (fb && W.requestFullscreen) fb.style.display = ""; const sync = () => { if (fb) fb.textContent = W.isFullscreen ? "🗗" : "⛶"; setTimeout(resize, 60); setTimeout(resize, 400); };
 for (const ev of ["fullscreenChanged", "safeAreaChanged", "contentSafeAreaChanged"]) try { W.onEvent(ev, sync); } catch (e) {} }
+if (W.openTelegramLink) try { const ol = W.openTelegramLink.bind(W); W.openTelegramLink = function () { fsShareMark(); return ol.apply(null, arguments); }; W.onEvent("activated", fsShareBack); } catch (e) {}   // Telegram's chat picker: the same check as the share sheet (fsShareMark / fsShareBack)
 store.set("b8guest", 1);
 Net.api("/api/auth/config").then(c => { TG_LINK = c.tgLink || ""; if (c.starsPerUsd > 0) STARS_K = c.starsPerUsd; if (c.tgPay) TG_PAY = {cur: c.payCur, k: c.payPerUsd}; if (c.p2p) { TG_P2P = c.p2p; TG_P2P.k = c.payPerUsd; } tgAdsInit(c); }).catch(() => {});
 if (W.initData && !(profile.prov && profile.prov.telegram)) Net.ensure().then(() => authLogin("telegram", W.initData)).catch(() => {});
