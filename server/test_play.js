@@ -3,7 +3,8 @@
 // The Android app buys a 💎 pack with Google Play and sends the purchase token to POST /api/play/verify. The server signs a service-account JWT (RS256), asks the Google Play Developer API
 // (purchases.products.get) whether the token is a real, paid purchase of that pack, hands the 💎 over ONCE (dm:1 grant, kind "purchase") and consumes the purchase (purchases.products.consume, else acknowledge).
 // Checks: not configured -> 503; the JWT really verifies against the key; a good purchase pays the pack's 💎 once; the same token twice pays once; pending / canceled / unknown tokens pay nothing;
-// a token tied to another player is refused; a token already used by another player is refused; only the six 💎 packs can be verified; consume failing -> acknowledge, the next call consumes; Google down / refusing -> an error and nothing paid, a retry works.
+// a token tied to another player is refused; a token already used by another player is refused; only the packs (and adfree) can be verified; consume failing -> acknowledge, the next call consumes; Google down / refusing -> an error and nothing paid, a retry works;
+// "adfree" is acknowledged and never consumed, a second claim pays nothing, an acknowledge Google refuses is checked with a lookup, a refunded adfree gives an "unad" refund grant and its token is refused.
 const { spawn } = require("child_process"), http = require("http"), path = require("path"), fs = require("fs"), os = require("os"), crypto = require("crypto");
 const sleep = ms => new Promise(r => setTimeout(r, ms)); let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; console.log("FAIL:", m, x !== undefined ? JSON.stringify(x).slice(0, 400) : ""); } };
 const startFakePlay = require("./fake_play"), GP = 8651, P = 8652, P2 = 8653, PKG = "com.royalbilliard8.app";
@@ -28,7 +29,7 @@ const tag = id => crypto.createHash("sha256").update("rb8-play:" + id).digest("h
     ok((await api(P2, bob2, "/api/play/verify", { sku: "gems_100", token: T(0) })).s === 503, "...and verify answers 503 (nothing is asked from Google)");
     ok((await A(null, "/api/play/verify", { sku: "gems_100", token: T(1) })).s === 401 && (await A(null, "/api/play/status")).s === 401, "verify and status need a signed-in player (401)");
     const s0 = await A(ann, "/api/play/status");
-    ok(s0.s === 200 && s0.j.configured === true && s0.j.acct === tag(ann.id) && s0.j.skus.join() === "cash_15,cash_50,cash_110,cash_256,cash_800,cash_2000,gems_100,gems_250,gems_500,gems_1000,gems_2500,gems_5000", "status: configured, the account tag of this player, the twelve pack ids (6 cash + 6 diamond)", s0.j);
+    ok(s0.s === 200 && s0.j.configured === true && s0.j.acct === tag(ann.id) && [...s0.j.skus].sort().join() === "adfree,cash_110,cash_15,cash_2000,cash_256,cash_50,cash_800,gems_100,gems_1000,gems_250,gems_2500,gems_500,gems_5000", "status: configured, the account tag of this player, the twelve pack ids (6 cash + 6 diamond) and adfree", s0.j);
     // ---- a good purchase: paid once, consumed
     order(T(10), "gems_250", { account: tag(ann.id) });
     const v1 = await A(ann, "/api/play/verify", { sku: "gems_250", token: T(10) });
@@ -96,6 +97,27 @@ const tag = id => crypto.createHash("sha256").update("rb8-play:" + id).digest("h
     ok(d2.s === 502 && d2.j.error === "play_auth" && (await grants(ann)).length === 0, "Google refusing the service account (403): 502 play_auth, nothing paid", d2);
     fake.opts.getStatus = 200; const d3 = await A(ann, "/api/play/verify", { sku: "gems_100", token: T(70) });
     ok(d3.s === 200 && (await grants(ann)).length === 1, "...and the retry pays", d3);
+    // ---- "adfree" (Ad-Free Forever): a one-time product the player KEEPS: paid once, ACKNOWLEDGED, never consumed (Google keeps listing it as owned, a reinstall restores it)
+    const cyd = (await api(P, null, "/api/register", { name: "Cyd", avatar: 4 })).j;
+    order(T(90), "adfree", { account: tag(ann.id) }); const consA = st.consume, ackA = st.ack;
+    const a1 = await A(ann, "/api/play/verify", { sku: "adfree", token: T(90) });
+    ok(a1.s === 200 && a1.j.ok === true && !a1.j.again && a1.j.fin === "acked", "an adfree purchase is accepted and acknowledged", a1);
+    ok(orders.get(T(90)).acked === true && orders.get(T(90)).consumed === false && st.consume === consA && st.ack === ackA + 1, "...acknowledged at Google, NOT consumed (the player keeps it)", st);
+    const ga = await grants(ann); ok(ga.length === 1 && ga[0].kind === "purchase" && ga[0].items && ga[0].items.adfree === 1 && !ga[0].gems && !ga[0].coins && !ga[0].cash, "the grant: items.adfree, no 💎 / coins / cash", ga);
+    const getsA = st.get, ackA2 = st.ack;
+    const a2 = await A(ann, "/api/play/verify", { sku: "adfree", token: T(90) });
+    ok(a2.s === 200 && a2.j.again === true && a2.j.fin === "acked" && (await grants(ann)).length === 0 && st.get === getsA && st.ack === ackA2 && st.consume === consA, "the same adfree token again (the app's restore): ok 'again', nothing paid twice, Google not asked again", [a2, st]);
+    ok((await A(bob, "/api/play/verify", { sku: "adfree", token: T(90) })).s === 403 && (await grants(bob)).length === 0, "Ann's adfree cannot be claimed by Bob (403)");
+    order(T(91), "adfree", { account: tag(bob.id), acked: true }); fake.opts.reackRefuse = true; const ackB = st.ack;   // the app's billing library acknowledged it before the server saw it
+    const b1 = await A(bob, "/api/play/verify", { sku: "adfree", token: T(91) });
+    ok(b1.s === 200 && b1.j.fin === "acked" && st.ack === ackB && (await grants(bob)).length === 1, "an adfree the app already acknowledged: paid once, not acknowledged again", [b1, st]);
+    order(T(92), "adfree", { account: tag(cyd.id) }); fake.opts.ackStatus = 500;   // acknowledging fails: paid, and the next call tries again
+    const c2 = await A(cyd, "/api/play/verify", { sku: "adfree", token: T(92) });
+    ok(c2.s === 200 && c2.j.fin === "" && orders.get(T(92)).acked === false && (await grants(cyd)).length === 1, "acknowledging failing: the ad-free is paid, fin is empty (to be retried)", c2);
+    fake.opts.ackStatus = 200; orders.get(T(92)).acked = true;   // meanwhile the app's billing library acknowledged it, and Google refuses a second acknowledge
+    const c3 = await A(cyd, "/api/play/verify", { sku: "adfree", token: T(92) });
+    ok(c3.s === 200 && c3.j.again === true && c3.j.fin === "acked" && orders.get(T(92)).consumed === false && (await grants(cyd)).length === 0, "...the next call sees Google already has it acknowledged (fin acked), pays nothing twice, consumes nothing", c3);
+    fake.opts.reackRefuse = false;
     // ---- refunds: Google voids (refunds / charges back) a purchase that was delivered -> the 💎 are taken back ONCE (a "refund" grant; the app subtracts them, never below 0)
     fake.voidOrder(T(10), 7);   // Ann's gems_250: charged back
     await sleep(2600);   // the server asks Google for voided purchases every 1.5 s here (30 min for real)
@@ -112,6 +134,12 @@ const tag = id => crypto.createHash("sha256").update("rb8-play:" + id).digest("h
     fake.opts.voidedStatus = 403; await sleep(2200);
     const he = (await A(null, "/api/health")).j.play; ok(/^403/.test(he.err) && srv.exitCode === null, "Google refusing the refund list (403): shown in /api/health, the server keeps running", he);
     fake.opts.voidedStatus = 200; await sleep(2200); ok(((await A(null, "/api/health")).j.play || {}).err === "", "...and the error clears when Google answers again");
+    // ---- adfree refunded: the ads come back (a "refund" grant with unad, nothing in 💎), and the token cannot be claimed again
+    fake.voidOrder(T(90), 1); await sleep(2600);
+    const ra = await grants(ann);
+    ok(ra.length === 1 && ra[0].kind === "refund" && ra[0].unad === 1 && !ra[0].take && !ra[0].gems, "a refunded adfree: one 'refund' grant with unad:1 (no 💎 taken)", ra);
+    const ra2 = await A(ann, "/api/play/verify", { sku: "adfree", token: T(90) });
+    ok(ra2.s === 402 && ra2.j.error === "refunded" && (await grants(ann)).length === 0, "the refunded adfree token is refused (402 refunded)", ra2);
     // ---- the key never leaves the server
     const pub = JSON.stringify([(await A(ann, "/api/play/status")).j, (await A(null, "/api/skus")).j]);
     ok(!/PRIVATE KEY|private_key|royal-test\.iam/.test(pub), "no key material in the public answers");

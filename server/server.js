@@ -175,7 +175,7 @@ const SKUS = {
   tc_4k:       {tc: 4000,       vip: 130,   usd: 2,     name: "4 000 Table Coins"},
   tc_10k:      {tc: 10000,      vip: 325,   usd: 5,     name: "10 000 Table Coins"},
   elite_30:    {items: {elite: 30}, vip: 650, usd: 9.99, name: "Go Elite (30 days)"},
-  adfree:      {items: {adfree: 1}, vip: 325, usd: 4.99, name: "Ad-Free Forever", once: true},
+  adfree:      {items: {adfree: 1}, vip: 325, usd: 4.99, play: 5.99, name: "Ad-Free Forever", once: true},   // play: its price in Play Console (what a Google Play purchase of it is booked at)
   loop_gold_1: {items: {goldShots: 6}, vip: 324, usd: 4.99, name: "Next-Level Loop gold 1"},
   loop_gold_2: {items: {goldShots: 10}, vip: 649, usd: 9.99, name: "Next-Level Loop gold 2"},
   loop_gold_3: {items: {goldShots: 15}, vip: 974, usd: 14.99, name: "Next-Level Loop gold 3"},
@@ -1833,13 +1833,15 @@ const routes = {
       if (g.state !== "purchased") return [402, {error: "canceled"}];
       if (g.account && g.account !== PLAY.accountTag(u.id)) return [403, {error: "other_account"}];   // the purchase was made for another player's account
       if (db.purchases[payId] && db.purchases[payId].user !== u.id) return [403, {error: "other_account"}];   // someone else's request for this token finished while we were asking Google
-      if (!await fulfill(payId, u.id, skuId, Math.round(sku.usd * 100))) return [500, {error: "save_failed"}];   // the app asks again
+      if (!await fulfill(payId, u.id, skuId, Math.round((sku.play || sku.usd) * 100))) return [500, {error: "save_failed"}];   // the app asks again
       rec = db.purchases[payId]; again = false;
-      if (rec) { rec.gp = g.orderId; if (g.consumed) rec.fin = "consumed"; markDirty(); }
+      if (rec) { rec.gp = g.orderId; if (g.consumed) rec.fin = "consumed"; else if (g.acked && PLAY_KEEP.has(skuId)) rec.fin = "acked"; markDirty(); }
       console.log(`google play: ${u.id} bought ${skuId} (${g.orderId}${g.test ? ", test purchase" : ""})`);
     }
-    if (rec && rec.fin !== "consumed") { const f = await PLAY.finish(skuId, token); if (f) { rec.fin = f; markDirty(); } }   // consume (else acknowledge): a purchase that stays unconsumed blocks the next purchase of the pack, an unacknowledged one is refunded after 3 days
-    return {ok: true, sku: skuId, gems: sku.gems, again};
+    const keep = PLAY_KEEP.has(skuId);   // "adfree": acknowledged only (the player keeps it); a 💎 / 💵 pack: consumed (else at least acknowledged)
+    if (keep && rec && rec.void) return [402, {error: "refunded"}];   // Google refunded it: it is not this player's any more
+    if (rec && rec.fin !== "consumed" && !(keep && rec.fin === "acked")) { const f = await PLAY.finish(skuId, token, keep); if (f) { rec.fin = f; markDirty(); } }   // a purchase that stays unconsumed blocks the next purchase of the pack, an unacknowledged one is refunded after 3 days
+    return {ok: true, sku: skuId, gems: sku.gems, again, fin: (rec && rec.fin) || ""};
   },
 
   // Telegram Payments with a card provider: same shape as the Stars invoice, paid in TG_PAY_CUR through the provider token
@@ -2000,7 +2002,8 @@ async function tgApi(method, body, ms) {   // ms (optional): give up after that 
   if (!j.ok) { const e = new Error(`${method}: ${j.description || r.status}`); e.tgCode = j.error_code || r.status; e.retryAfter = j.parameters && j.parameters.retry_after; throw e; }   // (tgCode / retryAfter: the channel tells "Telegram refused" from "the network failed")
   return j.result;
 }
-const playSkus = () => Object.keys(SKUS).filter(k => /^(gems|cash)_\d+$/.test(k) && (SKUS[k].gems || SKUS[k].cash) && !SKUS[k].coins && !SKUS[k].legacy);   // what Google Play sells: the six 💎 packs and the six 💵 packs (not the old orders, not the coin packs)
+const PLAY_KEEP = new Set(["adfree"]);   // Google Play one-time products the player keeps for good (acknowledged, never consumed): "Ad-Free Forever" (the owner, Dec 17: pay once, no more ads for that player)
+const playSkus = () => Object.keys(SKUS).filter(k => (/^(gems|cash)_\d+$/.test(k) && (SKUS[k].gems || SKUS[k].cash) && !SKUS[k].coins && !SKUS[k].legacy) || PLAY_KEEP.has(k));   // what Google Play sells: the six 💎 packs, the six 💵 packs and "adfree" (not the old orders, not the coin packs)
 // Google Play refunds: Google lists the purchases it refunded / charged back (purchases.voidedpurchases). The 💎 of such a purchase we delivered are taken back ONCE: a "refund" grant (the app subtracts them, never below 0)
 // and the admin is told in the bot chat. State in db.meta.playvoid: t = the newest voiding time handled, runs / taken / at / err for /api/health. Runs every PLAY_VOID_MS (30 min) and once shortly after the start.
 const PLAY_VOID_WHY = ["boshqa", "pushaymon", "olinmadi", "nosoz", "tasodifiy xarid", "firibgarlik", "firibgarlik", "chargeback", "o'z vaqtida tasdiqlanmagan"];
@@ -2026,7 +2029,13 @@ async function playVoidSweep() {
         const u = db.users[rec.user], sku = SKUS[rec.sku];
         rec.void = {at: Date.now(), g: it.at, src: it.source, why: it.reason};
         n++;
-        if (u && sku) {
+        if (u && sku && PLAY_KEEP.has(rec.sku)) {   // "Ad-Free Forever" refunded: the ads come back for that player (and he may buy it again)
+          grant(u, {kind: "refund", take: 0, unad: 1, from: sku.name});
+          if (u.bought && u.bought[rec.sku]) { u.bought = {...u.bought, [rec.sku]: Math.max(0, (u.bought[rec.sku] | 0) - 1)}; }
+          st.taken = (st.taken | 0) + 1;
+          console.log(`google play: refund of ${rec.sku} (${it.orderId}) from ${u.id}: ad-free taken back, reason ${PLAY_VOID_WHY[it.reason] || it.reason}`);
+          if (ADMIN_TG && TG_BOT_TOKEN) tgApi("sendMessage", {chat_id: ADMIN_TG, text: `↩️ Google Play pulni qaytardi\n👤 ${String(u.name || "").slice(0, 30)}\n🛒 ${sku.name} (reklama yana chiqadi)\n📝 ${PLAY_VOID_WHY[it.reason] || it.reason}\n🧾 ${it.orderId}`}).catch(() => {});
+        } else if (u && sku) {
           grant(u, {kind: "refund", take: sku.gems, from: sku.name});   // (take, not gems: nothing but fulfill() may hand 💎 out)
           st.taken = (st.taken | 0) + 1;
           console.log(`google play: refund of ${rec.sku} (${it.orderId}) from ${u.id}: ${sku.gems} 💎 taken back, reason ${PLAY_VOID_WHY[it.reason] || it.reason}`);

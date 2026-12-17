@@ -4,7 +4,9 @@
 // present, the six 💎 packs are bought through Google Play: the page asks the server first (can it verify? the account tag), opens the Google window (purchaseProduct), sends the purchase token to the server (it asks Google, pays once, consumes) and the 💎 arrive with the next sync.
 // Checks: the packs and Google's prices in the shop and in "Not enough diamonds", the 💎 chip opens the packs, a purchase pays 250 💎 (account tag, no auto-acknowledge, consumed), a closed Google window changes nothing,
 // a verification that failed is repeated later (restore) and pays exactly once, a purchase left over from an earlier session is delivered at start, a server that cannot verify never opens the Google window, an app without the plugin /
-// on a phone without Google Play still says "not open yet", no dead "watch ads" buttons in the app, the texts are translated.
+// on a phone without Google Play still says "not open yet", no dead "watch ads" buttons in the app, the texts are translated;
+// "Ad-Free Forever" (adfree): on top of the Money page with Google's price, bought once (acknowledged by the server, consumed by nobody), the card goes away, a restore does not ask the server again,
+// a lost flag comes back from the restore, a refund ("unad" grant) turns the ads back on.
 const { chromium } = require("playwright"), { spawn } = require("child_process"), path = require("path"), fs = require("fs"), os = require("os"), crypto = require("crypto");
 const startFakePlay = require("../server/fake_play");
 const sleep = ms => new Promise(r => setTimeout(r, ms)), ROOT = path.resolve(__dirname, ".."), P = 8654, P2 = 8655, GP = 8656;
@@ -30,7 +32,7 @@ const tag = id => crypto.createHash("sha256").update("rb8-play:" + id).digest("h
       const calls = window.__np = { purchase: [], consume: [], getProducts: 0, getPurchases: 0 };
       const np = o2.plugin === false ? undefined : {
         async isBillingSupported() { return { isBillingSupported: o2.billing !== false }; },
-        async getProducts({ productIdentifiers }) { calls.getProducts++; return { products: productIdentifiers.map(id => ({ identifier: id, priceString: "€" + (id === "cash_15" ? "1,89" : id === "cash_50" ? "4,69" : id === "cash_110" ? "9,49" : id === "cash_256" ? "18,99" : id === "cash_800" ? "47,99" : id === "cash_2000" ? "94,99" : id === "gems_100" ? "1,89" : id === "gems_250" ? "4,69" : id === "gems_500" ? "9,49" : id === "gems_1000" ? "18,99" : id === "gems_2500" ? "47,99" : "94,99"), price: 1 })) }; },
+        async getProducts({ productIdentifiers }) { calls.getProducts++; return { products: productIdentifiers.map(id => ({ identifier: id, priceString: "€" + (id === "cash_15" ? "1,89" : id === "cash_50" ? "4,69" : id === "cash_110" ? "9,49" : id === "cash_256" ? "18,99" : id === "cash_800" ? "47,99" : id === "cash_2000" ? "94,99" : id === "gems_100" ? "1,89" : id === "gems_250" ? "4,69" : id === "gems_500" ? "9,49" : id === "gems_1000" ? "18,99" : id === "gems_2500" ? "47,99" : id === "adfree" ? "6,49" : "94,99"), price: 1 })) }; },
         async purchaseProduct(opt) { calls.purchase.push(opt); if (window.__mode === "cancel") throw Object.assign(new Error("Purchase is not purchased"), { code: "USER_CANCELED" }); if (window.__mode === "pending") throw new Error("Purchase is pending"); await new Promise(r => setTimeout(r, 150)); return await window.__gpBuy(opt); },
         async consumePurchase(opt) { calls.consume.push(opt.purchaseToken); await window.__gpConsume(opt.purchaseToken); },
         async getPurchases() { calls.getPurchases++; return { purchases: await window.__gpOwned() }; },
@@ -113,6 +115,31 @@ const tag = id => crypto.createHash("sha256").update("rb8-play:" + id).digest("h
     await p.evaluate(() => Net.applyGrant({ kind: "refund", take: 99999 }));
     ok(await gems(p) === 0, "a refund bigger than the balance leaves 0 💎, never a negative number", await gems(p));
     await p.evaluate(k => { profile.gems = k; save(); }, gKeep);
+    // ---- 4c) "Ad-Free Forever" (adfree): bought ONCE through Google Play, acknowledged by the server, never consumed (the player keeps it); no more ads for this player
+    await money(p);
+    const af = await p.evaluate(() => { const b = document.querySelector('#shopBody [data-sku="adfree"]'), c = b && b.closest(".card"); return b ? { price: b.textContent.trim(), txt: c.innerText, first: document.getElementById("shopBody").firstElementChild === c } : null; });
+    ok(af && af.price === "€6,49" && /Ad-Free Forever/.test(af.txt) && /Pay once/.test(af.txt) && af.first, "the app's Money page shows 'Ad-Free Forever' on top, with Google's own price", af);
+    const gAf = await gems(p), cashAf = await p.evaluate(() => profile.cash | 0), consAf = (await p.evaluate(() => window.__np.consume.length)), fConsAf = fake.st.consume;
+    await p.evaluate(() => { toastQ.length = 0; document.getElementById("toasts").innerHTML = ""; window.__vcalls = 0; const o = Net.api; Net.api = function (u, ...a) { if (u === "/api/play/verify") window.__vcalls++; return o.call(this, u, ...a); }; document.querySelector('#shopBody [data-sku="adfree"]').click(); });
+    await p.waitForFunction(() => profile.adfree === 1, null, { timeout: 15000 }).catch(() => {}); await sleep(1200);
+    const afRec = [...fake.orders.entries()].find(([t, r]) => r.productId === "adfree"), afCalls = await p.evaluate(() => window.__np);
+    const afBuy = afCalls.purchase.find(x => x.productIdentifier === "adfree");
+    ok(await p.evaluate(() => profile.adfree) === 1, "after the purchase the player is ad-free (profile.adfree)", await p.evaluate(() => profile.adfree));
+    ok(afBuy && afBuy.productType === "inapp" && afBuy.appAccountToken === tag(acct.id) && afBuy.autoAcknowledgePurchases === false, "the Google window is opened for adfree with the account tag, no auto-acknowledge", afBuy);
+    ok(afRec && afRec[1].acked === true && afRec[1].consumed === false && afCalls.consume.length === consAf && fake.st.consume === fConsAf, "the adfree purchase is ACKNOWLEDGED by the server and consumed by nobody (Google keeps listing it as owned)", { rec: afRec && afRec[1], st: fake.st });
+    ok(await gems(p) === gAf && (await p.evaluate(() => profile.cash | 0)) === cashAf, "it gives no 💎 / 💵", [await gems(p), gAf]);
+    ok(/Ad-Free Forever/.test(await toasts(p)) && /Thanks for your purchase/i.test(await toasts(p)), "the player is told 'Ad-Free Forever · Thanks for your purchase'", await toasts(p));
+    ok(await p.evaluate(() => !document.querySelector('[data-sku="adfree"]')), "the ad-free card is gone from the page");
+    await money(p); ok(await p.evaluate(() => !document.querySelector('#shopBody [data-sku="adfree"]')), "...and stays gone when the Money page is opened again");
+    const vc1 = await p.evaluate(() => window.__vcalls); await p.evaluate(() => playRestore(true)); await sleep(1500);
+    ok((await p.evaluate(() => window.__vcalls)) === vc1 && await p.evaluate(() => profile.adfree) === 1, "a restore does not send the owned, acknowledged adfree to the server again (no server call on every resume)", [vc1, await p.evaluate(() => window.__vcalls)]);
+    await p.evaluate(() => { profile.adfree = 0; save(); }); await p.evaluate(() => playRestore(true)); await sleep(2000);   // the flag got lost (another device's profile, a reset): Google still lists it as owned
+    ok(await p.evaluate(() => profile.adfree) === 1 && (await p.evaluate(() => window.__vcalls)) === vc1 + 1, "the flag lost on this phone: the restore asks the server once and the player is ad-free again", [await p.evaluate(() => profile.adfree), await p.evaluate(() => window.__vcalls)]);
+    await p.evaluate(() => { toastQ.length = 0; document.getElementById("toasts").innerHTML = ""; Net.applyGrant({ kind: "refund", take: 0, unad: 1, from: "Ad-Free Forever" }); });
+    ok(await p.evaluate(() => profile.adfree) === 0 && await gems(p) === gAf && /ads are back/i.test(await toasts(p)), "Google refunded the ad-free: the 'unad' refund grant turns the ads back on (no 💎 taken) and says so", [await p.evaluate(() => profile.adfree), await toasts(p)]);
+    // a server that does not list adfree yet (deployed before this change): the Google window is not opened for it
+    await money(p); await p.evaluate(() => { profile.adfree = 0; toastQ.length = 0; document.getElementById("toasts").innerHTML = ""; const o = Net.api; window.__np.purchase.length = 0; Net.api = async function (u, ...a) { const r = await o.call(this, u, ...a); return u === "/api/play/status" ? { ...r, skus: r.skus.filter(k => k !== "adfree") } : r; }; document.querySelector('#shopBody [data-sku="adfree"]').click(); }); await sleep(1500);
+    ok((await p.evaluate(() => window.__np.purchase.length)) === 0 && /not enabled yet/i.test(await toasts(p)) && await p.evaluate(() => profile.adfree) === 0, "a server that cannot verify adfree yet: the Google window is NOT opened for it (nobody is charged)", await toasts(p));
     // ---- 5) no dead 'watch ads' button on a premium row in the app
     await p.evaluate(() => go("shop")); await sleep(600); await p.evaluate(() => { cueCat = "premium"; buildShop("cues"); }); await sleep(900);
     const rowBtns = await p.evaluate(() => { const r = [...document.querySelectorAll("#shopBody .cuerow")].find(e => e.querySelector('[data-p="gems"]')); return r ? { gems: !!r.querySelector('[data-p="gems"]'), usd: !!r.querySelector('[data-p="usd"]'), ads: /📺/.test(r.innerText) } : null; });
@@ -146,6 +173,9 @@ const tag = id => crypto.createHash("sha256").update("rb8-play:" + id).digest("h
     ok(/Платёж ожидается/.test(ru) && /Покупка не удалась/.test(ru) && /другому аккаунту/.test(ru) && /Google Play/.test(ru), "the new texts are translated (ru)", ru);
     const tr = await p.evaluate(() => { LANG = "tr"; return [T("To'lov kutilmoqda"), T("Xarid bo'lmadi")].join(" | "); });
     ok(/Ödeme bekleniyor/.test(tr) && /Satın alma başarısız/.test(tr), "...and tr", tr);
+    const afT = await p.evaluate(() => ["ru", "tr", "de", "ja", "th"].map(l => { LANG = l; return [T("Reklamasiz — abadiy"), T("Bir marta to'lang: o'yinlar orasida reklama chiqmaydi, video mukofotlar videosiz beriladi"), T("Google Play pulni qaytardi, reklamalar yana chiqadi"), T("Google Play to'lovni tasdiqlagach reklamalar o'chadi"), T("Reklamalar birozdan keyin o'chadi. O'chmasa, ilovani qayta oching.")]; }));
+    const afUz = ["Reklamasiz — abadiy", "Bir marta to'lang: o'yinlar orasida reklama chiqmaydi, video mukofotlar videosiz beriladi", "Google Play pulni qaytardi, reklamalar yana chiqadi", "Google Play to'lovni tasdiqlagach reklamalar o'chadi", "Reklamalar birozdan keyin o'chadi. O'chmasa, ilovani qayta oching."];
+    ok(afT.every(a => a.every((t, i) => t && t !== afUz[i])) && /Один платёж/.test(afT[0][1]) && /Werbung/.test(afT[2][2]) && /広告/.test(afT[3][0]), "the ad-free texts are translated (ru, tr, de, ja, th)", afT);
     await p.context().close();
     ok(errs.length === 0, "no page errors", errs);
   } finally { srv.kill(); srv2.kill(); fake.close(); await b.close(); for (const d of [tmp, tmp2]) try { fs.rmSync(d, { recursive: true, force: true, maxRetries: 5 }); } catch (e) {} }

@@ -67,10 +67,12 @@ async function lookup(productId, token) {
 }
 
 // purchases.products.consume (consuming also acknowledges); when that fails, acknowledge at least, so Google does not refund the purchase after 3 days. Returns "consumed" | "acked" | ""
-async function finish(productId, token) {
+// keep = a one-time product the player keeps for good ("adfree"): it is only ACKNOWLEDGED, never consumed - Google then lists it as owned forever (a new phone / a reinstall gets it back) and it cannot be bought twice
+async function finish(productId, token, keep = false) {
   // (consume takes no request body at all)
-  try { const c = await call("POST", productId, token, ":consume"); if (c.status === 200 || c.status === 204) return "consumed"; } catch (e) {}
+  if (!keep) try { const c = await call("POST", productId, token, ":consume"); if (c.status === 200 || c.status === 204) return "consumed"; } catch (e) {}
   try { const a = await call("POST", productId, token, ":acknowledge", "{}"); if (a.status === 200 || a.status === 204) return "acked"; } catch (e) {}
+  if (keep) try { const g = await lookup(productId, token); if (g.ok && g.acked) return "acked"; } catch (e) {}   // the app's billing library may have acknowledged it already (Google then refuses a second acknowledge)
   return "";
 }
 
