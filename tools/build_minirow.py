@@ -8,6 +8,8 @@ every card is cut out of its picture (its gold frame, its crown, the leaves arou
 glow of its own colour, and the five are put on one dark stage with the same gap. The 8 ball of the old board picture stays at the first card; the 9 ball of it (it lay over the corner of the Mafia card and was cut
 by the picture's edge) is taken away: the corner it hid is the mirror of the other corner (the card is symmetric), the floor under it is filled from its surroundings.
 
+Dec 17: the chess card says "Wizard Chess" (the owner: "Harry Potter chess, magic"; the name Harry Potter is a trademark): tools/make_wizard_card.py makes art/minirow/sh_ban_wizard.webp, which this reads.
+
   python3 tools/build_minirow.py            writes art/minirow/minirow.webp (2327 x 800, ~360 KB) and art/minirow/minirow.json (where the five cards are: left / width in % of the picture, top / height)
 The picture is embedded in index.html as MR_BAN (the PRO part pro_ga_minirow.js), the numbers of the json are its MR_PANELS / MR_TOP / MR_H.
 Needs Pillow, numpy, scipy and opencv (python3 -m pip install pillow numpy scipy opencv-python-headless).
@@ -19,7 +21,8 @@ from scipy import ndimage as ndi
 import cv2
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ART = os.path.join(HERE, "..", "art", "minirow")
-sh_path = os.path.join(ART, "sh_ban.webp"); hk_path = os.path.join(ART, "hk_ban_ludo.webp"); out_img = os.path.join(ART, "minirow.webp"); out_json = os.path.join(ART, "minirow.json")
+# (Dec 17: sh_ban_wizard.webp = sh_ban.webp with "Wizard Chess" on the chess card, tools/make_wizard_card.py)
+sh_path = os.path.join(ART, "sh_ban_wizard.webp"); hk_path = os.path.join(ART, "hk_ban_ludo.webp"); out_img = os.path.join(ART, "minirow.webp"); out_json = os.path.join(ART, "minirow.json")
 if len(sys.argv) >= 5: sh_path, hk_path, out_img, out_json = sys.argv[1:5]
 sh = Image.open(sh_path).convert("RGB"); hk = Image.open(hk_path).convert("RGB")
 assert sh.size == (1500, 844) and hk.size == (1020, 1024), (sh.size, hk.size)

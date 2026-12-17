@@ -21915,8 +21915,8 @@ html.rot #ldScr .ld-gg{grid-template-columns:repeat(6,1fr)}
 // Arcade row (two), each under a title. Now ONE picture, as wide as the new-modes picture above it (the 9-ball row), its five cards as big as the cards of that row (125 x 171 px on a 915 x 412 phone).
 // MR_BAN = WebP 2327 x 800, made by tools/build_minirow.py from his two pictures (art/minirow/): the cards cut out, the arcade ones scaled to the height of the board ones, a glow of each card's colour, one dark stage.
 // (The fifth card is Ludo since Dec 10: tools/make_ludo_card.py painted it into his arcade card - his frame, crown, leaves and plate; the board and pawns are the game's own.)
-// The words on the cards are part of the picture (English for every language, as in the old rows). The five keys lie over the cards (MR_PANELS: game, left edge and width, % of the picture's width).
-const MR_BAN = "img/03d8f1d03a9605.webp";
+// The words on the cards are part of the picture (English for every language, as in the old rows). Dec 17: the chess card says "Wizard Chess" (tools/make_wizard_card.py; the owner asked for "Harry Potter chess, magic", a name that is a trademark). The five keys lie over the cards (MR_PANELS: game, left edge and width, % of the picture's width).
+const MR_BAN = "img/86d2566ed810c2.webp";
 const MR_PANELS = [["shashka", 1.72, 18.87], ["magic", 22.48, 19.08], ["mafia", 43.45, 18.91], ["air", 64.25, 16.05], ["ludo", 82.19, 16.08]];
 function miniRow5() {   // under the new-modes picture of the mini-games screen: the five games, a key over each card (the board games by BGLIST, the air hockey by hkPick, Ludo by ldPick)
   const scr = $("mini"); if (!scr) return; let row = $("miniRow5");
