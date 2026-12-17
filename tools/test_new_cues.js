@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The 29 new glowing cues (the owner's sheet, Nov 20: "make these for money, the most expensive 3000"):  node tools/test_new_cues.js   (about 2 minutes; NC_SHOTS=<folder> saves screenshots)
-// Checks: 29 cues nc_01..nc_29 with a picture each (thick butt, thin tip), unique names, Premium-page cues sold for 💵 CASH only (the owner: "qog'ozli pul"): 200 .. 3000 💵, the dearest exactly 3000, no 💎 / card price
+// Checks: 29 cues nc_01..nc_29 with a picture each (thick butt, thin tip; as thick as Bronze ... Opal since Dec 17 (5)), unique names, Premium-page cues sold for 💵 CASH only (the owner: "qog'ozli pul"): 200 .. 3000 💵, the dearest exactly 3000, no 💎 / card price
 // / server SKU, stats follow the price; EVERY older cue keeps its price / stats (compared with the page of commit 0c73ca0, the one just before the new cues) and server/prices.json is unchanged; the Premium page shows a 💵 button with the price;
 // 1 💵 too little buys nothing, exactly enough buys it (💎 untouched) and equips it; it is used in a match (and shown in the in-match cue picker); Try works; no page errors.
 const { chromium } = require("playwright"), { spawn, execSync } = require("child_process"), path = require("path"), fs = require("fs"), os = require("os");
@@ -44,7 +44,9 @@ const shots = process.env.NC_SHOTS; if (shots) fs.mkdirSync(shots, { recursive: 
     const prof = await p.evaluate(() => CUES.filter(c => c.nc).map(c => { const e = cueArtEl(c), cv = document.createElement("canvas"); cv.width = e.naturalWidth; cv.height = e.naturalHeight; const g = cv.getContext("2d"); g.drawImage(e, 0, 0);
       const d = g.getImageData(0, 0, cv.width, cv.height).data, th = f => { const x = Math.min(cv.width - 1, Math.round(cv.width * f)); let n = 0; for (let y = 0; y < cv.height; y++) if (d[(y * cv.width + x) * 4 + 3] > 128) n++; return n; };
       return { id: c.id, butt: th(0.05), body: th(0.25), taper: th(0.9), tip: th(0.97) }; }));
-    ok(prof.length === 29 && prof.every(q => q.butt >= 40 && q.body >= 40 && q.taper <= 34 && q.tip <= 30 && q.body >= 1.5 * q.tip && q.butt >= 1.5 * q.tip), "every picture is thick at the butt (>= 40 px) and tapers to a thin tip (<= 30 px, at most 2/3 of the butt): not a uniform stick", prof.filter(q => !(q.butt >= 40 && q.body >= 40 && q.taper <= 34 && q.tip <= 30 && q.body >= 1.5 * q.tip && q.butt >= 1.5 * q.tip)).slice(0, 4));
+    // Dec 17 (5): as thick as Bronze ... Rainbow Opal (36 px at the butt, tools/slim_cues.py), the owner: the old 50 px ones were "too thick"; tools/test_cue_thick.js compares them as drawn
+    const shape = q => q.butt >= 32 && q.butt <= 40 && q.body >= 32 && q.body <= 40 && q.taper <= 30 && q.tip <= 26 && q.body >= 1.5 * q.tip && q.butt >= 1.5 * q.tip;
+    ok(prof.length === 29 && prof.every(shape), "every picture is as thick as Bronze ... Opal at the butt (32-40 px) and tapers to a thin tip (<= 26 px, at most 2/3 of the butt): not a uniform stick", prof.filter(q => !shape(q)).slice(0, 4));
     const prices = JSON.parse(fs.readFileSync(path.join(ROOT, "server", "prices.json"), "utf8"));
     ok(!Object.keys(prices).some(k => /^cue_nc_/.test(k)), "server/prices.json has no card price for the new cues (they are sold for 💵 only)", Object.keys(prices).filter(k => /^cue_nc_/.test(k)).slice(0, 3));
     const oldPrices = JSON.parse(execSync(`git -C ${ROOT} show ${BASE}:server/prices.json`).toString());

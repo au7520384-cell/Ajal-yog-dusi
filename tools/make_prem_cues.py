@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """The owner's two sheets of the 13 premium cues of the Premium page (Dec 17: "put picture 1 in place of picture 2, picture 3 in place of picture 4"):
+(Dec 17 (5): after this, run `python3 tools/slim_cues.py --apply`: it slims these pictures to the thickness of Bronze ... Rainbow Opal, the owner: the cues were "too thick".)
 art/prem_cues_dec17_a.png (Fire, Dragon, Galaxy, Legend, Sapphire, Leopard, Dot) and art/prem_cues_dec17_b.png (Forest, Silver Fox, Viking, Sphinx, Comet, Pulsar).
 They are shop cards (name, crown, "Premium" badge, the cue on a dark background with flames / nebulas / a dragon ...). Two pictures are made from every card:
 

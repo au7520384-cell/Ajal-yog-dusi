@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Cuts the owner's sheet of 29 glowing cues (art/cue_sheet_nov20.png, 1536x1024, cues standing upright on black, tip up) into the game's cue pictures, AS THEY ARE IN THE SHEET.
+(Dec 17 (5): after this, run `python3 tools/slim_cues.py --apply`: it slims these pictures to the thickness of Bronze ... Rainbow Opal, the owner: the cues were "too thick".)
 
 The game draws an illustrated cue from a horizontal picture with the BUTT on its left and the TIP on its right (drawCueStick), about 1160 px long, with a transparent background.
 Every cue is cut out with its real outline: thick butt with its metal rings, the body tapering to the thin tip with its ferrule and leather tip, and everything that sticks out of the body
