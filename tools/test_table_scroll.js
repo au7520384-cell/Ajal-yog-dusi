@@ -34,28 +34,34 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     const ids = await p.evaluate(() => typeof DEMO_COVER !== "undefined" ? [...DEMO_COVER] : []);
     ok(ids.length >= 10, nm + ": the page lists the screens that hide the demo match", ids);
     await p.evaluate(() => { const st = document.createElement("style"); st.textContent = "*,*::before,*::after{animation:none!important;transition:none!important}#toasts,.toast{display:none!important}"; document.head.appendChild(st); });
+    // (Dec 17) the screen is shot twice, over a magenta and over a green canvas, with the videos stopped: a pixel that differs is the canvas showing through. This is exact (the old one-colour test also counted
+    // the pink / purple pixels of the screens' own pictures: 1 .. 36 of them, up to 869 on the mail screen). The home screen is checked too: once its picture has loaded the demo stands behind it (demoHidden()).
     const bad = [];
-    for (const id of ids) {
-      await p.evaluate(id => { window.frame = () => {}; toMenu("home"); go(id); }, id); await sleep(250);
-      await p.evaluate(() => { window.frame = () => {}; const g = cv.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#ff00ff"; g.fillRect(0, 0, cv.width, cv.height); }); await sleep(120);
-      const png = (await p.screenshot()).toString("base64"); await p2.goto("about:blank");
-      const m = await p2.evaluate(async b64 => { const img = new Image(); img.src = "data:image/png;base64," + b64; await img.decode(); const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const g = c.getContext("2d"); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 70 && d[i + 2] > 200) n++; return n; }, png);
-      if (m > 100) bad.push([id, m]);   // (pink / purple UI pixels also match the magenta test: a covered screen shows 1 .. 36 of them (shop 17, rewards 13, events 16, the rating list up to 36, measured Dec 4 and the same on the v1.6.0 page); a hole of 6x6 CSS px is 144 device px at 2x, a real leak is thousands)
+    for (const id of [...ids, "home"]) {
+      await p.evaluate(id => { window.frame = () => {}; try { closeModal(); } catch (e) {} $("modal").classList.remove("on"); toMenu("home"); if (id !== "home") go(id); }, id); await sleep(250);
+      await p.evaluate(() => { $("modal").classList.remove("on"); document.querySelectorAll("video").forEach(v => { v.pause(); v.removeAttribute("loop"); try { v.currentTime = 0; } catch (e) {} }); }); await sleep(250);
+      const shot = async col => { await p.evaluate(col => { window.frame = () => {}; const g = cv.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = col; g.fillRect(0, 0, cv.width, cv.height); }, col); await sleep(120); return (await p.screenshot()).toString("base64"); };
+      const A = await shot("#ff00ff"), B = await shot("#00ff00"), A2 = await shot("#ff00ff"); await p2.goto("about:blank");   // (A2: a pixel that changes by itself - a list filling in, a clock - is not the canvas)
+      const m = await p2.evaluate(async ([a, b, a2]) => { const ld = async s => { const img = new Image(); img.src = "data:image/png;base64," + s; await img.decode(); const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const g = c.getContext("2d"); g.drawImage(img, 0, 0); return g.getImageData(0, 0, c.width, c.height).data; }; const x = await ld(a), y = await ld(b), z = await ld(a2), df = (u, v, i) => Math.abs(u[i] - v[i]) + Math.abs(u[i + 1] - v[i + 1]) + Math.abs(u[i + 2] - v[i + 2]); let n = 0; for (let i = 0; i < x.length; i += 4) if (df(x, y, i) > 6 && df(x, z, i) <= 6 && df(y, z, i) > 6) n++; return n; }, [A, B, A2]);
+      if (m > 40) bad.push([id, m]);   // (0 on every screen, Dec 17; a hole of 6x6 CSS px is 144 device px at 2x)
     }
-    ok(ids.length > 0 && bad.length === 0, nm + ": every one of them hides the canvas completely (a magenta canvas does not show through)", bad);
+    ok(ids.length > 0 && bad.length === 0, nm + ": every one of them, and the home screen, hides the canvas completely (the same pixels over a magenta and a green canvas)", bad);
+    ok(await p.evaluate(() => { toMenu("home"); return demoHidden(); }), nm + ": on the home screen (its picture loaded) the demo counts as hidden");
     await ctx.close();
   }
 
-  // ======================================================= 1b. behind a screen that hides it the demo match is not drawn; on the home screen it plays again
+  // ======================================================= 1b. behind a screen that hides it the demo match is not drawn; where the canvas shows (the home screen before its picture has loaded) it plays again
   {
     const [ctx, p] = await open({ width: 393, height: 851 }, 2, true);
     const n = async () => p.evaluate(() => sprFrame);   // (render() counts its frames in sprFrame)
-    await p.evaluate(() => { toMenu("home"); }); await sleep(800); const h0 = await n(); await sleep(900); const h1 = await n();
+    await p.evaluate(() => { try { closeModal(); } catch (e) {} $("modal").classList.remove("on"); toMenu("home"); }); await sleep(800); const h0 = await n(); await sleep(900); const h1 = await n();
     await p.evaluate(() => { go("shop"); buildShop("tables"); }); await sleep(800); const s0 = await n(); await sleep(1200); const s1 = await n();
-    await p.evaluate(() => { go("home"); }); await sleep(800); const b0 = await n(); await sleep(900); const b1 = await n();
-    ok(h1 - h0 > 5, "home: the demo match is drawn (the frame counter runs)", [h0, h1]);
+    const src = await p.evaluate(() => { const im = $("hbgBlur"), s = im.src; im.removeAttribute("src"); go("home"); return s; }); await sleep(800); const b0 = await n(); await sleep(900); const b1 = await n();   // (an <img> without its picture: the canvas shows)
+    await p.evaluate(s => { $("hbgBlur").src = s; return $("hbgBlur").decode(); }, src); await sleep(800); const c0 = await n(); await sleep(900); const c1 = await n();
+    ok(h1 - h0 <= 1, "home (its picture loaded): the demo match behind it is not drawn (the frame counter stands)", [h0, h1]);
     ok(s1 - s0 <= 1, "shop: the demo match behind it is not drawn (the frame counter stands)", [s0, s1]);
-    ok(b1 - b0 > 5, "back on the home screen the demo is drawn again", [b0, b1]);
+    ok(b1 - b0 > 5, "home without its picture (the canvas shows): the demo is drawn again", [b0, b1]);
+    ok(c1 - c0 <= 1, "the picture is back: the demo stands again", [c0, c1]);
     ok(await p.evaluate(() => { const G = game; return !!G && G.demo; }), "the demo match is still there (paused, not thrown away)");
     await ctx.close();
   }
