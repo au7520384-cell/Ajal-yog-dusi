@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Neon Tower: 40 Heroes</title>
+
+<!-- ===================== SEO / Social sharing meta tags ===================== -->
+<meta name="description" content="40 heroes, a neon tower and combo jumps. Climb to a new personal best!">
+<meta name="keywords" content="icy tower, jumping game, arcade game, tower climb, 3D heroes, free browser game, platformer">
+<meta name="author" content="Azizjon Studio">
+<meta name="robots" content="index, follow">
+
+
+<!-- Open Graph (Facebook, Discord, LinkedIn, WhatsApp, Telegram link previews) -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Neon Tower: 40 Heroes">
+<meta property="og:description" content="40 heroes, a neon tower and combo jumps. Climb to a new personal best!">
+
+
+
+
+<meta property="og:site_name" content="Neon Tower: 40 Heroes">
+
+<!-- Twitter/X Card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Neon Tower: 40 Heroes">
+<meta name="twitter:description" content="40 heroes, a neon tower and combo jumps. Climb to a new personal best!">
+
+
+<!-- Mobile browser chrome tint (address bar color on Android Chrome / iOS Safari) -->
+<meta name="theme-color" content="#0d131a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+
+<!-- Favicon (embedded, no extra file needed) -->
+<link rel="icon" type="image/png" sizes="32x32" href="assets/original/6ddfeb043897.png">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/original/2c190341686a.png">
+<link rel="apple-touch-icon" href="assets/original/2c190341686a.png">
+
+
+<!-- ===================== Firebase (real global leaderboard) ===================== -->
+<script defer src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js"></script>
+
+<link rel="stylesheet" href="legacy.css"><link rel="stylesheet" href="modern.css">
+</head>
+<body>
+
+<div class="ambient-background" aria-hidden="true"><div></div><div></div></div><aside class="desktop-note desktop-left"><span class="desk-overline">ARCADE · NEON EDITION</span><h2>ONE JUMP.<br>A NEW <em>HIGH.</em></h2><p>Every floor is a new chance.<br>Build speed and chain your jumps.</p><div class="desktop-keyboard"><span><kbd>←</kbd><kbd>→</kbd> Move</span><span><kbd>SPACE</kbd> Jump</span><span><kbd>ESC</kbd> Pause</span></div><small>PLAY ON MOBILE TOO</small></aside><aside class="desktop-note desktop-right"><span class="desk-overline">40 HEROES · 40 STYLES</span><h3>Your hero.<br>Your personal best.</h3><div id="desktop-heroes"></div><button id="desktop-select-hero" class="ghost-btn">Explore heroes ↗</button><div class="desk-tip"><span>✦ QUICK TIP</span><p>Build speed before a jump<br>to skip several floors.</p></div></aside><div id="game-wrap">
+  <div class="hud-panel">
+    <div class="hud-stats">
+      <span class="hud-fl"><span id="lbl-fl">FL</span>: <span id="ui-floor">0</span></span>
+      <span class="hud-score"><span id="lbl-sc">SC</span>: <span id="ui-score">0</span></span>
+      <span class="hud-coin"><span style="color:#f1c40f;">◉</span> <span id="ui-coins">0</span></span>
+    </div>
+    <div class="hud-btns">
+      <button class="btn-top btn-sett-open" id="btn-open-sett">⚙️</button>
+      <button class="btn-top btn-lead-open" id="btn-open-lead">🏆 <span id="lbl-top">TOP</span></button>
+      <button class="btn-top btn-spin-open" id="btn-open-spin">🎡 <span id="lbl-spin">SPIN</span></button>
+      <button class="btn-top btn-shop-open" id="btn-open-shop">🦸 <span id="lbl-heroes">HEROES</span></button>
+    </div>
+  </div>
+
+  <div class="jackpot-progress-wrap">
+    <div class="jackpot-bar" id="jackpot-fill"></div>
+    <div class="jackpot-txt" id="jackpot-txt">0 / 500 FLOORS · 100,000 COIN BONUS</div>
+  </div>
+
+  <button id="modern-pause" class="modern-pause" aria-label="Pause">Ⅱ</button>
+  <div id="modern-pause-modal" class="modern-modal" style="display:none"><span class="modal-kicker">TAKE A BREATHER</span><h2>The summit can wait.</h2><p>Ready to keep climbing?</p><button class="play-btn" id="modern-resume">▶ RESUME</button><button class="ghost-btn" id="modern-menu">Back to menu</button></div>
+  <div id="modern-toast" role="status" aria-live="polite"></div>
+  <canvas id="canvas" width="400" height="700"></canvas>
+  <div class="touch-controls" id="touch-controls-wrap"></div>
+  <div id="onboard-hint"></div>
+
+  <div id="reaction-bar">
+    <div class="reaction-btn" data-emoji="🔥" onclick="fireReaction('🔥', 'rf-fire', 'realFire')"><span class="ricon rf-fire">🔥</span><span class="rcount" id="rcount-fire"></span></div>
+    <div class="reaction-btn" data-emoji="😂" onclick="fireReaction('😂', 'rf-bounce', 'realLaugh')"><span class="ricon rf-bounce">😂</span><span class="rcount" id="rcount-laugh"></span></div>
+    <div class="reaction-btn" data-emoji="👏" onclick="fireReaction('👏', 'rf-wiggle', 'realClap')"><span class="ricon rf-wiggle">👏</span><span class="rcount" id="rcount-clap"></span></div>
+    <div class="reaction-btn" data-emoji="😱" onclick="fireReaction('😱', 'rf-pulse', 'realWow')"><span class="ricon rf-pulse">😱</span><span class="rcount" id="rcount-wow"></span></div>
+    <div class="reaction-btn" data-emoji="🤬" onclick="fireReaction('🤬', 'rf-angry', 'realAngry')"><span class="ricon rf-angry">🤬</span><span class="rcount" id="rcount-angry"></span></div>
+  </div>
+  <div id="reaction-fx-layer"></div>
+
+  <div id="no-internet-modal">
+    <div style="font-size:45px; margin-bottom:10px;">📡</div>
+    <h2 style="color:#e74c3c; font-size:22px; margin-bottom:10px;" id="lbl-no-conn-title">NO CONNECTION</h2>
+    <p style="color:#bdc3c7; font-size:14px; margin-bottom:20px;" id="lbl-no-conn-desc">Please check your internet connection.</p>
+    <button class="play-btn" style="font-size:16px; padding:12px 20px;" onclick="checkInternetStatus()" id="lbl-retry-btn">🔄 RETRY</button>
+  </div>
+
+  <div id="main-menu">
+    <div class="menu-aurora"></div><div class="menu-topline"><span class="edition-chip"><i></i> NEON EDITION</span><button class="menu-settings" id="btn-menu-sett" aria-label="Settings">⚙</button></div>
+    <div class="menu-heading"><span class="menu-eyebrow">THE SUMMIT IS WAITING</span><h1 class="modern-logo">ICY TOWER</h1><div class="modern-subtitle">40 <span>HEROES</span></div><span class="menu-description">Jump. Chain combos. Reach new heights.</span></div>
+    <div class="hero-showcase"><div class="hero-rays"></div><div class="hero-orbit orbit-two"></div><div class="hero-orbit"></div><canvas id="menu-hero" width="400" height="480" aria-label="Selected hero"></canvas><span class="hero-nameplate"><i></i><span id="menu-hero-name">HAROLD</span></span><button id="menu-change-hero" class="change-hero" aria-label="Change hero">⇄</button></div>
+    <div class="menu-bottom"><div class="personal-best"><span><b>♛</b> <span id="lbl-record">PERSONAL BEST</span></span><strong id="menu-best-score">0</strong></div><button class="play-btn" id="btn-play">PLAY NOW</button><div id="menu-quick-row"><button class="menu-quick-btn" id="btn-menu-shop"><span class="quick-icon">◈</span><span>HEROES</span><small>40 STYLES</small></button><button class="menu-quick-btn" id="btn-menu-lead"><span class="quick-icon">♛</span><span>LEADERBOARD</span><small>CLIMB TO THE TOP</small></button><button class="menu-quick-btn" id="btn-menu-spin"><span class="quick-icon">✦</span><span>DAILY BONUS</span><small>TRY YOUR LUCK</small></button></div><p class="menu-footnote"><span class="green-light"></span> Free to play · Progress saved</p></div>
+    <div id="lbl-main-banner" hidden></div><div class="game-title" hidden></div>
+  </div>
+
+  <div id="gameover-modal">
+    <h2 style="color:#e74c3c; font-size:26px; margin-bottom:4px;" id="lbl-go-title">GAME OVER</h2>
+    <p style="color:#f39c12; font-size:15px; margin-bottom:8px;"><span id="lbl-go-fl">Floor</span>: <span id="go-floor">0</span> | <span id="lbl-go-sc">Score</span>: <span id="go-score">0</span></p>
+    <div id="go-jackpot-hint" style="background:#1b2838; border:1px dashed #f1c40f; border-radius:8px; padding:8px 12px; margin-bottom:10px; font-size:13px; color:#55efc4; font-weight:bold;">
+      100,000 bonus coins at floor 500!
+    </div>
+    <button class="revive-btn" id="btn-revive">❤️ REVIVE · 🪙 500</button>
+    <button class="restart-btn" id="btn-restart">🔄 PLAY AGAIN</button>
+  </div>
+
+  <div id="custom-msg-modal" style="display:none; z-index:999;">
+    <div id="custom-msg-icon" style="font-size:44px; margin-bottom:8px;">💬</div>
+    <p id="custom-msg-text" style="color:#f5f6fa; font-size:15px; line-height:1.5; margin-bottom:18px; white-space:pre-line;"></p>
+    <input id="custom-msg-input" type="text" style="display:none; width:80%; max-width:260px; padding:8px 10px; border-radius:8px; border:1px solid #527394; background:#0d1217; color:#fff; font-size:14px; text-align:center; margin-bottom:14px;" maxlength="16" />
+    <div style="display:flex; gap:10px; justify-content:center;">
+      <button id="custom-msg-cancel" class="play-btn" style="display:none; background:linear-gradient(180deg,#7f8c8d,#576574); flex:1; max-width:140px;">Cancel</button>
+      <button id="custom-msg-ok" class="play-btn" style="flex:1; max-width:140px;">OK</button>
+    </div>
+  </div>
+
+  <div id="boss-battle-modal" style="display:none; z-index:500; background:rgba(5,5,10,0.95);">
+    <div id="boss-battle-name" style="font-size:22px; font-weight:900; color:#ff4757; text-shadow:0 0 10px rgba(255,71,87,0.7); margin-bottom:6px;">BOSS</div>
+    <canvas id="boss-battle-canvas" width="260" height="220" style="margin-bottom:10px;"></canvas>
+    <div style="width:80%; max-width:280px; height:22px; background:#222; border-radius:11px; border:2px solid #555; overflow:hidden; margin-bottom:6px;">
+      <div id="boss-hp-fill" style="height:100%; width:100%; background:linear-gradient(90deg,#e74c3c,#c0392b); transition:width 0.15s ease;"></div>
+    </div>
+    <div id="boss-hp-text" style="color:#fff; font-size:12px; margin-bottom:16px;">100 / 100</div>
+    <button id="boss-attack-btn" class="play-btn" style="font-size:20px; padding:16px 40px; background:linear-gradient(180deg,#e74c3c,#c0392b);">⚔️ ATTACK!</button>
+    <div id="boss-victory-text" style="display:none; margin-top:16px; text-align:center;">
+      <div style="font-size:24px; font-weight:900; color:#2ecc71; text-shadow:0 0 10px rgba(46,204,113,0.7);">🎉 VICTORY!</div>
+      <div style="font-size:16px; color:#f1c40f; font-weight:bold; margin-top:6px;">+10,000 🪙</div>
+    </div>
+  </div>
+
+  <div id="jackpot-win-modal">
+    <div style="font-size:55px; margin-bottom:10px;">👑🎉</div>
+    <h1 style="color:#f1c40f; font-size:26px; text-shadow:0 0 15px #f39c12; margin-bottom:6px;" id="lbl-jackpot-win-title">JACKPOT UNLOCKED!</h1>
+    <h2 id="win-milestone-title" style="color:#2ecc71; font-size:20px; margin-bottom:15px;">FLOOR 500 REACHED!</h2>
+    <div style="background:#1b2838; border:2px solid #f1c40f; padding:15px; border-radius:12px; margin-bottom:20px;">
+      <p style="color:#bdc3c7; font-size:13px;" id="lbl-jackpot-won-desc">YOU WON THE JACKPOT REWARD:</p>
+      <p id="win-milestone-prize" style="color:#f1c40f; font-size:30px; font-weight:900;">+100,000 COINS</p>
+    </div>
+    <button class="play-btn" id="btn-claim-jackpot">🎁 CLAIM & CONTINUE</button>
+  </div>
+
+  <div id="shop-modal">
+    <div class="modal-header">
+      <div style="font-size:17px; color:#f1c40f; font-weight:bold;" id="lbl-shop-header">🦸 40 UNIQUE 3D HEROES</div>
+      <button style="background:#e74c3c; border:none; color:#fff; font-weight:bold; padding:6px 12px; border-radius:6px; cursor:pointer;" id="btn-close-shop">✕ CLOSE</button>
+    </div>
+    <div style="margin: 6px 0; font-size: 14px; color: #2ecc71; font-weight: bold; width: 100%; text-align: left;">
+      <span id="lbl-shop-bal">Balance</span>: <span style="color:#f1c40f;">◉</span> <span id="shop-coins-val">0</span>
+    </div>
+    <div id="hero-preview"><div class="preview-stage"><canvas id="preview-hero" width="320" height="360"></canvas></div><div class="preview-info"><span class="modal-kicker">YOUR HERO</span><h3 id="preview-hero-name"></h3><p id="preview-hero-perk"></p><div id="preview-hero-stats"></div><button id="preview-hero-action"></button></div></div><div class="hero-grid-heading"><span>EXPLORE THE COLLECTION</span><span id="collection-count">1 / 40</span></div><div id="shop-items-container"></div>
+  </div>
+
+  <div id="sett-modal">
+    <div class="modal-header">
+      <div style="font-size:18px; color:#5dade2; font-weight:bold;" id="lbl-sett-header">⚙️ SETTINGS</div>
+      <button style="background:#e74c3c; border:none; color:#fff; font-weight:bold; padding:6px 12px; border-radius:6px; cursor:pointer;" id="btn-close-sett">✕ CLOSE</button>
+    </div>
+    <div id="sett-items-container">
+      <div class="setting-row"><span id="lbl-sett-music">🎵 Background Music</span><button class="sett-btn-toggle" id="sett-music-btn" onclick="toggleMusicSetting()">ON</button></div>
+      <div class="setting-row"><span id="lbl-sett-sfx">🔊 Sound FX (Woow/Jump)</span><button class="sett-btn-toggle" id="sett-sfx-btn" onclick="toggleSFXSetting()">ON</button></div>
+      <div class="setting-row"><span id="lbl-sett-voice">🗣️ Zona e'lonlari (ovoz)</span><button class="sett-btn-toggle" id="sett-voice-btn" onclick="toggleVoiceSetting()">ON</button></div>
+      <div class="setting-row"><span id="lbl-sett-vib">📳 Vibration</span><button class="sett-btn-toggle" id="sett-vib-btn" onclick="toggleVibSetting()">ON</button></div>
+      <div class="setting-row"><span id="lbl-sett-layout">🎮 Controls Layout</span><button class="sett-btn-toggle" id="sett-layout-btn" onclick="toggleLayoutSetting()" style="background:#3498db;">CLASSIC</button></div>
+      <div class="setting-row"><span id="lbl-sett-size">📏 Buttons Size</span><button class="sett-btn-toggle" id="sett-size-btn" onclick="toggleSizeSetting()" style="background:#9b59b6;">MEDIUM</button></div>
+      <div class="setting-row"><span id="lbl-sett-zoom">🔍 Game Zoom</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button class="sett-btn-toggle" style="min-width:34px;padding:6px 10px;" onclick="adjustGameZoom(-20)">−</button>
+          <span id="sett-zoom-value" style="min-width:44px;text-align:center;font-weight:700;color:#fff;">100%</span>
+          <button class="sett-btn-toggle" style="min-width:34px;padding:6px 10px;" onclick="adjustGameZoom(20)">+</button>
+        </div>
+      </div>
+      <div class="setting-row"><span id="lbl-sett-lang">🌐 Language</span><button class="sett-btn-toggle" id="sett-lang-btn" onclick="cycleLanguageSetting()" style="background:#e67e22;">EN</button></div>
+      <div class="setting-row"><span id="lbl-sett-privacy">🔒 Privacy Policy</span><button class="sett-btn-toggle" id="sett-privacy-btn" onclick="openPrivacyModal()" style="background:#1abc9c;">VIEW</button></div>
+    </div>
+  </div>
+
+  <div id="privacy-modal">
+    <div class="modal-header">
+      <div style="font-size:17px; color:#1abc9c; font-weight:bold;" id="lbl-privacy-header">🔒 PRIVACY POLICY</div>
+      <button style="background:#e74c3c; border:none; color:#fff; font-weight:bold; padding:6px 12px; border-radius:6px; cursor:pointer;" onclick="closePrivacyModal()">✕ CLOSE</button>
+    </div>
+    <div id="privacy-content-box">
+      <div class="privacy-text-block" id="privacy-text-dynamic"></div>
+    </div>
+  </div>
+
+  <div id="spin-modal">
+    <div class="modal-header">
+      <div style="font-size:18px; color:#9b59b6; font-weight:bold;" id="lbl-spin-header">🎡 LUCKY WHEEL</div>
+      <button style="background:#e74c3c; border:none; color:#fff; font-weight:bold; padding:6px 12px; border-radius:6px; cursor:pointer;" id="btn-close-spin">✕ CLOSE</button>
+    </div>
+    <div class="wheel-box"><div class="wheel-arrow"></div><canvas id="spin-canvas" width="240" height="240"></canvas></div>
+    <p id="spin-timer-info" style="font-size:12px; color:#bdc3c7; margin-bottom:5px;"></p>
+    <button class="spin-action-btn" id="btn-do-spin" style="background:#27ae60;">FREE SPIN</button>
+  </div>
+
+  <div id="lead-modal">
+    <div class="modal-header">
+      <div style="font-size:18px; color:#3498db; font-weight:bold;" id="lbl-lead-header">🏆 WORLD LEADERBOARD</div>
+      <button style="background:#e74c3c; border:none; color:#fff; font-weight:bold; padding:6px 12px; border-radius:6px; cursor:pointer;" id="btn-close-lead">✕ CLOSE</button>
+    </div>
+    <div id="lead-name-box" style="text-align:center; margin:4px 0 8px;"></div>
+    <div style="display:flex; gap:6px; margin-bottom:8px;">
+      <button id="lead-tab-daily" style="flex:1; padding:7px; border-radius:6px; border:none; font-weight:bold; font-size:12px; background:#f39c12; color:#fff; cursor:pointer;">📅 Today</button>
+      <button id="lead-tab-alltime" style="flex:1; padding:7px; border-radius:6px; border:none; font-weight:bold; font-size:12px; background:#34495e; color:#fff; cursor:pointer;">🏆 All time</button>
+    </div>
+    <div id="lead-items-container"></div>
+  </div>
+</div>
+
+<script defer src="tower-course.js"></script>
+<script defer src="engine.js"></script>
+<script defer src="tower-music.js"></script>
+<script defer src="modern-world.js"></script>
+<script defer src="hero-motion.js"></script>
+<script defer src="hero-actions.js"></script>
+<script defer src="retro-audio.js"></script>
+<script defer src="hero-anatomy.js"></script>
+<script defer src="hero-eye-profiles.js"></script>
+<script defer src="hero-life.js"></script>
+<script defer src="hero-cast-rig.js"></script>
+<script defer src="hero-rig.js"></script>
+<script defer src="modern-ui.js"></script>
+</body>
+</html>

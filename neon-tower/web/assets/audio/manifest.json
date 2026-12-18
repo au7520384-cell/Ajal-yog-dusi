@@ -1,0 +1,70 @@
+{
+  "format": "PCM WAV mono 22050Hz",
+  "cues": [
+    {
+      "file": "boing.wav",
+      "duration": 0.19,
+      "sample_rate": 22050
+    },
+    {
+      "file": "edge-1.wav",
+      "duration": 0.4077,
+      "sample_rate": 22050
+    },
+    {
+      "file": "edge-2.wav",
+      "duration": 0.4361,
+      "sample_rate": 22050
+    },
+    {
+      "file": "fall-1.wav",
+      "duration": 1.05,
+      "sample_rate": 22050
+    },
+    {
+      "file": "fall-2.wav",
+      "duration": 0.6092,
+      "sample_rate": 22050
+    },
+    {
+      "file": "flip-1.wav",
+      "duration": 0.577,
+      "sample_rate": 22050
+    },
+    {
+      "file": "jump-1.wav",
+      "duration": 0.3279,
+      "sample_rate": 22050
+    },
+    {
+      "file": "jump-2.wav",
+      "duration": 0.3125,
+      "sample_rate": 22050
+    },
+    {
+      "file": "jump-3.wav",
+      "duration": 0.3513,
+      "sample_rate": 22050
+    },
+    {
+      "file": "jump-4.wav",
+      "duration": 0.1732,
+      "sample_rate": 22050
+    },
+    {
+      "file": "land.wav",
+      "duration": 0.11,
+      "sample_rate": 22050
+    },
+    {
+      "file": "thud.wav",
+      "duration": 0.32,
+      "sample_rate": 22050
+    },
+    {
+      "file": "whoosh.wav",
+      "duration": 0.3,
+      "sample_rate": 22050
+    }
+  ]
+}

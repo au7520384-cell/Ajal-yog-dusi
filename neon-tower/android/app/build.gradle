@@ -1,0 +1,51 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The signing key and its password come from the environment, never from the repository.
+def keystorePath = System.getenv('NT_KEYSTORE')
+def keystorePass = System.getenv('NT_KEYSTORE_PASS')
+
+android {
+    namespace 'com.aziko3910.neontower'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.aziko3910.neontower'
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    signingConfigs {
+        release {
+            if (keystorePath != null && keystorePass != null) {
+                storeFile file(keystorePath)
+                storePassword keystorePass
+                keyAlias 'neontower'
+                keyPassword keystorePass
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    packaging {
+        resources.excludes += ['META-INF/*.version']
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+}

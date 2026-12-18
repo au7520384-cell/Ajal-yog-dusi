@@ -1,0 +1,1577 @@
+{
+  "version": 1,
+  "style": "Dimensional chibi heroes with cyan rim lighting; generated from supplied poster reference",
+  "heroes": [
+    {
+      "file": "hero-00.png",
+      "width": 132,
+      "height": 192,
+      "feet_y": 180,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        0,
+        0,
+        203,
+        234
+      ],
+      "source_bbox": [
+        56,
+        59,
+        158,
+        224
+      ],
+      "crop_bbox": [
+        53,
+        56,
+        161,
+        227
+      ],
+      "id": 0,
+      "name": "Harold Classic 3D",
+      "row": 0,
+      "column": 0,
+      "packed_atlas_bbox": [
+        55,
+        34,
+        187,
+        226
+      ]
+    },
+    {
+      "file": "hero-01.png",
+      "width": 136,
+      "height": 208,
+      "feet_y": 196,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        203,
+        0,
+        400,
+        234
+      ],
+      "source_bbox": [
+        248,
+        43,
+        354,
+        225
+      ],
+      "crop_bbox": [
+        245,
+        41,
+        357,
+        227
+      ],
+      "id": 1,
+      "name": "Street Runner",
+      "row": 0,
+      "column": 1,
+      "packed_atlas_bbox": [
+        296,
+        18,
+        432,
+        226
+      ]
+    },
+    {
+      "file": "hero-02.png",
+      "width": 144,
+      "height": 199,
+      "feet_y": 187,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        400,
+        0,
+        600,
+        234
+      ],
+      "source_bbox": [
+        445,
+        51,
+        559,
+        223
+      ],
+      "crop_bbox": [
+        442,
+        48,
+        562,
+        225
+      ],
+      "id": 2,
+      "name": "Frost Eskimo",
+      "row": 0,
+      "column": 2,
+      "packed_atlas_bbox": [
+        535,
+        27,
+        679,
+        226
+      ]
+    },
+    {
+      "file": "hero-03.png",
+      "width": 135,
+      "height": 193,
+      "feet_y": 181,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        600,
+        0,
+        792,
+        234
+      ],
+      "source_bbox": [
+        640,
+        57,
+        746,
+        223
+      ],
+      "crop_bbox": [
+        638,
+        54,
+        749,
+        225
+      ],
+      "id": 3,
+      "name": "Shadow Ninja",
+      "row": 0,
+      "column": 3,
+      "packed_atlas_bbox": [
+        783,
+        33,
+        918,
+        226
+      ]
+    },
+    {
+      "file": "hero-04.png",
+      "width": 136,
+      "height": 197,
+      "feet_y": 185,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        792,
+        0,
+        986,
+        234
+      ],
+      "source_bbox": [
+        837,
+        54,
+        944,
+        223
+      ],
+      "crop_bbox": [
+        834,
+        50,
+        946,
+        225
+      ],
+      "id": 4,
+      "name": "Cyber Robot Z-1",
+      "row": 0,
+      "column": 4,
+      "packed_atlas_bbox": [
+        1025,
+        29,
+        1161,
+        226
+      ]
+    },
+    {
+      "file": "hero-05.png",
+      "width": 146,
+      "height": 207,
+      "feet_y": 195,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        986,
+        0,
+        1182,
+        234
+      ],
+      "source_bbox": [
+        1027,
+        43,
+        1144,
+        223
+      ],
+      "crop_bbox": [
+        1024,
+        40,
+        1146,
+        225
+      ],
+      "id": 5,
+      "name": "Ancient Samurai",
+      "row": 0,
+      "column": 5,
+      "packed_atlas_bbox": [
+        1263,
+        19,
+        1409,
+        226
+      ]
+    },
+    {
+      "file": "hero-06.png",
+      "width": 159,
+      "height": 199,
+      "feet_y": 187,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        1182,
+        0,
+        1384,
+        234
+      ],
+      "source_bbox": [
+        1221,
+        51,
+        1350,
+        223
+      ],
+      "crop_bbox": [
+        1217,
+        48,
+        1352,
+        225
+      ],
+      "id": 6,
+      "name": "Viking Berserk",
+      "row": 0,
+      "column": 6,
+      "packed_atlas_bbox": [
+        1500,
+        27,
+        1659,
+        226
+      ]
+    },
+    {
+      "file": "hero-07.png",
+      "width": 141,
+      "height": 197,
+      "feet_y": 185,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        1384,
+        0,
+        1585,
+        234
+      ],
+      "source_bbox": [
+        1419,
+        54,
+        1530,
+        224
+      ],
+      "crop_bbox": [
+        1416,
+        51,
+        1533,
+        226
+      ],
+      "id": 7,
+      "name": "Astronaut X",
+      "row": 0,
+      "column": 7,
+      "packed_atlas_bbox": [
+        1752,
+        29,
+        1893,
+        226
+      ]
+    },
+    {
+      "file": "hero-08.png",
+      "width": 157,
+      "height": 201,
+      "feet_y": 189,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        0,
+        234,
+        206,
+        425
+      ],
+      "source_bbox": [
+        43,
+        244,
+        168,
+        417
+      ],
+      "crop_bbox": [
+        38,
+        240,
+        171,
+        419
+      ],
+      "id": 8,
+      "name": "Fire Demon Lord",
+      "row": 1,
+      "column": 0,
+      "packed_atlas_bbox": [
+        43,
+        257,
+        200,
+        458
+      ]
+    },
+    {
+      "file": "hero-09.png",
+      "width": 142,
+      "height": 202,
+      "feet_y": 190,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        206,
+        234,
+        389,
+        425
+      ],
+      "source_bbox": [
+        245,
+        243,
+        355,
+        417
+      ],
+      "crop_bbox": [
+        240,
+        239,
+        358,
+        420
+      ],
+      "id": 9,
+      "name": "Neon Cyberpunk",
+      "row": 1,
+      "column": 1,
+      "packed_atlas_bbox": [
+        293,
+        256,
+        435,
+        458
+      ]
+    },
+    {
+      "file": "hero-10.png",
+      "width": 169,
+      "height": 199,
+      "feet_y": 187,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        389,
+        234,
+        596,
+        425
+      ],
+      "source_bbox": [
+        423,
+        245,
+        560,
+        418
+      ],
+      "crop_bbox": [
+        418,
+        243,
+        563,
+        420
+      ],
+      "id": 10,
+      "name": "Skeleton Reaper",
+      "row": 1,
+      "column": 2,
+      "packed_atlas_bbox": [
+        523,
+        259,
+        692,
+        458
+      ]
+    },
+    {
+      "file": "hero-11.png",
+      "width": 150,
+      "height": 200,
+      "feet_y": 188,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        596,
+        234,
+        788,
+        425
+      ],
+      "source_bbox": [
+        632,
+        243,
+        751,
+        416
+      ],
+      "crop_bbox": [
+        628,
+        240,
+        754,
+        419
+      ],
+      "id": 11,
+      "name": "Golden Pharaoh",
+      "row": 1,
+      "column": 3,
+      "packed_atlas_bbox": [
+        775,
+        258,
+        925,
+        458
+      ]
+    },
+    {
+      "file": "hero-12.png",
+      "width": 182,
+      "height": 198,
+      "feet_y": 186,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        788,
+        234,
+        1000,
+        425
+      ],
+      "source_bbox": [
+        826,
+        246,
+        978,
+        417
+      ],
+      "crop_bbox": [
+        823,
+        243,
+        981,
+        419
+      ],
+      "id": 12,
+      "name": "Wizard of Arcana",
+      "row": 1,
+      "column": 4,
+      "packed_atlas_bbox": [
+        1002,
+        260,
+        1184,
+        458
+      ]
+    },
+    {
+      "file": "hero-13.png",
+      "width": 154,
+      "height": 199,
+      "feet_y": 187,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        1000,
+        234,
+        1188,
+        425
+      ],
+      "source_bbox": [
+        1022,
+        244,
+        1145,
+        416
+      ],
+      "crop_bbox": [
+        1019,
+        241,
+        1149,
+        419
+      ],
+      "id": 13,
+      "name": "Pirate Captain",
+      "row": 1,
+      "column": 5,
+      "packed_atlas_bbox": [
+        1259,
+        259,
+        1413,
+        458
+      ]
+    },
+    {
+      "file": "hero-14.png",
+      "width": 129,
+      "height": 195,
+      "feet_y": 183,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        1188,
+        234,
+        1361,
+        425
+      ],
+      "source_bbox": [
+        1232,
+        249,
+        1332,
+        417
+      ],
+      "crop_bbox": [
+        1229,
+        246,
+        1334,
+        420
+      ],
+      "id": 14,
+      "name": "Galactic Alien",
+      "row": 1,
+      "column": 6,
+      "packed_atlas_bbox": [
+        1515,
+        263,
+        1644,
+        458
+      ]
+    },
+    {
+      "file": "hero-15.png",
+      "width": 168,
+      "height": 198,
+      "feet_y": 186,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        1361,
+        234,
+        1585,
+        425
+      ],
+      "source_bbox": [
+        1390,
+        246,
+        1528,
+        417
+      ],
+      "crop_bbox": [
+        1387,
+        243,
+        1531,
+        420
+      ],
+      "id": 15,
+      "name": "Desert Assassin",
+      "row": 1,
+      "column": 7,
+      "packed_atlas_bbox": [
+        1738,
+        260,
+        1906,
+        458
+      ]
+    },
+    {
+      "file": "hero-16.png",
+      "width": 199,
+      "height": 193,
+      "feet_y": 181,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        0,
+        425,
+        213,
+        612
+      ],
+      "source_bbox": [
+        25,
+        435,
+        195,
+        601
+      ],
+      "crop_bbox": [
+        23,
+        432,
+        198,
+        604
+      ],
+      "id": 16,
+      "name": "Iron Mech Golem",
+      "row": 2,
+      "column": 0,
+      "packed_atlas_bbox": [
+        22,
+        497,
+        221,
+        690
+      ]
+    },
+    {
+      "file": "hero-17.png",
+      "width": 172,
+      "height": 189,
+      "feet_y": 177,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        213,
+        425,
+        396,
+        612
+      ],
+      "source_bbox": [
+        231,
+        440,
+        371,
+        602
+      ],
+      "crop_bbox": [
+        226,
+        437,
+        374,
+        605
+      ],
+      "id": 17,
+      "name": "Emerald Elf Archer",
+      "row": 2,
+      "column": 1,
+      "packed_atlas_bbox": [
+        278,
+        501,
+        450,
+        690
+      ]
+    },
+    {
+      "file": "hero-18.png",
+      "width": 173,
+      "height": 196,
+      "feet_y": 184,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        396,
+        425,
+        586,
+        612
+      ],
+      "source_bbox": [
+        422,
+        434,
+        564,
+        603
+      ],
+      "crop_bbox": [
+        418,
+        431,
+        567,
+        606
+      ],
+      "id": 18,
+      "name": "Blood Vampire",
+      "row": 2,
+      "column": 2,
+      "packed_atlas_bbox": [
+        521,
+        494,
+        694,
+        690
+      ]
+    },
+    {
+      "file": "hero-19.png",
+      "width": 186,
+      "height": 197,
+      "feet_y": 185,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        586,
+        425,
+        792,
+        612
+      ],
+      "source_bbox": [
+        608,
+        432,
+        764,
+        603
+      ],
+      "crop_bbox": [
+        605,
+        430,
+        767,
+        606
+      ],
+      "id": 19,
+      "name": "Royal King Arthur",
+      "row": 2,
+      "column": 3,
+      "packed_atlas_bbox": [
+        757,
+        493,
+        943,
+        690
+      ]
+    },
+    {
+      "file": "hero-20.png",
+      "width": 182,
+      "height": 196,
+      "feet_y": 184,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        792,
+        425,
+        997,
+        612
+      ],
+      "source_bbox": [
+        821,
+        435,
+        971,
+        604
+      ],
+      "crop_bbox": [
+        818,
+        432,
+        976,
+        607
+      ],
+      "id": 20,
+      "name": "Thunder Zeus",
+      "row": 2,
+      "column": 4,
+      "packed_atlas_bbox": [
+        1002,
+        494,
+        1184,
+        690
+      ]
+    },
+    {
+      "file": "hero-21.png",
+      "width": 154,
+      "height": 197,
+      "feet_y": 185,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        997,
+        425,
+        1188,
+        612
+      ],
+      "source_bbox": [
+        1023,
+        432,
+        1147,
+        603
+      ],
+      "crop_bbox": [
+        1021,
+        430,
+        1151,
+        606
+      ],
+      "id": 21,
+      "name": "Diver Aquaman",
+      "row": 2,
+      "column": 5,
+      "packed_atlas_bbox": [
+        1259,
+        493,
+        1413,
+        690
+      ]
+    },
+    {
+      "file": "hero-22.png",
+      "width": 145,
+      "height": 197,
+      "feet_y": 185,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        1188,
+        425,
+        1387,
+        612
+      ],
+      "source_bbox": [
+        1230,
+        434,
+        1347,
+        604
+      ],
+      "crop_bbox": [
+        1228,
+        431,
+        1349,
+        607
+      ],
+      "id": 22,
+      "name": "Karate Master",
+      "row": 2,
+      "column": 6,
+      "packed_atlas_bbox": [
+        1507,
+        493,
+        1652,
+        690
+      ]
+    },
+    {
+      "file": "hero-23.png",
+      "width": 151,
+      "height": 198,
+      "feet_y": 186,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        1387,
+        425,
+        1585,
+        612
+      ],
+      "source_bbox": [
+        1427,
+        433,
+        1547,
+        603
+      ],
+      "crop_bbox": [
+        1424,
+        429,
+        1551,
+        606
+      ],
+      "id": 23,
+      "name": "Mad Scientist",
+      "row": 2,
+      "column": 7,
+      "packed_atlas_bbox": [
+        1747,
+        492,
+        1898,
+        690
+      ]
+    },
+    {
+      "file": "hero-24.png",
+      "width": 127,
+      "height": 186,
+      "feet_y": 174,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        0,
+        612,
+        180,
+        793
+      ],
+      "source_bbox": [
+        53,
+        626,
+        151,
+        786
+      ],
+      "crop_bbox": [
+        50,
+        624,
+        153,
+        788
+      ],
+      "id": 24,
+      "name": "Steampunk Aviator",
+      "row": 3,
+      "column": 0,
+      "packed_atlas_bbox": [
+        58,
+        736,
+        185,
+        922
+      ]
+    },
+    {
+      "file": "hero-25.png",
+      "width": 217,
+      "height": 187,
+      "feet_y": 175,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        180,
+        612,
+        418,
+        793
+      ],
+      "source_bbox": [
+        209,
+        625,
+        396,
+        785
+      ],
+      "crop_bbox": [
+        205,
+        622,
+        398,
+        788
+      ],
+      "id": 25,
+      "name": "Lava Beast",
+      "row": 3,
+      "column": 1,
+      "packed_atlas_bbox": [
+        256,
+        735,
+        473,
+        922
+      ]
+    },
+    {
+      "file": "hero-26.png",
+      "width": 148,
+      "height": 193,
+      "feet_y": 181,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        418,
+        612,
+        600,
+        793
+      ],
+      "source_bbox": [
+        441,
+        620,
+        560,
+        786
+      ],
+      "crop_bbox": [
+        439,
+        617,
+        563,
+        788
+      ],
+      "id": 26,
+      "name": "Anubis God of Death",
+      "row": 3,
+      "column": 2,
+      "packed_atlas_bbox": [
+        533,
+        729,
+        681,
+        922
+      ]
+    },
+    {
+      "file": "hero-27.png",
+      "width": 139,
+      "height": 186,
+      "feet_y": 174,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        600,
+        612,
+        777,
+        793
+      ],
+      "source_bbox": [
+        639,
+        627,
+        748,
+        786
+      ],
+      "crop_bbox": [
+        636,
+        624,
+        751,
+        788
+      ],
+      "id": 27,
+      "name": "Heavy SWAT Officer",
+      "row": 3,
+      "column": 3,
+      "packed_atlas_bbox": [
+        781,
+        736,
+        920,
+        922
+      ]
+    },
+    {
+      "file": "hero-28.png",
+      "width": 199,
+      "height": 191,
+      "feet_y": 179,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        777,
+        612,
+        1000,
+        793
+      ],
+      "source_bbox": [
+        806,
+        623,
+        973,
+        786
+      ],
+      "crop_bbox": [
+        802,
+        619,
+        977,
+        788
+      ],
+      "id": 28,
+      "name": "Neon Valkyrie",
+      "row": 3,
+      "column": 4,
+      "packed_atlas_bbox": [
+        994,
+        731,
+        1193,
+        922
+      ]
+    },
+    {
+      "file": "hero-29.png",
+      "width": 136,
+      "height": 190,
+      "feet_y": 178,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        1000,
+        612,
+        1168,
+        793
+      ],
+      "source_bbox": [
+        1026,
+        624,
+        1133,
+        785
+      ],
+      "crop_bbox": [
+        1024,
+        619,
+        1136,
+        788
+      ],
+      "id": 29,
+      "name": "Matrix Hacker",
+      "row": 3,
+      "column": 5,
+      "packed_atlas_bbox": [
+        1268,
+        732,
+        1404,
+        922
+      ]
+    },
+    {
+      "file": "hero-30.png",
+      "width": 187,
+      "height": 191,
+      "feet_y": 179,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        1168,
+        612,
+        1384,
+        793
+      ],
+      "source_bbox": [
+        1202,
+        622,
+        1360,
+        786
+      ],
+      "crop_bbox": [
+        1199,
+        619,
+        1362,
+        788
+      ],
+      "id": 30,
+      "name": "Dark Knight Vigilante",
+      "row": 3,
+      "column": 6,
+      "packed_atlas_bbox": [
+        1486,
+        731,
+        1673,
+        922
+      ]
+    },
+    {
+      "file": "hero-31.png",
+      "width": 163,
+      "height": 183,
+      "feet_y": 171,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        1384,
+        612,
+        1585,
+        793
+      ],
+      "source_bbox": [
+        1409,
+        628,
+        1544,
+        784
+      ],
+      "crop_bbox": [
+        1407,
+        625,
+        1546,
+        786
+      ],
+      "id": 31,
+      "name": "Golden Buddha",
+      "row": 3,
+      "column": 7,
+      "packed_atlas_bbox": [
+        1741,
+        739,
+        1904,
+        922
+      ]
+    },
+    {
+      "file": "hero-32.png",
+      "width": 125,
+      "height": 180,
+      "feet_y": 168,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        0,
+        793,
+        185,
+        992
+      ],
+      "source_bbox": [
+        63,
+        806,
+        154,
+        957
+      ],
+      "crop_bbox": [
+        58,
+        801,
+        159,
+        960
+      ],
+      "id": 32,
+      "name": "Cyber Glitch Phantom",
+      "row": 4,
+      "column": 0,
+      "packed_atlas_bbox": [
+        59,
+        974,
+        184,
+        1154
+      ]
+    },
+    {
+      "file": "hero-33.png",
+      "width": 197,
+      "height": 183,
+      "feet_y": 171,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        185,
+        793,
+        402,
+        992
+      ],
+      "source_bbox": [
+        216,
+        802,
+        381,
+        958
+      ],
+      "crop_bbox": [
+        212,
+        799,
+        385,
+        961
+      ],
+      "id": 33,
+      "name": "Nebula Empress",
+      "row": 4,
+      "column": 1,
+      "packed_atlas_bbox": [
+        266,
+        971,
+        463,
+        1154
+      ]
+    },
+    {
+      "file": "hero-34.png",
+      "width": 182,
+      "height": 182,
+      "feet_y": 170,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        402,
+        793,
+        592,
+        992
+      ],
+      "source_bbox": [
+        422,
+        806,
+        574,
+        961
+      ],
+      "crop_bbox": [
+        418,
+        803,
+        576,
+        963
+      ],
+      "id": 34,
+      "name": "Cosmic Reaper",
+      "row": 4,
+      "column": 2,
+      "packed_atlas_bbox": [
+        516,
+        972,
+        698,
+        1154
+      ]
+    },
+    {
+      "file": "hero-35.png",
+      "width": 203,
+      "height": 191,
+      "feet_y": 179,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        592,
+        793,
+        790,
+        992
+      ],
+      "source_bbox": [
+        609,
+        800,
+        778,
+        962
+      ],
+      "crop_bbox": [
+        604,
+        795,
+        783,
+        965
+      ],
+      "id": 35,
+      "name": "Solar Phoenix",
+      "row": 4,
+      "column": 3,
+      "packed_atlas_bbox": [
+        749,
+        963,
+        952,
+        1154
+      ]
+    },
+    {
+      "file": "hero-36.png",
+      "width": 219,
+      "height": 183,
+      "feet_y": 171,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        790,
+        793,
+        1008,
+        992
+      ],
+      "source_bbox": [
+        803,
+        806,
+        992,
+        961
+      ],
+      "crop_bbox": [
+        800,
+        802,
+        995,
+        963
+      ],
+      "id": 36,
+      "name": "Titan World Crusher",
+      "row": 4,
+      "column": 4,
+      "packed_atlas_bbox": [
+        984,
+        971,
+        1203,
+        1154
+      ]
+    },
+    {
+      "file": "hero-37.png",
+      "width": 176,
+      "height": 187,
+      "feet_y": 175,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        1008,
+        793,
+        1190,
+        992
+      ],
+      "source_bbox": [
+        1024,
+        801,
+        1170,
+        962
+      ],
+      "crop_bbox": [
+        1021,
+        799,
+        1173,
+        964
+      ],
+      "id": 37,
+      "name": "Galactic Pharaoh Ra",
+      "row": 4,
+      "column": 5,
+      "packed_atlas_bbox": [
+        1248,
+        967,
+        1424,
+        1154
+      ]
+    },
+    {
+      "file": "hero-38.png",
+      "width": 180,
+      "height": 186,
+      "feet_y": 174,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        1190,
+        793,
+        1382,
+        992
+      ],
+      "source_bbox": [
+        1211,
+        803,
+        1361,
+        962
+      ],
+      "crop_bbox": [
+        1208,
+        800,
+        1364,
+        965
+      ],
+      "id": 38,
+      "name": "Infinity Sovereign",
+      "row": 4,
+      "column": 6,
+      "packed_atlas_bbox": [
+        1489,
+        968,
+        1669,
+        1154
+      ]
+    },
+    {
+      "file": "hero-39.png",
+      "width": 177,
+      "height": 186,
+      "feet_y": 174,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        1382,
+        793,
+        1585,
+        992
+      ],
+      "source_bbox": [
+        1403,
+        803,
+        1547,
+        962
+      ],
+      "crop_bbox": [
+        1398,
+        800,
+        1551,
+        965
+      ],
+      "id": 39,
+      "name": "COSMIC CREATOR GOD",
+      "row": 4,
+      "column": 7,
+      "packed_atlas_bbox": [
+        1734,
+        968,
+        1911,
+        1154
+      ]
+    }
+  ],
+  "poses": [
+    {
+      "file": "hero-00-idle.png",
+      "width": 251,
+      "height": 487,
+      "feet_y": 475,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "source_bbox": [
+        162,
+        45,
+        385,
+        505
+      ],
+      "crop_bbox": [
+        160,
+        42,
+        387,
+        508
+      ],
+      "pose": "idle"
+    },
+    {
+      "file": "hero-00-run-left.png",
+      "width": 387,
+      "height": 449,
+      "feet_y": 437,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        512,
+        0,
+        1024,
+        512
+      ],
+      "source_bbox": [
+        560,
+        74,
+        918,
+        497
+      ],
+      "crop_bbox": [
+        557,
+        72,
+        920,
+        500
+      ],
+      "pose": "run-left"
+    },
+    {
+      "file": "hero-00-run-right.png",
+      "width": 373,
+      "height": 459,
+      "feet_y": 447,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        1024,
+        0,
+        1536,
+        512
+      ],
+      "source_bbox": [
+        1056,
+        67,
+        1399,
+        499
+      ],
+      "crop_bbox": [
+        1053,
+        64,
+        1402,
+        501
+      ],
+      "pose": "run-right"
+    },
+    {
+      "file": "hero-00-jump.png",
+      "width": 305,
+      "height": 433,
+      "feet_y": 421,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        0,
+        512,
+        512,
+        1024
+      ],
+      "source_bbox": [
+        135,
+        544,
+        410,
+        950
+      ],
+      "crop_bbox": [
+        132,
+        541,
+        413,
+        953
+      ],
+      "pose": "jump"
+    },
+    {
+      "file": "hero-00-fall.png",
+      "width": 392,
+      "height": 415,
+      "feet_y": 403,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        512,
+        512,
+        1024,
+        1024
+      ],
+      "source_bbox": [
+        561,
+        562,
+        924,
+        950
+      ],
+      "crop_bbox": [
+        559,
+        559,
+        927,
+        953
+      ],
+      "pose": "fall"
+    },
+    {
+      "file": "hero-00-win.png",
+      "width": 331,
+      "height": 445,
+      "feet_y": 433,
+      "baseline_from_bottom": 12,
+      "source_region": [
+        1024,
+        512,
+        1536,
+        1024
+      ],
+      "source_bbox": [
+        1097,
+        563,
+        1400,
+        981
+      ],
+      "crop_bbox": [
+        1095,
+        560,
+        1402,
+        984
+      ],
+      "pose": "win"
+    }
+  ],
+  "atlas": {
+    "file": "heroes-atlas.png",
+    "columns": 8,
+    "rows": 5,
+    "cell_width": 243,
+    "cell_height": 232,
+    "baseline_in_cell": 214
+  },
+  "notes": [
+    "Source generator spacing was uneven; alpha components were visually inspected and repacked without changing pixels.",
+    "Individual assets are tight crops with transparent padding; feet_y is measured from the image top.",
+    "Use hero-00-idle.png for a higher-resolution prominent default hero."
+  ]
+}
