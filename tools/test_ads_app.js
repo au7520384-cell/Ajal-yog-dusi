@@ -1,15 +1,15 @@
 #!/usr/bin/env node
-// Ads in the ANDROID APP (Google AdMob through the Capacitor plugin "RbAds"), seen from the page: the real server + a browser with a fake plugin:  node tools/test_ads_app.js
-// Checks: no AdMob ids on the server = no ads and no ad buttons; with ids the page initialises the plugin with them; rewarded video pays free coins / 💵 (2 a day), a video closed early or not loaded pays nothing and says so;
+// Ads in the ANDROID APP (Unity LevelPlay through the Capacitor plugin "RbAds"), seen from the page: the real server + a browser with a fake plugin:  node tools/test_ads_app.js
+// Checks: no LevelPlay ids on the server = no ads and no ad buttons; with ids the page initialises the plugin with them; rewarded video pays free coins / 💵 (2 a day), a video closed early or not loaded pays nothing and says so;
 // an interstitial comes every 2nd game (not for new players, not for the Ad-Free owner); "watch N ads" buttons exist only where 💵 buys (frames, stickers, ordinary tables) and never on premium / horror / country cues, premium tables or avatars.
 const { chromium } = require("playwright"), { spawn } = require("child_process"), path = require("path"), fs = require("fs"), os = require("os");
 const sleep = ms => new Promise(r => setTimeout(r, ms)), ROOT = path.resolve(__dirname, ".."), P = 8664, P2 = 8665;
 let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; console.log("FAIL:", m, x !== undefined ? JSON.stringify(x).slice(0, 500) : ""); } };
 (async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "b8ad-")), tmp2 = fs.mkdtempSync(path.join(os.tmpdir(), "b8ad2-"));
-  const base = { ...process.env }; for (const k of ["ADMOB_REWARDED_ID", "ADMOB_INTERSTITIAL_ID", "APPLOVIN_SDK_KEY", "APPLOVIN_REWARDED_ID", "APPLOVIN_INTERSTITIAL_ID"]) delete base[k];
-  const srv = spawn("node", [path.join(ROOT, "server", "server.js")], { env: { ...base, PORT: String(P), DATA_DIR: tmp, ADMOB_REWARDED_ID: "ca-app-pub-1/rw1", ADMOB_INTERSTITIAL_ID: "ca-app-pub-1/in1" }, stdio: "ignore" });
-  const srv2 = spawn("node", [path.join(ROOT, "server", "server.js")], { env: { ...base, PORT: String(P2), DATA_DIR: tmp2 }, stdio: "ignore" });   // AdMob is not set up yet
+  const base = { ...process.env }; for (const k of ["LEVELPLAY_APP_KEY", "LEVELPLAY_REWARDED_ID", "LEVELPLAY_INTERSTITIAL_ID", "ADMOB_REWARDED_ID", "ADMOB_INTERSTITIAL_ID", "APPLOVIN_SDK_KEY", "APPLOVIN_REWARDED_ID", "APPLOVIN_INTERSTITIAL_ID"]) delete base[k];
+  const srv = spawn("node", [path.join(ROOT, "server", "server.js")], { env: { ...base, PORT: String(P), DATA_DIR: tmp, LEVELPLAY_APP_KEY: "lp-key-123", LEVELPLAY_REWARDED_ID: "rw_unit_1", LEVELPLAY_INTERSTITIAL_ID: "in_unit_1" }, stdio: "ignore" });
+  const srv2 = spawn("node", [path.join(ROOT, "server", "server.js")], { env: { ...base, PORT: String(P2), DATA_DIR: tmp2 }, stdio: "ignore" });   // LevelPlay is not set up yet
   await sleep(2800);
   const b = await chromium.launch(), errs = [];
   const phone = async (port, save = {}, pre = "") => {
@@ -18,7 +18,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     await p.addInitScript(o => {
       const A = window.__ad = { init: [], rew: 0, inter: 0, mode: "ok", ready: true };
       const rb = {
-        async init(x) { A.init.push(x); return { inited: !window.__noConsent }; },
+        async init(x) { A.init.push(x); return { inited: !window.__noInit }; },
         async ready() { return { inited: true, rewarded: A.ready, interstitial: A.ready }; },
         async showRewarded() { A.rew++; await new Promise(r => setTimeout(r, 80)); return A.mode === "ok" ? { shown: true, rewarded: true } : A.mode === "early" ? { shown: true, rewarded: false } : { shown: false, rewarded: false, reason: "not_ready" }; },
         async showInterstitial() { A.inter++; return { shown: true }; },
@@ -36,20 +36,20 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
   const clear = p => p.evaluate(() => { toastQ.length = 0; document.getElementById("toasts").innerHTML = ""; });
   const A = p => p.evaluate(() => ({ rew: __ad.rew, inter: __ad.inter }));
   try {
-    // ---- 1) the server has no AdMob ids: no ads at all
+    // ---- 1) the server has no LevelPlay ids: no ads at all
     let p = await phone(P2); await sleep(6500);
-    ok(await p.evaluate(() => isApp() && !Y8.sdk && !Y8.adsReady && __ad.init.length === 0), "no AdMob ids on the server: the plugin is not started, no ads");
+    ok(await p.evaluate(() => isApp() && !Y8.sdk && !Y8.adsReady && __ad.init.length === 0), "no LevelPlay ids on the server: the plugin is not started, no ads");
     await p.evaluate(() => { go("shop"); buildShop("frames"); }); await sleep(900);
     ok(await p.evaluate(() => document.querySelectorAll('#shopBody [data-p="usd"]').length === 0), "…and no 'watch ads' button anywhere in the shop");
     await p.evaluate(() => { go("home"); buildFree && 0; }); await p.context().close();
-    // ---- 1b) the server has the ids but Google's consent step did not allow ads (inited=false): no ads, no ad buttons, nothing breaks
-    p = await phone(P, {}, "window.__noConsent = true;"); await sleep(6500);
-    ok(await p.evaluate(() => isApp() && __ad.init.length >= 1 && !Y8.sdk && !Y8.adsReady), "no consent / SDK not ready (inited=false): no ads, the page does not switch the ad buttons on");
+    // ---- 1b) the server has the ids but the SDK did not start (inited=false): no ads, no ad buttons, nothing breaks
+    p = await phone(P, {}, "window.__noInit = true;"); await sleep(6500);
+    ok(await p.evaluate(() => isApp() && __ad.init.length >= 1 && !Y8.sdk && !Y8.adsReady), "SDK not ready (inited=false): no ads, the page does not switch the ad buttons on");
     await p.context().close();
     // ---- 2) with ids
     p = await phone(P); await sleep(6500);
     const init = await p.evaluate(() => ({ init: __ad.init, adsReady: Y8.adsReady, every: Y8.every, sdk: !!Y8.sdk }));
-    ok(init.adsReady && init.sdk && init.every === 2 && init.init.length === 1 && init.init[0].rewardedId === "ca-app-pub-1/rw1" && init.init[0].interstitialId === "ca-app-pub-1/in1" && !("sdkKey" in init.init[0]), "the page starts the plugin with the server's AdMob ad unit ids and the privacy page", init);
+    ok(init.adsReady && init.sdk && init.every === 2 && init.init.length === 1 && init.init[0].appKey === "lp-key-123" && init.init[0].rewardedId === "rw_unit_1" && init.init[0].interstitialId === "in_unit_1", "the page starts the plugin with the server's LevelPlay app key and ad unit ids", init);
     // free coins / 💵 by rewarded video
     await p.evaluate(() => { go("shop"); buildFree(); }); await sleep(800);
     ok(await p.evaluate(() => !!$("frVid") && !!$("frCash")), "the Free page shows the two video buttons (+300 🪙, +1 💵)");
