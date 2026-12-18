@@ -76,7 +76,7 @@ jobs:
           public class MainActivity extends BridgeActivity {
               @Override
               public void onCreate(Bundle savedInstanceState) {
-                  registerPlugin(RbAdsPlugin.class);   // the AppLovin MAX ads (android/native/RbAdsPlugin.java), must be registered before super.onCreate
+                  registerPlugin(RbAdsPlugin.class);   // the Google AdMob ads (android/native/RbAdsPlugin.java), must be registered before super.onCreate
                   registerPlugin(RbAgePlugin.class);   // Play Age Signals (android/native/RbAgePlugin.java)
                   registerPlugin(RbGamesPlugin.class);   // Google Play Games: achievements + leaderboards (android/native/RbGamesPlugin.java)
                   super.onCreate(savedInstanceState);
@@ -104,11 +104,17 @@ jobs:
           JAVA
           cat "$MA"
           grep -c "hideBars" "$MA"
-          # ads: rewarded video + a short break between games through AppLovin MAX (own small plugin, ids come from the game server). The SDK adds the AD_ID permission by itself
+          # ads: rewarded video + a short break between games through Google AdMob (own small plugin, the ad unit ids come from the game server). The AdMob APP id (not secret) is in android/admob_app_id.txt and goes into the manifest: without it the AdMob SDK crashes at start.
+          # Until the owner's AdMob app exists the file holds Google's public TEST app id: the build says so loudly, and a build with it must not be sent to Google Play.
           sed "1s/.*/$PKG/" native/RbAdsPlugin.java > "$(dirname "$MA")/RbAdsPlugin.java"
           head -3 "$(dirname "$MA")/RbAdsPlugin.java"
-          sed -i "/^dependencies {/a\\    implementation 'com.applovin:applovin-sdk:13.7.0'" android/app/build.gradle
-          grep -c "applovin-sdk:13.7.0" android/app/build.gradle
+          ADMOB_ID=$(tr -d ' \r\n' < admob_app_id.txt)
+          echo "$ADMOB_ID" | grep -Eq '^ca-app-pub-[0-9]{16}~[0-9]{10}$'
+          if [ "$ADMOB_ID" = "ca-app-pub-3940256099942544~3347511713" ]; then echo "::warning::android/admob_app_id.txt still holds Google's TEST AdMob app id: do NOT upload this build to Google Play"; fi
+          sed -i 's#</application>#    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="'"$ADMOB_ID"'" />\n    </application>#' android/app/src/main/AndroidManifest.xml
+          grep -c 'com.google.android.gms.ads.APPLICATION_ID' android/app/src/main/AndroidManifest.xml
+          sed -i "/^dependencies {/a\\    implementation 'com.google.android.gms:play-services-ads:23.6.0'" android/app/build.gradle
+          grep -c "play-services-ads:23.6.0" android/app/build.gradle
           grep -c "registerPlugin(RbAdsPlugin.class)" "$MA"
           # Play Age Signals API (US state age laws + Brazil): own small plugin "RbAge" asks Play for the player's age RANGE (kept on the phone, see android/README.md). It finds the library's classes by name, so the build cannot break on a wrong class name;
           # tools/age_pkg.sh reads the real package out of the library (and prints its classes + public API in this log) and writes it into the plugin. It never fails the build.

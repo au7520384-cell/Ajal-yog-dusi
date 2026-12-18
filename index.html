@@ -13114,15 +13114,15 @@ async function playBuy(sku, btn) {
   if (np) { try { np.isBillingSupported().then(r => { if (r && r.isBillingSupported === false) playOk = false; }).catch(() => {}); } catch (e) {}
     setTimeout(() => playRestore(), 7000); document.addEventListener("visibilitychange", () => { if (!document.hidden) playRestore(); }); } }
 
-// ---- Ads in the Android app: AppLovin MAX through our own Capacitor plugin "RbAds" (android/native/RbAdsPlugin.java). The SDK key / ad unit ids come from the server (GET /api/auth/config -> applovin, the APPLOVIN_* env vars on Render),
-// so the app needs no new build once the AppLovin account exists. It answers the same ad hooks the Y8 and Telegram builds use (Y8.sdk.showAd): rewarded video (y8Rewarded: free coins / 💵, ad-bought items, extra tries) and a short ad between games (y8Break, every 4th game).
+// ---- Ads in the Android app: Google AdMob through our own Capacitor plugin "RbAds" (android/native/RbAdsPlugin.java). The ad unit ids come from the server (GET /api/auth/config -> admob, the ADMOB_* env vars on Render),
+// so the app needs no new build once the ad units exist. It answers the same ad hooks the Y8 and Telegram builds use (Y8.sdk.showAd): rewarded video (y8Rewarded: free coins / 💵, ad-bought items, extra tries) and a short ad between games (y8Break, every 4th game).
 const adNP = () => { try { const c = window.Capacitor; return c && typeof c.isNativePlatform === "function" && c.isNativePlatform() && c.Plugins && c.Plugins.RbAds || null; } catch (e) { return null; } };
 let appAdsBusy = false;
 async function appAdsInit() {
   const np = adNP(); if (!np || Y8.app || appAdsBusy) return; appAdsBusy = true;
   try {
-    const c = await Net.api("/api/auth/config"), a = c && c.applovin; if (!a || !a.sdk || !a.rewarded) return;   // no AppLovin account set up (yet): no ads, no ad buttons
-    await np.init({sdkKey: a.sdk, rewardedId: a.rewarded, interstitialId: a.interstitial || "", privacyUrl: (Net.base || CONFIG.server || "") + "/privacy"});
+    const c = await Net.api("/api/auth/config"), a = c && c.admob; if (!a || !a.rewarded) return;   // no AdMob ad units set up (yet): no ads, no ad buttons
+    const ir = await np.init({rewardedId: a.rewarded, interstitialId: a.interstitial || ""}); if (!ir || !ir.inited) return;   // no consent yet / SDK not ready: no ads now, the next return to the app asks again
     Y8.sdk = {showAd(o) {
       return new Promise(resolve => {
         const reward = o.type === "reward", end = () => { try { if (o.adBreakDone) o.adBreakDone(); } catch (e) {} resolve(); };
