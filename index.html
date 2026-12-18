@@ -474,7 +474,7 @@ background:linear-gradient(#31c24a,#12822a);border:3px solid #6ff08a;box-shadow:
 .lbr .avc{display:grid;place-items:center;width:calc(var(--lbav) + 8px);height:var(--lbav)}
 .lbr .avc .avx{width:var(--lbav)!important;height:var(--lbav)!important}
 .lbr .avc .avx.avp{transform:scale(.8);margin:0}
-.lbr .lvstar{width:var(--lbst);height:var(--lbst);font-size:calc(var(--lbst) * .4)}.lbr .lvstar.l3{font-size:calc(var(--lbst) * .29)}.lvstar.l3{font-size:9px;letter-spacing:-.04em}.lvs.l3{font-size:8.5px;letter-spacing:-.05em}.pc-star b.l3{font-size:7.5px;letter-spacing:-.05em}.wkstar[data-l3]{letter-spacing:-.04em}.lv999{animation:lvhue 5s linear infinite}@keyframes lvhue{to{filter:hue-rotate(360deg)}}@media (prefers-reduced-motion:reduce){.lv999{animation:none}}.wk .wkstar[data-l3]{font-size:18px}@media (max-height:560px),(max-width:820px){.wk .wkstar[data-l3]{font-size:12px}}
+.lbr .lvstar{width:var(--lbst);height:var(--lbst);font-size:calc(var(--lbst) * .4)}.lbr .lvstar.l3{font-size:calc(var(--lbst) * .29)}.lvstar.l3{font-size:9px;letter-spacing:-.04em}.lvs.l3{font-size:8.5px;letter-spacing:-.05em}.pc-star b.l3{font-size:7.5px;letter-spacing:-.05em}.wkstar[data-l3]{letter-spacing:-.04em}.lv999{animation:lvhue 5s linear infinite}@keyframes lvhue{to{filter:hue-rotate(360deg)}}.lvsh::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(115deg,#fff0 38%,#ffffffb3 50%,#fff0 62%) 110% 0/250% 100% no-repeat;animation:lvglint 3.4s ease-in-out infinite}.wkstar.lvsh{position:relative;isolation:isolate}.wkstar.lvsh::after{clip-path:polygon(50% 4.2%,63% 34.4%,94% 37.5%,71% 59.4%,78% 91.7%,50% 75%,22% 91.7%,29% 59.4%,6% 37.5%,37% 34.4%)}@keyframes lvglint{0%,35%{background-position:110% 0}75%,100%{background-position:-10% 0}}@media (prefers-reduced-motion:reduce){.lv999,.lvsh::after{animation:none}}.wk .wkstar[data-l3]{font-size:18px}@media (max-height:560px),(max-width:820px){.wk .wkstar[data-l3]{font-size:12px}}
 .lbr .flag{height:var(--lbfl)!important}
 .lbr .nm{display:block;min-width:0}
 .lbr .nm>div{display:flex;align-items:center;gap:clamp(3px,.8vw,8px);min-width:0;line-height:1.1;white-space:nowrap}
@@ -11352,7 +11352,8 @@ const LV_RAINBOW = ["#ff4646", "#ffb020", "#f2e035", "#3fe052", "#2fb8ff", "#8a5
 const LV_COLS = [[999, LV_RAINBOW, 1], [900, LV_RAINBOW, 1], [800, ["#ffffff", "#aef0ff", "#38c4f0"], 1], [700, ["#ffe24a", "#ff7a1a", "#d01c1c"], 1], [600, ["#f5c542", "#2e2838", "#0b0910"], 1],
   [500, ["#8f9db6"], 1], [400, ["#f0b400"], 1], [300, ["#14c8c8"], 1], [200, ["#ff4fb0"]], [100, ["#e0352b"]], [50, ["#3fe052"]], [20, ["#3b8cff"]], [10, ["#a45cff"]], [0, ["#e0a060"]]];
 const lvTier = l => LV_COLS.find(t => Math.min(l | 0, LV_MAX) >= t[0]);
-const lvShine = l => (l | 0) >= LV_MAX ? " lv999" : "";   // the shimmer of the very top
+const LV_ANIM = 100;   // from this level the star is animated: a shine runs across it every few seconds (the owner, Dec 18: "Nechidan keyin animatsiyali qilaylik"; 100 = the first 3-digit level)
+const lvShine = l => ((l | 0) >= LV_ANIM ? " lvsh" : "") + ((l | 0) >= LV_MAX ? " lv999" : "");   // 999: its colours also turn slowly
 function lbStar(level) {
 level = Math.min(level | 0, LV_MAX);   // (another player's level comes from their device / the server: never more than 999 in the star)
 const [, pal, sh] = lvTier(level), c = pal[0];

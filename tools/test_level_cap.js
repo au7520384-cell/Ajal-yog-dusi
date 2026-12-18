@@ -97,7 +97,14 @@ const api = async (acct, p, body) => { for (let i = 0; i < 30; i++) { try { cons
         d.style.cssText = "position:fixed;left:8px;top:8px;right:8px;z-index:99999;background:#14204a;border:2px solid #3a4f9a;border-radius:10px;padding:8px;display:grid;grid-template-columns:repeat(7,1fr);gap:6px;font:600 11px sans-serif;color:#cfe0ff;text-align:center";
         d.innerHTML = T.map(l => `<div><div class="lbr" style="display:flex;justify-content:center;background:none;border:0;box-shadow:none;padding:0;min-height:0">${lbStar(l)}</div>${wkStar(l)}<div>${l === 999 ? "999" : l === 1 ? "1-9" : l + "+"}</div></div>`).join("");
         document.body.appendChild(d); d.querySelectorAll(".wkstar").forEach(e => Object.assign(e.style, { width: "44px", height: "42px", display: "inline-grid", placeItems: "center", fontWeight: 900, fontSize: e.dataset.l3 ? "12px" : "16px", color: "#fff", backgroundPosition: "center", backgroundSize: "contain", backgroundRepeat: "no-repeat" })); }); await sleep(300);
-      await shot(p, `colours-${tag}`, "#lvCols");
+      const park = (t, h) => p.evaluate(([t, h]) => document.getAnimations().forEach(a => { if (a.animationName === "lvglint") { a.pause(); a.currentTime = t; } if (a.animationName === "lvhue") { a.pause(); a.currentTime = h; } }), [t, h]);
+      // from level 100 (LV_ANIM) a shine runs across the star (the owner: "Nechidan keyin animatsiyali qilaylik"); 99 and below stay still
+      const an = await p.evaluate(() => { const st = [...document.querySelectorAll("#lvCols .lvstar")], wk = [...document.querySelectorAll("#lvCols .wkstar")], a = e => getComputedStyle(e, "::after").animationName;
+        return { lb: st.map(a), wk: wk.map(a), cls99: lbStar(99).includes("lvsh"), cls100: lbStar(100).includes("lvsh") && wkStar(100).includes("lvsh"), n: document.getAnimations().filter(x => x.animationName === "lvglint").length }; });
+      ok(an.lb.slice(0, 4).every(x => x === "none") && an.lb.slice(4).every(x => x === "lvglint") && an.wk.slice(0, 4).every(x => x === "none") && an.wk.slice(4).every(x => x === "lvglint") && !an.cls99 && an.cls100,
+        `${tag}: the stars of 100 and up shine (an animation), 1-99 do not`, an);
+      await park(0, 0); await sleep(100); await shot(p, `colours-${tag}`, "#lvCols");
+      await park(1870, 0); await sleep(100); await shot(p, `colours-shine-${tag}`, "#lvCols");
       await p.evaluate(() => document.getElementById("lvCols").remove());
       // a small star elsewhere (lobby seat / chat line / friends): the plain .lvstar
       await p.evaluate(() => { const d = document.createElement("div"); d.id = "lvT"; d.style.cssText = "position:fixed;left:10px;top:10px;z-index:99999;background:#123;padding:6px"; d.innerHTML = `<small>${lbStar(999)}</small> <small>${lbStar(42)}</small>`; document.body.appendChild(d); });
