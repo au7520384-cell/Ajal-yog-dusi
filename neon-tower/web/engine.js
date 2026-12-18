@@ -8,7 +8,7 @@ const TRANSLATIONS = {
   en: {
     fl: "FL", sc: "SC", top: "TOP", spin: "SPIN", heroes: "HEROES",
     start: "▶ START CLIMBING", record: "GLOBAL RECORD",
-    banner: "🏆 ICY TOWER: 40 HEROES 👑",
+    banner: "🏆 NEON TOWER: 40 HEROES 👑",
     gameover: "GAME OVER", floor: "Floor", score: "Score",
     revive: "❤️ 🪙 500", playAgain: "🔄 PLAY AGAIN",
     jackpotUnlocked: "JACKPOT UNLOCKED!", wonReward: "YOU WON THE JACKPOT REWARD:", claim: "🎁 CLAIM & CONTINUE",
@@ -33,7 +33,7 @@ const TRANSLATIONS = {
   ru: {
     fl: "ЭТАЖ", sc: "СЧЁТ", top: "ТОП", spin: "СПИН", heroes: "ГЕРОИ",
     start: "▶ НАЧАТЬ ИГРУ", record: "МИРОВОЙ РЕКОРД",
-    banner: "🏆 ICY TOWER: 40 HEROES 👑",
+    banner: "🏆 NEON TOWER: 40 HEROES 👑",
     gameover: "ИГРА ОКОНЧЕНА", floor: "Этаж", score: "Счёт",
     revive: "❤️ 🪙 500", playAgain: "🔄 ИГРАТЬ СНОВА",
     jackpotUnlocked: "ДЖЕКПОТ ОТКРЫТ!", wonReward: "ВЫ ВЫИГРАЛИ ДЖЕКПОТ:", claim: "🎁 ЗАБРАТЬ И ПРОДОЛЖИТЬ",
@@ -58,7 +58,7 @@ const TRANSLATIONS = {
   uz: {
     fl: "QAVAT", sc: "BALL", top: "TOP", spin: "CHARX", heroes: "QAHRAMON",
     start: "▶ O'YINNI BOSHLASH", record: "DUNYO REKORDI",
-    banner: "🏆 ICY TOWER: 40 HEROES 👑",
+    banner: "🏆 NEON TOWER: 40 HEROES 👑",
     gameover: "YIQILDINGIZ!", floor: "Qavat", score: "Ball",
     revive: "❤️ 🪙 500", playAgain: "🔄 QAYTADAN O'YNASH",
     jackpotUnlocked: "JEKPOT OCHILDI!", wonReward: "SIZ JEKPOTNI YUTIB OLDINGIZ:", claim: "🎁 OLISH VA DAVOM ETISH",
@@ -83,7 +83,7 @@ const TRANSLATIONS = {
   es: {
     fl: "PISO", sc: "PTOS", top: "TOP", spin: "GIRO", heroes: "HÉROES",
     start: "▶ EMPEZAR A SUBIR", record: "RÉCORD MUNDIAL",
-    banner: "🏆 ICY TOWER: 40 HEROES 👑",
+    banner: "🏆 NEON TOWER: 40 HEROES 👑",
     gameover: "FIN DEL JUEGO", floor: "Piso", score: "Puntos",
     revive: "❤️ 🪙 500", playAgain: "🔄 JUGAR DE NUEVO",
     jackpotUnlocked: "¡JACKPOT DESBLOQUEADO!", wonReward: "GANASTE EL PREMIO DEL JACKPOT:", claim: "🎁 RECLAMAR Y CONTINUAR",
@@ -108,7 +108,7 @@ const TRANSLATIONS = {
   pt: {
     fl: "ANDAR", sc: "PONTOS", top: "TOP", spin: "GIRO", heroes: "HERÓIS",
     start: "▶ COMEÇAR A SUBIR", record: "RECORDE MUNDIAL",
-    banner: "🏆 ICY TOWER: 40 HEROES 👑",
+    banner: "🏆 NEON TOWER: 40 HEROES 👑",
     gameover: "FIM DE JOGO", floor: "Andar", score: "Pontos",
     revive: "❤️ 🪙 500", playAgain: "🔄 JOGAR NOVAMENTE",
     jackpotUnlocked: "JACKPOT DESBLOQUEADO!", wonReward: "VOCÊ GANHOU O PRÊMIO DO JACKPOT:", claim: "🎁 RESGATAR E CONTINUAR",
@@ -133,7 +133,7 @@ const TRANSLATIONS = {
   fr: {
     fl: "ÉTAGE", sc: "SCORE", top: "TOP", spin: "SPIN", heroes: "HÉROS",
     start: "▶ COMMENCER L'ASCENSION", record: "RECORD MONDIAL",
-    banner: "🏆 ICY TOWER: 40 HEROES 👑",
+    banner: "🏆 NEON TOWER: 40 HEROES 👑",
     gameover: "GAME OVER", floor: "Étage", score: "Score",
     revive: "❤️ 🪙 500", playAgain: "🔄 REJOUER",
     jackpotUnlocked: "JACKPOT DÉBLOQUÉ!", wonReward: "VOUS AVEZ GAGNÉ LE JACKPOT:", claim: "🎁 RÉCUPÉRER ET CONTINUER",
@@ -158,7 +158,7 @@ const TRANSLATIONS = {
   de: {
     fl: "ETAGE", sc: "PUNKTE", top: "TOP", spin: "SPIN", heroes: "HELDEN",
     start: "▶ AUFSTIEG STARTEN", record: "WELTREKORD",
-    banner: "🏆 ICY TOWER: 40 HEROES 👑",
+    banner: "🏆 NEON TOWER: 40 HEROES 👑",
     gameover: "GAME OVER", floor: "Etage", score: "Punkte",
     revive: "❤️ 🪙 500", playAgain: "🔄 NOCHMAL SPIELEN",
     jackpotUnlocked: "JACKPOT FREIGESCHALTET!", wonReward: "DU HAST DEN JACKPOT GEWONNEN:", claim: "🎁 ABHOLEN & WEITER",
@@ -183,7 +183,7 @@ const TRANSLATIONS = {
   tr: {
     fl: "KAT", sc: "SKOR", top: "TOP", spin: "ÇEVİR", heroes: "KAHRAMANLAR",
     start: "▶ TIRMANMAYA BAŞLA", record: "DÜNYA REKORU",
-    banner: "🏆 ICY TOWER: 40 HEROES 👑",
+    banner: "🏆 NEON TOWER: 40 HEROES 👑",
     gameover: "OYUN BİTTİ", floor: "Kat", score: "Skor",
     revive: "❤️ 🪙 500", playAgain: "🔄 TEKRAR OYNA",
     jackpotUnlocked: "JACKPOT AÇILDI!", wonReward: "JACKPOT ÖDÜLÜNÜ KAZANDINIZ:", claim: "🎁 AL VE DEVAM ET",
@@ -208,7 +208,7 @@ const TRANSLATIONS = {
   ar: {
     fl: "الطابق", sc: "النقاط", top: "الأفضل", spin: "دوران", heroes: "الأبطال",
     start: "▶ ابدأ التسلق", record: "الرقم القياسي العالمي",
-    banner: "🏆 ICY TOWER: 40 HEROES 👑",
+    banner: "🏆 NEON TOWER: 40 HEROES 👑",
     gameover: "انتهت اللعبة", floor: "الطابق", score: "النقاط",
     revive: "❤️ 🪙 500", playAgain: "🔄 العب مرة أخرى",
     jackpotUnlocked: "تم فتح الجائزة الكبرى!", wonReward: "لقد ربحت جائزة الجاكبوت:", claim: "🎁 احصل عليها وتابع",
@@ -233,7 +233,7 @@ const TRANSLATIONS = {
   zh: {
     fl: "楼层", sc: "得分", top: "排行", spin: "转盘", heroes: "英雄",
     start: "▶ 开始攀爬", record: "世界纪录",
-    banner: "🏆 ICY TOWER: 40 HEROES 👑",
+    banner: "🏆 NEON TOWER: 40 HEROES 👑",
     gameover: "游戏结束", floor: "楼层", score: "得分",
     revive: "❤️ 🪙 500", playAgain: "🔄 再玩一次",
     jackpotUnlocked: "大奖已解锁！", wonReward: "你赢得了大奖：", claim: "🎁 领取并继续",
@@ -258,7 +258,7 @@ const TRANSLATIONS = {
   ja: {
     fl: "階", sc: "スコア", top: "トップ", spin: "スピン", heroes: "ヒーロー",
     start: "▶ 登り始める", record: "世界記録",
-    banner: "🏆 ICY TOWER: 40 HEROES 👑",
+    banner: "🏆 NEON TOWER: 40 HEROES 👑",
     gameover: "ゲームオーバー", floor: "階", score: "スコア",
     revive: "❤️ 🪙 500", playAgain: "🔄 もう一度プレイ",
     jackpotUnlocked: "ジャックポット解除！", wonReward: "ジャックポット賞を獲得しました：", claim: "🎁 受け取って続ける",
@@ -283,7 +283,7 @@ const TRANSLATIONS = {
   ko: {
     fl: "층", sc: "점수", top: "순위", spin: "스핀", heroes: "히어로",
     start: "▶ 오르기 시작", record: "세계 기록",
-    banner: "🏆 ICY TOWER: 40 HEROES 👑",
+    banner: "🏆 NEON TOWER: 40 HEROES 👑",
     gameover: "게임 오버", floor: "층", score: "점수",
     revive: "❤️ 🪙 500", playAgain: "🔄 다시 플레이",
     jackpotUnlocked: "잭팟 해제!", wonReward: "잭팟 보상을 획득했습니다:", claim: "🎁 받고 계속하기",
@@ -308,7 +308,7 @@ const TRANSLATIONS = {
   hi: {
     fl: "मंज़िल", sc: "स्कोर", top: "टॉप", spin: "स्पिन", heroes: "हीरोज़",
     start: "▶ चढ़ाई शुरू करें", record: "विश्व रिकॉर्ड",
-    banner: "🏆 ICY TOWER: 40 HEROES 👑",
+    banner: "🏆 NEON TOWER: 40 HEROES 👑",
     gameover: "गेम ओवर", floor: "मंज़िल", score: "स्कोर",
     revive: "❤️ 🪙 500", playAgain: "🔄 फिर से खेलें",
     jackpotUnlocked: "जैकपॉट अनलॉक!", wonReward: "आपने जैकपॉट इनाम जीता:", claim: "🎁 प्राप्त करें और जारी रखें",
@@ -333,7 +333,7 @@ const TRANSLATIONS = {
   id: {
     fl: "LANTAI", sc: "SKOR", top: "TOP", spin: "PUTAR", heroes: "PAHLAWAN",
     start: "▶ MULAI MENDAKI", record: "REKOR DUNIA",
-    banner: "🏆 ICY TOWER: 40 HEROES 👑",
+    banner: "🏆 NEON TOWER: 40 HEROES 👑",
     gameover: "PERMAINAN BERAKHIR", floor: "Lantai", score: "Skor",
     revive: "❤️ 🪙 500", playAgain: "🔄 MAIN LAGI",
     jackpotUnlocked: "JACKPOT TERBUKA!", wonReward: "ANDA MEMENANGKAN HADIAH JACKPOT:", claim: "🎁 AMBIL & LANJUTKAN",
@@ -358,7 +358,7 @@ const TRANSLATIONS = {
   it: {
     fl: "PIANO", sc: "PUNTI", top: "TOP", spin: "GIRA", heroes: "EROI",
     start: "▶ INIZIA LA SCALATA", record: "RECORD MONDIALE",
-    banner: "🏆 ICY TOWER: 40 HEROES 👑",
+    banner: "🏆 NEON TOWER: 40 HEROES 👑",
     gameover: "GAME OVER", floor: "Piano", score: "Punti",
     revive: "❤️ 🪙 500", playAgain: "🔄 GIOCA ANCORA",
     jackpotUnlocked: "JACKPOT SBLOCCATO!", wonReward: "HAI VINTO IL PREMIO JACKPOT:", claim: "🎁 RITIRA E CONTINUA",

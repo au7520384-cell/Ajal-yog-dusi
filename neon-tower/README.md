@@ -4,6 +4,7 @@ Vertical platformer. This folder holds the ad-free, offline-capable sale version
 
 - `web/` is the game (open `web/index.html` through any static server). No ads, no real-money buttons, plays offline. Only the optional online leaderboard (Firebase) needs a connection.
 - `android/` is a Gradle project: a full-screen WebView that serves `web/` from the app's own files.
+- `desktop/` is an Electron wrapper for Windows and Linux (it serves `web/` from the app's own files through an `app://` address).
 - `make_sale_build.py` turned the original Y8 build into `web/` (kept for reference; it needs the original zip).
 - `make_icons.py` makes the launcher icons from `web/assets/generated/hero-00-win.png`.
 
@@ -27,3 +28,9 @@ Vertical platformer. This folder holds the ad-free, offline-capable sale version
 - Jackpot rewards are shown as coins, not dollars.
 
 Art in `web/assets/generated/` was produced with generative AI; say so on every store page.
+
+## Build the desktop apps
+
+From `desktop/`: `npm install --save-dev electron @electron/packager`, then `cp -r ../web app/web`, then
+`npx electron-packager . "Neon Tower" --platform=win32,linux --arch=x64 --out=dist --overwrite --asar --ignore="^/node_modules" --ignore="^/dist"`.
+The Windows exe is not code-signed, so Windows SmartScreen shows an "unknown publisher" warning the first time. The exe has the default Electron icon (changing it needs `wine` or a Windows machine).

@@ -25,6 +25,10 @@ sub('index.html', [
     ('<script id="y8-sdk-script" src="https://cdn.y8.com/minimal-sdk/2-0/y8.min.js" async></script>\n', '', 1),
     ('<script defer src="y8-platform.js"></script>\n', '', 1),
     ('Icy Tower: 40 Heroes', TITLE, 4),
+    ('<h1 class="modern-logo">ICY TOWER</h1>', '<h1 class="modern-logo">NEON TOWER</h1>', 1),
+    ('content="icy tower, jumping game', 'content="neon tower, jumping game', 1),
+    ('free browser game', 'offline game', 1),
+    (' Free to play \u00b7 Progress saved', ' No ads \u00b7 Progress saved', 1),
     ('\U0001F3AC WATCH AD TO REVIVE (+CONTINUE)', '\u2764\ufe0f REVIVE \u00b7 \U0001FA99 500', 1),
 ])
 
@@ -57,6 +61,7 @@ function showRewardedAd(onSuccess) {
 }""", """// The game is playable offline; only the online leaderboard needs a connection.
 function checkInternetStatus() { return true; }""", 1),
     ("actions.appendChild(buyCoinBtn); actions.appendChild(buyUsdBtn);", "actions.appendChild(buyCoinBtn);", 1),
+    ('ICY TOWER: 40 HEROES', 'NEON TOWER: 40 HEROES', 15),
     ('"Harold Classic 3D"', '"Classic Jumper 3D"', 1),
     ('"Diver Aquaman"', '"Deep Sea Diver"', 1),
     ('"Dark Knight Vigilante"', '"Night Vigilante"', 1),
