@@ -2223,6 +2223,11 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "POST" && url.pathname === "/api/stripe/webhook") return stripeWebhook(req, res);
     if (req.method === "POST" && url.pathname === "/api/paddle/webhook") return paddleWebhook(req, res);
     if (req.method === "GET" && url.pathname.startsWith("/api/photo/")) return photoPage(req, res, url);
+    // app-ads.txt: AdMob checks it at the root of the developer website named on the Play listing (public by design).
+    if (req.method === "GET" && url.pathname === "/app-ads.txt") {
+      res.writeHead(200, {"Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600"});
+      return res.end((process.env.APP_ADS_TXT || "google.com, pub-5392719663952138, DIRECT, f08c47fec0942fa0") + "\n");
+    }
     if (req.method === "GET" && url.pathname === "/pay" && PADDLE_TOKEN) return payPage(res);
     if (req.method === "GET" && (url.pathname === "/auth/google/start" || url.pathname === "/auth/facebook/start")) return authStart(req, res, url);
     if (req.method === "GET" && (url.pathname === "/privacy" || url.pathname === "/terms" || url.pathname === "/refund" || url.pathname === "/data-deletion")) return legalPage(res, url.pathname);
