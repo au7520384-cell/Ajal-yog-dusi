@@ -310,6 +310,7 @@ for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, async () => {
 const today = () => new Date().toISOString().slice(0, 10);
 const cleanName = s => String(s || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 16) || "Player";
 const int = (v, max = 1e15) => Math.max(0, Math.min(max, Math.floor(+v || 0)));
+const LV_MAX = 999;   // the highest player level (the owner, Dec 18), the same as LV_MAX in index.html
 function newCode() {
   const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   for (;;) {
@@ -1480,6 +1481,7 @@ const routes = {
     // weekly winnings come ONLY from verified online matches (finish()); device-reported totals never count (they include AI games and can be forged)
     if (b.wins !== undefined) { const w = int(b.wins); if (u.winsSeen === undefined) u.winsSeen = w; else if (w > u.winsSeen) { addChestWins(u, Math.min(CHEST_SYNC, w - u.winsSeen)); u.winsSeen = w; } }   // the club chest counts the wins the page reports, once each (first sync: nothing back-dated)
     for (const k of ["level", "won", "wins", "games"]) if (b[k] !== undefined) u[k] = Math.max(u[k] || 0, int(b[k]));
+    if ((u.level | 0) > LV_MAX) u.level = LV_MAX;
     if (b.xp !== undefined) u.xp = int(b.xp);
     if (b.tbl !== undefined) u.tbl = /^[a-z]_[a-z]{3}$/.test(String(b.tbl)) ? String(b.tbl) : "";   // equipped exclusive table (badge)
     // Showdown event points (weekly): the device reports this week's total, the server keeps the highest value
@@ -3849,6 +3851,7 @@ createStore.loadWithRetry(store).then(loaded => {
   if (loaded) db = Object.assign({users: {}, codes: {}, purchases: {}, meta: {}, clubs: {}, dms: {}, p2p: {}}, loaded);
   db.meta = db.meta || {}; db.clubs = db.clubs || {}; db.dms = db.dms || {}; db.p2p = db.p2p || {}; db.replays = db.replays || {};
   tcRecover();
+  { let n = 0; for (const u of Object.values(db.users)) if ((u.level | 0) > LV_MAX) { u.level = LV_MAX; n++; } if (n) { markDirty(); console.log(`levels: ${n} accounts above ${LV_MAX} set to ${LV_MAX}`); } }
   setInterval(() => p2pSweep(), 5 * 60e3).unref();
   setInterval(playVoidSweep, +process.env.PLAY_VOID_MS || 30 * 60e3).unref(); setTimeout(playVoidSweep, +process.env.PLAY_VOID_FIRST_MS || 90e3).unref();   // Google Play refunds
   rollWeek();

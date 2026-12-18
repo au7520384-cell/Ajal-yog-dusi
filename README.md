@@ -1465,3 +1465,12 @@ The owner: *"AdMob'ga qaytar"* and *"Kirganda reklama chiqaydigon qilaylik y8 ga
 - **Tests:** `node tools/test_ads_app.js` 46/0 (fake plugin), `node server/test_play.js`, `node tools/test_html_lang.js`. The Java plugin was compiled only against stand-in classes here; the real compile is the GitHub build (1.7.2, after the owner's "ha"), the real run a phone.
 - **1.7.2 (versionCode 38)**, after the owner's "ha" (he wrote "1.7.1"; 37 is already the Dec 17 build, so the new one is 38 to be sure Play takes it): workflow run **#34** (id 50324262769, commit `502f3c3`, success; log: `APP_VER: 1.7.2 (38)`, `lang=en`, `android icons ok: 22 files ... name 'Royal Billiard 8'`, `SIGNED: 1`, `:app:compileReleaseJavaWithJavac` = the AdMob plugin compiled against the real SDK, `BUILD SUCCESSFUL in 2m 1s`). Artifact `royal-billiard-8-aab` (49.3 MB .aab, sha256 `f720c9d1...6cfd`); checked inside: the manifest has the owner's App ID and the AD_ID permission, the dex has `RbAdsPlugin`, the page is `lang="en"` and shows `1.7.2 (38)`. Sent to the owner as `bilyard8-play-v1.7.2-502f3c3.aab`. Not yet run on a phone.
 
+
+### Dec 18 (4): the highest player level is 999
+The owner (a screenshot of the world board, an arrow on a player's "60" star): *"eng balandi nechigacha"*, then *"Oshani 999 gacha qilishmiz kerak shunki 8 Ball Pool shunaqa ekan"*. Before, there was no top at all.
+- **Page** (`LV_MAX = 999` in `index.html`): `addXp()` stops at 999 (XP is then 0, no more level-ups or level bonuses); at 999 the XP bar in the top bar and the profile's "Level" bar are full and say **MAX**; a save, a cloud save (`applySave`, Y8 cloud) above 999 is brought down to 999; `lbStar()` never draws more than 999 (another player's level comes from their device).
+- **3-digit stars:** a level of 100+ gets a smaller number (class `l3` on `.lvstar`, `#navLvl`, the profile `.lvs`; `data-l3` on the end-of-week `.wkstar`). The star colours are unchanged (100+ red).
+- **Server** (`LV_MAX` in `server/server.js`): `/api/sync` keeps at most 999; when the server starts, an account stored above 999 is set to 999. **Needs the Render Manual Deploy.**
+- The XP speed is unchanged (Nov 17's slow levels): 999 takes about 159 million XP (level 100 ≈ 1.6 million), so it is a far goal.
+- **Test:** `node tools/test_level_cap.js` (33 checks: server sync + start, page cap, MAX, the number fits in every star on a 740×360 and a 1100×520 screen; `SHOTS=<dir> DSF=3` saves screenshots).
+- The Android app, Y8 and Playgama get it with their next build / zip (none built yet).
