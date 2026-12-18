@@ -1438,7 +1438,7 @@ function drawWheel() {
   spinCtx.clearRect(0, 0, 240, 240); spinCtx.save(); spinCtx.translate(120, 120); spinCtx.rotate(wheelAngle);
   for (let i = 0; i < num; i++) {
     let angle = i * arc; spinCtx.beginPath(); spinCtx.fillStyle = spinSlices[i].color; spinCtx.moveTo(0, 0); spinCtx.arc(0, 0, 115, angle, angle + arc); spinCtx.lineTo(0, 0); spinCtx.fill(); spinCtx.stroke();
-    spinCtx.save(); spinCtx.rotate(angle + arc / 2); spinCtx.fillStyle = "#ffffff"; spinCtx.font = "bold 13px Arial"; spinCtx.textAlign = "right"; spinCtx.fillText("$" + spinSlices[i].val, 105, 5); spinCtx.restore();
+    spinCtx.save(); spinCtx.rotate(angle + arc / 2); spinCtx.fillStyle = "#ffffff"; spinCtx.font = "bold 13px Arial"; spinCtx.textAlign = "right"; spinCtx.fillText("🪙" + spinSlices[i].val, 105, 5); spinCtx.restore();
   }
   spinCtx.restore();
 }
@@ -1457,7 +1457,7 @@ function startWheelSpin() {
   function animWheel() {
     curTime += 20; let timeT = curTime / 3800; wheelAngle = startA + totalRot * (1 - Math.pow(1 - timeT, 3)); drawWheel();
     if (curTime < 3800) requestAnimationFrame(animWheel);
-    else { isSpinningWheel = false; let won = spinSlices[targetIdx].val; totalCoins += won; saveGameData(); updateCoinsUI(); playSound('coin'); showMsg(`${t.youWon} $${won}!`, "🎉"); updateSpinUI(); }
+    else { isSpinningWheel = false; let won = spinSlices[targetIdx].val; totalCoins += won; saveGameData(); updateCoinsUI(); playSound('coin'); showMsg(`${t.youWon} 🪙${won}!`, "🎉"); updateSpinUI(); }
   }
   animWheel();
 }

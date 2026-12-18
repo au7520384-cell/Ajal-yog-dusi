@@ -69,6 +69,8 @@ function checkInternetStatus() { return true; }""", 1),
     ("`\U0001F3C1 ${highestFloor} / ${nextM.floor} FL (\U0001F451 $${nextM.prize.toLocaleString()})`",
      "`\U0001F3C1 ${highestFloor} / ${nextM.floor} FL (\U0001F451 \U0001FA99${nextM.prize.toLocaleString()})`", 1),
     ("`+$${m.prize.toLocaleString()} COINS`", "`+${m.prize.toLocaleString()} COINS`", 1),
+    ('fillText("$" + spinSlices[i].val', 'fillText("\U0001FA99" + spinSlices[i].val', 1),
+    ("`${t.youWon} $${won}!`", "`${t.youWon} \U0001FA99${won}!`", 1),
 ], regex=[
     (r'revive: "[^"]*"', 'revive: "\u2764\ufe0f \U0001FA99 500"', 15),
     (r'\$\{prize\}', '\U0001FA99{prize}', 15),
