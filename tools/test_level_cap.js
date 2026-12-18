@@ -82,6 +82,23 @@ const api = async (acct, p, body) => { for (let i = 0; i < 30; i++) { try { cons
       ok(f3b && f3b.text === "60" && !/l3/.test(await p.evaluate(() => document.querySelector("#lbList .lbr:nth-child(2) .lvstar").className)), `${tag}: a 2-digit level keeps its old size`, f3b);
       ok(await p.evaluate(() => lbStar(4000).includes(">999<")), `${tag}: another player's level above 999 (from their device) is drawn as 999`);
       await shot(p, `leader-${tag}`, "#lbList");
+      // the star colours (the owner, Dec 18: "yana rang qo'shsak"): 1-199 as before, then a new one every 100 levels, 999 shimmers
+      const col = await p.evaluate(() => { const T = [1, 10, 20, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900], bg = h => (h.match(/background:([^;"]*)/) || [])[1], wk = h => (h.match(/background-image:url\(([^)]*)\)/) || [])[1];
+        return { lb: new Set(T.map(l => bg(lbStar(l)))).size, wk: new Set(T.map(l => wk(wkStar(l)))).size, n: T.length,
+          old: [[5, "#e0a060"], [15, "#a45cff"], [30, "#3b8cff"], [60, "#3fe052"], [150, "#e0352b"]].every(([l, c]) => lbStar(l).includes(`,${c} 60%`)),
+          same: bg(lbStar(200)) === bg(lbStar(299)) && bg(lbStar(900)) === bg(lbStar(998)) && bg(lbStar(300)) !== bg(lbStar(299)),
+          shine: lbStar(999).includes("lv999") && wkStar(999).includes("lv999") && !lbStar(998).includes("lv999"),
+          anim: (() => { const d = document.createElement("div"); d.innerHTML = lbStar(999); document.body.appendChild(d); const a = getComputedStyle(d.firstChild).animationName; d.remove(); return a; })() }; });
+      ok(col.lb === col.n && col.wk === col.n, `${tag}: 13 different star colours, 1-9 to 900+ (leaderboard star and end-of-week star); 999 is 900's rainbow, shimmering`, col);
+      ok(col.old, `${tag}: the colours of 1-199 are unchanged`, col);
+      ok(col.same, `${tag}: one colour per hundred (200 = 299, 900 = 998, 299 != 300)`, col);
+      ok(col.shine && col.anim === "lvhue", `${tag}: 999 shimmers (its colours turn slowly), 998 does not`, col);
+      await p.evaluate(() => { const T = [1, 10, 20, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 999], d = document.createElement("div"); d.id = "lvCols";
+        d.style.cssText = "position:fixed;left:8px;top:8px;right:8px;z-index:99999;background:#14204a;border:2px solid #3a4f9a;border-radius:10px;padding:8px;display:grid;grid-template-columns:repeat(7,1fr);gap:6px;font:600 11px sans-serif;color:#cfe0ff;text-align:center";
+        d.innerHTML = T.map(l => `<div><div class="lbr" style="display:flex;justify-content:center;background:none;border:0;box-shadow:none;padding:0;min-height:0">${lbStar(l)}</div>${wkStar(l)}<div>${l === 999 ? "999" : l === 1 ? "1-9" : l + "+"}</div></div>`).join("");
+        document.body.appendChild(d); d.querySelectorAll(".wkstar").forEach(e => Object.assign(e.style, { width: "44px", height: "42px", display: "inline-grid", placeItems: "center", fontWeight: 900, fontSize: e.dataset.l3 ? "12px" : "16px", color: "#fff", backgroundPosition: "center", backgroundSize: "contain", backgroundRepeat: "no-repeat" })); }); await sleep(300);
+      await shot(p, `colours-${tag}`, "#lvCols");
+      await p.evaluate(() => document.getElementById("lvCols").remove());
       // a small star elsewhere (lobby seat / chat line / friends): the plain .lvstar
       await p.evaluate(() => { const d = document.createElement("div"); d.id = "lvT"; d.style.cssText = "position:fixed;left:10px;top:10px;z-index:99999;background:#123;padding:6px"; d.innerHTML = `<small>${lbStar(999)}</small> <small>${lbStar(42)}</small>`; document.body.appendChild(d); });
       const f4 = await fit(p, "#lvT .lvstar.l3");
