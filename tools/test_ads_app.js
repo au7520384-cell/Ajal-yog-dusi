@@ -1,25 +1,28 @@
 #!/usr/bin/env node
-// Ads in the ANDROID APP (Unity LevelPlay through the Capacitor plugin "RbAds"), seen from the page: the real server + a browser with a fake plugin:  node tools/test_ads_app.js
-// Checks: no LevelPlay ids on the server = no ads and no ad buttons; with ids the page initialises the plugin with them; rewarded video pays free coins / 💵 (2 a day), a video closed early or not loaded pays nothing and says so;
-// an interstitial comes every 2nd game (not for new players, not for the Ad-Free owner); "watch N ads" buttons exist only where 💵 buys (frames, stickers, ordinary tables) and never on premium / horror / country cues, premium tables or avatars.
+// Ads in the ANDROID APP (Google AdMob through the Capacitor plugin "RbAds"), seen from the page: the real server + a browser with a fake plugin:  node tools/test_ads_app.js
+// Checks: the server's own AdMob ad units are the owner's (no env needed), ADMOB_OFF=1 = no ads and no ad buttons; with ids the page initialises the plugin with them; rewarded video pays free coins / 💵 (2 a day), a video closed early or not loaded pays nothing and says so;
+// an interstitial comes every 2nd game (not for new players, not for the Ad-Free owner); the App open ad comes once when the game is opened and when the player comes back after a minute away
+// (never to a new player or the Ad-Free owner, never over a match or a window, never within 3 minutes of the last ad); "watch N ads" buttons exist only where 💵 buys (frames, stickers, ordinary tables) and never on premium / horror / country cues, premium tables or avatars.
 const { chromium } = require("playwright"), { spawn } = require("child_process"), path = require("path"), fs = require("fs"), os = require("os");
-const sleep = ms => new Promise(r => setTimeout(r, ms)), ROOT = path.resolve(__dirname, ".."), P = 8664, P2 = 8665;
+const sleep = ms => new Promise(r => setTimeout(r, ms)), ROOT = path.resolve(__dirname, ".."), P = 8664, P2 = 8665, P3 = 8666;
 let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; console.log("FAIL:", m, x !== undefined ? JSON.stringify(x).slice(0, 500) : ""); } };
 (async () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "b8ad-")), tmp2 = fs.mkdtempSync(path.join(os.tmpdir(), "b8ad2-"));
-  const base = { ...process.env }; for (const k of ["LEVELPLAY_APP_KEY", "LEVELPLAY_REWARDED_ID", "LEVELPLAY_INTERSTITIAL_ID", "ADMOB_REWARDED_ID", "ADMOB_INTERSTITIAL_ID", "APPLOVIN_SDK_KEY", "APPLOVIN_REWARDED_ID", "APPLOVIN_INTERSTITIAL_ID"]) delete base[k];
-  const srv = spawn("node", [path.join(ROOT, "server", "server.js")], { env: { ...base, PORT: String(P), DATA_DIR: tmp, LEVELPLAY_APP_KEY: "lp-key-123", LEVELPLAY_REWARDED_ID: "rw_unit_1", LEVELPLAY_INTERSTITIAL_ID: "in_unit_1" }, stdio: "ignore" });
-  const srv2 = spawn("node", [path.join(ROOT, "server", "server.js")], { env: { ...base, PORT: String(P2), DATA_DIR: tmp2 }, stdio: "ignore" });   // LevelPlay is not set up yet
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "b8ad-")), tmp2 = fs.mkdtempSync(path.join(os.tmpdir(), "b8ad2-")), tmp3 = fs.mkdtempSync(path.join(os.tmpdir(), "b8ad3-"));
+  const base = { ...process.env }; for (const k of ["ADMOB_REWARDED_ID", "ADMOB_INTERSTITIAL_ID", "ADMOB_APP_OPEN_ID", "ADMOB_OFF", "APPLOVIN_SDK_KEY", "APPLOVIN_REWARDED_ID", "APPLOVIN_INTERSTITIAL_ID"]) delete base[k];
+  const srv = spawn("node", [path.join(ROOT, "server", "server.js")], { env: { ...base, PORT: String(P), DATA_DIR: tmp, ADMOB_REWARDED_ID: "ca-app-pub-1/rw1", ADMOB_INTERSTITIAL_ID: "ca-app-pub-1/in1", ADMOB_APP_OPEN_ID: "ca-app-pub-1/ao1" }, stdio: "ignore" });
+  const srv2 = spawn("node", [path.join(ROOT, "server", "server.js")], { env: { ...base, PORT: String(P2), DATA_DIR: tmp2, ADMOB_OFF: "1" }, stdio: "ignore" });   // the app's ads switched off on Render
+  const srv3 = spawn("node", [path.join(ROOT, "server", "server.js")], { env: { ...base, PORT: String(P3), DATA_DIR: tmp3 }, stdio: "ignore" });   // nothing set on Render: the server's own ad units
   await sleep(2800);
   const b = await chromium.launch(), errs = [];
   const phone = async (port, save = {}, pre = "") => {
     const ctx = await b.newContext({ viewport: { width: 1100, height: 520 }, locale: "en-US", serviceWorkers: "block" }), p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message.slice(0, 160)));
     if (pre) await p.addInitScript(pre);
     await p.addInitScript(o => {
-      const A = window.__ad = { init: [], rew: 0, inter: 0, mode: "ok", ready: true };
+      const A = window.__ad = { init: [], rew: 0, inter: 0, ao: 0, mode: "ok", ready: true, aoReady: !window.__aoLate };
       const rb = {
-        async init(x) { A.init.push(x); return { inited: !window.__noInit }; },
-        async ready() { return { inited: true, rewarded: A.ready, interstitial: A.ready }; },
+        async init(x) { A.init.push(x); return { inited: !window.__noConsent }; },
+        async ready() { return { inited: true, rewarded: A.ready, interstitial: A.ready, appOpen: A.aoReady }; },
+        async showAppOpen() { A.ao++; await new Promise(r => setTimeout(r, 80)); return { shown: true }; },
         async showRewarded() { A.rew++; await new Promise(r => setTimeout(r, 80)); return A.mode === "ok" ? { shown: true, rewarded: true } : A.mode === "early" ? { shown: true, rewarded: false } : { shown: false, rewarded: false, reason: "not_ready" }; },
         async showInterstitial() { A.inter++; return { shown: true }; },
       };
@@ -34,22 +37,54 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
   };
   const toasts = p => p.evaluate(() => document.getElementById("toasts").innerText);
   const clear = p => p.evaluate(() => { toastQ.length = 0; document.getElementById("toasts").innerHTML = ""; });
-  const A = p => p.evaluate(() => ({ rew: __ad.rew, inter: __ad.inter }));
+  const A = p => p.evaluate(() => ({ rew: __ad.rew, inter: __ad.inter, ao: __ad.ao }));
+  // the player leaves the game for `ms` and comes back (the page's visibilitychange, with document.hidden faked)
+  const away = (p, ms) => p.evaluate(ms => { if (!window.__hidOk) { window.__hidOk = 1; Object.defineProperty(document, "hidden", { configurable: true, get: () => !!window.__hid }); }
+    window.__hid = true; document.dispatchEvent(new Event("visibilitychange")); if (aoAway) aoAway = Date.now() - ms; window.__hid = false; document.dispatchEvent(new Event("visibilitychange")); }, ms);
   try {
-    // ---- 1) the server has no LevelPlay ids: no ads at all
+    // ---- 0) the server's own ad units (nothing set on Render) are the owner's, ADMOB_OFF=1 gives none
+    const cfg = async port => { for (let i = 0; i < 20; i++) { try { return await (await fetch(`http://localhost:${port}/api/auth/config`)).json(); } catch (e) { await sleep(500); } } return {}; };
+    const c3 = await cfg(P3), c2 = await cfg(P2);
+    ok(c3.admob && c3.admob.rewarded === "ca-app-pub-5392719663952138/2751264649" && c3.admob.interstitial === "ca-app-pub-5392719663952138/9598231254" && c3.admob.appOpen === "ca-app-pub-5392719663952138/6974414833", "the server hands the app the owner's 3 AdMob ad units (rewarded, interstitial, App open)", c3.admob);
+    ok(c2.admob === null, "ADMOB_OFF=1: the server hands out no ad units", c2.admob);
+    // ---- 1) ads switched off on the server: no ads at all
     let p = await phone(P2); await sleep(6500);
-    ok(await p.evaluate(() => isApp() && !Y8.sdk && !Y8.adsReady && __ad.init.length === 0), "no LevelPlay ids on the server: the plugin is not started, no ads");
+    ok(await p.evaluate(() => isApp() && !Y8.sdk && !Y8.adsReady && __ad.init.length === 0), "ADMOB_OFF=1: the plugin is not started, no ads");
     await p.evaluate(() => { go("shop"); buildShop("frames"); }); await sleep(900);
     ok(await p.evaluate(() => document.querySelectorAll('#shopBody [data-p="usd"]').length === 0), "…and no 'watch ads' button anywhere in the shop");
     await p.evaluate(() => { go("home"); buildFree && 0; }); await p.context().close();
-    // ---- 1b) the server has the ids but the SDK did not start (inited=false): no ads, no ad buttons, nothing breaks
-    p = await phone(P, {}, "window.__noInit = true;"); await sleep(6500);
-    ok(await p.evaluate(() => isApp() && __ad.init.length >= 1 && !Y8.sdk && !Y8.adsReady), "SDK not ready (inited=false): no ads, the page does not switch the ad buttons on");
+    // ---- 1b) the server has the ids but Google's consent step did not allow ads (inited=false): no ads, no ad buttons, nothing breaks
+    p = await phone(P, {}, "window.__noConsent = true;"); await sleep(6500);
+    ok(await p.evaluate(() => isApp() && __ad.init.length >= 1 && !Y8.sdk && !Y8.adsReady), "no consent / SDK not ready (inited=false): no ads, the page does not switch the ad buttons on");
     await p.context().close();
     // ---- 2) with ids
     p = await phone(P); await sleep(6500);
     const init = await p.evaluate(() => ({ init: __ad.init, adsReady: Y8.adsReady, every: Y8.every, sdk: !!Y8.sdk }));
-    ok(init.adsReady && init.sdk && init.every === 2 && init.init.length === 1 && init.init[0].appKey === "lp-key-123" && init.init[0].rewardedId === "rw_unit_1" && init.init[0].interstitialId === "in_unit_1", "the page starts the plugin with the server's LevelPlay app key and ad unit ids", init);
+    ok(init.adsReady && init.sdk && init.every === 2 && init.init.length === 1 && init.init[0].rewardedId === "ca-app-pub-1/rw1" && init.init[0].interstitialId === "ca-app-pub-1/in1" && init.init[0].appOpenId === "ca-app-pub-1/ao1" && !("sdkKey" in init.init[0]), "the page starts the plugin with the server's AdMob ad unit ids (rewarded, interstitial, App open)", init);
+    // ---- 2b) the App open ad ("an ad when the game is entered", as on Y8): never over the offer window the game opens with, it waits until the player closes it
+    ok((await A(p)).ao === 0 && await p.evaluate(() => $("modal").classList.contains("on")), "the game opens with a window (an offer): no App open ad over it", await A(p));
+    await p.evaluate(() => $("modal").classList.remove("on")); await sleep(2500);
+    ok((await A(p)).ao === 1 && (await A(p)).inter === 0 && await p.evaluate(() => Date.now() - Y8.lastBreak < 20000), "the game just opened (a regular player on the home screen): one App open ad, no interstitial", await A(p));
+    await sleep(2500); ok((await A(p)).ao === 1, "…only once (it does not repeat while the player stays)", await A(p));
+    // (aoSeq++: a try still waiting from the step before stops)
+    const ret = async (ms, pre, post) => { await p.evaluate(() => { aoSeq++; }); const a0 = (await A(p)).ao; await p.evaluate(pre || (() => {})); await away(p, ms); await sleep(2200); const n = (await A(p)).ao - a0; await p.evaluate(post || (() => {})); return n; };
+    const old = () => { Y8.lastBreak = Date.now() - 10 * 60000; };
+    ok(await ret(70000, old) === 1, "back to the game after 70 s away: one App open ad");
+    ok(await ret(20000, old) === 0, "back after only 20 s: none");
+    ok(await ret(70000, () => { Y8.lastBreak = Date.now() - 60000; }) === 0, "back after 70 s, but the last ad was 1 minute ago: none (at least 3 minutes between ads)");
+    ok(await ret(70000, () => { Y8.lastBreak = Date.now() - 10 * 60000; profile.adfree = 1; }, () => { profile.adfree = 0; }) === 0, "the Ad-Free owner: none");
+    ok(await ret(70000, () => { Y8.lastBreak = Date.now() - 10 * 60000; profile.games = 2; }, () => { profile.games = 60; }) === 0, "a new player (fewer than 3 games): none");
+    ok(await ret(70000, () => { Y8.lastBreak = Date.now() - 10 * 60000; profile.tutDone = false; }, () => { profile.tutDone = true; }) === 0, "a player who has not finished the tutorial: none");
+    ok(await p.evaluate(() => { Y8.lastBreak = Date.now() - 10 * 60000; const ok1 = appOpenOk(); mode = "game"; const r = appOpenOk(); mode = "menu"; SHU.on = true; const r2 = appOpenOk(); SHU.on = false; return ok1 && !r && !r2; }), "in the middle of a match or a board game: none");
+    ok(await ret(70000, () => { Y8.lastBreak = Date.now() - 10 * 60000; $("modal").classList.add("on"); }, () => { $("modal").classList.remove("on"); }) === 0, "a window open over the menu: none");
+    ok(await ret(70000, () => { Y8.lastBreak = Date.now() - 10 * 60000; go("shop"); }, () => { go("home"); }) === 1, "on another menu screen (shop): it comes");
+    // the player was away inside Google Play's payment window / the sign-in browser / our own ad: that is not "away"
+    for (const [nm, on, off] of [["Google Play's payment window", () => { playBusy = true; }, () => { playBusy = false; }], ["the sign-in browser", () => { appLoginBusy = true; }, () => { appLoginBusy = false; }], ["an ad", () => { Y8.busy = true; }, () => { Y8.busy = false; }]]) {
+      await p.evaluate(() => { aoSeq++; }); const a0 = (await A(p)).ao; await p.evaluate(old); await p.evaluate(on);
+      await p.evaluate(() => { if (!window.__hidOk) { window.__hidOk = 1; Object.defineProperty(document, "hidden", { configurable: true, get: () => !!window.__hid }); } window.__hid = true; document.dispatchEvent(new Event("visibilitychange")); });
+      await p.evaluate(off); await p.evaluate(() => { aoAway = aoAway ? Date.now() - 70000 : 0; window.__hid = false; document.dispatchEvent(new Event("visibilitychange")); }); await sleep(2200);
+      ok((await A(p)).ao === a0, "coming back from " + nm + ": no App open ad", await A(p));
+    }
     // free coins / 💵 by rewarded video
     await p.evaluate(() => { go("shop"); buildFree(); }); await sleep(800);
     ok(await p.evaluate(() => !!$("frVid") && !!$("frCash")), "the Free page shows the two video buttons (+300 🪙, +1 💵)");
@@ -67,7 +102,8 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     ok(await p.evaluate(() => profile.cash | 0) === h0 + 2 && (await A(p)).rew === r2 && /over|tomorrow|ended/i.test(await toasts(p)), "the third 💵 video of the day is refused before any ad is shown", await toasts(p));
     // ---- 3) the short ad between games: every 2nd game, not for new players, not for the Ad-Free owner
     const brk = n => p.evaluate(async n => { for (let i = 0; i < n; i++) { Y8.lastBreak = 0; await new Promise(r => y8Break(r)); } }, n);
-    await p.evaluate(() => { Y8.matches = 0; __ad.inter = 0; }); await brk(8);
+    await p.evaluate(() => { Y8.matches = 0; __ad.inter = 0; __ad.ao = 0; }); await brk(8);
+    ok((await A(p)).ao === 0, "the ads between games are interstitials, never the App open ad", await A(p));
     ok((await A(p)).inter === 4, "8 games = 4 short ads (every 2nd game)", await A(p));
     await p.evaluate(() => { Y8.matches = 0; __ad.inter = 0; profile.adfree = 1; }); await brk(8);
     ok((await A(p)).inter === 0, "the Ad-Free owner sees none", await A(p));
@@ -97,8 +133,20 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     await p.evaluate(() => { go("settingsScr"); }); await sleep(1000);
     const shared = await p.evaluate(() => ({ base: Net.base, pub: pubOrigin(), card: (document.querySelector(".instcard code") || {}).textContent || "" }));
     ok(shared.pub === shared.base && shared.card.startsWith(shared.base), "in the app the shared / install link is the game server's address, not the app's own https://localhost", shared);
+    await p.context().close();
+    // ---- 5) the App open ad at launch: Google's ad loads a few seconds after the start (it waits for it), and a new player never gets it
+    p = await phone(P, {}, "window.__aoLate = true;"); await sleep(6500); await p.evaluate(() => $("modal").classList.remove("on")); await sleep(2000);
+    ok((await A(p)).ao === 0, "launch: Google has no App open ad loaded yet: nothing shown", await A(p));
+    await p.evaluate(() => { __ad.aoReady = true; }); await sleep(2500);
+    ok((await A(p)).ao === 1, "…the ad loads a moment later: it is shown then, once", await A(p));
+    await p.context().close();
+    p = await phone(P, { tutDone: false, games: 0 }); await sleep(6500); await p.evaluate(() => $("modal").classList.remove("on")); await sleep(2000);
+    ok(await p.evaluate(() => Y8.adsReady) && (await A(p)).ao === 0, "launch for a new player (tutorial not done): no App open ad", await A(p));
+    await p.context().close();
+    p = await phone(P, { adfree: 1 }); await sleep(6500); await p.evaluate(() => $("modal").classList.remove("on")); await sleep(2000);
+    ok((await A(p)).ao === 0 && (await A(p)).inter === 0, "launch for the Ad-Free owner: no App open ad", await A(p));
     ok(errs.length === 0, "no page errors", errs);
     await p.context().close();
-  } finally { srv.kill(); srv2.kill(); await b.close(); fs.rmSync(tmp, { recursive: true, force: true }); fs.rmSync(tmp2, { recursive: true, force: true }); }
+  } finally { srv.kill(); srv2.kill(); srv3.kill(); await b.close(); for (const d of [tmp, tmp2, tmp3]) fs.rmSync(d, { recursive: true, force: true }); }
   console.log("pass " + pass + ", fail " + fail); process.exit(fail ? 1 : 0);
 })();

@@ -76,7 +76,7 @@ jobs:
           public class MainActivity extends BridgeActivity {
               @Override
               public void onCreate(Bundle savedInstanceState) {
-                  registerPlugin(RbAdsPlugin.class);   // the Unity LevelPlay ads (android/native/RbAdsPlugin.java), must be registered before super.onCreate
+                  registerPlugin(RbAdsPlugin.class);   // the Google AdMob ads (android/native/RbAdsPlugin.java), must be registered before super.onCreate
                   registerPlugin(RbAgePlugin.class);   // Play Age Signals (android/native/RbAgePlugin.java)
                   registerPlugin(RbGamesPlugin.class);   // Google Play Games: achievements + leaderboards (android/native/RbGamesPlugin.java)
                   super.onCreate(savedInstanceState);
@@ -104,13 +104,18 @@ jobs:
           JAVA
           cat "$MA"
           grep -c "hideBars" "$MA"
-          # ads: rewarded video + a short break between games through Unity LevelPlay (own small plugin; the app key and the ad unit ids come from the game server). The SDK is on Maven Central (Capacitor's template has it) and brings the AD_ID / network permissions by itself; written here too so a manifest merge cannot lose them.
+          # ads: rewarded video, a short break between games and the App open ad when the game is opened, through Google AdMob (own small plugin, the ad unit ids come from the game server). The AdMob APP id (not secret) is in android/admob_app_id.txt and goes into the manifest: without it the AdMob SDK crashes at start.
+          # The file holds the owner's real app id (Royal Billiard 8, publisher pub-5392719663952138); a build with Google's public TEST app id is refused (it must never reach Google Play).
           sed "1s/.*/$PKG/" native/RbAdsPlugin.java > "$(dirname "$MA")/RbAdsPlugin.java"
           head -3 "$(dirname "$MA")/RbAdsPlugin.java"
-          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n    <uses-permission android:name="com.google.android.gms.permission.AD_ID" />#' android/app/src/main/AndroidManifest.xml
-          grep -c "permission.AD_ID" android/app/src/main/AndroidManifest.xml
-          sed -i "/^dependencies {/a\\    implementation 'com.unity3d.ads-mediation:mediation-sdk:9.5.0'" android/app/build.gradle
-          grep -c "mediation-sdk:9.5.0" android/app/build.gradle
+          ADMOB_ID=$(tr -d ' \r\n' < admob_app_id.txt)
+          echo "$ADMOB_ID" | grep -Eq '^ca-app-pub-[0-9]{16}~[0-9]{10}$'
+          if [ "$ADMOB_ID" = "ca-app-pub-3940256099942544~3347511713" ]; then echo "::error::android/admob_app_id.txt holds Google's TEST AdMob app id"; exit 1; fi
+          sed -i 's#</application>#    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="'"$ADMOB_ID"'" />\n    </application>#' android/app/src/main/AndroidManifest.xml
+          grep -c 'com.google.android.gms.ads.APPLICATION_ID' android/app/src/main/AndroidManifest.xml
+          sed -i "/^dependencies {/a\\    implementation 'com.google.android.gms:play-services-ads:23.6.0'\n    implementation 'com.google.android.ump:user-messaging-platform:3.1.0'" android/app/build.gradle
+          grep -c "play-services-ads:23.6.0" android/app/build.gradle
+          grep -c "user-messaging-platform:3.1.0" android/app/build.gradle
           grep -c "registerPlugin(RbAdsPlugin.class)" "$MA"
           # Play Age Signals API (US state age laws + Brazil): own small plugin "RbAge" asks Play for the player's age RANGE (kept on the phone, see android/README.md). It finds the library's classes by name, so the build cannot break on a wrong class name;
           # tools/age_pkg.sh reads the real package out of the library (and prints its classes + public API in this log) and writes it into the plugin. It never fails the build.
