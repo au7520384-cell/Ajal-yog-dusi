@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The small icon of the game's reminders (status bar / notification header): an 8 ball, white on transparent as Android wants it (it tints it itself).
+     Used by @capacitor/local-notifications (android/capacitor.config.json "smallIcon": "ic_stat_rb8"); the workflow copies android/res-notify/ into the app's res/. Not a launcher icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M2,12a10,10 0 1,0 20,0a10,10 0 1,0 -20,0z M6.6,10.6a5.4,5.4 0 1,0 10.8,0a5.4,5.4 0 1,0 -10.8,0z M10.25,8.55a1.75,1.75 0 1,0 3.5,0a1.75,1.75 0 1,0 -3.5,0z M11.2,8.55a0.8,0.8 0 1,0 1.6,0a0.8,0.8 0 1,0 -1.6,0z M9.95,12.35a2.05,2.05 0 1,0 4.1,0a2.05,2.05 0 1,0 -4.1,0z M11,12.35a1,1 0 1,0 2,0a1,1 0 1,0 -2,0z" />
+</vector>

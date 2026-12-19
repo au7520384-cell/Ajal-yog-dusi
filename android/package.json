@@ -8,6 +8,7 @@
     "@capacitor/browser": "^8.0.5",
     "@capacitor/cli": "^8.6.0",
     "@capacitor/core": "^8.6.0",
+    "@capacitor/local-notifications": "8.2.1",
     "@capgo/native-purchases": "8.9.6"
   },
   "devDependencies": {

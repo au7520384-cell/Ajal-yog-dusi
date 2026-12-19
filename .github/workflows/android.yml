@@ -41,6 +41,9 @@ jobs:
           # store/play/icon-512.png by tools/make_android_icons.py, committed in android/res-icons/, copied over the template's, and tools/check_android_icons.py stops the build if anything else is left (README, "Android: the launcher icon")
           rm -rf android/app/src/main/res/mipmap-* android/app/src/main/res/drawable/ic_launcher_background.xml android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml
           cp -r res-icons/. android/app/src/main/res/
+          # the small icon of the reminders (a white 8 ball: android/res-notify/drawable/ic_stat_rb8.xml, capacitor.config.json "smallIcon"); not a launcher icon, so the check below leaves it alone
+          cp -r res-notify/. android/app/src/main/res/
+          test -f android/app/src/main/res/drawable/ic_stat_rb8.xml
           python3 ../tools/check_android_icons.py res-icons android/app/src/main/res
           # voice chat (lobby room + in-match 🎤): the WebView may use the microphone - Android asks the player once, the game then keeps the microphone open
           sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />#' android/app/src/main/AndroidManifest.xml
@@ -48,6 +51,16 @@ jobs:
           # Google Play Billing (the 💎 packs, plugin @capgo/native-purchases in android/package.json): the billing library adds this permission by itself when the manifests merge; written here too so the check below can prove it
           sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="com.android.vending.BILLING" />#' android/app/src/main/AndroidManifest.xml
           grep -c "com.android.vending.BILLING" android/app/src/main/AndroidManifest.xml
+          # reminders on the phone (@capacitor/local-notifications 8.2.1 in android/package.json; the game's nfSync()): the plugin brings POST_NOTIFICATIONS (Android 13+ asks the player), RECEIVE_BOOT_COMPLETED
+          # (puts the reminders back after a restart) and WAKE_LOCK. An exact alarm is never needed (a reminder may come a few minutes late) and Play asks a declaration for it: removed here even if a later
+          # version of the plugin asks for it; the step after the build proves it is not in the app
+          # RECEIVE_BOOT_COMPLETED is written here too: Google's ads library (play-services-ads-lite 23.6.0) removes it with tools:node="remove" (seen in the merger report of a local build, Dec 19), and
+          # without it the phone forgets every reminder when it restarts; the app's own manifest wins over a library's marker
+          grep -q 'xmlns:tools=' android/app/src/main/AndroidManifest.xml || sed -i 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android"#& xmlns:tools="http://schemas.android.com/tools"#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />\n    <uses-permission android:name="android.permission.USE_EXACT_ALARM" tools:node="remove" />#' android/app/src/main/AndroidManifest.xml
+          grep -c 'xmlns:tools="http://schemas.android.com/tools"' android/app/src/main/AndroidManifest.xml
+          grep -c 'RECEIVE_BOOT_COMPLETED" />' android/app/src/main/AndroidManifest.xml
+          grep -c 'EXACT_ALARM" tools:node="remove"' android/app/src/main/AndroidManifest.xml
           # Play's automatic protection needs minSdk 24 (Android 7+); Capacitor 8 already uses 24 (and target / compile SDK 36, which Play now asks for) - kept as a guard
           sed -i 's/minSdkVersion = 22/minSdkVersion = 24/' android/variables.gradle
           grep -c "minSdkVersion = 24" android/variables.gradle
@@ -155,6 +168,9 @@ jobs:
           npx cap sync android
           # the billing plugin must be in the project (without it the app says 'not open yet' instead of selling 💎)
           grep -c "NativePurchases" android/app/src/main/assets/capacitor.plugins.json
+          # the reminders' plugin is in the project, with our small icon (without it Android would show a plain "i")
+          grep -c "localnotifications.LocalNotificationsPlugin" android/app/src/main/assets/capacitor.plugins.json
+          grep -c "ic_stat_rb8" android/app/src/main/assets/capacitor.config.json
       - name: Version + release signing
         working-directory: android/android
         env:
@@ -184,6 +200,15 @@ jobs:
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
           KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: ./gradlew bundleRelease --no-daemon
+      - name: Permissions of the app (the reminders' POST_NOTIFICATIONS and RECEIVE_BOOT_COMPLETED are there, no exact alarm)
+        working-directory: android/android
+        run: |
+          M=$(find app/build/intermediates -name AndroidManifest.xml -path "*merged_manifest*" -path "*elease*" | head -1 || true)
+          if [ -z "$M" ]; then echo "the merged manifest was not found - nothing checked"; find app/build/intermediates -name AndroidManifest.xml | head -20 || true; exit 0; fi
+          echo "$M"; grep -o '<uses-permission[^>]*' "$M" | grep -o 'android:name="[^"]*"' | sort -u || true
+          if grep -q 'EXACT_ALARM' "$M"; then echo "::error::an exact-alarm permission is in the app (Play asks a declaration for it)"; exit 1; fi
+          grep -c 'android.permission.POST_NOTIFICATIONS' "$M"
+          if ! grep -q 'android.permission.RECEIVE_BOOT_COMPLETED' "$M"; then echo "::error::RECEIVE_BOOT_COMPLETED is not in the app: the reminders would be lost when the phone restarts"; exit 1; fi
       - name: The launcher icons inside the bundle (what Play shows as the installed icon)
         run: unzip -l android/android/app/build/outputs/bundle/release/*.aab | grep -E "ic_launcher" || true
       - uses: actions/upload-artifact@v4

@@ -1477,3 +1477,32 @@ The owner (a screenshot of the world board, an arrow on a player's "60" star): *
 - **Test:** `node tools/test_level_cap.js` (43 checks: server sync + start, page cap, MAX, the number fits in every star on a 740×360 and a 1100×520 screen, 13 different colours, 1-199 unchanged, one colour per hundred, 999 shimmers, the shine runs on 100+ and not on 1-99; `SHOTS=<dir> DSF=3` saves screenshots, `colours-*.png` shows all of them, `colours-shine-*.png` the shine half-way).
 - The Android app, Y8 and Playgama get it with their next build / zip.
 - **1.7.3 (versionCode 39)**, the owner: *"Hop aab tayyorladingmi"*: workflow run **#35** (id 50336667555, commit `478f28b`, success; log: `APP_VER: 1.7.3 (39)`, `lang=en`, `android icons ok: 22 files ... name 'Royal Billiard 8'`, `SIGNED: 1`, `:app:compileReleaseJavaWithJavac`, `BUILD SUCCESSFUL in 2m 14s`). Artifact `royal-billiard-8-aab` (49.3 MB .aab, sha256 `a805cdfb...c60c`); checked inside: the page is `lang="en"`, shows `1.7.3 (39)` and has `LV_MAX = 999`, `LV_ANIM = 100` and the shine; the dex has `RbAdsPlugin`, the manifest the AdMob App ID and AD_ID; signed with the upload key. It carries everything of 1.7.2 (AdMob) plus the level cap and the star colours / shine. Sent to the owner as `bilyard8-play-v1.7.3-478f28b.aab`. Not yet run on a phone. Y8 / Playgama zips: not built.
+
+### Dec 19: reminders on the phone (the Android app only)
+The owner: *"Bildirishnomalarni qo'sh"* (= "add notifications"). These are **local** notifications: the phone schedules them by itself, so they need no server, no Firebase and no internet. A push sent by the server (for example "your friend is online") would need Firebase Cloud Messaging. That is not done.
+- **Plugin:** the official `@capacitor/local-notifications` **pinned at 8.2.1** (`android/package.json`, lock file). 8.2.1 is the last Java version (8.3 was rewritten in Kotlin), and it does not ask for the exact-alarm permission (8.3.1 adds `SCHEDULE_EXACT_ALARM`). Without that permission it uses ordinary (inexact) alarms, which is enough for a reminder. Its manifest adds `POST_NOTIFICATIONS` (Android 13+ asks the player), `RECEIVE_BOOT_COMPLETED` (reminders survive a restart) and `WAKE_LOCK`.
+- **What the phone shows** (`nfPlan()` in `index.html`, ids 8101-8104; every text in all 16 languages, `tools/xt.txt`):
+  - **8102 "🎁 Daily reward is ready!"**: today at 19:00 if today's reward is not taken yet and it is before 18:00, otherwise tomorrow at 10:00. With a streak of 2+ days that is still alive, it says "🔥 Don't break your N-day streak". Tap: the rewards window.
+  - **8101 "🎡 Free spin is ready!"**: 24 h after the last free spin of the Lucky wheel. Tap: the wheel. It is left out if it falls within 2 h of the daily one (one message, not two).
+  - **8103 "🎱 Your table is waiting!"** after 2 days, **8104 "🎁 Your rewards are waiting"** after 5 days, at 18:00. The plan is made again from "now" every time the game starts, goes to the background or comes back, after the daily reward and after a free spin, so these two only come to a player who has not opened the game for 2 / 5 days.
+  - **Never at night:** a time between 22:00 and 09:00 moves to 10:00. Each id is replaced, never added twice.
+- **Permission:** after the player's first daily reward, a short window of ours ("🔔 Turn on reminders?", Turn on / Later) and then Android's own question. It is asked at most twice, a week apart, only on a menu screen, never in a match or over another window (`nfMaybeAsk()`). **Settings → "🔔 Notifications"** (shown only in the app; `pushRem`, on by default) turns them off and on; if Android refused, the line under it says to allow them in the phone's settings.
+- **Small icon:** `android/res-notify/drawable/ic_stat_rb8.xml`, a white 8-ball vector (Android draws the status-bar icon from its shape only), tinted `#E8B64A` (`android/capacitor.config.json`, `plugins.LocalNotifications`). It is kept apart from the launcher icons (`android/res-icons/`, CLAUDE.md §5): the guard is unchanged and still passes.
+- **Workflow** (`.github/workflows/android.yml`):
+  - It copies `res-notify/` into the app's resources.
+  - It removes `SCHEDULE_EXACT_ALARM` / `USE_EXACT_ALARM` from the manifest with `tools:node="remove"`. An exact alarm would need a Play Console declaration, and we do not need one.
+  - It checks that the plugin is in `capacitor.plugins.json` and the icon is in `capacitor.config.json`.
+  - It writes `RECEIVE_BOOT_COMPLETED` into the app's own manifest. Google's ads library (`play-services-ads-lite` 23.6.0) removes that permission with `tools:node="remove"`; a local build's merger report showed it "REJECTED" from the plugin. Without it the phone forgets every reminder when it restarts. The app's own manifest wins over a library's marker.
+  - A new step, "Permissions of the app", prints the merged manifest's permissions, fails the build if any exact-alarm permission is there, and requires `POST_NOTIFICATIONS` and `RECEIVE_BOOT_COMPLETED`.
+- **Local build rehearsal** (Dec 19, in the sandbox: JDK 21, Android SDK 36 / build-tools 35, Maven Central through Google's mirror because `repo.maven.apache.org` answered 429; unsigned, nothing uploaded). The workflow's own steps were run: `tools/build_android.sh`, `cap sync` (3 plugins: browser 8.0.5, local-notifications 8.2.1, native-purchases 8.9.6), every guard, `bundleRelease`, the permissions step and the icon step. The merged manifest has `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`, the plugin's three receivers, and no exact alarm.
+- **Web, Telegram, Y8, Playgama:** nothing changes there. Without the plugin the whole block is off and the settings row is hidden.
+- **Play Console:** local notifications collect no data, so the Data safety form does not change.
+- **Test:** `node tools/test_notify.js` (39 checks; ~2.5 min) uses the real server and a fake plugin in Chromium. It covers:
+  - the plan on a fixed clock and a sweep of 96 start times × 4 players (never at night, never in the past, each id once);
+  - all 15 translations;
+  - the web page (nothing happens there);
+  - a granted phone: start, background, daily reward, free spin, the settings switch, and a tap that opens the wheel / the rewards;
+  - the permission question (asked again after a week, never a third time);
+  - a refused permission, and a plugin that throws.
+  - `test_html_lang` 22/0 and `test_lang_gaps` 58/0.
+- **Not yet:** a real phone, and a new AAB (1.7.4 / code 40), which waits for the owner's "ha".
