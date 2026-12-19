@@ -2,7 +2,7 @@
 """The Android launcher icon of the app, made from the picture of the Google Play listing:   python3 tools/make_android_icons.py   (needs Pillow; writes android/res-icons/)
 
 WHY (Dec 4, Play Console rejected the update: "Misleading Claims policy - App store listing mismatch: your app's installed icon or name differs from its store listing", Hi-res icon vs Launch / On Device Icon):
-the listing's hi-res icon is store/play/icon-512.png (the black 8 ball with an orange glow on a blue swirl; the web icons icon-512.png / icon-192.png are the same picture), but the INSTALLED app showed
+the listing's hi-res icon is store/play/icon-512.png (then the black 8 ball with an orange glow on a blue swirl; since Dec 19 the owner's crowned 8 ball, made by tools/make_play_icon.py; the web icons icon-512.png / icon-192.png are the same picture), but the INSTALLED app showed
 something else. android/assets/ held only icon-only.png and that was ANOTHER picture (the dark flame-framed icon made for the Facebook page, icon-1024.png); with only icon-only.png `capacitor-assets` makes the old
 square / round PNGs (Android 7) and leaves the ADAPTIVE icon (Android 8+: every phone that matters) as the Capacitor template made it: its default blue "X" on white. Its adaptive layers are also made small (48 dp
 layers shown at 72 dp: soft), so the workflow no longer runs it: the resources are made HERE, from the listing's picture, committed in android/res-icons/ (the same tree as android/app/src/main/res/) and
@@ -14,8 +14,10 @@ What is made (dp = density-independent pixel; mdpi 1 px, hdpi 1.5, xhdpi 2, xxhd
   mipmap-*/ic_launcher_background.png               108 dp  the back layer: the same picture over the whole canvas, blurred (a launcher that zooms or shifts the icon only ever shows more of the same picture)
   mipmap-anydpi-v26/ic_launcher.xml, ic_launcher_round.xml   the adaptive icon (background + foreground, no inset: the layers are real 108 dp canvases)
 The adaptive icon is a 108 dp canvas of which every launcher shows the middle 72 dp through its own mask (circle, squircle, rounded square ...) and asks that what matters stay inside the middle 66 dp circle.
-The ball is about 82 % of the picture's width, so with AW = 78 dp it is 64 dp wide (inside the 66 dp circle) and the picture is 3 dp wider than the 72 dp window on each side: whatever the mask,
-the window shows nothing but the listing's picture (tools/test_android_icons.py proves it on the pixels). Pictures are only ever made SMALLER than the 512 px source (432 px is the biggest layer).
+The picture is 3 dp wider than the 72 dp window on each side (AW = 78 dp): whatever the mask, the window shows nothing but the listing's picture (tools/test_android_icons.py proves it on the pixels).
+What matters must stay inside the 66 dp circle: BALL is the 8 ball of the listing's picture (Dec 19, the crowned 8 ball: centre x, y and radius in px of the 512 px picture, measured on it; the test checks
+both that it IS the ball on the pixels and that it lies inside the 66 dp circle: about 24 dp of radius, within 26 dp of the centre). The crown on it reaches 38 dp above the centre, so a circle mask trims the
+crown's top tips (the owner saw this in the preview before he said yes). A NEW listing picture needs BALL measured again (the test fails until it is). Pictures are only ever made SMALLER than the 512 px source (432 px is the biggest layer).
 """
 import os
 from PIL import Image, ImageDraw, ImageFilter
@@ -27,6 +29,7 @@ DENS = {"mdpi": 1.0, "hdpi": 1.5, "xhdpi": 2.0, "xxhdpi": 3.0, "xxxhdpi": 4.0}
 AW = 78.0       # dp: the listing's picture, as wide as this, in the middle of the 108 dp canvas
 FADE = 3.0      # dp: its edge fades out over this much (outside the 72 dp window: only a launcher's zoom / shift animation can reach it)
 BLUR = 0.05     # of the canvas: the radius of the back layer's blur
+BALL = (260, 268, 156)   # px of the 512 px listing picture: the 8 ball's centre x, y and radius (the crowned 8 ball of Dec 19)
 XML = """<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@mipmap/ic_launcher_background"/>

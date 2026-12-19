@@ -2,13 +2,13 @@
 """Tests of the Android launcher icon.   python3 tools/test_android_icons.py   (needs Pillow, about 10 s)
 
 Dec 4: Google Play rejected the update ("Misleading Claims policy - App store listing mismatch: the installed icon or name differs from its store listing"): the installed icon was Capacitor's default blue X,
-the listing's is the black 8 ball. Everything below is proved on the PIXELS of android/res-icons/ (the files the workflow copies into the app), not on a drawing of them:
+the listing's is the black 8 ball (since Dec 19 the owner's crowned 8 ball: tools/make_play_icon.py). Everything below is proved on the PIXELS of android/res-icons/ (the files the workflow copies into the app), not on a drawing of them:
   1  the 22 files are there with the right sizes (48 dp old icons, 108 dp adaptive layers; mdpi 1 px per dp ... xxxhdpi 4 px per dp) and nothing else is in the folder
   2  the folder is what tools/make_android_icons.py makes from store/play/icon-512.png TODAY, pixel for pixel: nobody painted over a layer, and a new listing icon without a re-run fails here
   3  the listing's icon is the web / PWA icon (icon-512.png): one picture on every surface, and it is not the old flame-framed icon-1024.png (the picture the shell used to ship)
   4  the old (Android 7) square icon IS the listing's picture, the round one is the same picture cut to a circle
   5  the adaptive icon (Android 8+: every phone that matters): the middle 72 dp of the 108 dp canvas is what a launcher shows through its mask (circle, squircle, rounded square ...);
-     there the front layer is fully opaque and, over the back layer, it IS the listing's picture; the black ball is inside the circle mask; the front layer's outer edge fades out; the back layer is the same picture, blurred
+     there the front layer is fully opaque and, over the back layer, it IS the listing's picture; the 8 ball (BALL of make_android_icons.py, checked on the picture's pixels) is inside the 66 dp safe circle; the front layer's outer edge fades out; the back layer is the same picture, blurred (as the generator blurs it)
   6  the adaptive XML is exactly the two mipmap layers (no inset, no colour, no drawable)
   7  the workflow copies the folder over the template's resources and runs the guard (tools/check_android_icons.py), and runs no capacitor-assets; the guard passes on the folder and FAILS on every way the
      installed icon was wrong (Capacitor's template left in, another file in a layer's place, a wrong app / launcher name, a manifest without the icon)
@@ -20,7 +20,7 @@ import subprocess
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
-from PIL import Image, ImageChops, ImageStat
+from PIL import Image, ImageChops, ImageFilter, ImageStat
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, "android", "res-icons")
@@ -111,6 +111,16 @@ ok(same_pixels(store, web), "the listing's icon is not the web / PWA icon (icon-
 old = load(os.path.join(ROOT, "icon-1024.png")).convert("RGB").resize((512, 512), Image.LANCZOS)
 ok(mad(store, old) > 20, "the listing's icon looks like the old flame-framed icon-1024.png (mad %.1f)" % mad(store, old))
 
+# ---------------------------------------------------------------------------- the ball: mai.BALL is the 8 ball of the listing's picture (measure it again after a new picture)
+bx, by, br = mai.BALL; sp = store.load()
+def dark_share(pts):
+    pts = [(int(round(x)), int(round(y))) for x, y in pts if 0 <= x < 512 and 0 <= y < 512]
+    return sum(1 for x, y in pts if max(sp[x, y]) < 60) / float(max(1, len(pts)))
+inside = {s: dark_share([(bx + s[0] * br * f / 100.0, by + s[1] * br * f / 100.0) for f in range(75, 98)]) for s in ((-1, 0), (1, 0), (0, 1))}
+outside = {s: dark_share([(bx + s[0] * br * f / 100.0, by + s[1] * br * f / 100.0) for f in range(104, 116)]) for s in ((-1, 0), (1, 0))}
+ok(all(v >= 0.7 for v in inside.values()), "BALL %s is not the 8 ball: its rim inside (75 - 97 %% of the radius: left, right, down; a reflection is allowed) is not the black ball %s" % (mai.BALL, inside))
+ok(all(v <= 0.3 for v in outside.values()), "BALL %s is not the 8 ball: just outside it (104 - 115 %%, left and right) is still black %s" % (mai.BALL, outside))
+
 # ---------------------------------------------------------------------------- 4: the old icons (Android 7)
 for d, k in DENS.items():
     px = round(48 * k)
@@ -146,23 +156,18 @@ for d, k in DENS.items():
     ok(a.getpixel((0, 0)) == 0 and a.getpixel((px - 1, px - 1)) == 0 and a.getpixel((x0 - 1, px // 2)) == 0, "%s: the front layer is not transparent outside the picture" % d)
     ok(a.getpixel((x0, px // 2)) <= 64, "%s: the picture's edge does not fade out (alpha %d)" % (d, a.getpixel((x0, px // 2))))
     ok(abs(w / k - 78) < 1.0, "%s: the picture is %.1f dp wide, not 78" % (d, w / k))
-    # the black ball stays inside the circle mask (72 dp window; radius 36 dp) and, but for its rim, inside the 66 dp circle that launchers ask for
-    c = (px - 1) / 2.0; pix = fg.load(); radii = []
-    for y in range(lo, hi):
-        for x in range(lo, hi):
-            r, g, b, al = pix[x, y]
-            if al == 255 and max(r, g, b) < 45:
-                radii.append(((x - c) ** 2 + (y - c) ** 2) ** 0.5 / k)
-    radii.sort()
-    ok(len(radii) > 0.05 * (hi - lo) ** 2, "%s: found no black ball (%d dark pixels)" % (d, len(radii)))
-    ok(radii and radii[-1] <= 36.0, "%s: the black ball reaches %.1f dp from the centre: a circle mask (36 dp) cuts it" % (d, radii[-1] if radii else -1))
-    ok(radii and radii[int(len(radii) * 0.99)] <= 33.0 + 0.5, "%s: 99%% of the black ball is inside %.1f dp, the safe circle is 33 dp" % (d, radii[int(len(radii) * 0.99)] if radii else -1))
+    # the 8 ball (mai.BALL, measured on the listing's picture: checked on the pixels above, at "the ball") stays inside the 66 dp circle that launchers ask for (and so inside a circle mask's 36 dp)
+    bx, by, br = mai.BALL; sc = w / 512.0; c = (px - 1) / 2.0
+    reach = (((x0 + bx * sc) - c) ** 2 + ((x0 + by * sc) - c) ** 2) ** 0.5 / k + br * sc / k
+    ok(reach <= 33.0, "%s: the 8 ball reaches %.1f dp from the centre, the safe circle is 33 dp" % (d, reach))
+    ok(br * sc / k >= 18.0, "%s: the 8 ball is only %.1f dp of radius (too small to read on a phone)" % (d, br * sc / k))
     # the back layer: the same picture, blurred, over the whole canvas
     want_bg = store.resize((px, px), Image.LANCZOS)
     ms = lambda im: ImageStat.Stat(im).mean
     ok(all(abs(x - y) <= 8 for x, y in zip(ms(bg), ms(want_bg))), "%s: the back layer's colours are not the picture's (%s vs %s)" % (d, [round(v) for v in ms(bg)], [round(v) for v in ms(want_bg)]))
     ok(mad(bg, want_bg) > 2, "%s: the back layer is not blurred (mad %.2f)" % (d, mad(bg, want_bg)))
-    ok(mad(bg, want_bg) < 45, "%s: the back layer is another picture (mad %.2f)" % (d, mad(bg, want_bg)))
+    blurred = want_bg.filter(ImageFilter.GaussianBlur(px * mai.BLUR))
+    ok(mad(bg, blurred) < 3, "%s: the back layer is not the picture blurred (mad %.2f against it)" % (d, mad(bg, blurred)))
 
 # ---------------------------------------------------------------------------- 6: the adaptive icon's XML
 texts = []
