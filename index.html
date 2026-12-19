@@ -13258,7 +13258,7 @@ if (gpNP()) { setTimeout(gpSyncAll, 12000); document.addEventListener("visibilit
 // Never at night (22:00-09:00 is moved to 10:00). The switch is Settings -> "Bildirishnomalar" (opt pushRem, on by default). Android 13+ asks the player's permission: our own short question first
 // (after the daily reward, or at start for a returning player; at most twice, a week apart), then Android's. Tapping a reminder opens the wheel / the rewards screen. On the website, Telegram, Y8 and Playgama nothing of this runs (no plugin).
 const nfNP = () => { try { const c = window.Capacitor; return c && typeof c.isNativePlatform === "function" && c.isNativePlatform() && c.Plugins && c.Plugins.LocalNotifications || null; } catch (e) { return null; } };
-const NF_IDS = [8101, 8102, 8103, 8104], NF_ICON = "ic_stat_rb8", NF_COLOR = "#E8B64A";   // the small icon is android/res-notify/drawable/ic_stat_rb8.xml (copied in by the workflow)
+const NF_IDS = [8101, 8102, 8103, 8104], NF_ICON = "ic_stat_rb8", NF_BIG = "rb8_notify_big", NF_COLOR = "#E8B64A";   // the icons are android/res-notify/ (copied in by the workflow, made by tools/make_notify_icons.py from the owner's balls): the small white one for the status bar, the big gold ball in colour
 const nfDay = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const nfAt = (t, days, h) => { const d = new Date(t); d.setDate(d.getDate() + days); d.setHours(h, 0, 0, 0); return d.getTime(); };
 const nfAwake = t => { const d = new Date(t), h = d.getHours(); if (h >= 22) { d.setDate(d.getDate() + 1); d.setHours(10, 0, 0, 0); } else if (h < 9) d.setHours(10, 0, 0, 0); return d.getTime(); };
@@ -13282,7 +13282,7 @@ async function nfSync() {   // cancel ours, then schedule the plan again (only w
     try { await np.cancel({notifications: NF_IDS.map(id => ({id}))}); } catch (e) {}
     try { const p = await np.checkPermissions(); nfPerm = String(p && p.display || ""); } catch (e) {}
     const want = nfPlan(Date.now());
-    if (want.length && nfPerm === "granted") await np.schedule({notifications: want.map(x => ({id: x.id, title: x.title, body: x.body, schedule: {at: new Date(x.at), allowWhileIdle: true}, smallIcon: NF_ICON, iconColor: NF_COLOR, autoCancel: true}))});
+    if (want.length && nfPerm === "granted") await np.schedule({notifications: want.map(x => ({id: x.id, title: x.title, body: x.body, schedule: {at: new Date(x.at), allowWhileIdle: true}, smallIcon: NF_ICON, largeIcon: NF_BIG, iconColor: NF_COLOR, autoCancel: true}))});
   } catch (e) {}
   nfBusy = false; if (nfAgain) { nfAgain = false; nfSync(); }
 }

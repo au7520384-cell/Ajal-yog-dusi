@@ -41,9 +41,11 @@ jobs:
           # store/play/icon-512.png by tools/make_android_icons.py, committed in android/res-icons/, copied over the template's, and tools/check_android_icons.py stops the build if anything else is left (README, "Android: the launcher icon")
           rm -rf android/app/src/main/res/mipmap-* android/app/src/main/res/drawable/ic_launcher_background.xml android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml
           cp -r res-icons/. android/app/src/main/res/
-          # the small icon of the reminders (a white 8 ball: android/res-notify/drawable/ic_stat_rb8.xml, capacitor.config.json "smallIcon"); not a launcher icon, so the check below leaves it alone
+          # the icons of the reminders (android/res-notify, made by tools/make_notify_icons.py from the owner's 8 balls): the small white one (drawable-*dpi/ic_stat_rb8.png, capacitor.config.json "smallIcon")
+          # and the big gold ball (drawable-nodpi/rb8_notify_big.png, the page's largeIcon); not launcher icons, so the check below leaves them alone
           cp -r res-notify/. android/app/src/main/res/
-          test -f android/app/src/main/res/drawable/ic_stat_rb8.xml
+          test -f android/app/src/main/res/drawable-xxhdpi/ic_stat_rb8.png
+          test -f android/app/src/main/res/drawable-nodpi/rb8_notify_big.png
           python3 ../tools/check_android_icons.py res-icons android/app/src/main/res
           # voice chat (lobby room + in-match 🎤): the WebView may use the microphone - Android asks the player once, the game then keeps the microphone open
           sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />#' android/app/src/main/AndroidManifest.xml
