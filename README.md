@@ -1509,4 +1509,5 @@ The owner: *"Bildirishnomalarni qo'sh"* (= "add notifications"). These are **loc
   - the permission question (asked again after a week, never a third time);
   - a refused permission, and a plugin that throws.
   - `test_html_lang` 22/0 and `test_lang_gaps` 58/0.
-- **Not yet:** a real phone, and a new AAB (1.7.4 / code 40), which waits for the owner's "ha".
+- **1.7.4 (versionCode 40)**, the owner: *"Ha, AAB qur"*: workflow run **#36** (id 50515216466, commit `104ac7f`, success; log: `APP_VER: 1.7.4 (40)`, `lang=en`, `android icons ok: 22 files ... name 'Royal Billiard 8'`, `SIGNED: 1`, `BUILD SUCCESSFUL in 2m 11s`, the permissions step passed). Artifact `royal-billiard-8-aab` (49.5 MB .aab, sha256 `8aa6baad...564d`); checked inside: the page is `lang="en"`, shows `1.7.4 (40)` and passes `largeIcon: NF_BIG`; the bundle has the five `drawable-*dpi/ic_stat_rb8.png`, `drawable-nodpi/rb8_notify_big.png` and `localnotifications.LocalNotificationsPlugin`; signed with the upload key (`META-INF/UPLOAD.RSA`). It carries everything of 1.7.3 plus the reminders and the owner's icons. Sent to the owner as `bilyard8-play-v1.7.4-104ac7f.aab`. (The artifact came from `productionresultssa11.blob.core.windows.net`, added to the repo's cloud environment.)
+- **Not yet:** a real phone.
