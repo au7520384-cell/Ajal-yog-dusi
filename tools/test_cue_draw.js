@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // The cue seen from above:  node tools/test_cue_draw.js
-// When the butt is raised (the "Kiy balandligi" slider of the spin screen) the stick has to stay ON the aim line behind the cue ball, keep (or gain) its thickness and only get shorter (never under half).
-// It used to be sheared up the screen: it left the aim line and, at some angles, collapsed into a hair-thin line ("a picture, not a cue"). The transform the stick is drawn with is compared with the one of the
+// When the butt is raised (the "Kiy balandligi" slider of the spin screen, up to "tik" = massé) the stick has to stay ON the aim line behind the cue ball with its own length and thickness:
+// the owner (Dec 19) "tik turganda kiya kichrayib qolyapti, o'z holida qolmayapti" (it used to get shorter, down to half). Before that it was sheared up the screen: it left the aim line and,
+// at some angles, collapsed into a hair-thin line ("a picture, not a cue"). The lift shows in the shadow only. The transform the stick is drawn with is compared with the one of the
 // flat cue (elevation 0) at the same angle, for 24 angles x 5 heights, on a wide and on a tall (portrait) screen.
 const { chromium } = require("playwright"), { spawn } = require("child_process"), path = require("path");
 const sleep = ms => new Promise(r => setTimeout(r, ms)), ROOT = path.resolve(__dirname, "..");
@@ -33,18 +34,25 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
             const cross2 = (T0[2] * T[3] - T0[3] * T[2]) / (w0 * w), thick = det / det0;
             if (Math.abs(cross) > 1e-3 || dot < 0.999) bad.push(tag + ": the stick left the aim line (" + cross.toFixed(3) + ")");
             if (Math.abs(cross2) > 1e-3) bad.push(tag + ": the stick is sheared (" + cross2.toFixed(3) + ")");
-            if (l / l0 < 0.499 || l / l0 > 1.001) bad.push(tag + ": length x" + (l / l0).toFixed(2));
-            if (w / w0 < 0.999) bad.push(tag + ": thinner (x" + (w / w0).toFixed(2) + ")");
+            if (Math.abs(l / l0 - 1) > 0.001) bad.push(tag + ": length x" + (l / l0).toFixed(3) + " (must stay the flat cue's)");
+            if (Math.abs(w / w0 - 1) > 0.001) bad.push(tag + ": thickness x" + (w / w0).toFixed(3) + " (must stay the flat cue's)");
             if (!(thick > 0.45)) bad.push(tag + ": the stick is squeezed or mirrored (area x" + thick.toFixed(2) + ")");
             seen.push([l / l0, w / w0]);
           }
         }
       } finally { window.drawCueStick = orig; }
       const mn = a => Math.min(...a);
-      return { n: seen.length, bad, minLen: mn(seen.map(s => s[0])), minThick: mn(seen.map(s => s[1])) };
+      // the lift still shows: the butt end of the shadow slides away from the stick (the same at every angle: down-right on the screen, ~59 table units at "tik")
+      const sh = (ang, el) => { G.angle = ang; G.elev = el; const lt = CanvasRenderingContext2D.prototype.lineTo, pts = [];
+        CanvasRenderingContext2D.prototype.lineTo = function (x, y) { if (this === ctx && this.fillStyle === "rgba(0, 0, 0, 0.28)") { const m = this.getTransform(); pts.push([m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]); } return lt.apply(this, arguments); };
+        try { drawCue(G, 0); } finally { CanvasRenderingContext2D.prototype.lineTo = lt; } return pts[0] || [0, 0]; };
+      const slides = []; for (let k = 0; k < 8; k++) { const a = -Math.PI + k * Math.PI / 4 + 0.1, f = sh(a, 0), u = sh(a, 1); slides.push(Math.hypot(u[0] - f[0], u[1] - f[1])); }
+      const shadow = [Math.min(...slides), Math.max(...slides)]; G.elev = 0;
+      return { n: seen.length, bad, minLen: mn(seen.map(s => s[0])), minThick: mn(seen.map(s => s[1])), shadow };
     });
-    console.log(`${vw}x${vh}: ${r.n} angle/height pairs, shortest stick x${r.minLen.toFixed(2)}, thinnest x${r.minThick.toFixed(2)}`);
-    ok(r.n === 120 && r.bad.length === 0, `the raised cue is solid and on the aim line (${portrait ? "portrait" : "landscape"})`, r.bad.slice(0, 4));
+    console.log(`${vw}x${vh}: ${r.n} angle/height pairs, shortest stick x${r.minLen.toFixed(3)}, thinnest x${r.minThick.toFixed(3)}, the shadow's butt slides ${r.shadow[0].toFixed(0)}..${r.shadow[1].toFixed(0)} px when raised`);
+    ok(r.n === 120 && r.bad.length === 0, `the raised cue keeps its own length and thickness on the aim line (${portrait ? "portrait" : "landscape"})`, r.bad.slice(0, 4));
+    ok(r.shadow[0] > 15, `the lift still shows in the shadow (${portrait ? "portrait" : "landscape"})`, r.shadow);
     await ctx0.close();
   }
   ok(errs.length === 0, "no page errors", errs);
