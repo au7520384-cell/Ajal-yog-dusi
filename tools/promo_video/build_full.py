@@ -28,16 +28,22 @@ TXT = {  # key -> (en, uz)
     "champion": ("CHAMPION", "CHEMPION"), "kaboom": ("KABOOM", "KABOOM"), "aries": ("ARIES", "HAMAL"), "aquarius": ("AQUARIUS", "DALV"), "wolf": ("WOLF KING", "BO'RI SHOH"), "ghost": ("GHOST SHIP", "SHARPA KEMA"),
     "vip_end": ("Unlock the legend", "Afsonani oching"), "end": ("Challenge players worldwide", "Butun dunyo bilan bellashing"),
     # the five games added in December (v2 of the promo)
-    "newgames": ("5 NEW GAMES", "5 TA YANGI O'YIN"), "newgames_sub": ("Checkers · Magic Chess · Mafia · Air Hockey · Table Tennis", "Shashka · Sehrli shaxmat · Mafiya · Aeroxokkey · Stol tennisi"),
+    "newgames": ("5 NEW GAMES", "5 TA YANGI O'YIN"), "newgames_sub": ("Checkers · Magic Chess · Mafia · Air Hockey · Ludo", "Shashka · Sehrli shaxmat · Mafiya · Aeroxokkey · Ludo"),
     "sh": ("Checkers", "Shashka"), "sh_sub": ("Beat the bot or a friend online", "Botni yoki do'stingizni yenging"),
     "mc": ("Magic Chess 3D", "Sehrli shaxmat 3D"), "mc_sub": ("A spell on every capture", "Har bir yeyishda sehr"),
     "mf": ("Mafia", "Mafiya"), "mf_sub": ("Night falls. Who is the Mafia?", "Tun tushdi. Mafiya kim?"),
     "hk": ("Air Hockey", "Aeroxokkey"), "hk_sub": ("Fast, fierce, in 3D", "Tez, shiddatli, 3D"),
-    "tt": ("Table Tennis", "Stol tennisi"), "tt_sub": ("3D · real serves and spin", "3D · haqiqiy xizmat va aylanish"),
+    # v4 (Dec 19): Ludo (it took the table tennis's place on Dec 10), the world chat on Home, the ratings
+    "ld": ("Ludo", "Ludo"), "ld_sub": ("2 or 4 players · 6 modes", "2 yoki 4 kishi · 6 rejim"), "ld_win": ("Win with fireworks", "G'alaba mushaklar bilan"),
+    "wtick": ("World chat on the home screen", "Bosh sahifada dunyo chati"), "wtick_sub": ("See who is playing right now", "Kim o'ynayotganini darhol ko'ring"),
+    "rt": ("Weekly leaderboards", "Haftalik reytinglar"), "rt_sub": ("Prizes for the best every week", "Har hafta eng kuchlilarga sovrin"),
+    "rt_games": ("A leaderboard for every game", "Har bir o'yinga alohida reyting"), "rt_games_sub": ("Checkers · Chess · Mafia · Hockey · Ludo", "Shashka · Shaxmat · Mafiya · Xokkey · Ludo"),
+    "elo": ("Skill rating", "Mahorat reytingi"), "elo_sub": ("World and country · 7 games", "Jahon va davlat · 7 o'yin"), "new": ("NEW", "YANGI"),
     "online": ("Play with friends", "Do'stlar bilan o'ynang"),
     # v3: where the new games are
     "find_a": ("Home → Minigames", "Bosh sahifa → Mini o'yinlar"), "find_b": ("Scroll down", "Pastga suring"), "find_b_sub": ("Tap a card to play", "O'ynash uchun kartani bosing"),
 }
+NEWK = {"ld", "wtick", "rt_games", "elo"}   # captions of things added since the v3 video (Dec 5)
 def tx(k): return TXT[k][0 if LANG == "en" else 1]
 def chip_png(key, name, sub=None, big=False):
     text = tx(key); sub = tx(sub) if sub else None
@@ -49,6 +55,10 @@ def chip_png(key, name, sub=None, big=False):
     if sub:
         d.rounded_rectangle((cw / 2 - ws / 2, h + 16, cw / 2 + ws / 2, h + 78), radius=31, fill=(8, 10, 30, 215))
         d.text((cw / 2, h + 47), sub, font=fs, fill=(255, 255, 255, 255), anchor="mm")
+    if key in NEWK:   # a red NEW tag on the chip's top-left corner (the things added since the last video)
+        ft = F(34 if big else 28); tw = int(d.textlength(tx("new"), font=ft)) + 30; th = 50 if big else 42; tag = Image.new("RGBA", (tw + 8, th + 8), (0, 0, 0, 0)); dt = ImageDraw.Draw(tag)
+        dt.rounded_rectangle((4, 4, tw + 4, th + 4), radius=th // 2, fill=(226, 30, 60, 255), outline=(255, 255, 255, 255), width=3); dt.text((tw / 2 + 4, th / 2 + 4), tx("new"), font=ft, fill=(255, 255, 255, 255), anchor="mm")
+        tag = tag.rotate(8, resample=Image.BICUBIC, expand=True); pad = tag.height // 2; im2 = Image.new("RGBA", (cw + pad, ch + pad), (0, 0, 0, 0)); im2.alpha_composite(im, (pad, pad)); im2.alpha_composite(tag, (0, 0)); im, cw, ch = im2, cw + pad, ch + pad
     out = f"{WD}/chip_{name}.png"; im.save(out); return out, cw, ch
 def lower_png(key, name, tag=None):   # a lower-third for the VIP ad: a big name with a gold bar
     text = tx(key); f = F(120); d0 = ImageDraw.Draw(Image.new("RGBA", (10, 10))); w = int(d0.textlength(text, font=f)) + 120
@@ -74,6 +84,18 @@ def shot(src, ss, dur, speed=1.0, zoom=None, pre=0.0):
 def still(png, dur, zoom=(1.0, 1.06, 0.5, 0.5)):
     _n[0] += 1; out = f"{WD}/p{_n[0]:03d}.mp4"; n = int(round(dur * FPS)); z0, z1, ax, ay = zoom
     run(["ffmpeg", "-y", "-framerate", str(FPS), "-loop", "1", "-i", png, "-vf", f"scale={W*2}:{H*2}:flags=lanczos,zoompan=z='{z0}+({z1}-{z0})*on/{max(1, n - 1)}':x='(iw-iw/zoom)*{ax}':y='(ih-ih/zoom)*{ay}':d=1:s={W}x{H}:fps={FPS}", "-frames:v", str(n), *X_FAST, out]); return out, dur
+_strike = []
+def strike():   # the webm second of the cue's strike in the "gift" recording: the first frame after the "ready" mark where much of the table moves at once (the balls of the rack); STRIKE=<s> overrides
+    if os.environ.get("STRIKE"): return float(os.environ["STRIKE"])
+    if _strike: return _strike[0]
+    lo = META["gift"]["marks"]["ready"]; w, h = 192, 108
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{lo:.2f}", "-t", "3", "-i", V("gift"), "-vf", f"fps=60,scale={w}:{h},format=gray", "-f", "rawvideo", "-"], capture_output=True).stdout
+    fr = [raw[i:i + w * h] for i in range(0, len(raw) - w * h + 1, w * h)]; best = None
+    for i in range(1, len(fr)):
+        a, b = fr[i - 1], fr[i]; moved = sum(1 for j in range(0, w * h, 3) if abs(a[j] - b[j]) > 24)   # (the cue's slide moves a thin strip; the struck rack moves many spots)
+        if moved > 40: best = lo + (i - 1) / 60; break
+    if best is None: raise SystemExit("strike: no strike found in the gift recording, set STRIKE=<s>")
+    _strike.append(best); print("strike at", round(best, 3), "s of gift.webm"); return best
 def sc(scene, mark, off=0.0):   # a time in a recorded scene: the mark + an offset
     return META[scene]["marks"][mark] + off
 def rec(scene, mark, off, dur, speed=1.0, zoom=None, pre=0.0): return shot(META[scene]["file"], sc(scene, mark, off), dur, speed, zoom, pre)
@@ -93,9 +115,9 @@ def overlay_chips(seg, name, items):
     run(cmd + ["-filter_complex", ";".join(flt), "-map", last, "-t", f"{dur:.2f}", "-r", str(FPS), *X_FAST, out]); return out, dur
 def seg(name, pieces, chips=(), lows=()):
     s = concat(pieces, name) if len(pieces) > 1 else pieces[0]; items = []
-    for key, a, b, *o in chips:   # (key, t_in, t_out[, sub_key[, position: 'bottom' (default, small) | 'left' (small, top-left, for games that use the bottom) | 'top' | 'mid' | 'low' (big, centre / lower third)]])
+    for key, a, b, *o in chips:   # (key, t_in, t_out[, sub_key[, position: 'bottom' (default, small) | 'left' (small, top-left, for games that use the bottom) | 'lmid' (small, middle left: Ludo's player cards fill the corners) | 'top' | 'mid' | 'low' (big, centre / lower third)]])
         sub = o[0] if len(o) > 0 else None; pos = o[1] if len(o) > 1 else "bottom"; big = pos in ("top", "mid", "low")
-        png, w, h = chip_png(key, f"{name}_{key}", sub, big); y = {"bottom": H - h - 34, "top": 60, "mid": 330, "low": 700, "left": 190}[pos]; items.append((png, w, h, 40 if pos == "left" else (W - w) // 2, y, a, b))
+        png, w, h = chip_png(key, f"{name}_{key}", sub, big); y = {"bottom": H - h - 34, "top": 60, "mid": 330, "low": 700, "left": 190, "lmid": 560}[pos]; items.append((png, w, h, {"left": 40, "lmid": 20}.get(pos, (W - w) // 2), y, a, b))
     for key, a, b, tag in lows:
         png, w, h = lower_png(key, f"{name}_{key}", tag); items.append((png, w, h, 90, H - h - 90, a, b))
     return overlay_chips(s, name, items)
@@ -113,6 +135,16 @@ def vip_card(dur):   # "VIP CUES": a blurred, darkened page of the VIP window be
     d = ImageDraw.Draw(bg); sub = tx("vip_sub"); fs = F(58); wsub = d.textlength(sub, font=fs) + 100
     d.rounded_rectangle((W / 2 - wsub / 2, 640, W / 2 + wsub / 2, 730), radius=45, fill=(8, 10, 30, 215), outline=(255, 205, 90, 255), width=4); d.text((W / 2, 685), sub, font=fs, fill=(255, 255, 255, 255), anchor="mm")
     png = f"{WD}/vipcard.png"; bg.convert("RGB").save(png, quality=95); return still(png, dur, (1.0, 1.07, 0.5, 0.45))
+def title_card(dur, at):   # the opening title: the game's logo with a gold glow over a blurred, darkened Home screen (the "find" recording at webm second `at`), the "title_sub" line under it
+    frame = f"{WD}/titlebg.png"; run(["ffmpeg", "-y", "-ss", f"{at:.2f}", "-i", META["find"]["file"], "-frames:v", "1", frame])
+    bg = Image.open(frame).convert("RGB").resize((W, H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(18)); bg = Image.eval(bg, lambda v: int(v * 0.40)).convert("RGBA")
+    vg = Image.new("L", (W, H), 0); ImageDraw.Draw(vg).ellipse((-W * .25, -H * .35, W * 1.25, H * 1.35), fill=255); vg = vg.filter(ImageFilter.GaussianBlur(160)); bg = Image.composite(bg, Image.new("RGBA", (W, H), (0, 0, 0, 210)), vg)
+    lg = Image.open(ROOT + "/art/login_logo.webp").convert("RGBA"); wd = 1280; l = lg.resize((wd, round(lg.height * wd / lg.width)), Image.LANCZOS); pad = 100; cy = 450
+    big = Image.new("L", (l.width + 2 * pad, l.height + 2 * pad), 0); big.paste(l.split()[3], (pad, pad)); a = big.filter(ImageFilter.GaussianBlur(32)).point(lambda v: v * 0.85)
+    sh = Image.new("RGBA", big.size, (255, 186, 50, 0)); sh.putalpha(a); bg.alpha_composite(sh, (W // 2 - big.width // 2, cy - big.height // 2)); bg.alpha_composite(l, (W // 2 - l.width // 2, cy - l.height // 2))
+    d = ImageDraw.Draw(bg); sub = tx("title_sub"); fs = F(60); wsub = d.textlength(sub, font=fs) + 110; y = cy + l.height // 2 + 120
+    d.rounded_rectangle((W / 2 - wsub / 2, y - 48, W / 2 + wsub / 2, y + 48), radius=48, fill=(8, 10, 30, 215), outline=(255, 205, 90, 255), width=4); d.text((W / 2, y), sub, font=fs, fill=(255, 255, 255, 255), anchor="mm")
+    png = f"{WD}/title.png"; bg.convert("RGB").save(png, quality=95); return still(png, dur, (1.0, 1.08, 0.5, 0.45))
 def endcard(dur):
     R = ROOT + "/art/"; bg = Image.open(R + "login_bg_istanbul.webp").convert("RGB"); lg = Image.open(R + "login_logo.webp").convert("RGBA")
     k = max(W / bg.width, H / bg.height); bg = bg.resize((round(bg.width * k), round(bg.height * k)), Image.LANCZOS)

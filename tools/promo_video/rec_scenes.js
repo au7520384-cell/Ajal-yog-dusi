@@ -1,5 +1,5 @@
 // The 1-minute promo video, part 1: records the live scenes of the real game (1920x1080) against the repo server with a cast of demo players (local accounts, not real people).
-//   SP=<scratch dir> REC=1 node tools/promo_video/rec_scenes.js lobby club world gift shop vip find shashka wizard mafia hockey tennis ...      (no REC: screenshots only, saved to $SP/pv/shot_<scene>_<name>.png)
+//   SP=<scratch dir> REC=1 [FLAGS_DIR=<flag-icons 4x3 SVGs>] node tools/promo_video/rec_scenes.js gift find shashka wizard mafia hockey ludo ratings lobby world club shop vip   (v4; "tennis" is the old table tennis scene: the game no longer has it)      (no REC: screenshots only, saved to $SP/pv/shot_<scene>_<name>.png)
 // Every scene writes $SP/pv/<scene>.webm and its marks (seconds from the start of the video) into $SP/pv/meta.json; build_full.py cuts the pieces.
 const L = require('./lib'), { sleep, CAST, http, Bot, chromium } = L, fs = require('fs'), os = require('os'), path = require('path');
 const SP = process.env.SP, OUT = SP + '/pv', REC = !!process.env.REC, PORT = +process.env.PORT || 8340, base = `http://localhost:${PORT}`;
@@ -176,15 +176,17 @@ const SCENES = {
   // WHERE the five games are (Dec 5, the owner: "the video does not show where these five games are"): Home -> the "Play Minigames" card -> the Minigames screen -> scroll down -> the row of the five cards -> a tap on each card.
   // marks: home, tapMini (the press), mini (the screen is there), scrolled (the row is in view), then for every game g: hover_<g> (the finger is on the card), tap_<g> (the press), after_<g> (its window is open); end
   async find(S) {
+    const say = (c, t) => http(base, c.acct, '/api/world/send', { text: t }).catch(e => console.log('world', e.message));   // (v4: the home screen shows the world chat's newest line next to the globe key)
+    await say(CAST[2], 'GG! What a final last night 👏'); await sleep(400); await say(CAST[1], 'Anyone up for Ludo? 🎲');
     const { ctx, p, t0 } = await S.stage({ video: REC ? OUT + '/v_find' : null, tap: true, ...NEWVP }), mark = () => +((Date.now() - t0) / 1000).toFixed(2), marks = {}, shot = async n => { if (!REC) await S.shot(p, 'find', n); };   // (the video starts ~0.3 s before t0: the cuts add that)
-    await homeReady(p); await clean(p); await sleep(1800); marks.home = mark(); await shot('home');
+    await homeReady(p); await clean(p); await sleep(1200); await say(CAST[0], 'Salom hammaga! Turnirga qo\'shiling 🏆'); await sleep(4300); marks.home = mark(); await shot('home');
     let [x, y] = await centre(p, '#tMini'); await fingerTo(p, x, y, 900); await sleep(150); marks.tapMini = mark(); await p.mouse.down(); await sleep(110); await p.mouse.up();
     await sleep(1500); marks.mini = mark(); await shot('mini');
     // a swipe up at the right edge of the screen (no card there) while the list scrolls down to the new row
     await fingerTo(p, 1810, 900, 500); await sleep(120); marks.swipe0 = mark(); await p.mouse.down();
     const scrolled = autoScroll(p, '#mini', 1, 1300); await Promise.all([scrolled, p.evaluate(() => window.__glide(1810, 420, 1300))]); await p.mouse.move(1810, 420);
     await p.mouse.up(); marks.swipe1 = mark(); await sleep(700); await shot('scrolled');
-    for (const [g, sel] of [['shashka', '#miniRow5 .mr-pan[data-g="shashka"]'], ['wizard', '#miniRow5 .mr-pan[data-g="magic"]'], ['mafia', '#miniRow5 .mr-pan[data-g="mafia"]'], ['hockey', '#miniRow5 .mr-pan[data-hk="air"]'], ['tennis', '#miniRow5 .mr-pan[data-hk="tt"]']]) {
+    for (const [g, sel] of [['shashka', '#miniRow5 .mr-pan[data-g="shashka"]'], ['wizard', '#miniRow5 .mr-pan[data-g="magic"]'], ['mafia', '#miniRow5 .mr-pan[data-g="mafia"]'], ['hockey', '#miniRow5 .mr-pan[data-hk="air"]'], ['ludo', '#miniRow5 .mr-pan[data-hk="ludo"]']]) {   // (Dec 10: Ludo took the table tennis's card)
       [x, y] = await centre(p, sel, 0.45); await fingerTo(p, x, y, 520); await sleep(60); marks['hover_' + g] = mark(); await sleep(220); marks['tap_' + g] = mark(); await p.mouse.down(); await sleep(110); await p.mouse.up();
       await sleep(1000); marks['after_' + g] = mark(); await shot('after_' + g);
       await p.evaluate(() => { document.getElementById('modal').classList.remove('on'); }); await sleep(700);
@@ -267,6 +269,50 @@ const SCENES = {
     }
     await sleep(1200); marks.end = mark(); await S.shot(p, 'hockey', 'end'); await S.finish(ctx, 'hockey', marks);
   },
+  // ---- v4 (Dec 19, the owner: "the ratings must be shown, the new things must be shown"): the rating boards (filled by lib.js seedRatings) and Ludo (it took the table tennis's place on Dec 10)
+  // the ratings: this week's world board (billiard), a slow scroll, the boards of three table games (their tabs pressed by the finger), then the Skill rating (Elo) of 8-ball, Magic Chess and Ludo
+  // marks: world, world_end, g_<game> (its board is there), elo, e_<game>, end
+  async ratings(S) {
+    const { ctx, p, t0 } = await S.stage({ video: REC ? OUT + '/v_ratings' : null, tap: true, profile: L.hostProfile({ eloIntro: 1 }) }), mark = () => +((Date.now() - t0) / 1000).toFixed(2), marks = {};
+    const press = async (sel, ms = 520) => { const [x, y] = await centre(p, sel); await fingerTo(p, x, y, ms); await sleep(80); await p.mouse.down(); await sleep(110); await p.mouse.up(); };
+    await homeReady(p); await clean(p); await sleep(800); marks.start = mark();
+    await p.evaluate(() => go('leader')); await p.waitForFunction(() => document.querySelectorAll('#lbList .lbr').length > 8, null, { timeout: 20000 }); await sleep(900); marks.world = mark(); await S.shot(p, 'ratings', 'world');
+    await autoScroll(p, '#leader', 0.45, 2600); await sleep(500); marks.world_end = mark(); await S.shot(p, 'ratings', 'world_end'); await autoScroll(p, '#leader', -1, 600);
+    for (const g of ['shashka', 'magic', 'ludo']) {
+      await press(`#lbGames .gch[data-g="${g}"]`); await p.waitForFunction(() => document.querySelectorAll('#lbList .lbr').length > 8, null, { timeout: 20000 }).catch(() => {}); await sleep(900); marks['g_' + g] = mark(); await S.shot(p, 'ratings', 'g_' + g);
+    }
+    await press('#lbEloTab', 650); await p.waitForFunction(() => document.querySelectorAll('#eloList > *').length > 8, null, { timeout: 20000 }).catch(() => {}); await sleep(1200); marks.elo = mark(); await S.shot(p, 'ratings', 'elo');
+    for (const g of ['eight', 'magic']) {   // (the Skill rating opens on the game of the weekly tab that was on: Ludo)
+      await press(`#eloGames .gch[data-eg="${g}"]`); await sleep(1800); marks['e_' + g] = mark(); await S.shot(p, 'ratings', 'e_' + g);
+    }
+    await sleep(600); marks.end = mark(); await S.finish(ctx, 'ratings', marks);
+  },
+  // Ludo: the finger presses the Ludo card, the owner's mode window, then a 4-player game against the bots (my dice and moves tapped by the finger), and the win show (fireworks) at the end
+  // marks: modes, board, m<n> (my n-th move), win, end
+  async ludo(S) {
+    const { ctx, p, t0 } = await S.stage({ video: REC ? OUT + '/v_ludo' : null, tap: true, ...NEWVP }), mark = () => +((Date.now() - t0) / 1000).toFixed(2), marks = {};
+    await homeReady(p); await clean(p); await sleep(600); marks.start = mark();
+    await p.evaluate(() => { toMenu('mini'); ldPick(); }); await sleep(1600); marks.modes = mark(); await S.shot(p, 'ludo', 'modes');
+    await p.evaluate(() => { document.getElementById('modal').classList.remove('on'); ldGo({ mode: 'bot', n: 4, gm: 'classic' });
+      LDU.G.tok = [[8, 21, -1, 54], [3, 30, -1, -1], [14, 40, 6, -1], [25, 47, -1, -1]]; LDU.disp = null; });   // (a game already under way: a fresh board has every token in its yard, and a 30 s clip of the bots' turns would hardly move them)
+    await sleep(2600); marks.board = mark(); await S.shot(p, 'ludo', 'board');
+    const tap = async (x, y) => { await fingerTo(p, x, y, 380); await sleep(60); await p.mouse.down(); await sleep(90); await p.mouse.up(); };
+    const state = () => p.evaluate(() => { const G = LDU.G; if (!G) return null; const d = document.getElementById('ldDice').getBoundingClientRect();
+      const tokAt = t => { const s = G.turn, [x, y] = ldXY(G, s, G.tok[s][t], t), [gx, gy] = ldRot(x, y - 0.15, LDU.rot), r = LDU.cv.getBoundingClientRect(), c = (LDU.S / LDU.dpr) / 15; return [r.left + LDU.bx + gx * c, r.top + LDU.by + gy * c]; };
+      return { on: LDU.on, phase: G.phase, over: !!G.over, mine: ldMine(G.turn), busy: !!(LDU.anim || LDU.sent || LDU.rolling || LDU.pumping || LDU.q.length), hl: LDU.hl.slice(), dice: [d.left + d.width / 2, d.top + d.height / 2, d.width > 10], pos: LDU.hl.map(tokAt) }; });
+    let n = 0;
+    while (mark() - marks.board < +(process.env.LD_SECS || 30)) {
+      const s = await state(); if (!s || !s.on || s.over) break;
+      if (s.mine && !s.busy) {
+        if (s.phase === 'roll' && s.dice[2]) await tap(s.dice[0], s.dice[1]);
+        else if (s.phase === 'move' && s.hl.length && s.pos.length) { const [x, y] = s.pos[s.hl.length - 1]; await tap(x, y); n++; marks['m' + n] = mark(); if (n % 4 === 0) await S.shot(p, 'ludo', 'm' + n); }
+      }
+      await sleep(200);
+    }
+    await sleep(800);   // the end of a longer game: I win (the page's own end and win show, the way a real last token ends it)
+    await p.evaluate(() => { const G = LDU.G; if (!G.over) { ldWin(G, 0, 'home'); } ldFinish(); }); marks.win = mark(); await sleep(1500); await S.shot(p, 'ludo', 'win'); await sleep(4500); await S.shot(p, 'ludo', 'win2'); marks.end = mark();
+    console.log('ludo moves', n); await S.finish(ctx, 'ludo', marks);
+  },
   // table tennis (3D) against the bot: a tap tosses the ball, a second tap strikes it; my racket then meets every ball the way the bot's does (the game's own meeting point); marks: open, serve, rally<n> (the longest rally so far), end
   async tennis(S) {
     const { ctx, p, t0 } = await S.stage({ video: REC ? OUT + '/v_tennis' : null, ...NEWVP }), mark = () => +((Date.now() - t0) / 1000).toFixed(2), marks = {};
@@ -291,11 +337,12 @@ const SCENES = {
 };
 
 (async () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'b8promo-')), srv = await L.startServer(PORT, tmp);
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'b8promo-')); let srv = await L.startServer(PORT, tmp);
   try {
     await L.makeCast(base); const ASSETS_V = (await (await fetch(base + '/assets.json')).json()).v || '';
     const hr = await http(base, null, '/api/register', { name: 'Alex', avatar: 402, country: 'US' }); const host = { acct: { id: hr.id, token: hr.token } };
     await http(base, host.acct, '/api/sync', { name: 'Alex', avatar: 402, frame: 8, level: 14, country: 'US', wins: 80, games: 120 });
+    await L.stopServer(srv); L.seedRatings(tmp); srv = await L.startServer(PORT, tmp);   // (v4: the rating boards are filled with demo numbers, see lib.js seedRatings)
     const b = await launch(SP + '/pv/voice_3.wav');
     const S = { b, base, host, cast: CAST,
       assetsV: ASSETS_V, stage: o => L.stage(b, base, { acct: host.acct, assetsV: ASSETS_V, ...o }).then(async r => ({ ...r, t0: Date.now() })),

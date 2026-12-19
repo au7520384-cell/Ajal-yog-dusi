@@ -48,6 +48,10 @@ const hostProfile = (extra = {}) => JSON.stringify({
 });
 const stage = async (b, base, opts = {}) => {   // a recorded 1920x1080 page of the real game, signed in with its own account (opts.uvh: see below)
   const ctx = await b.newContext({ viewport: { width: 1920, height: 1080 }, locale: 'en-US', permissions: ['microphone'], ...(opts.video ? { recordVideo: { dir: opts.video, size: { width: 1920, height: 1080 } } } : {}) });
+  if (process.env.FLAGS_DIR) await ctx.route('https://flagcdn.com/**', r => {   // the flags come from flagcdn.com, which the recording machine may not reach: FLAGS_DIR = the 4x3 SVGs of the npm package flag-icons (MIT), else the page writes the emoji (letters in headless Chromium)
+    const cc = (r.request().url().match(/\/([a-z]{2})\.png/) || [])[1], f = cc && path.join(process.env.FLAGS_DIR, cc + '.svg');
+    return f && fs.existsSync(f) ? r.fulfill({ status: 200, contentType: 'image/svg+xml', body: fs.readFileSync(f) }) : r.abort();
+  });
   const p = await ctx.newPage(); p.on('pageerror', e => console.log('PAGEERROR', e.message.slice(0, 160)));
   await p.addInitScript(() => { window.__TB3_FORCE = true; });   // (table tennis: the game draws its real 3D bats only on a real GPU; this sandbox has software GL, which the page refuses by the renderer's name: the owner's bat, not the flat flag disc, must be in the video)
   await p.addInitScript(() => { if (/wizard-chess/.test(location.pathname)) window.__wcTest = true; });   // (the 3D chess hall hands its test hooks over: the recorder plays the moves through them)
@@ -82,4 +86,35 @@ const stage = async (b, base, opts = {}) => {   // a recorded 1920x1080 page of 
   await p.addStyleTag({ content: '#loginSplash,#boot,#hLegal' + (opts.toasts ? '' : ',#toasts') + '{display:none!important}' + (opts.css || '') }).catch(() => {});
   return { ctx, p };
 };
-module.exports = { ROOT, sleep, CAST, startServer, http, makeCast, Bot, hostProfile, stage, chromium };
+// the rating boards of the video (v4, Dec 19, the owner: "the ratings must be shown"): a local server has no matches, so its boards are empty. With the server STOPPED, its db.json gets
+// 13 more DEMO players (local accounts, invented names, not real people) and, for the cast, these extras and Alex: this week's billiard winnings (the weekly world board), this week's
+// counted wins of the five table games (their weekly boards) and a Skill rating (Elo) in every game with enough games to stand on its table. Alex stands 6th, so his own row shows.
+const EXTRA = [['Rustam', 401, 3, 999, 'UZ'], ['Carlos', 404, 5, 845, 'BR'], ['Aruzhan', 405, 2, 527, 'KZ'], ['Ivan', 406, 7, 312, 'RU'], ['Chloe', 407, 4, 238, 'FR'], ['Arjun', 408, 6, 176, 'IN'],
+  ['Min-jun', 410, 1, 143, 'KR'], ['Emma', 411, 8, 121, 'GB'], ['Ahmed', 415, 3, 97, 'EG'], ['Aziza', 416, 5, 88, 'UZ'], ['Lucas', 417, 2, 64, 'AR'], ['Yuki', 418, 6, 52, 'JP'], ['Bekzod', 419, 4, 41, 'UZ']];
+function seedRatings(dir) {
+  const file = path.join(dir, 'db.json'), db = JSON.parse(fs.readFileSync(file, 'utf8')), week = db.meta.state.week, now = Date.now(), day = Math.floor(now / 864e5);
+  const tpl = Object.values(db.users)[0], hex = n => [...Array(n)].map(() => '0123456789abcdef'[Math.random() * 16 | 0]).join('');
+  for (const [name, avatar, frame, level, country] of EXTRA) {
+    const id = hex(16), code = 'D' + hex(6).toUpperCase();
+    db.users[id] = { ...JSON.parse(JSON.stringify(tpl)), id, token: hex(48), code, name, avatar, frame, level, country, games: 200 + level, created: now - 864e5 * 40, lastSeen: now - 6e4 };
+    db.codes[code] = id;
+  }
+  // the order of the boards: the strongest first; Alex 6th on the billiard board
+  const byName = n => Object.values(db.users).find(u => u.name === n);
+  const ORDER = ['Rustam', 'Carlos', 'Dilshod', 'Mia', 'Kenji', 'Alex', 'Aruzhan', 'Ivan', 'Sofia', 'Omar', 'Chloe', 'Arjun', 'Lena', 'Min-jun', 'Emma', 'Jasur', 'Ahmed', 'Aziza', 'Lucas', 'Yuki', 'Bekzod'];
+  const GW = ['shashka', 'magic', 'mafia', 'hockey', 'ludo'], ELO = ['eight', 'nine', 'shashka', 'magic', 'mafia', 'hockey', 'ludo'], meta = db.meta.elo = { g: {}, c: {} };
+  const rot = (a, k) => a.slice(k).concat(a.slice(0, k));   // every game has other leaders
+  ORDER.forEach((n, i) => { const u = byName(n); if (!u) return; u.week = week; u.weekWon = Math.round((2480000 * Math.pow(0.84, i)) / 500) * 500; });
+  GW.forEach((g, gi) => rot(ORDER, gi * 3).forEach((n, i) => {
+    const u = byName(n); if (!u) return; const x = u.gw && u.gw.week === week ? u.gw : (u.gw = { week, w: {}, at: {}, vs: {} });
+    x.w[g] = Math.max(1, Math.round(46 * Math.pow(0.83, i))); x.at[g] = now - 36e5 * (i + 1);
+  }));
+  ELO.forEach((g, gi) => rot(ORDER, gi * 2).forEach((n, i) => {
+    const u = byName(n); if (!u) return; const r = Math.round(2340 - i * 52 - (i * 37 % 23)), nG = 24 + ((i * 53 + gi * 17) % 160), w = Math.round(nG * (0.74 - i * 0.012)), d = g === 'magic' || g === 'shashka' ? Math.round(nG * 0.06) : 0;
+    (u.elo = u.elo || {})[g] = { r, n: nG, w, l: nG - w - d, d, pk: r + 25 + (i % 4) * 11, at: now - 36e5 * (i + 2), h: [[day - 3, r - (18 + (i * 7) % 40) * (i % 5 === 3 ? -1 : 1)]] };
+    meta.g[g] = (meta.g[g] | 0) + nG; const c = meta.c[g] = meta.c[g] || {}; c[u.country] = (c[u.country] | 0) + nG;
+  }));
+  fs.writeFileSync(file, JSON.stringify(db));
+}
+const stopServer = srv => new Promise(r => { if (srv.exitCode !== null) return r(); srv.on('exit', r); srv.kill('SIGTERM'); });   // (SIGTERM: the server saves its data first)
+module.exports = { ROOT, sleep, CAST, startServer, stopServer, seedRatings, http, makeCast, Bot, hostProfile, stage, chromium };
