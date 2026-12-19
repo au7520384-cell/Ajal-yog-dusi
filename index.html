@@ -2063,6 +2063,11 @@ html.mh460 .ibmd .ibd-ban{height:23%}html.mh460 .ibmd h3{margin-top:.9cqw}
 #hLegal{position:absolute;left:0;right:0;bottom:1px;z-index:6;text-align:center;font:11px/14px system-ui,sans-serif;color:#9fb4d8;text-shadow:0 1px 2px #000;pointer-events:none}#hLegal a{color:#bcd2ff;text-decoration:underline;pointer-events:auto;padding:2px 3px}
 /* ---- the world chat (like Mobile Legends): the chat lines on the left, the lobbies that look for players on the right (the host's league, the table, the seats, Join); a small round button on the home screen; requests to join a lobby as a banner with ✓ / ✗ */
 .hwc{border-radius:50%;background:radial-gradient(circle at 40% 30%,#1e2e5acc,#0a1230cc);border:2px solid #ffd45a99;opacity:.78;box-shadow:0 3px 8px #0008}.hwc span{font-size:34px;line-height:1;display:block;filter:drop-shadow(0 2px 2px #000a)}.hwc:hover{opacity:1}
+.hwtk{display:none;overflow:hidden;text-align:left;border-radius:32px;background:rgba(8,18,40,.72);border:1px solid #ffd45a55;box-shadow:0 3px 8px #0006;color:#fff}.hwtk.on{display:block}
+.hwtk .tkl{position:absolute;left:20px;right:16px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;gap:3px;transition:transform .35s ease,opacity .35s ease}.hwtk .tkl.in{transform:translateY(70%);opacity:0}.hwtk .tkl.out{transform:translateY(-70%);opacity:0}
+.hwtk .tkh{display:flex;align-items:center;gap:8px;min-width:0;font:800 21px/1.1 var(--fh);color:#ffd45a;white-space:nowrap;text-shadow:0 1px 2px #000}.hwtk .tkh b{overflow:hidden;text-overflow:ellipsis}.hwtk .tkh img.flag{border-radius:3px;flex:none}
+.hwtk .tkx{font-weight:700;font-size:25px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #000}.hwtk .tkx .stkimg{width:34px;height:34px;object-fit:contain;display:inline-block;animation:none}
+.hwc.ping{animation:hwcPing .9s ease-out}@keyframes hwcPing{0%{box-shadow:0 0 0 0 #ffd45acc;opacity:1}100%{box-shadow:0 0 0 22px #ffd45a00}}
 #wChat{position:fixed;inset:0;z-index:39;background:#000b;display:none;align-items:center;justify-content:center;zoom:var(--uiz,1)}#wChat.on{display:flex}
 .wcp{display:flex;flex-direction:column;width:min(98vw,1000px);height:min(calc(100% - 14px),520px);background:linear-gradient(#0e1b3d,#08112a);border:2px solid #3b5ba8;border-radius:16px;box-shadow:0 10px 40px #000c;overflow:hidden}
 .wtop{display:flex;align-items:center;gap:8px;padding:6px 10px;background:linear-gradient(#1a2f64,#10204a);border-bottom:1px solid #3b5ba8;color:#fff;font-size:17px;flex:none}.wtop small{font-size:12px;font-weight:400;opacity:.7}.wtop button{margin-left:auto;width:30px;height:30px;border-radius:50%;border:0;background:#c0392b;color:#fff;cursor:pointer;font-size:15px;padding:0}
@@ -2436,6 +2441,7 @@ width:calc(40px / var(--uiz,1))!important;height:calc(33px / var(--uiz,1))!impor
 <button class="hbt hbt-gold hbt-rw hbt-top" data-go="rewards" style="left:56px;top:4px"><img data-img="chest" alt=""><b>Sovg'alar yo'li</b><em id="hRwLeft"></em><i class="dot" id="dotRw" style="display:none">!</i></button>
 <button class="hs" data-go="inbox" style="left:186px;top:14px;width:76px;height:72px" title="Xat qutisi"><i class="dot" id="dotMail" style="display:none;top:-6px;right:-6px"></i></button>
 <button class="hs hwc" id="hWorld" style="left:65px;top:458px;width:64px;height:64px" title="Dunyo chati"><span>🌐</span></button>
+<button class="hs hwtk" id="hWTick" style="left:138px;top:458px;width:372px;height:64px"></button>
 <div class="honline" id="hOnline"><i></i><span id="hOnlineN"></span></div>
 <img class="hpassart" data-img="rk_banner" alt="" style="left:1478px;top:0;width:336px;height:153.0px">
 <button class="hs" data-go="passScr" style="left:1478px;top:0;width:336px;height:153.0px"><i class="dot" id="dotPass2" style="display:none;top:-6px;left:-6px;right:auto"></i></button>
@@ -14842,6 +14848,7 @@ const r = await Net.api("/api/world" + (last && !first ? "?after=" + last : ""))
 if (first) msgs = [];
 let fresh = add(r.msgs) || failed; failed = false; const before = JSON.stringify(lobs); trOn = !!r.tr; last = Math.max(last, r.last | 0); online = r.online | 0; muted = !!r.muted; lobs = r.lobbies || [];
 if (r.from) { const n0 = msgs.length; msgs = msgs.filter(x => x.id >= r.from); if (msgs.length !== n0) fresh = true; }   // a line lives one hour on the server: an open window drops what is gone there (by id, not by the phone's clock)
+if (first) tkList = []; tkFeed(r.msgs, r.from | 0); tkLast = Math.max(tkLast, r.last | 0);   // (the home screen's ticker shows what the open room shows)
 if (isOpen()) { if (fresh || first) draw(!first); else { $("wChatN").textContent = online ? `· ${T("Onlayn")}: ${fmt(online)}` : ""; if (JSON.stringify(lobs) !== before) drawLobs(); } }
 } catch (e) { failed = true; if (first && isOpen()) { $("wChatLog").innerHTML = `<p class="muted">📡 ${T("Server bilan aloqa yo'q. Internetni tekshiring.")}</p>`; } }
 busy = false;
@@ -14860,7 +14867,7 @@ toast(c === "muted" ? "🔇" : "⚠️", c === "muted" ? T("Siz vaqtincha yoza o
 };
 async function send(body) {
 if (performance.now() - lastSent < 1000) return false; lastSent = performance.now();
-try { await Net.ensure(); const r = await Net.api("/api/world/send", body); if (r.msg && add([r.msg])) { last = Math.max(last, r.msg.id); draw(); } return true; }
+try { await Net.ensure(); const r = await Net.api("/api/world/send", body); if (r.msg && add([r.msg])) { last = Math.max(last, r.msg.id); draw(); } if (r.msg) tkFeed([r.msg]); return true; }
 catch (e) { err(e); return false; }
 }
 function sendText(txt) { const v = String(txt || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 100); if (!v) return false; send({text: v}); return true; }
@@ -14932,9 +14939,48 @@ const m = msgs.find(x => x.id === mid); if (!m || uid === mine) return;
 const bl = blocked(), isB = bl.has(uid);
 openModal({icon: "", title: pname(m.name), text: `${lgName(m.league)} · ${T("Daraja")} ${m.level | 0}`, extra: `<div style="text-align:center">${avHTML(normAv(m.avatar | 0), m.frame | 0, 64)}</div>`,
 buttons: [{label: "⚠️ " + T("Shikoyat qilish"), cls: "orange", fn: () => { Net.api("/api/world/report", {mid}).catch(() => {}); toast("⚠️", T("Shikoyat yuborildi"), T("Dunyo chati")); }},
-{label: isB ? T("Blokdan chiqarish") : "🚫 " + T("Bloklash"), cls: "red", fn: () => { const set = blocked(); if (isB) set.delete(uid); else set.add(uid); profile.wblock = [...set].slice(-200); save(); draw(true); toast(isB ? "✅" : "🚫", T(isB ? "Blokdan chiqarildi" : "Bloklandi"), pname(m.name)); }},
+{label: isB ? T("Blokdan chiqarish") : "🚫 " + T("Bloklash"), cls: "red", fn: () => { const set = blocked(); if (isB) set.delete(uid); else set.add(uid); profile.wblock = [...set].slice(-200); save(); draw(true); tkDraw(); toast(isB ? "✅" : "🚫", T(isB ? "Blokdan chiqarildi" : "Bloklandi"), pname(m.name)); }},
 {label: T("Yopish"), cls: "gray", fn: () => {}}]});
 }
+// ---- the ticker on the home screen (the owner, Dec 19, with a Mobile Legends screenshot: "in ML you see who is writing in the world chat, it changes whenever somebody writes; in ours you don't"):
+// the newest line of the room (flag, name, text or sticker) next to the 🌐 key, live: a new line slides in and the key flashes; a tap opens the room. Lines of blocked players are skipped,
+// a line leaves with the room's hour (r.from). The phone asks the server only while the home screen is really in front (no window over the 🌐 key, the page visible, not in a match),
+// every 4 s; ?tick=1 lets a new server skip the lobby list (an old one ignores it and answers the same lines).
+let tkList = [], tkLast = 0, tkShown = 0, tkBusy = false, tkWait = 0;
+function tkVisible() {
+const h = $("hWorld"); if (NO_WORLD || !h || mode !== "menu" || document.hidden || isOpen() || !$("home").classList.contains("on")) return false;
+const r = h.getBoundingClientRect(); if (r.width < 4) return false;
+const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!(e && h.contains(e));
+}
+function tkFeed(list, from) {
+for (const m of list || []) if (m && (m.kind === "text" || m.kind === "sticker") && !tkList.some(x => x.id === m.id)) tkList.push(m);
+tkList.sort((a, b) => a.id - b.id); if (from) tkList = tkList.filter(x => x.id >= from); while (tkList.length > 30) tkList.shift();
+tkDraw();
+}
+function tkDraw() {
+const el = $("hWTick"); if (!el) return;
+const bl = blocked(), m = [...tkList].reverse().find(x => !bl.has(x.uid));
+if (!m || NO_WORLD) { el.classList.remove("on"); el.innerHTML = ""; tkShown = 0; return; }
+if (m.id === tkShown) return;
+const fresh = !!tkShown; tkShown = m.id;
+const ln = document.createElement("div"); ln.className = "tkl" + (fresh ? " in" : ""); ln.dataset.id = m.id;
+ln.innerHTML = `<div class="tkh">${m.country ? flagHTML(m.country, 18) : ""}<b>${esc(pname(m.name))}</b></div><div class="tkx">${m.kind === "sticker" ? stkHTML(m.text) : esc(m.text)}</div>`;
+el.querySelectorAll(".tkl").forEach(o => { o.classList.add("out"); setTimeout(() => o.remove(), 400); });
+el.appendChild(ln); el.classList.add("on");
+if (fresh) { void ln.offsetWidth; ln.classList.remove("in"); const h = $("hWorld"); h.classList.remove("ping"); void h.offsetWidth; h.classList.add("ping"); }
+}
+async function tkPoll() {
+if (tkBusy || Date.now() < tkWait || !tkVisible()) return; tkBusy = true;
+try {
+await Net.ensure();
+const r = await Net.api("/api/world?tick=1" + (tkLast ? "&after=" + tkLast : ""));
+if ((r.last | 0) < tkLast) { tkList = []; tkLast = 0; tkDraw(); }   // the server started again (its line numbers begin from 1): ask for its newest lines next time
+else { tkLast = Math.max(tkLast, r.last | 0); tkFeed(r.msgs, r.from | 0); }
+} catch (e) { tkWait = Date.now() + 20000; }   // (no server / no internet: try again later, quietly)
+tkBusy = false;
+}
+setInterval(tkPoll, 4000); setTimeout(tkPoll, 1500);
+$("hWTick").onclick = () => { try { Snd.click(); } catch (e) {} open(); };
 $("wChatX").onclick = close;
 box().addEventListener("click", e => { if (e.target === box()) close(); });   // a tap on the dark side closes it
 $("hWorld").onclick = () => { try { Snd.click(); } catch (e) {} isOpen() ? close() : open(); };

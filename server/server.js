@@ -3688,7 +3688,8 @@ Object.assign(routes, {
   "GET /api/world"(req, u) {   // ?after=<id>: what came since (no id: the last 40)
     if (!ubucket(u.id, "wpoll", 12, 6000)) return [429, {error: "slow down"}];
     worldPrune();
-    const after = int(new URL(req.url, "http://x").searchParams.get("after"), 1e12), list = after ? WORLD.filter(m => m.id > after) : WORLD.slice(-40);
+    const sp = new URL(req.url, "http://x").searchParams, after = int(sp.get("after"), 1e12), list = after ? WORLD.filter(m => m.id > after) : WORLD.slice(-40);
+    if (sp.get("tick")) return {msgs: list.slice(-10).map(worldPub), last: worldSeq, from: WORLD.length ? WORLD[0].id : worldSeq + 1, online: clients.size};   // the home screen's ticker (Dec 19): only the newest lines, no lobby list
     return {tr: !!TRANSLATE_KEY, msgs: list.slice(-60).map(worldPub), lobbies: worldLobbies(), last: worldSeq, from: WORLD.length ? WORLD[0].id : worldSeq + 1, online: clients.size, muted: muted(u)};   // (from: the oldest line still alive: an open window drops what is older)
   },
   async "POST /api/world/translate"(req, u) {   // {id, to}: the line's text in the reader's language: {ok, t, src} or {ok, same}

@@ -11,8 +11,8 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "b8frc-")), errs = [];
   const srv = spawn("node", [path.join(ROOT, "server", "server.js")], { env: { ...process.env, PORT: String(P), DATA_DIR: tmp }, stdio: "ignore" }); await sleep(2500);
   const b = await chromium.launch();
-  const mk = async (nm, cc) => {
-    const ctx = await b.newContext({ viewport: { width: 915, height: 412 }, locale: cc ? "en-US" : "en", timezoneId: cc ? undefined : "Etc/UTC", serviceWorkers: "block" }), p = await ctx.newPage();
+  const mk = async (nm, cc, tz) => {
+    const ctx = await b.newContext({ viewport: { width: 915, height: 412 }, locale: cc ? "en-US" : "en", timezoneId: tz || (cc ? undefined : "Etc/UTC"), serviceWorkers: "block" }), p = await ctx.newPage();
     p.on("pageerror", e => errs.push(nm + ": " + e.message.slice(0, 200)));
     await p.route(/flagcdn\.com/, r => r.fulfill({ status: 200, contentType: "image/png", body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64") }));
     await p.addInitScript(([n, c]) => { localStorage.setItem("b8_hd", "off"); if (!localStorage.getItem("billiard8v2")) localStorage.setItem("billiard8v2", JSON.stringify({ name: n, tutDone: true, games: 60, lang: "en", genderAsked: true, gender: "m", coins: 5000000, country: c, countryManual: !!c })); }, [nm, cc]);
@@ -47,6 +47,18 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     ok(alpha && alpha.flags[0] === "uz.png" && /Uzbekistan/i.test(alpha.t), "Beta's Friends tab shows Alpha's flag and Uzbekistan", rb);
     const gf = await A.evaluate(() => [...document.querySelectorAll("#gfList .frow")].map(r => ({ t: r.innerText.replace(/\s+/g, " ").trim(), f: [...r.querySelectorAll("img.flag")].map(i => i.src.replace(/.*\//, "")) })));
     ok(gf.some(r => /Beta/.test(r.t) && r.f.includes("tr.png")), "the Gifts tab shows the flag too", gf);
+    // "in Friends everyone has the Uzbek flag" (the owner, Dec 19): a friend's flag is HIS OWN country, found from HIS phone's clock,
+    // never the viewer's. Delta's phone is set to Tokyo, Echo's to Moscow; neither chose a country by hand, and Alpha (who views them) is from Uzbekistan.
+    const D = await mk("Delta", "", "Asia/Tokyo"), E = await mk("Echo", "", "Europe/Moscow");
+    const own = await Promise.all([D, E].map(p => p.evaluate(() => [profile.country, !!profile.countryManual])));
+    ok(own[0][0] === "JP" && own[1][0] === "RU" && !own[0][1] && !own[1][1], "each phone finds its own country from its clock (Tokyo -> JP, Moscow -> RU), not chosen by hand", own);
+    for (const p of [D, E]) await p.evaluate(id => Net.api("/api/friends/request", { id }), aId);
+    for (const p of [D, E]) { const id = await p.evaluate(() => Net.acct.id); await A.evaluate(i => Net.api("/api/friends/respond", { id: i, accept: true }), id); }
+    await A.evaluate(() => loadFriends()); await sleep(2000);
+    const ra2 = await rows(A), delta = ra2.find(r => /Delta/.test(r.t)), echo = ra2.find(r => /Echo/.test(r.t));
+    ok(delta && delta.flags[0] === "jp.png" && /Japan/.test(delta.t), "Alpha (Uzbekistan) sees Delta with Japan's flag, not his own", delta);
+    ok(echo && echo.flags[0] === "ru.png" && /Russia/.test(echo.t), "...and Echo with Russia's flag", echo);
+    ok(!ra2.filter(r => !/Alpha/.test(r.t)).some(r => r.flags.includes("uz.png")), "no friend of Alpha gets the Uzbek flag (none of them is from Uzbekistan)", ra2);
     // the row still fits: the name line does not push the buttons out of the row
     await A.evaluate(() => { document.querySelector('[data-ft="fr"]') && document.querySelector('[data-ft="fr"]').click(); }); await sleep(300);
     const fit = await A.evaluate(() => [...document.querySelectorAll("#frList .frow")].map(r => { const rr = r.getBoundingClientRect(), b = r.querySelector(".frb").getBoundingClientRect(); return { inside: b.right <= rr.right + 1 && b.left >= rr.left, h: Math.round(rr.height) }; }));
