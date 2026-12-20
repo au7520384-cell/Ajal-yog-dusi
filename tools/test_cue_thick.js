@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // The thickness of the illustrated cues:  node tools/test_cue_thick.js        (about 40 s)
+// (Dec 20 (2): the 10 animated cues an_* are the owner's pictures too, CUE_ART5: their picture is held to the same thickness and length.)
 // The owner (Dec 17): the 29 glowing cues (nc_*) and the 13 cues of his card pictures (Fire ... Pulsar) were "too thick" next to Bronze ... Rainbow Opal (pc_*): "make them that size, the thickness
 // and the length". tools/slim_cues.py squeezed their pictures; cueArtHH() stretches them like a Bronze ... Opal picture. Checks, with the page's own drawCueStick():
 //  - in the shop (cueCanvas: L = 1076, wm = 3.3), on the table (L = 540, wm = 1) and on the power bar (L = 420, wm = 1.25): every new cue's body, at 10 / 30 / 50 / 70 / 90 % of its length,
@@ -42,12 +43,12 @@ print(json.dumps(out))`;
     await p.goto(`http://localhost:${P}/index.html`, { waitUntil: "commit" });
     await p.waitForFunction(() => typeof profile !== "undefined" && document.getElementById("home") && !document.getElementById("boot"), null, { timeout: 120000 }); await sleep(500);
     const r = await p.evaluate(async () => {
-      const ref = CUES.filter(c => /^pc_/.test(c.id) && c.art), nc = CUES.filter(c => c.nc && c.art), c4 = CUES.filter(c => c.pcard);
-      await Promise.all([...ref, ...nc, ...c4].map(c => { cueArtEl(c); return c._ae && c._ae._p; }));
+      const ref = CUES.filter(c => /^pc_/.test(c.id) && c.art), nc = CUES.filter(c => c.nc && c.art), c4 = CUES.filter(c => c.pcard), an = CUES.filter(c => /^an_\d$/.test(c.id) && c.art);
+      await Promise.all([...ref, ...nc, ...c4, ...an].map(c => { cueArtEl(c); return c._ae && c._ae._p; }));
       const U = [0.1, 0.3, 0.5, 0.7, 0.9], med = a => { const s = [...a].sort((p, q) => p - q); return s[s.length >> 1]; };
       const prof = (c, L, wm) => {   // drawn as the page draws it (tip at x = 0); thickness of the opaque body at U, and where the cue starts / ends
         const H = Math.ceil(cueArtHH(c, L, wm, L * cueArtEl(c).naturalHeight / cueArtEl(c).naturalWidth)) + 8, cv = document.createElement("canvas"); cv.width = L + 20; cv.height = H;
-        const g = cv.getContext("2d"); g.translate(10, H / 2); const glow = c.glow; c.glow = null; drawCueStick(g, L, c, wm); c.glow = glow;
+        const g = cv.getContext("2d"); g.translate(10, H / 2); const glow = c.glow, au = c.aura; c.glow = null; c.aura = null; drawCueStick(g, L, c, wm); c.glow = glow; c.aura = au;   // (an_*: the picture alone, without its animation)
         const d = g.getImageData(0, 0, cv.width, H).data, col = x => { let n = 0; for (let y = 0; y < H; y++) if (d[(y * cv.width + x) * 4 + 3] > 128) n++; return n; };
         let x0 = -1, x1 = -1; for (let x = 0; x < cv.width; x++) if (col(x)) { if (x0 < 0) x0 = x; x1 = x; }
         const at = u => { const a = []; for (let v = u - 0.04; v <= u + 0.04; v += 0.004) a.push(col(Math.round(10 + L * (1 - v)))); return med(a); };   // the body around u (an ornament ring or orb is narrower than the window)
@@ -56,7 +57,7 @@ print(json.dumps(out))`;
       const out = {}, all = [];
       for (const [where, L, wm] of [["shop", 1076, 3.3], ["table", 540, 1], ["bar", 420, 1.25]]) {
         const R = ref.map(c => prof(c, L, wm)), refTh = U.map((_, i) => med(R.map(q => q.th[i]))), refLen = med(R.map(q => q.len));
-        const rat = q => q.th.map((t, i) => t / refTh[i]), Q = [...nc, ...c4].map(c => [c.id, prof(c, L, wm)]), bad = [];
+        const rat = q => q.th.map((t, i) => t / refTh[i]), Q = [...nc, ...c4, ...an].map(c => [c.id, prof(c, L, wm)]), bad = [];
         const spread = R.map(rat).flat();   // how much Bronze ... Opal themselves differ from their median
         for (const [id, q] of Q) {
           const r = rat(q), mean = (r[0] + r[1] + r[2] + r[3]) / 4;
@@ -75,11 +76,11 @@ print(json.dumps(out))`;
         const glow = c.glow; c.glow = null; const bare = edge(cueCanvas(c)); c.glow = glow; const lit = edge(cueCanvas(c));
         if (bare > 8 || lit > 64) cut.push([c.id, bare, lit]);
       }
-      return { all, n: [ref.length, nc.length, c4.length], out, cut, core: [...nc, ...c4].every(c => c.artC === CUE_CORE), oldShop: ref.map(c => cueArtHH(c, 1076, 3.3, 1076 * cueArtEl(c).naturalHeight / cueArtEl(c).naturalWidth)) };
+      return { all, n: [ref.length, nc.length, c4.length, an.length], out, cut, core: [...nc, ...c4, ...an].every(c => c.artC === CUE_CORE), oldShop: ref.map(c => cueArtHH(c, 1076, 3.3, 1076 * cueArtEl(c).naturalHeight / cueArtEl(c).naturalWidth)) };
     });
     if (process.env.DUMP) console.log(r.all.map(x => x.join(" ")).join("\n"));
     for (const [w, v] of Object.entries(r.out)) console.log(`${w}: Bronze ... Opal ${v.refTh.join("/")} px at 10/30/50/70/90 % (each of them ${v.spread.join("-")} x their median); the new cues (median) x ${v.setMed.join("/")}`);
-    ok(r.n[0] === 12 && r.n[1] === 29 && r.n[2] === 13, "12 reference cues, 29 glowing cues, 13 card cues, all with their pictures", r.n);
+    ok(r.n[0] === 12 && r.n[1] === 29 && r.n[2] === 13 && r.n[3] === 10, "12 reference cues, 29 glowing cues, 13 card cues, 10 animated cues (an_*, Dec 20 (2): the owner's pictures), all with their pictures", r.n);
     ok(r.core, "every slimmed cue has c.artC = CUE_CORE");
     for (const [w, v] of Object.entries(r.out)) {
       ok(v.setMed.every((m, i) => i === 4 ? m >= 0.8 && m <= 1.1 : m >= 0.92 && m <= 1.1), `${w}: the new cues, taken together, are as thick as Bronze ... Opal all along (within 10 %; they were 1.4-1.7 times thicker)`, v.setMed);
