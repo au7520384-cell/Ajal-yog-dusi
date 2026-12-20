@@ -174,6 +174,17 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     ok(await p.evaluate(() => __ad.banN) === n0, "the plugin is told only what changes (not every 300 ms)", [n0, await p.evaluate(() => __ad.banN)]);
     await p.setViewportSize({ width: 900, height: 420 }); await sleep(1200);
     const b3 = await ban(); ok(b3.show && Math.abs(b3.w - b0.w) > 4, "the screen changes size: the banner is moved to the new strip", [b0, b3]);
+    // a computer (Dec 20, the owner: "bigger top-bar buttons, moved right to the 💎; if the banner fits up there, put it up there"): html.desk, the buttons 1.3x, next to the money plate
+    await p.setViewportSize({ width: 2560, height: 1440 }); await sleep(1500);
+    const big = await p.evaluate(() => { const nb = document.querySelector("#nav .navbtns").getBoundingClientRect(), m = document.querySelector("#nav .money").getBoundingClientRect(), pc = $("pchip").getBoundingClientRect(), n = $("nav").getBoundingClientRect(), b1 = document.querySelector("#nav .nb").getBoundingClientRect(), uz = parseFloat(document.documentElement.style.getPropertyValue("--uiz"));
+      return { desk: document.documentElement.classList.contains("desk"), bw: b1.width / uz, gapMoney: m.left - nb.right, pcRight: pc.right, nbLeft: nb.left, navTop: n.top, navBottom: n.bottom }; });
+    ok(big.desk && Math.abs(big.bw - 46 * 1.3) < 1 && big.gapMoney >= 0 && big.gapMoney < 20, "a big computer screen: the top bar's buttons are 1.3x bigger and stand right next to the money plate", big);
+    const b4 = await ban(); ok(b4.show && b4.x >= big.pcRight && b4.x + b4.w <= big.nbLeft && b4.y >= big.navTop - 1 && b4.y + b4.h <= big.navBottom + 1, "…and the banner fits in the top bar's gap: it is shown up there", [b4, big]);
+    await p.setViewportSize({ width: 1280, height: 800 }); await sleep(1500);
+    const b5 = await ban(), nb5 = await p.evaluate(() => $("nav").getBoundingClientRect().bottom);
+    ok(await p.evaluate(() => document.documentElement.classList.contains("desk")) && b5.show && b5.y >= nb5, "a 1280x800 computer: no room for 320 px in the top bar: the banner stays in the strip under it", [b5, nb5]);
+    await p.setViewportSize({ width: 1100, height: 520 }); await sleep(1200);
+    ok(await p.evaluate(() => !document.documentElement.classList.contains("desk") && document.querySelector("#nav .nb").getBoundingClientRect().width < 50), "a small window / a phone: the top bar is as it was", await p.evaluate(() => document.querySelector("#nav .nb").getBoundingClientRect().width));
     ok(errs.length === 0, "no page errors", errs);
     await p.context().close();
   } finally { srv.kill(); srv2.kill(); srv3.kill(); await b.close(); for (const d of [tmp, tmp2, tmp3]) fs.rmSync(d, { recursive: true, force: true }); }

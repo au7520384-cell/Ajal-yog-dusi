@@ -2143,6 +2143,7 @@ html.mh460 .ibmd .ibd-ban{height:23%}html.mh460 .ibmd h3{margin-top:.9cqw}
 #nav .iconbtn:hover{filter:brightness(1.15) drop-shadow(0 0 6px #ffb300aa)}
 #nav #fsBtn{background-image:var(--i-home_fs)!important;font-size:0}#nav #setBtn{background-image:var(--i-home_set)!important;font-size:0}
 #nav #langBtn{display:none!important}   /* (the mockup has the full-screen and settings keys only; the language is in Settings: its button still clicks the hidden one) */
+html.desk #nav .navbtns{zoom:1.3;margin:4px 0 0 auto!important;padding:0!important;align-self:flex-start}   /* a computer (html.desk, set in resize()): the six buttons 1.3x bigger, right next to the money plate (the owner, Dec 20: "make them bigger for the computer and move them right, to the 💎"); 50 px x 1.3 + 4 px = 69 px, the screens start at 72 */
 /*HOME_CARDS_CSS*/
 #tPlay{left:286.9px;top:191.4px;width:294.8px;height:209.2px;border-radius:39px}
 #tPlay>.hmci{left:-5.9px;top:-39.5px;width:306.6px;height:254.5px}
@@ -5727,6 +5728,7 @@ insL = I.l; insT = I.t;
 vw = (rotated ? innerHeight : innerWidth) - I.l - I.r; vh = (rotated ? innerWidth : innerHeight) - I.t - I.b;
 const small = Math.max(0.8, Math.min(1, vw / 700, vh / 340)), uiz = !rotated && vw >= 1400 && vh >= 760 ? Math.min(1.6, Math.min(vw / 1280, vh / 720)) : matchMedia("(pointer: coarse)").matches ? Math.max(0.62, small * 0.74) : small;   // a phone / tablet draws its menus 12% smaller than a computer would, so more of every list fits on the page (the owner: the menus are too big)   // big monitors scale the menus up; a small page (a phone in a narrow Telegram window, a Vivo Y31 ...) scales them down a little (never below 80%) instead of dropping or overlapping pieces
 for (const q of MQ) document.documentElement.classList.toggle(q.cls, (q.w ? vw : vh) / uiz <= q.v);
+document.documentElement.classList.toggle("desk", !rotated && vw / uiz >= 1200 && vh >= 600 && matchMedia("(any-pointer: fine)").matches);   // a computer (a mouse, a big window): the top bar's buttons are drawn bigger and stand next to the money plate (the owner, Dec 20: "bigger for the computer, move them right, to the 💎"); phones and tablets keep theirs
 const bs = document.body.style, inset = I.l || I.t || I.r || I.b;
 bs.width = rotated || inset ? vw + "px" : ""; bs.height = rotated || inset ? vh + "px" : "";
 if (rotated) { bs.left = bs.top = ""; bs.transform = inset ? `translate(${innerWidth - I.t}px, ${I.l}px) rotate(90deg)` : ""; }
@@ -13498,6 +13500,13 @@ if (adNP()) { setTimeout(appAdsInit, 5000); document.addEventListener("visibilit
 // (the same rule as the App open ad). The page looks every 300 ms and tells the plugin only what changed (an app without banner() is never asked).
 let hbanId = "", hbanKey = "", hbanBusy = false, hbanGone = false, hbanWait = 0;
 const HBAN_BG = new Set(["hbg", "hstage", "hShadeT", "hbgBlur", "hExtT", "home"]);
+function hbanZones() {   // where the banner may stand, best first, CSS px: on a computer the top bar's gap between the profile card and the buttons (the owner, Dec 20: "if the banner fits up there, put it up there"), else the free strip of the home screen
+  const home = $("home"); if (!home || !home.classList.contains("on")) return [];
+  const out = [], nav = $("nav"), pc = $("pchip"), nb = nav && nav.querySelector(".navbtns");
+  if (document.documentElement.classList.contains("desk") && nav && pc && nb) { const n = nav.getBoundingClientRect(), a = pc.getBoundingClientRect(), b = nb.getBoundingClientRect(); out.push({x: a.right + 8, y: n.top, w: b.left - a.right - 16, h: n.height}); }
+  const z = hbanZone(); if (z) out.push(z);
+  return out;
+}
 function hbanZone() {   // the free strip of the home screen, CSS px
   const home = $("home"); if (!home || !home.classList.contains("on")) return null;
   const nav = $("nav"), mail = home.querySelector('[data-go="inbox"]'), rw = home.querySelector(".hbt-rw"), pass = home.querySelector(".hpassart"), cards = [...home.querySelectorAll(".hmc .hmci")];
@@ -13518,8 +13527,8 @@ function hbanWant() {
   if (!hbanId || hbanGone || !Y8.app || !Y8.sdk || !Y8.adsReady || Y8.busy || document.hidden || profile.adfree || playBusy || appLoginBusy) return null;
   if (!profile.tutDone || (profile.games | 0) < 3) return null;
   if (mode !== "menu" || $("modal").classList.contains("on") || SHU.on || MCU.on || HK.on || LDU.on || MFX.on) return null;
-  const z = hbanZone(); if (!z || z.w < 324 || z.h < 54) return null;
-  return hbanFree(z) ? z : null;
+  for (const z of hbanZones()) if (z.w >= 324 && z.h >= 54 && hbanFree(z)) return z;
+  return null;
 }
 async function hbanTick() {
   const np = adNP(); if (!np || typeof np.banner !== "function" || hbanBusy || Date.now() < hbanWait) return;
