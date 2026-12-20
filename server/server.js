@@ -1160,11 +1160,12 @@ function dshotRows(book) { return Object.entries(book).map(([id, r]) => ({id, n:
 const dshotRank = (rows, uid) => { const i = rows.findIndex(r => r.id === uid); return i < 0 ? null : i + 1; };
 
 // The Android app's AdMob ad units (Royal Billiard 8, publisher pub-5392719663952138, made by the owner on Dec 18). They are not secret (every copy of the app carries them); the ADMOB_* env vars on Render can replace them, ADMOB_OFF=1 switches the app's ads off without a new build.
-const ADMOB_DEF = {rewarded: "ca-app-pub-5392719663952138/2751264649", interstitial: "ca-app-pub-5392719663952138/9598231254", appOpen: "ca-app-pub-5392719663952138/6974414833"};
+const ADMOB_DEF = {rewarded: "ca-app-pub-5392719663952138/2751264649", interstitial: "ca-app-pub-5392719663952138/9598231254", appOpen: "ca-app-pub-5392719663952138/6974414833",
+  banner: ""};   // (the home screen's banner, Dec 20: empty = no banner until the owner makes the Banner ad unit in AdMob and its id is put here or in ADMOB_BANNER_ID on Render)
 function admobCfg() {
   if (process.env.ADMOB_OFF === "1") return null;
   const e = process.env, rewarded = e.ADMOB_REWARDED_ID || ADMOB_DEF.rewarded;
-  return rewarded ? {rewarded, interstitial: e.ADMOB_INTERSTITIAL_ID || ADMOB_DEF.interstitial, appOpen: e.ADMOB_APP_OPEN_ID || ADMOB_DEF.appOpen} : null;
+  return rewarded ? {rewarded, interstitial: e.ADMOB_INTERSTITIAL_ID || ADMOB_DEF.interstitial, appOpen: e.ADMOB_APP_OPEN_ID || ADMOB_DEF.appOpen, banner: e.ADMOB_BANNER_ID || ADMOB_DEF.banner} : null;
 }
 const routes = {
   "GET /api/health": () => ({ok: true, players: Object.keys(db.users).length, online: clients.size, payments: PAYMENTS, build: BUILD, web: WEB_OK, node: process.version, memMB: Math.round(process.memoryUsage().rss / 1048576), stakes: BR_RULES.ok, db: {kind: store.kind, everyMs: SAVE_EVERY_MS, pending: dirty, lastOk: lastSaveOk, ageSec: lastSaveAt ? Math.round((Date.now() - lastSaveAt) / 1000) : null, err: lastSaveErr}, turn: !!process.env.TURN_URLS, tg: !!TG_BOT_TOKEN, stars: !!TG_BOT_TOKEN, tgBot: TG_ME.user, tgErr: TG_ME.err,
@@ -2371,7 +2372,7 @@ function startRoom(a, b, city, T, match, cup, rule) {   // a sits in seat 0, b i
     rx: [0, 0], sn: [0, 0], log: [[], []], away: [0, 0], timers: [null, null], rule: (T && T.rule === "nine") || rule === "nine" ? "nine" : "eight"};   // rule: the game of a lobby match (9-ball or 8-ball). rx: shot / state / result / resign messages taken from each seat; sn + log: the shots and positions relayed from each seat (numbered, so a phone that was away gets the ones it missed)
   rooms.set(room.id, room);
   for (const s of [a, b]) if (s && s.spec) { const r = s.spec; r.specs.delete(s); s.spec = null; specCount(r); }
-  for (const s of [a, b]) if (s && s.bspec) bUnspec(s);   // a player who was watching another match of the lobby now plays his own
+  for (const s of [a, b]) if (s) bUnspec(s);   // (bUnspec also ends a watcher's listening: see castDrop)   // a player who was watching another match of the lobby now plays his own
   room.p.forEach((s, seat) => { s.room = room; s.seat = seat; });
   room.p.forEach((s, seat) => wsSend(s, matchMsg(room, seat)));
   room.p.forEach((s, seat) => { if (s.readyState !== 1) dropSeat(room, seat); });   // (a player of the bracket whose phone is just reconnecting gets his match when he is back)
@@ -2472,7 +2473,7 @@ function finish(room, winnerSeat, reason) {
   markDirty();
   for (const s of [a, b]) { wsSend(s, {t: "end", winner: winnerSeat, reason}); if (s) s.room = null; }
   for (const sp of room.specs) { wsSend(sp, {t: "specEnd", winner: winnerSeat, reason}); sp.spec = null; }
-  room.specs.clear();
+  room.specs.clear(); castEnd(room);
   rooms.delete(room.id);
   if (room.tour) tourMatchEnd(room, winnerSeat);
   if (room.cup) cupMatchEnd(room, winnerSeat);
@@ -2912,8 +2913,8 @@ const BSPEC_MAX = 200;
 function bSpecTo(r, m) { if (r.bspecs && r.bspecs.size) for (const w of r.bspecs) wsSend(w, m); }
 const bSpecSeats = (r, seats) => seats.map((s, i) => s ? {name: s.name, avatar: s.avatar, frame: s.frame, country: s.country, level: s.level, club: s.club, cb: s.cb, elo: s.elo, away: s.away, bot: String(r.uids[i] || "").startsWith("bot:") ? 1 : 0} : null);   // (no uid, no code)
 function bSpecCount(r) { if (r.state !== "run") return; const m = {t: "bspecs", room: r.id, n: r.bspecs ? r.bspecs.size : 0}; bToAll(r, m); bSpecTo(r, m); }   // (the players and the watchers see how many are watching)
-function bUnspec(ws) { const r = ws.bspec; if (!r) return; ws.bspec = null; if (r.bspecs && r.bspecs.delete(ws)) bSpecCount(r); }
-function bSpecEnd(r, m) { if (!r.bspecs || !r.bspecs.size) return; const all = [...r.bspecs]; r.bspecs.clear(); for (const w of all) { if (w.bspec === r) w.bspec = null; wsSend(w, m); } }
+function bUnspec(ws) { castDrop(ws); const r = ws.bspec; if (!r) return; ws.bspec = null; if (r.bspecs && r.bspecs.delete(ws)) bSpecCount(r); }
+function bSpecEnd(r, m) { castEnd(r); if (!r.bspecs || !r.bspecs.size) return; const all = [...r.bspecs]; r.bspecs.clear(); for (const w of all) { if (w.bspec === r) w.bspec = null; wsSend(w, m); } }
 function bSpecState(r) { return r.game === "mafia" && r.mf ? mfViewMsg(r, -1) : r.ld ? ldMsg(r) : r.arc ? arcFull(r) : {t: "bsync", room: r.id, moves: r.moves}; }
 function bSpecJoin(ws, m) {
   if (!bucket(ws, "bspec", 8, 10000)) return;
@@ -2929,6 +2930,55 @@ function bSpecJoin(ws, m) {
   const mm = bMatchMsg(r); delete mm.code;
   wsSend(ws, {...mm, t: "bspec", seats: bSpecSeats(r, mm.seats), max: r.max, specs: r.bspecs.size}); wsSend(ws, bSpecState(r));
   bSpecCount(r);
+}
+// ---- LIVE WATCHERS HEAR THE PLAYERS TALK (the owner, Dec 20: "tomosha qilgan odam golis bilan gaplashib o'ynayotganlarni eshita olsin", in Mafia and in the other games).
+// A watcher of a billiards match (`ws.spec`) or of a board match (`ws.bspec`) says `cast hello`; each player's page then sends it its mic one way (WebRTC, peer to peer, like the players' own voice):
+// the server only passes the signalling on. A watcher has an id of its own ("L..."), never the uid; a player is its seat. At most CAST_MAX listeners per match (each one is an upload from every player's phone).
+// What a player sends is the page's call: only while its own mic is on, and in Mafia only the day talk (the night talk of the mafia and the dead's words never reach a watcher).
+const CAST_K = new Set(["hello", "bye", "offer", "answer", "ice", "who"]), CAST_MAX = +process.env.CAST_MAX || 8;
+let castSeq = 0;
+function castWatch(ws) {   // the match this socket watches: its players' sockets by seat (null: not here)
+  const a = ws.spec; if (a && !a.over && a.specs.has(ws)) return {x: a, id: a.id, ps: a.p.map(p => p && p.readyState === 1 && p.room === a ? p : null)};
+  const r = ws.bspec; if (r && r.state === "run" && r.bspecs && r.bspecs.has(ws)) return {x: r, id: r.id, ps: r.seats.map((w, i) => bLive(r, i) && !String(r.uids[i] || "").startsWith("bot:") ? w : null)};
+  return null;
+}
+function castPlay(ws) {   // the match this socket plays: its seat
+  const a = ws.room; if (a && !a.over && a.p[ws.seat] === ws) return {x: a, id: a.id, seat: ws.seat};
+  const r = ws.broom && brooms.get(ws.broom); if (r && r.state === "run") { const i = r.seats.indexOf(ws); if (i >= 0 && bLive(r, i)) return {x: r, id: r.id, seat: i}; }
+  return null;
+}
+function castDrop(ws) {   // this watcher stops listening (it left the match, watches another one, or is gone): the players close their line to it
+  const c = ws.cast; if (!c) return; ws.cast = null;
+  const x = c.x, L = x.casts; if (!L || L.get(ws.cid) !== ws) return; L.delete(ws.cid);
+  const out = {t: "cast", k: "bye", from: ws.cid, room: x.id}, ps = x.p || x.seats || [];
+  for (const p of ps) if (p && p.readyState === 1) wsSend(p, out);
+}
+function castEnd(x) { const L = x.casts; if (!L) return; x.casts = null; for (const w of L.values()) if (w.cast && w.cast.x === x) w.cast = null; }   // (the match is over: its players and watchers are told by "end" / "bend")
+function castMessage(ws, m) {
+  if (!bucket(ws, "cast", 240, 100)) return;
+  const k = String(m.k || ""); if (!CAST_K.has(k)) return;
+  const d = m.d && typeof m.d === "object" && JSON.stringify(m.d).length < 16000 ? m.d : null;
+  const me = castPlay(ws);
+  if (me) {   // a player: "who" = which watchers listen (asked when its page comes back or starts the match); offer / ice / bye go to one watcher
+    const L = me.x.casts; if (!L || !L.size) return;
+    if (k === "who") { for (const [cid, w] of L) if (w.readyState === 1) wsSend(ws, {t: "cast", k: "hello", from: cid, room: me.id, re: 1}); return; }
+    if (k !== "offer" && k !== "ice" && k !== "bye") return;
+    const w = L.get(String(m.to || "").slice(0, 16)); if (w) wsSend(w, {t: "cast", k, from: me.seat, room: me.id, d});
+    return;
+  }
+  const c = castWatch(ws); if (!c) return;
+  if (k === "hello") {
+    if (ws.cast && ws.cast.x !== c.x) castDrop(ws);
+    const L = c.x.casts = c.x.casts || new Map();
+    if (!ws.cast) { if (L.size >= CAST_MAX) return wsSend(ws, {t: "cast", k: "full", room: c.id}); ws.cid = ws.cid || "L" + (++castSeq).toString(36); L.set(ws.cid, ws); ws.cast = {x: c.x}; }
+    const out = {t: "cast", k: "hello", from: ws.cid, room: c.id};
+    for (const p of c.ps) if (p) wsSend(p, out);
+    return;
+  }
+  if (!ws.cast || ws.cast.x !== c.x) return;
+  if (k === "bye") return castDrop(ws);
+  if (k !== "answer" && k !== "ice") return;
+  const p = c.ps[int(m.to, 15)]; if (p) wsSend(p, {t: "cast", k, from: ws.cid, room: c.id, d});
 }
 const bMatchMsg = r => ({t: "bmatch", room: r.id, code: r.code, game: r.game, first: r.first, stake: r.stake | 0, to: r.to | 0, mode: r.mode || undefined, tl: r.tdl ? Math.max(0, r.tdl - Date.now()) : 0, tlm: r.stake && r.max === 2 ? BROOM_TURN : 0, seats: bPub(r).seats});
 function bGiveBack(r) { if (!r.stake || !r.id) return; for (const uid of new Set([...r.uids, ...Object.keys(r.held || {})])) { const u = uid && db.users[uid]; if (u && u.tcHold && u.tcHold[r.id]) tcSettle(u, r.id, u.tcHold[r.id], "refund", r.game); } }   // (a match that is gone for any reason other than its result: nobody loses a coin)
@@ -3497,6 +3547,8 @@ wss.on("connection", (ws, req) => {
       startTournament(L, ps);
     } else if (m.t === "jcode") {   // one box for every code (the owner, Nov 28: "where does the partner enter the code?")
       if (bucket(ws, "jcode", 10, 10000)) wsSend(ws, jcodeInfo(m));
+    } else if (m.t === "cast") {   // a Live watcher listens to the players' voice (see "LIVE WATCHERS HEAR THE PLAYERS TALK" above)
+      try { castMessage(ws, m); } catch (e) { console.error("cast:", e && e.stack || e); }
     } else if (BG_T.has(m.t)) {   // board game rooms (see "board game rooms" above)
       try { boardMessage(ws, m, u); } catch (e) { console.error("board:", e && e.stack || e); }
     } else if (TEAM_T.has(m.t)) {   // online 2v2 team rooms (see "online 2v2" above)
@@ -3520,7 +3572,7 @@ wss.on("connection", (ws, req) => {
       specCount(room);
       wsSend(ws, {t: "spec", room: room.id, seed: room.seed, first: room.first, rule: room.rule === "nine" ? "nine" : undefined, city: room.city, p: room.p.map(s => { const {code, ...r} = s.profile; return r; }), state: room.last ? (({n, ...r}) => r)(room.last) : null, specs: room.specs.size, list: specList(room), log: room.slog || []});
     } else if (m.t === "unspec") {
-      if (ws.spec) { const r = ws.spec; r.specs.delete(ws); ws.spec = null; specCount(r); }
+      castDrop(ws); if (ws.spec) { const r = ws.spec; r.specs.delete(ws); ws.spec = null; specCount(r); }
     } else if (m.t === "schat" && ws.spec && !ws.spec.over) {   // a spectator writes to the players and the other spectators
       if (!bucket(ws, "schat", 4, 4000)) return;
       const msg = cleanChat(String(m.msg || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 60)); if (!msg) return;

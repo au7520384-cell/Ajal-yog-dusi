@@ -105,7 +105,8 @@ function client(acct, name) {
       ok(await until(async () => { const f = frameOf(); return f ? await f.evaluate(() => !!window.__wc && !window.__wc.cam.anim && !window.__wc.state().introRunning && /Watching/.test(document.getElementById("sideChip").textContent)).catch(() => false) : false; }, 90000, 500), "the hall opens, 'Watching live' on its chip");
       { const f = frameOf(); for (const sq of [20, 52]) { const xy = await f.evaluate(q => window.__wc.sqScreen(q, 0.3), sq); await f.evaluate(([x, y]) => window.__wc.onTap(x, y), xy); await sleep(400); }
         await sleep(600); ok((await f.evaluate(() => window.__wc.state().uci.length)) === 0 && !(await sentPlay()).length && (await W.evaluate(() => MCU.G.moves.length)) === 0, "taps on the hall (e2, e4 on White's turn) play nothing for the watcher", await f.evaluate(() => window.__wc.state().uci)); }
-      ok(await W.evaluate(() => ["draw", "resign", "mic", "spk"].every(a => { const x = document.querySelector(`#wzScr [data-a="${a}"]`); return !x || getComputedStyle(x).display === "none"; })), "no draw / resign / mic keys over the hall");
+      ok(await W.evaluate(() => ["draw", "resign", "mic"].every(a => { const x = document.querySelector(`#wzScr [data-a="${a}"]`); return !x || getComputedStyle(x).display === "none"; })), "no draw / resign / mic keys over the hall");
+      ok(await W.evaluate(() => { const x = document.querySelector('#wzScr [data-a="spk"]'); return !!x && getComputedStyle(x).display !== "none"; }), "…but the 🔊 key is there: the watcher hears the players (Dec 20)");
     } else ok(true, "(no WebGL here: the flat board)");
     for (let k = 0; k < 2; k++) {
       const mv = await W.evaluate(() => { const m = mcLegal(MCU.G.P)[0]; return mcPath(m); }), seat = k % 2 === 0 ? gm.first : 1 - gm.first;

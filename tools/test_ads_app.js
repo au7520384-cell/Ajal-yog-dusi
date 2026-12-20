@@ -8,8 +8,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)), ROOT = path.resolve(__d
 let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; console.log("FAIL:", m, x !== undefined ? JSON.stringify(x).slice(0, 500) : ""); } };
 (async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "b8ad-")), tmp2 = fs.mkdtempSync(path.join(os.tmpdir(), "b8ad2-")), tmp3 = fs.mkdtempSync(path.join(os.tmpdir(), "b8ad3-"));
-  const base = { ...process.env }; for (const k of ["ADMOB_REWARDED_ID", "ADMOB_INTERSTITIAL_ID", "ADMOB_APP_OPEN_ID", "ADMOB_OFF", "APPLOVIN_SDK_KEY", "APPLOVIN_REWARDED_ID", "APPLOVIN_INTERSTITIAL_ID"]) delete base[k];
-  const srv = spawn("node", [path.join(ROOT, "server", "server.js")], { env: { ...base, PORT: String(P), DATA_DIR: tmp, ADMOB_REWARDED_ID: "ca-app-pub-1/rw1", ADMOB_INTERSTITIAL_ID: "ca-app-pub-1/in1", ADMOB_APP_OPEN_ID: "ca-app-pub-1/ao1" }, stdio: "ignore" });
+  const base = { ...process.env }; for (const k of ["ADMOB_REWARDED_ID", "ADMOB_INTERSTITIAL_ID", "ADMOB_APP_OPEN_ID", "ADMOB_BANNER_ID", "ADMOB_OFF", "APPLOVIN_SDK_KEY", "APPLOVIN_REWARDED_ID", "APPLOVIN_INTERSTITIAL_ID"]) delete base[k];
+  const srv = spawn("node", [path.join(ROOT, "server", "server.js")], { env: { ...base, PORT: String(P), DATA_DIR: tmp, ADMOB_REWARDED_ID: "ca-app-pub-1/rw1", ADMOB_INTERSTITIAL_ID: "ca-app-pub-1/in1", ADMOB_APP_OPEN_ID: "ca-app-pub-1/ao1", ADMOB_BANNER_ID: "ca-app-pub-1/bn1" }, stdio: "ignore" });
   const srv2 = spawn("node", [path.join(ROOT, "server", "server.js")], { env: { ...base, PORT: String(P2), DATA_DIR: tmp2, ADMOB_OFF: "1" }, stdio: "ignore" });   // the app's ads switched off on Render
   const srv3 = spawn("node", [path.join(ROOT, "server", "server.js")], { env: { ...base, PORT: String(P3), DATA_DIR: tmp3 }, stdio: "ignore" });   // nothing set on Render: the server's own ad units
   await sleep(2800);
@@ -25,6 +25,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
         async showAppOpen() { A.ao++; await new Promise(r => setTimeout(r, 80)); return { shown: true }; },
         async showRewarded() { A.rew++; await new Promise(r => setTimeout(r, 80)); return A.mode === "ok" ? { shown: true, rewarded: true } : A.mode === "early" ? { shown: true, rewarded: false } : { shown: false, rewarded: false, reason: "not_ready" }; },
         async showInterstitial() { A.inter++; return { shown: true }; },
+        async banner(x) { A.banN = (A.banN | 0) + 1; A.ban = x; return { shown: !!x.show, loaded: true }; },
       };
       window.Capacitor = { isNativePlatform: () => true, Plugins: { RbAds: rb, Browser: { async open() {}, async close() {}, async addListener() { return { remove() {} }; } } } };
       if (!localStorage.getItem("billiard8v2")) localStorage.setItem("billiard8v2", JSON.stringify({ name: "Alex", tutDone: true, games: 60, genderAsked: true, gender: "m", lang: "en", coins: 1000, ...o }));
@@ -47,6 +48,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     const c3 = await cfg(P3), c2 = await cfg(P2);
     ok(c3.admob && c3.admob.rewarded === "ca-app-pub-5392719663952138/2751264649" && c3.admob.interstitial === "ca-app-pub-5392719663952138/9598231254" && c3.admob.appOpen === "ca-app-pub-5392719663952138/6974414833", "the server hands the app the owner's 3 AdMob ad units (rewarded, interstitial, App open)", c3.admob);
     ok(c2.admob === null, "ADMOB_OFF=1: the server hands out no ad units", c2.admob);
+    ok(c3.admob && c3.admob.banner === "", "no Banner ad unit yet (nothing on Render): the server hands out none, the app shows no banner", c3.admob);
     // ---- 1) ads switched off on the server: no ads at all
     let p = await phone(P2); await sleep(6500);
     ok(await p.evaluate(() => isApp() && !Y8.sdk && !Y8.adsReady && __ad.init.length === 0), "ADMOB_OFF=1: the plugin is not started, no ads");
@@ -145,6 +147,33 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     await p.context().close();
     p = await phone(P, { adfree: 1 }); await sleep(6500); await p.evaluate(() => $("modal").classList.remove("on")); await sleep(2000);
     ok((await A(p)).ao === 0 && (await A(p)).inter === 0, "launch for the Ad-Free owner: no App open ad", await A(p));
+    ok(await p.evaluate(() => !__ad.ban || !__ad.ban.show), "…and no home banner", await p.evaluate(() => __ad.ban));
+    await p.context().close();
+    // ---- 6) the home screen's banner (Dec 20, the owner's rectangle between the top bar and the play cards): Google's 320x50 banner, only while nothing lies over that strip
+    p = await phone(P); await sleep(6500);
+    await p.evaluate(() => { $("modal").classList.remove("on"); toastQ.length = 0; $("toasts").innerHTML = ""; aoSeq++; Y8.lastBreak = Date.now(); }); await sleep(1200);
+    ok(await p.evaluate(() => __ad.init[0].bannerId === "ca-app-pub-1/bn1"), "the plugin gets the Banner ad unit of the server", await p.evaluate(() => __ad.init[0]));
+    const ban = () => p.evaluate(() => __ad.ban || {});
+    const b0 = await ban();
+    ok(b0.show && b0.w >= 324 && b0.h >= 54 && b0.dpr > 0, "the home screen: the banner is shown, in a strip big enough for 320x50", b0);
+    ok(await p.evaluate(z => { const nav = $("nav").getBoundingClientRect(), cards = [...document.querySelectorAll("#home .hmc .hmci")].map(c => c.getBoundingClientRect().top), pass = document.querySelector("#home .hpassart").getBoundingClientRect(), mail = document.querySelector('#home [data-go="inbox"]').getBoundingClientRect();
+      const cx = z.x + z.w / 2, cy = z.y + z.h / 2, bx = [cx - 160, cx + 160], by = [cy - 25, cy + 25];
+      return by[0] >= nav.bottom && by[1] <= Math.min(...cards) - 8 && bx[0] >= mail.right && bx[1] <= pass.left; }, b0), "…between the top bar and the play cards, clear of the mail key and the pass card (no button under it)", b0);
+    const hidden = async (nm, on, off, extra) => { await p.evaluate(on); await sleep(800); const a = await ban(); await p.evaluate(off); await sleep(800); const b2 = await ban(); ok(!a.show && (!extra || extra(a)) && b2.show, nm + ": the banner hides, and comes back after", [a, b2]); };
+    await hidden("a window over the home screen", () => $("modal").classList.add("on"), () => $("modal").classList.remove("on"));
+    await hidden("a toast over its strip", () => { toast("🏅", "New medal", "Test"); }, () => { toastQ.length = 0; $("toasts").innerHTML = ""; });
+    await hidden("another menu screen (shop)", () => go("shop"), () => go("home"));
+    await hidden("a match", () => { mode = "game"; }, () => { mode = "menu"; });
+    await hidden("Google's full-screen ad", () => { Y8.busy = true; }, () => { Y8.busy = false; });
+    await hidden("Google Play's payment window", () => { playBusy = true; }, () => { playBusy = false; });
+    await hidden("a new player (fewer than 3 games)", () => { profile.games = 2; }, () => { profile.games = 60; });
+    await hidden("the tutorial not done", () => { profile.tutDone = false; }, () => { profile.tutDone = true; });
+    await hidden("the Ad-Free owner", () => { profile.adfree = 1; }, () => { profile.adfree = 0; }, a => a.destroy === true);
+    ok(await p.evaluate(() => { const k = hbanId; hbanId = ""; const r = hbanWant(); hbanId = k; return r === null; }), "no Banner ad unit: no banner");
+    const n0 = await p.evaluate(() => __ad.banN); await sleep(2000);
+    ok(await p.evaluate(() => __ad.banN) === n0, "the plugin is told only what changes (not every 300 ms)", [n0, await p.evaluate(() => __ad.banN)]);
+    await p.setViewportSize({ width: 900, height: 420 }); await sleep(1200);
+    const b3 = await ban(); ok(b3.show && Math.abs(b3.w - b0.w) > 4, "the screen changes size: the banner is moved to the new strip", [b0, b3]);
     ok(errs.length === 0, "no page errors", errs);
     await p.context().close();
   } finally { srv.kill(); srv2.kill(); srv3.kill(); await b.close(); for (const d of [tmp, tmp2, tmp3]) fs.rmSync(d, { recursive: true, force: true }); }
