@@ -29,7 +29,7 @@ const shots = process.env.NC_SHOTS; if (shots) fs.mkdirSync(shots, { recursive: 
     await p.evaluate(() => { const g = document.getElementById("lsGuest"); if (g) g.click(); }); await sleep(1500);
 
     // ---- the catalog
-    const newCat = await p.evaluate(catalog), nc = newCat.filter(c => /^nc_\d\d$/.test(c[0])), rest = newCat.filter(c => !/^nc_\d\d$/.test(c[0]));
+    const newCat = await p.evaluate(catalog), nc = newCat.filter(c => /^nc_\d\d$/.test(c[0])), rest = newCat.filter(c => !/^nc_\d\d$/.test(c[0]) && !/^an_\d$/.test(c[0]));   // (an_0 .. an_9: the 10 animated cues added later, Dec 20, on purpose)
     ok(nc.length === 29 && nc.every((c, i) => c[0] === "nc_" + String(i + 1).padStart(2, "0")), "29 new cues nc_01 .. nc_29", nc.map(c => c[0]));
     ok(JSON.stringify(rest) === JSON.stringify(oldCat), "every older cue keeps its category, price, 💎, stats and name (same catalog as before)", { old: oldCat.length, now: rest.length, diff: rest.filter((c, i) => JSON.stringify(c) !== JSON.stringify(oldCat[i])).slice(0, 3) });
     const names = newCat.map(c => c[8]); ok(nc.every(c => names.filter(n => n === c[8]).length === 1), "no new cue has the name of another cue", nc.filter(c => names.filter(n => n === c[8]).length !== 1).map(c => c[8]));
@@ -51,7 +51,8 @@ const shots = process.env.NC_SHOTS; if (shots) fs.mkdirSync(shots, { recursive: 
     ok(!Object.keys(prices).some(k => /^cue_nc_/.test(k)), "server/prices.json has no card price for the new cues (they are sold for 💵 only)", Object.keys(prices).filter(k => /^cue_nc_/.test(k)).slice(0, 3));
     const oldPrices = JSON.parse(execSync(`git -C ${ROOT} show ${BASE}:server/prices.json`).toString());
     ok(Object.entries(oldPrices).every(([k, v]) => prices[k] === v), "no older item changed its card price", Object.entries(oldPrices).filter(([k, v]) => prices[k] !== v).slice(0, 3));
-    ok(Object.keys(prices).length === Object.keys(oldPrices).length, "…and nothing was added to prices.json", [Object.keys(prices).length, Object.keys(oldPrices).length]);
+    { const later = k => /^cue_an_\d$/.test(k), np = Object.keys(prices).filter(k => !later(k));   // (cue_an_*: the Dec 20 animated cues, added later on purpose)
+    ok(np.length === Object.keys(oldPrices).length, "…and nothing was added to prices.json (but the later Dec 20 cues)", [np.length, Object.keys(oldPrices).length]); }
 
     // ---- the Premium shop page
     await p.evaluate(() => { go("shop"); cueCat = "premium"; buildShop("cues"); }); await sleep(1500);
