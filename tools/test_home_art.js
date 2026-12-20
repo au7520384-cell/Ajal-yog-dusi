@@ -50,13 +50,14 @@ const SIZES = [{ n: "phone 915x412", w: 915, h: 412, mobile: true }, { n: "small
         const nr = n.getBoundingClientRect(), uz = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--uiz")) || 1, lim = rotated ? nr.bottom : nr.right, gaps = [];
         for (let i = 0; i < items.length - 1; i++) gaps.push((items[i + 1][1] - items[i][2]) / uz);
         const fr = e => { const r = document.querySelector(e).getBoundingClientRect(); return rotated ? [r.top, r.bottom] : [r.left, r.right]; }, pc = fr(".pchip2"), nb = fr(".navbtns"), mo = fr(".money");
-        return { bad, n: items.length, h: (rotated ? nr.width : nr.height) / uz, rot: rotated, maxGap: Math.max(...gaps), lm: items[0][1] / uz, rm: (lim - items[items.length - 1][2]) / uz, gapL: (nb[0] - pc[1]) / uz, gapR: (mo[0] - nb[1]) / uz, cssW: (rotated ? nr.height : nr.width) / uz }; });
+        return { bad, n: items.length, h: (rotated ? nr.width : nr.height) / uz, rot: rotated, maxGap: Math.max(...gaps), maxGap1: Math.max(...gaps.slice(1)), desk: document.documentElement.classList.contains("desk"), lm: items[0][1] / uz, rm: (lim - items[items.length - 1][2]) / uz, gapL: (nb[0] - pc[1]) / uz, gapR: (mo[0] - nb[1]) / uz, cssW: (rotated ? nr.height : nr.width) / uz }; });
       let nav = await measureNav();
       for (let t = 0; t < 4 && nav.bad.length; t++) { await sleep(600); nav = await measureNav(); }   // a money chip that is mid-bump (a late medal / coin landing, 0.2 s) overlaps its neighbour on purpose: only an overlap that STAYS is a defect
       ok(nav.n >= 10 && nav.bad.length === 0, `${sz.n}: the top bar does not overlap itself (${nav.n} pieces)`, nav);
       ok(nav.cssW > 1760 || (nav.lm <= 16 && nav.rm <= 16), `${sz.n}: the profile card stands in the LEFT corner and the keys in the RIGHT one (margins ${nav.lm.toFixed(0)} / ${nav.rm.toFixed(0)} px)`, nav);
-      ok(Math.abs(nav.gapL - nav.gapR) <= 6, `${sz.n}: the icons stand in the middle between the profile plate and the money plate (gaps ${nav.gapL.toFixed(0)} / ${nav.gapR.toFixed(0)} px)`, nav);
-      ok(nav.maxGap <= 230, `${sz.n}: the gaps of the top bar do not open up (widest ${nav.maxGap.toFixed(0)} px)`, nav);
+      if (nav.desk) ok(nav.gapR >= 0 && nav.gapR <= 20, `${sz.n}: a computer (html.desk): the icons stand right next to the money plate (gap ${nav.gapR.toFixed(0)} px; the owner, Dec 20: "move them right, toward the diamond")`, nav);
+      else ok(Math.abs(nav.gapL - nav.gapR) <= 6, `${sz.n}: the icons stand in the middle between the profile plate and the money plate (gaps ${nav.gapL.toFixed(0)} / ${nav.gapR.toFixed(0)} px)`, nav);
+      ok((nav.desk ? nav.maxGap1 : nav.maxGap) <= 230, `${sz.n}: the gaps of the top bar do not open up (widest ${(nav.desk ? nav.maxGap1 : nav.maxGap).toFixed(0)} px${nav.desk ? "; on a computer the gap after the profile card may: the banner stands there when it fits" : ""})`, nav);
       ok(Math.abs(nav.h - 62) < 1.5, `${sz.n}: the top bar is 62 px high (${nav.h.toFixed(1)})`, nav);
       const pl = { chip: await frame(p, ".pchip2"), name: await frame(p, "#navName"), lvl: await frame(p, "#navLvl"), xp: await frame(p, "#navXpT") };
       ok(inside(pl.name, pl.chip) && inside(pl.lvl, pl.chip) && inside(pl.xp, pl.chip), `${sz.n}: name, level and XP numbers stand inside the profile plate`, pl);
