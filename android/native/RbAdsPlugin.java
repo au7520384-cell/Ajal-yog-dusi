@@ -1,7 +1,10 @@
 package com.royalbilliard8.app;
 
+import android.app.Activity;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -39,15 +42,22 @@ import com.google.android.ump.UserMessagingPlatform;
 // The App open ad is the format Google made for an ad when the app is opened or brought back (the page decides when: see appOpenOk / appOpenTry in index.html).
 // banner() is the home screen's small ad (Dec 20): Google's standard 320x50 banner, laid over the page, centred in the box (x, y, w, h: CSS px of the page, dpr = its devicePixelRatio) the page names;
 // show=false hides it (and pauses it: a hidden banner never refreshes), destroy=true also frees it (the Ad-Free owner). It resolves {shown, loaded, reason?}: reason "space" = the box is smaller than the banner.
+// THREADS (Dec 21, the owner: "the game closes by itself"): Capacitor calls a @PluginMethod on its own "CapacitorPlugins" thread, Google's library throws there ("#008 Must be called on the main UI thread"),
+// and an exception on that thread closes the whole app. ready() used to load the missing ads right on that thread: whenever an ad had not come (no fill, VPN) the next ready() closed the game. So everything here runs
+// through ui() = the main thread, inside try / catch; nothing of Google's library is touched anywhere else. The ads are loaded ONE at a time (three ad pages at once next to the game's own page can use up a small phone's memory).
 // The ad unit ids come from the game server (/api/auth/config -> admob); the AdMob APP id sits in the manifest (the workflow writes it from android/admob_app_id.txt).
 @CapacitorPlugin(name = "RbAds")
 public class RbAdsPlugin extends Plugin {
+    private static final String TAG = "RbAds";
     private static final int RW = 0, IN = 1, AO = 2;   // the three kinds: rewarded video, interstitial (between games), app open (when the app is opened)
     private static final long MAX_AGE = 50L * 60L * 1000L;   // a rewarded / interstitial ad expires after an hour: older ones are thrown away and loaded again
     private static final long MAX_AGE_AO = 3L * 60L * 60L * 1000L;   // an App open ad expires after 4 hours (Google's rule): kept 3 at most
     private final Handler main = new Handler(Looper.getMainLooper());
     private boolean inited = false, started = false, earned = false;
-    private final boolean[] loading = new boolean[3];
+    private boolean paused = false;
+    private int loadingK = -1;   // the ad being loaded (-1 = none) and since when
+    private long loadingAt = 0;
+    private final long[] wait = new long[3];   // not before this moment (SystemClock.elapsedRealtime) the ad is asked for again
     private final long[] at = new long[3];
     private final int[] tries = new int[3];
     private final PluginCall[] calls = new PluginCall[3];
@@ -72,6 +82,23 @@ public class RbAdsPlugin extends Plugin {
         return o;
     }
 
+    // everything runs here: on the main thread, and an error of Google's library never leaves this plugin
+    private void ui(final PluginCall call, final Runnable r) {
+        main.post(new Runnable() {
+            @Override public void run() {
+                try { r.run(); } catch (Throwable t) {
+                    Log.w(TAG, "error", t);
+                    if (call != null) { try { no(call, "error"); } catch (Throwable ignore) { /* answered already */ } }
+                }
+            }
+        });
+    }
+
+    private Activity act() {   // the activity, or null when it cannot show anything any more (a window opened over a closed activity closes the app)
+        Activity a = getActivity();
+        return a == null || a.isFinishing() || a.isDestroyed() ? null : a;
+    }
+
     @PluginMethod
     public void init(final PluginCall call) {
         rid = call.getString("rewardedId", "");
@@ -81,16 +108,21 @@ public class RbAdsPlugin extends Plugin {
         if (rid.isEmpty()) { call.reject("ids missing"); return; }
         main.post(new Runnable() {
             @Override public void run() {
-                if (getActivity() == null) { call.reject("no activity"); return; }
+                final Activity a = act();
+                if (a == null) { call.reject("no activity"); return; }
                 if (inited) { call.resolve(state()); return; }
                 if (started) { call.resolve(state()); return; }   // a start is already running: the page asks again later
                 started = true;
                 try {
-                    final ConsentInformation ci = UserMessagingPlatform.getConsentInformation(getActivity());
-                    ci.requestConsentInfoUpdate(getActivity(), new ConsentRequestParameters.Builder().build(),
+                    final ConsentInformation ci = UserMessagingPlatform.getConsentInformation(a);
+                    ci.requestConsentInfoUpdate(a, new ConsentRequestParameters.Builder().build(),
                         new ConsentInformation.OnConsentInfoUpdateSuccessListener() {
                             @Override public void onConsentInfoUpdateSuccess() {
-                                UserMessagingPlatform.loadAndShowConsentFormIfRequired(getActivity(), new ConsentDone(ci, call));
+                                try {
+                                    Activity b = act();
+                                    if (b == null) { started = false; call.resolve(state()); return; }   // the game was closed meanwhile: no consent window, the next start asks again
+                                    UserMessagingPlatform.loadAndShowConsentFormIfRequired(b, new ConsentDone(ci, call));
+                                } catch (Throwable t) { Log.w(TAG, "consent", t); go(ci, call); }
                             }
                         },
                         new ConsentInformation.OnConsentInfoUpdateFailureListener() {
@@ -111,15 +143,16 @@ public class RbAdsPlugin extends Plugin {
     }
 
     private void go(ConsentInformation ci, final PluginCall call) {   // the consent step is over: ads may be requested only when Google's library says so
-        if (!ci.canRequestAds()) { started = false; call.resolve(state()); return; }
         try {
+            if (inited) { call.resolve(state()); return; }
+            if (!ci.canRequestAds()) { started = false; call.resolve(state()); return; }
             MobileAds.initialize(getContext(), new com.google.android.gms.ads.initialization.OnInitializationCompleteListener() {
                 @Override public void onInitializationComplete(@NonNull com.google.android.gms.ads.initialization.InitializationStatus s) {
-                    inited = true;
-                    load(AO);   // the App open ad first: it is the one wanted soonest (when the game has just opened)
-                    load(RW);
-                    load(IN);
-                    call.resolve(state());
+                    ui(call, new Runnable() { @Override public void run() {   // (Google calls this on any thread it likes)
+                        inited = true;
+                        call.resolve(state());
+                        pump(-1);
+                    } });
                 }
             });
         } catch (Throwable t) {
@@ -129,48 +162,69 @@ public class RbAdsPlugin extends Plugin {
     }
 
     @PluginMethod
-    public void ready(PluginCall call) {
-        if (inited) { for (int k = 0; k < 3; k++) if (!isReady(k)) load(k); }   // expired or lost: load again
-        call.resolve(state());
+    public void ready(final PluginCall call) {   // which ads are loaded; what is missing (expired or lost) is asked for again
+        ui(call, new Runnable() { @Override public void run() { call.resolve(state()); pump(-1); } });
     }
 
     private void loaded(int k, Object ad) {
-        loading[k] = false; tries[k] = 0; at[k] = System.currentTimeMillis();
+        if (loadingK == k) loadingK = -1;
+        tries[k] = 0; wait[k] = 0; at[k] = System.currentTimeMillis();
         if (k == RW) rewarded = (RewardedAd) ad; else if (k == IN) inter = (InterstitialAd) ad; else appOpen = (AppOpenAd) ad;
+        later(1500);   // then the next one
     }
 
-    private void failed(int k) {
-        loading[k] = false;
+    private void failed(int k) {   // no ad to show right now: asked again after 4, 8, 16 ... 128 seconds
+        if (loadingK == k) loadingK = -1;
         if (k == RW) rewarded = null; else if (k == IN) inter = null; else appOpen = null;
-        retry(k);
-    }
-
-    private void load(final int k) {
-        if (!inited || id(k).isEmpty() || loading[k] || isReady(k) || getActivity() == null) return;
-        loading[k] = true;
-        AdRequest req = new AdRequest.Builder().build();
-        if (k == RW) {
-            RewardedAd.load(getActivity(), rid, req, new RewardedAdLoadCallback() {
-                @Override public void onAdLoaded(@NonNull RewardedAd ad) { loaded(RW, ad); }
-                @Override public void onAdFailedToLoad(@NonNull LoadAdError e) { failed(RW); }
-            });
-        } else if (k == IN) {
-            InterstitialAd.load(getActivity(), iid, req, new InterstitialAdLoadCallback() {
-                @Override public void onAdLoaded(@NonNull InterstitialAd ad) { loaded(IN, ad); }
-                @Override public void onAdFailedToLoad(@NonNull LoadAdError e) { failed(IN); }
-            });
-        } else {
-            AppOpenAd.load(getActivity(), aid, req, new AppOpenAd.AppOpenAdLoadCallback() {
-                @Override public void onAdLoaded(@NonNull AppOpenAd ad) { loaded(AO, ad); }
-                @Override public void onAdFailedToLoad(@NonNull LoadAdError e) { failed(AO); }
-            });
-        }
-    }
-
-    private void retry(final int k) {   // no ad to show right now: ask again after 2, 4, 8 ... 64 seconds
         int n = ++tries[k];
-        long delay = (long) Math.pow(2, Math.min(6, n)) * 1000L;
-        main.postDelayed(new Runnable() { @Override public void run() { load(k); } }, delay);
+        wait[k] = SystemClock.elapsedRealtime() + (1L << Math.min(7, n + 1)) * 1000L;
+        later(1500);
+    }
+
+    private final Runnable pumpNow = new Runnable() {
+        @Override public void run() { try { pump(-1); } catch (Throwable t) { Log.w(TAG, "pump", t); } }
+    };
+
+    private void later(long ms) { main.removeCallbacks(pumpNow); main.postDelayed(pumpNow, Math.max(250L, ms)); }
+
+    // (main thread) asks Google for the ads that are missing, one after the other: App open first (wanted soonest, when the game has just opened), then the rewarded video, then the one between games.
+    // `first` = the one the player wants right now (its waiting time is skipped)
+    private void pump(int first) {
+        if (!inited || paused || act() == null) return;
+        long now = SystemClock.elapsedRealtime();
+        if (loadingK >= 0) { if (now - loadingAt < 60000L) return; loadingK = -1; }   // (an answer that never came must not block the others)
+        long soon = Long.MAX_VALUE;
+        for (int k : new int[]{first, AO, RW, IN}) {
+            if (k < 0 || id(k).isEmpty() || isReady(k) || calls[k] != null) continue;
+            if (k == first || now >= wait[k]) { load(k); return; }
+            soon = Math.min(soon, wait[k]);
+        }
+        if (soon < Long.MAX_VALUE) later(soon - now);
+    }
+
+    private void load(final int k) {   // (main thread, from pump only)
+        final Activity a = act();
+        if (a == null) return;
+        loadingK = k; loadingAt = SystemClock.elapsedRealtime();
+        try {
+            AdRequest req = new AdRequest.Builder().build();
+            if (k == RW) {
+                RewardedAd.load(a, rid, req, new RewardedAdLoadCallback() {
+                    @Override public void onAdLoaded(@NonNull RewardedAd ad) { loaded(RW, ad); }
+                    @Override public void onAdFailedToLoad(@NonNull LoadAdError e) { failed(RW); }
+                });
+            } else if (k == IN) {
+                InterstitialAd.load(a, iid, req, new InterstitialAdLoadCallback() {
+                    @Override public void onAdLoaded(@NonNull InterstitialAd ad) { loaded(IN, ad); }
+                    @Override public void onAdFailedToLoad(@NonNull LoadAdError e) { failed(IN); }
+                });
+            } else {
+                AppOpenAd.load(a, aid, req, new AppOpenAd.AppOpenAdLoadCallback() {
+                    @Override public void onAdLoaded(@NonNull AppOpenAd ad) { loaded(AO, ad); }
+                    @Override public void onAdFailedToLoad(@NonNull LoadAdError e) { failed(AO); }
+                });
+            }
+        } catch (Throwable t) { Log.w(TAG, "load", t); failed(k); }
     }
 
     private void finish(int k, boolean shown) {
@@ -186,7 +240,7 @@ public class RbAdsPlugin extends Plugin {
             if (!shown) o.put("reason", "display");
             c.resolve(o);
         }
-        load(k);   // the next one
+        later(2500);   // the next one (when the ad's own page is closed)
     }
 
     private void no(PluginCall call, String why) {
@@ -202,34 +256,40 @@ public class RbAdsPlugin extends Plugin {
     private void show(final PluginCall call, final int k) {
         main.post(new Runnable() {
             @Override public void run() {
-                if (!inited || getActivity() == null) { no(call, "not_ready"); return; }
-                if (anyShowing()) { no(call, "busy"); return; }   // one ad at a time
-                if (!isReady(k)) {   // not loaded yet (or expired): say so (the page tells the player) and make sure it is loading
-                    load(k);
-                    no(call, "not_ready");
-                    return;
+                try {
+                    Activity a = act();
+                    if (!inited || a == null) { no(call, "not_ready"); return; }
+                    if (anyShowing()) { no(call, "busy"); return; }   // one ad at a time
+                    if (!isReady(k)) {   // not loaded yet (or expired): say so (the page tells the player) and make sure it is loading
+                        no(call, "not_ready");
+                        pump(k);
+                        return;
+                    }
+                    FullScreenContentCallback cb = new FullScreenContentCallback() {
+                        @Override public void onAdDismissedFullScreenContent() { finish(k, true); }
+                        @Override public void onAdFailedToShowFullScreenContent(@NonNull AdError e) { finish(k, false); }
+                    };
+                    calls[k] = call;
+                    if (k == RW) {
+                        earned = false;
+                        rewarded.setFullScreenContentCallback(cb);
+                        rewarded.show(a, new com.google.android.gms.ads.OnUserEarnedRewardListener() {
+                            @Override public void onUserEarnedReward(@NonNull com.google.android.gms.ads.rewarded.RewardItem item) { earned = true; }
+                        });
+                    } else if (k == IN) {
+                        inter.setFullScreenContentCallback(cb);
+                        inter.show(a);
+                    } else {
+                        appOpen.setFullScreenContentCallback(cb);
+                        appOpen.show(a);
+                    }
+                    main.postDelayed(new Runnable() {   // a show that never ends (the app went away ...) must not block the next ones
+                        @Override public void run() { if (calls[k] == call) finish(k, false); }
+                    }, 180000);
+                } catch (Throwable t) {
+                    Log.w(TAG, "show", t);
+                    if (calls[k] == call) finish(k, false); else no(call, "display");
                 }
-                FullScreenContentCallback cb = new FullScreenContentCallback() {
-                    @Override public void onAdDismissedFullScreenContent() { finish(k, true); }
-                    @Override public void onAdFailedToShowFullScreenContent(@NonNull AdError e) { finish(k, false); }
-                };
-                calls[k] = call;
-                if (k == RW) {
-                    earned = false;
-                    rewarded.setFullScreenContentCallback(cb);
-                    rewarded.show(getActivity(), new com.google.android.gms.ads.OnUserEarnedRewardListener() {
-                        @Override public void onUserEarnedReward(@NonNull com.google.android.gms.ads.rewarded.RewardItem item) { earned = true; }
-                    });
-                } else if (k == IN) {
-                    inter.setFullScreenContentCallback(cb);
-                    inter.show(getActivity());
-                } else {
-                    appOpen.setFullScreenContentCallback(cb);
-                    appOpen.show(getActivity());
-                }
-                main.postDelayed(new Runnable() {   // a show that never ends (the app went away ...) must not block the next ones
-                    @Override public void run() { if (calls[k] == call) finish(k, false); }
-                }, 180000);
             }
         });
     }
@@ -240,11 +300,11 @@ public class RbAdsPlugin extends Plugin {
         final boolean want = Boolean.TRUE.equals(call.getBoolean("show", false)), kill = Boolean.TRUE.equals(call.getBoolean("destroy", false));
         final double x = call.getDouble("x", 0.0), y = call.getDouble("y", 0.0), w = call.getDouble("w", 0.0), h = call.getDouble("h", 0.0);
         final double dpr = Math.max(0.5, call.getDouble("dpr", 1.0));
-        main.post(new Runnable() {
+        ui(call, new Runnable() {
             @Override public void run() {
                 JSObject o = new JSObject();
                 if (!want) { bannerHide(kill); o.put("shown", false); o.put("loaded", bLoaded); call.resolve(o); return; }
-                if (!inited || bid.isEmpty() || getActivity() == null || getBridge() == null || getBridge().getWebView() == null) { bannerHide(false); o.put("shown", false); o.put("reason", "not_ready"); call.resolve(o); return; }
+                if (!inited || bid.isEmpty() || act() == null || getBridge() == null || getBridge().getWebView() == null) { bannerHide(false); o.put("shown", false); o.put("reason", "not_ready"); call.resolve(o); return; }
                 int bw = AdSize.BANNER.getWidthInPixels(getContext()), bh = AdSize.BANNER.getHeightInPixels(getContext());
                 double zx = x * dpr, zy = y * dpr, zw = w * dpr, zh = h * dpr;
                 if (bw > zw + 2 || bh > zh + 2) { bannerHide(false); o.put("shown", false); o.put("reason", "space"); call.resolve(o); return; }
@@ -259,7 +319,7 @@ public class RbAdsPlugin extends Plugin {
                         @Override public void onAdFailedToLoad(@NonNull LoadAdError e) {
                             bLoading = false;
                             long delay = Math.min(240000L, 30000L << Math.min(3, bTries++));   // no ad: asked again after 30, 60, 120, 240 s (only while the page still wants it)
-                            main.postDelayed(new Runnable() { @Override public void run() { if (bWant && !bLoaded) bannerLoad(); } }, delay);
+                            main.postDelayed(new Runnable() { @Override public void run() { try { if (bWant && !bLoaded) bannerLoad(); } catch (Throwable t) { Log.w(TAG, "banner", t); } } }, delay);
                         }
                     });
                     banner.setVisibility(View.GONE);
@@ -302,13 +362,18 @@ public class RbAdsPlugin extends Plugin {
     }
 
     @Override
-    protected void handleOnPause() { super.handleOnPause(); if (banner != null) banner.pause(); }
+    protected void handleOnPause() { super.handleOnPause(); paused = true; try { if (banner != null) banner.pause(); } catch (Throwable t) { Log.w(TAG, "pause", t); } }
 
     @Override
-    protected void handleOnResume() { super.handleOnResume(); if (banner != null && bWant) banner.resume(); }
+    protected void handleOnResume() { super.handleOnResume(); paused = false; try { if (banner != null && bWant) banner.resume(); } catch (Throwable t) { Log.w(TAG, "resume", t); } later(1500); }
 
     @Override
-    protected void handleOnDestroy() { if (banner != null) { banner.destroy(); banner = null; } super.handleOnDestroy(); }
+    protected void handleOnDestroy() {
+        main.removeCallbacksAndMessages(null);
+        try { if (banner != null) { banner.destroy(); banner = null; } } catch (Throwable t) { Log.w(TAG, "destroy", t); }
+        rewarded = null; inter = null; appOpen = null;
+        super.handleOnDestroy();
+    }
 
     @PluginMethod
     public void showRewarded(PluginCall call) { show(call, RW); }

@@ -44,7 +44,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     window.__hid = true; document.dispatchEvent(new Event("visibilitychange")); if (aoAway) aoAway = Date.now() - ms; window.__hid = false; document.dispatchEvent(new Event("visibilitychange")); }, ms);
   try {
     // ---- 0) the server's own ad units (nothing set on Render) are the owner's, ADMOB_OFF=1 gives none
-    const cfg = async port => { for (let i = 0; i < 20; i++) { try { return await (await fetch(`http://localhost:${port}/api/auth/config`)).json(); } catch (e) { await sleep(500); } } return {}; };
+    const cfg = async port => { for (let i = 0; i < 20; i++) { try { return await (await fetch(`http://localhost:${port}/api/auth/config?app=2`)).json(); } catch (e) { await sleep(500); } } return {}; };
     const c3 = await cfg(P3), c2 = await cfg(P2);
     ok(c3.admob && c3.admob.rewarded === "ca-app-pub-5392719663952138/2751264649" && c3.admob.interstitial === "ca-app-pub-5392719663952138/9598231254" && c3.admob.appOpen === "ca-app-pub-5392719663952138/6974414833", "the server hands the app the owner's 3 AdMob ad units (rewarded, interstitial, App open)", c3.admob);
     ok(c2.admob === null, "ADMOB_OFF=1: the server hands out no ad units", c2.admob);

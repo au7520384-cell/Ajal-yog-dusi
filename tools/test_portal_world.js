@@ -145,10 +145,9 @@ const PLAN = { y8: [["shashka", "magic", "mafia"], ["hockey", "ludo", "lobby"]],
     if (SHOTS && (game === "ludo" || game === "hockey" || game === "shashka")) await shot(G, `world_${kind}_${game}_card.png`);
     if (join) {
       await G.evaluate(h => { const c = [...document.querySelectorAll("#wLobList .wlc")].find(x => x.textContent.includes(h)); c.querySelector("[data-w]").click(); }, hn);
-      ok(await until(() => H.evaluate(() => !!document.querySelector("#wReq .wrq .y")), 8000), `${tag}: Join asks the host (a yes / no banner over his room window)`);
-      await H.evaluate(() => document.querySelector("#wReq .wrq .y").click());
-      ok(await until(() => G.evaluate(() => !!(document.getElementById("brRoom") && document.getElementById("brRoom").classList.contains("on")) && !!BR.code), 12000), `${tag}: yes: the other player's room window opens`);
-      ok(await G.evaluate(c => BR.code === c, code), `${tag}: he is in the host's room (the code came only with the yes)`);
+      ok(await until(() => G.evaluate(() => !!(document.getElementById("brRoom") && document.getElementById("brRoom").classList.contains("on")) && !!BR.code), 12000), `${tag}: Join: the other player's room window opens at once`);
+      ok(!(await H.evaluate(() => !!document.querySelector("#wReq .wrq"))), `${tag}: the host is not asked`);
+      ok(await G.evaluate(c => BR.code === c, code), `${tag}: he is in the host's room (the code came only with Join)`);
       ok(await until(async () => (await Promise.all([H, G].map(x => x.evaluate(() => document.querySelectorAll("#brRoom .tn-seat:not(.free)").length)))).every(n => n === 2), 8000), `${tag}: both phones show the two seats taken`);
       await leave(G);
     } else await G.evaluate(() => { try { WorldChat.close(); } catch (e) {} });

@@ -24,7 +24,7 @@ const STUB_G = `window.google={accounts:{id:{initialize(){},renderButton(el,o){e
       const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: !!phone, isMobile: !!phone, deviceScaleFactor: 2, locale: lang === "ru" ? "ru-RU" : lang === "en" ? "en-US" : "uz-UZ" }), p = await ctx.newPage();
       p.on("pageerror", e => errs.push(`${w}x${h}: ` + e.message.slice(0, 160)));
       await p.route(/^https?:\/\/(?!localhost)/, r => { const u = r.request().url(); if (/accounts\.google\.com\/gsi\/client/.test(u)) return r.fulfill({ contentType: "text/javascript", body: STUB_G }); if (/connect\.facebook\.net/.test(u)) return r.fulfill({ contentType: "text/javascript", body: STUB_F }); return r.abort(); });
-      if (cfg !== null) await p.route("**/api/auth/config", async r => { if (gate) await gate; r.fulfill({ contentType: "application/json", body: JSON.stringify(cfg) }); });
+      if (cfg !== null) await p.route("**/api/auth/config*", async r => { if (gate) await gate; r.fulfill({ contentType: "application/json", body: JSON.stringify(cfg) }); });
       await p.addInitScript(l => { localStorage.setItem("b8_hd", "off"); localStorage.setItem("b8_assets", "x"); if (!localStorage.getItem("billiard8v2")) localStorage.setItem("billiard8v2", JSON.stringify({ name: "Alex", tutDone: true, games: 60, lang: l, genderAsked: true, gender: "m", coins: 1500 })); }, lang);
       await p.goto(base + "/", { waitUntil: "commit" });
       await p.waitForFunction(() => typeof profile !== "undefined" && document.getElementById("home") && !document.getElementById("boot"), null, { timeout: 120000 });

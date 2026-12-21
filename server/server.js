@@ -1162,6 +1162,8 @@ const dshotRank = (rows, uid) => { const i = rows.findIndex(r => r.id === uid); 
 // The Android app's AdMob ad units (Royal Billiard 8, publisher pub-5392719663952138, made by the owner on Dec 18). They are not secret (every copy of the app carries them); the ADMOB_* env vars on Render can replace them, ADMOB_OFF=1 switches the app's ads off without a new build.
 const ADMOB_DEF = {rewarded: "ca-app-pub-5392719663952138/2751264649", interstitial: "ca-app-pub-5392719663952138/9598231254", appOpen: "ca-app-pub-5392719663952138/6974414833",
   banner: ""};   // (the home screen's banner, Dec 20: empty = no banner until the owner makes the Banner ad unit in AdMob and its id is put here or in ADMOB_BANNER_ID on Render)
+// The app versions up to 1.7.5 have an ad plugin that CLOSES THE APP when Google has no ad ready (RbAdsPlugin.ready() loaded an ad outside the main thread, Dec 21): they ask /api/auth/config without ?app=2 and get no ad units
+// (no ads there, and no crash); the fixed app asks with ?app=2. ADMOB_OLD=1 on Render gives the ad units to the old versions again.
 function admobCfg() {
   if (process.env.ADMOB_OFF === "1") return null;
   const e = process.env, rewarded = e.ADMOB_REWARDED_ID || ADMOB_DEF.rewarded;
@@ -1253,7 +1255,7 @@ const routes = {
     return {total: clients.size, playing: rooms.size * 2, byCity};
   },
 
-  "GET /api/auth/config"() { return {google: GOOGLE_CLIENT_ID, facebook: process.env.FACEBOOK_BUTTON === "1" ? FB_APP_ID : "", telegram: !!TG_BOT_TOKEN, tgLink: TG_APP_LINK, adsgram: process.env.ADSGRAM_BLOCK_ID || "", adsgramInt: process.env.ADSGRAM_INT_ID || "", adsgramVerify: !!AD_KEY, admob: admobCfg(), starsPerUsd: STARS_PER_USD, tgPay: !!TG_PAY_TOKEN && !!TG_BOT_TOKEN, payCur: TG_PAY_CUR, payPerUsd: PAY_PER_USD, p2p: (m => m[0].auto || m[0].atm || m[1].auto || m[1].atm ? {uz: m[0], world: m[1]} : null)([p2pModes(true), p2pModes(false)])}; },   // Adsgram block ids and the AdMob ad unit ids (the Android app; the AdMob APP id sits in the app's manifest) are public (they sit in the page / the app); set in Render so nothing needs a redeploy
+  "GET /api/auth/config"(req) { const app2 = /[?&]app=2(&|$)/.test(String(req && req.url || "")); return {google: GOOGLE_CLIENT_ID, facebook: process.env.FACEBOOK_BUTTON === "1" ? FB_APP_ID : "", telegram: !!TG_BOT_TOKEN, tgLink: TG_APP_LINK, adsgram: process.env.ADSGRAM_BLOCK_ID || "", adsgramInt: process.env.ADSGRAM_INT_ID || "", adsgramVerify: !!AD_KEY, admob: app2 || process.env.ADMOB_OLD === "1" ? admobCfg() : null, starsPerUsd: STARS_PER_USD, tgPay: !!TG_PAY_TOKEN && !!TG_BOT_TOKEN, payCur: TG_PAY_CUR, payPerUsd: PAY_PER_USD, p2p: (m => m[0].auto || m[0].atm || m[1].auto || m[1].atm ? {uz: m[0], world: m[1]} : null)([p2pModes(true), p2pModes(false)])}; },   // Adsgram block ids and the AdMob ad unit ids (the Android app; the AdMob APP id sits in the app's manifest) are public (they sit in the page / the app); set in Render so nothing needs a redeploy
   // body: {provider: "google"|"facebook", token}. A known provider id returns that account; otherwise the provider is linked to the signed-in account (or a new one is made).
   // Adsgram calls this when a player finished a rewarded video: GET /api/adsgram/reward?key=<ADSGRAM_REWARD_KEY>&userid=<Telegram id>
   // ---- billiard quizzes with a gift: the daily set of 5 and the question a channel post links to. The server knows the right answers (the page never gets them before the player answers), pays each question
@@ -1455,9 +1457,8 @@ const routes = {
       if (x.referredBy === u.id) x.referredBy = null;
     }
     for (const k of Object.keys(db.dms || {})) if (k.split("_").includes(u.id)) delete db.dms[k];
-    for (let i = WORLD.length - 1; i >= 0; i--) if (WORLD[i].uid === u.id) WORLD.splice(i, 1);   // the world chat: his lines, his lobby posts, the requests and the reports about / by him go too
+    for (let i = WORLD.length - 1; i >= 0; i--) if (WORLD[i].uid === u.id) WORLD.splice(i, 1);   // the world chat: his lines, his lobby posts and the reports about / by him go too
     for (const [k, w] of worldPosts) if (w.uid === u.id) worldPosts.delete(k);
-    for (const [k, r] of worldReq) if (r.uid === u.id || r.host === u.id) worldReq.delete(k);
     if (db.meta.wreports) db.meta.wreports = db.meta.wreports.filter(x => x.uid !== u.id && x.by !== u.id);
     const c = u.club && db.clubs[u.club];
     if (c) { c.members = c.members.filter(id => id !== u.id); if (!c.members.length) delete db.clubs[c.id]; else if (c.owner === u.id) c.owner = c.members[0]; }
@@ -2322,7 +2323,7 @@ function sweepLobby(code) {   // drop the players who stayed away too long; an e
   lobbyBroadcast(L);
   if (L.players.some(p => p.readyState !== 1)) L.gc = setTimeout(() => sweepLobby(code), 30e3);
 }
-function lobbyState(L) { return {t: "lobbystate", code: L.code, city: L.city, fee: L.fee, max: L.max, state: L.state, pub: !!L.pub, host: L.host.uid, players: L.players.map(p => pubP(p, L)), rule: L.rule === "nine" ? "nine" : undefined}; }   // (rule: "nine" = a 9-ball lobby, the matches of its bracket are 9-ball matches)
+function lobbyState(L) { return {t: "lobbystate", code: L.code, city: L.city, fee: L.fee, max: L.max, state: L.state, pub: !!L.pub, kick: 1, host: L.host.uid, players: L.players.map(p => pubP(p, L)), rule: L.rule === "nine" ? "nine" : undefined}; }   // (rule: "nine" = a 9-ball lobby, the matches of its bracket are 9-ball matches)
 function lobbyBroadcast(L) { const m = lobbyState(L); for (const p of L.players) wsSend(p, m); }
 function leaveLobby(ws, dropped) {   // dropped: the socket just died (not a deliberate leave): while the lobby is open the seat is kept for a while
   const code = ws.lobby; if (!code) return; ws.lobby = null; ws.lvOn = false;
@@ -2339,7 +2340,16 @@ function leaveLobby(ws, dropped) {   // dropped: the socket just died (not a del
   if (L.host === ws) L.host = L.players[0];                        // the host left: the next player takes over
   lobbyBroadcast(L);
 }
+function seatTakeOver(old, ws) {   // a phone on a slow network opened TWO connections within seconds; the server closes the first ("replaced") and everything the second one sent was ignored, because the seat belonged to the first:
+  // the match stood still for both players until the seat was given up. The second connection takes over whatever the first one had: a queue, a lobby, a live match, a board room, a 2v2 room.
+  ws.pref = old.pref; ws.profile = ws.profile || old.profile; ws.lvOn = old.lvOn;
+  for (const q of queues.values()) { const i = q.indexOf(old); if (i >= 0) q[i] = ws; }
+  const L = old.lobby && lobbies.get(old.lobby); if (L && L.players.includes(old)) swapSocket(L, old, ws); else adoptRoom(old, ws);
+  if (old.broom) { const r = brooms.get(old.broom), i = r ? r.seats.indexOf(old) : -1; if (i >= 0) bAttach(r, i, ws); }
+  if (old.troom) { const r = trooms.get(old.troom), i = r ? r.seats.indexOf(old) : -1; if (i >= 0) teamAttach(r, i, ws); }
+}
 function leaveQueue(ws) { leaveLobby(ws); for (const q of queues.values()) { const i = q.indexOf(ws); if (i >= 0) q.splice(i, 1); } }
+const TWIN_MS = 8000;   // two connections of one player within this time come from the same page (see seatTakeOver)
 const MATCH_GRACE = +process.env.MATCH_GRACE_MS || 30e3;   // a phone whose connection drops in a match (network change, the app in the background) has this long to come back before it forfeits
 const recentEnd = new Map();   // room id -> {winner, reason, at}: a phone that comes back after its match was decided is told how it ended
 const matchMsg = (room, seat) => ({t: "match", room: room.id, seat, first: room.first, seed: room.seed, city: room.city, opp: room.p[1 - seat].profile, tour: room.tour ? {round: room.tour.round, rounds: room.tour.rounds} : undefined, rule: room.rule === "nine" ? "nine" : undefined, cup: room.cup ? {sid: room.cup.S.sid, round: room.cup.S.round, n: room.cup.S.n} : undefined, elo: [0, 1].map(i => ELO.tag(room.p[i] && room.p[i].uid, room.rule === "nine" ? "nine" : "eight"))});   // (elo: the skill rating of both seats, shown next to the names)
@@ -2651,7 +2661,7 @@ const trooms = new Map();   // code -> {code, id, state: "open" | "run", host, d
 const TCODE_CH = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const TEAM_GRACE = +process.env.TEAM_GRACE_MS || 25e3;          // a phone that drops in a running match has this long to come back, then a bot plays its seat
 const TEAM_OPEN_GRACE = +process.env.TEAM_OPEN_GRACE_MS || 3 * 60e3;   // ... and in the waiting room (the share sheet / another app drops the socket) this long
-const TEAM_T = new Set(["tcreate", "tjoin", "tmove", "tleave", "tstart", "tresume", "tend", "taim", "tshot", "tstate", "tchat", "tneed", "tsearch", "tvoice"]);
+const TEAM_T = new Set(["tcreate", "tjoin", "tmove", "tleave", "tstart", "tresume", "tend", "taim", "tshot", "tstate", "tchat", "tneed", "tsearch", "tvoice", "tkick"]);
 const TEAM_GATHER = +process.env.TEAM_GATHER_MS || 30e3;   // a searching room with 2 - 3 people starts after this long (the bots play the free seats); 4 people start at once
 const TEAM_RELAY = new Set(["taim", "tshot", "tstate", "tchat", "tneed", "tend"]);
 const tcode = c => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
@@ -2664,7 +2674,7 @@ function tElect(r) {   // the driver: the lowest human seat that is connected (w
   const here = tHumans(r); return here.length ? here[0] : 0;
 }
 function tPub(r) {
-  return {t: "troom", code: r.code, id: r.state === "run" ? r.id : "", state: r.state, host: r.host, driver: r.driver, srch: 1, search: r.search && r.state === "open" ? 1 : 0, sat: r.search && r.state === "open" ? Date.now() - r.search : 0, gather: TEAM_GATHER,
+  return {t: "troom", code: r.code, id: r.state === "run" ? r.id : "", state: r.state, host: r.host, driver: r.driver, srch: 1, kick: 1, search: r.search && r.state === "open" ? 1 : 0, sat: r.search && r.state === "open" ? Date.now() - r.search : 0, gather: TEAM_GATHER,
     seats: [0, 1, 2, 3].map(i => r.uids[i] && !r.gone[i] ? {...pubProfile(r.prof[i]), uid: r.uids[i], away: r.away[i] ? 1 : 0} : (r.uids[i] ? {...pubProfile(r.prof[i]), uid: r.uids[i], gone: 1} : null))};
 }
 function tBroadcast(r) { const m = tPub(r); for (let i = 0; i < 4; i++) if (r.seats[i] && r.uids[i] && !r.gone[i]) wsSend(r.seats[i], m); }
@@ -2716,7 +2726,7 @@ function tLaunch(r, bots) {   // the match begins: a free seat is played by its 
   const mm = tMatchMsg(r); for (let i = 0; i < 4; i++) if (r.seats[i] && tHere(r, i)) wsSend(r.seats[i], mm);
 }
 function tFits(A, B) {   // where the players of room B would sit in room A: [[seat in B, seat in A]...], or null when they do not all fit (friends are never split)
-  const ps = tHumans(B); if (!ps.length || ps.some(i => !tLive(B, i) || A.uids.includes(B.uids[i]))) return null;
+  const ps = tHumans(B); if (!ps.length || ps.some(i => !tLive(B, i) || A.uids.includes(B.uids[i]) || (A.kicked && A.kicked.has(B.uids[i]))) || (B.kicked && A.uids.some(x => B.kicked.has(x)))) return null;
   const taken = new Set(), plan = [];
   const freeIn = s => [2 * s, 2 * s + 1].filter(i => !A.uids[i] && !taken.has(i)), people = s => [2 * s, 2 * s + 1].filter(i => A.uids[i] || taken.has(i)).length;
   const groups = [0, 1].map(s => ps.filter(i => i >> 1 === s)).filter(g => g.length).sort((a, b) => b.length - a.length);
@@ -2768,6 +2778,7 @@ function teamMessage(ws, m, u) {
     const r = trooms.get(tcode(m.code)); if (!r) return wsSend(ws, {t: "terr", why: "none"});
     const mine = r.uids.indexOf(ws.uid);
     if (mine >= 0 && !r.gone[mine]) { teamAttach(r, mine, ws); if (r.state === "run") wsSend(ws, tMatchMsg(r)); return tBroadcast(r); }   // (already seated: the phone reconnected in two ways at once)
+    if (r.kicked && r.kicked.has(ws.uid)) return wsSend(ws, {t: "terr", why: "kicked"});
     if (r.state === "run") return wsSend(ws, {t: "terr", why: "started"});
     leaveQueue(ws); if (ws.troom) teamLeave(ws);
     const free = [1, 2, 3, 0].filter(i => !r.uids[i] || r.gone[i]);
@@ -2775,7 +2786,10 @@ function teamMessage(ws, m, u) {
     const i = free[0]; r.uids[i] = ws.uid; r.prof[i] = mkProfile(u, m.cue, m.tbl); r.gone[i] = false; teamAttach(r, i, ws);
     tBroadcast(r); return tReady(r);
   }
-  const r = ws.troom && trooms.get(ws.troom);
+  let r = ws.troom && trooms.get(ws.troom);
+  if (!r && m.t !== "tresume") {   // (a connection without a seat whose player has one: it sits down first, as in the board rooms)
+    for (const o of trooms.values()) { const i = o.uids.indexOf(ws.uid); if (i >= 0 && !o.gone[i]) { r = o; teamAttach(o, i, ws); if (o.state === "run" && !tLive(o, o.driver)) o.driver = tElect(o); if (m.t !== "tleave") tBroadcast(o); break; } }
+  }
   if (m.t === "tresume") {   // the phone lost its connection (or came back from the background): it takes its seat again
     if (!bucket(ws, "tresume", 8, 10000)) return;
     const rr = r || (m.code ? trooms.get(tcode(m.code)) : [...trooms.values()].find(x => x.uids.includes(ws.uid)));
@@ -2789,6 +2803,12 @@ function teamMessage(ws, m, u) {
   if (!r) return;
   const seat = r.seats.indexOf(ws); if (seat < 0 || !tHere(r, seat)) return;
   if (m.t === "tleave") return teamLeave(ws);
+  if (m.t === "tkick") {   // the host puts a player out of the waiting room (see "bkick")
+    const j = Number.isInteger(m.seat) ? m.seat : -1; if (r.host !== seat || r.state !== "open" || j === seat || j < 0 || j > 3 || !r.uids[j] || !bucket(ws, "tkick", 8, 3000)) return;
+    if (m.uid && String(m.uid) !== String(r.uids[j])) return;
+    (r.kicked = r.kicked || new Set()).add(r.uids[j]); const w = r.seats[j]; if (w && w.troom === r.code) { w.troom = null; wsSend(w, {t: "terr", why: "kicked", resume: 1}); }
+    return tDrop(r, j, "kicked");
+  }
   if (m.t === "tmove") {
     if (r.state !== "open" || !bucket(ws, "tmove", 6, 5000)) return;
     const to = int(m.seat, 3); if (to === seat || (r.uids[to] && !r.gone[to])) return;
@@ -2899,11 +2919,11 @@ const ELO = require("./elo.js").create({getDb: () => db, markDirty, push: (uid, 
 const BG_MAX = {shashka: 2, magic: 2, mafia: 8, hockey: 2, ludo: 4};   // (ludo: 2 or 4 seats, the host chooses: bcreate)
 const arcRooms = new Set();   // the rooms whose match is being played right now
 const BROOM_GRACE = +process.env.BROOM_GRACE_MS || 30e3, BROOM_OPEN_GRACE = +process.env.BROOM_OPEN_GRACE_MS || 3 * 60e3;
-const BG_T = new Set(["bcreate", "bjoin", "bleave", "bstart", "bsearch", "bmove", "bover", "boffer", "brematch", "bresume", "bvoice", "mact", "ainp", "lact", "ldchat", "ldgift", "bspec", "bunspec"]);
+const BG_T = new Set(["bcreate", "bjoin", "bleave", "bstart", "bsearch", "bmove", "bover", "boffer", "brematch", "bresume", "bvoice", "mact", "ainp", "lact", "ldchat", "ldgift", "bspec", "bunspec", "bchk", "bhid", "bclaim", "bkick"]);
 const LD_GIFT_IDS = new Set(["rose", "kiss", "clap", "tomato", "egg", "hammer", "slipper", "snow", "party", "bomb", "crown", "gem"]);   // the Ludo gift center's things (the page pays for them with its coins)
 const bHere = (r, i) => !!r.uids[i], bLive = (r, i) => bHere(r, i) && !r.away[i] && r.seats[i] && r.seats[i].readyState === 1;
 const bPresent = r => [...r.uids.keys()].filter(i => bHere(r, i));
-function bPub(r) { return {t: "broom", code: r.code, game: r.game, max: r.max, state: r.state, host: r.host, stake: r.stake | 0, to: r.to | 0, mode: r.mode || undefined, srch: 1, search: r.search && r.state === "open" ? 1 : 0, sat: r.search && r.state === "open" ? Date.now() - r.search : 0, id: r.state === "run" ? r.id : "", seats: [...r.uids.keys()].map(i => r.uids[i] ? {...pubProfile(r.prof[i]), uid: r.uids[i], away: r.away[i] ? 1 : 0, elo: ELO.tag(r.uids[i], r.game)} : null)}; }   // (elo: the seat's skill rating in this game, shown next to the name)
+function bPub(r) { return {t: "broom", code: r.code, game: r.game, max: r.max, state: r.state, host: r.host, stake: r.stake | 0, to: r.to | 0, mode: r.mode || undefined, srch: 1, kick: 1, search: r.search && r.state === "open" ? 1 : 0, sat: r.search && r.state === "open" ? Date.now() - r.search : 0, id: r.state === "run" ? r.id : "", seats: [...r.uids.keys()].map(i => r.uids[i] ? {...pubProfile(r.prof[i]), uid: r.uids[i], away: r.away[i] ? 1 : 0, hid: !r.away[i] && r.hid && r.hid[i] ? 1 : undefined, elo: ELO.tag(r.uids[i], r.game)} : null)}; }   // (hid: that phone's game is in the background (a call, another app): connected, but nobody is looking. elo: the seat's skill rating in this game, shown next to the name)
 function bBroadcast(r) { const m = bPub(r); for (let i = 0; i < r.max; i++) if (bLive(r, i)) wsSend(r.seats[i], m); if (r.state === "run" && r.bspecs && r.bspecs.size) bSpecTo(r, {t: "bsroom", room: r.id, seats: bSpecSeats(r, m.seats)}); }   // (the watchers of the match: who sits where, who is away)
 function bToAll(r, m, except) { for (let i = 0; i < r.max; i++) if (i !== except && bLive(r, i)) wsSend(r.seats[i], m); }
 // ---- WATCHING a board game from the Live screen (the owner, Dec 12: "shashka, chess, mafia, hockey and Ludo must be watchable from Live too"): a watcher (`bspec` with the match's id, never the room's code -
@@ -2980,13 +3000,16 @@ function castMessage(ws, m) {
   if (k !== "answer" && k !== "ice") return;
   const p = c.ps[int(m.to, 15)]; if (p) wsSend(p, {t: "cast", k, from: ws.cid, room: c.id, d});
 }
-const bMatchMsg = r => ({t: "bmatch", room: r.id, code: r.code, game: r.game, first: r.first, stake: r.stake | 0, to: r.to | 0, mode: r.mode || undefined, tl: r.tdl ? Math.max(0, r.tdl - Date.now()) : 0, tlm: r.stake && r.max === 2 ? BROOM_TURN : 0, seats: bPub(r).seats});
+const bMatchMsg = r => ({t: "bmatch", room: r.id, code: r.code, game: r.game, ack: 1, first: r.first, stake: r.stake | 0, to: r.to | 0, mode: r.mode || undefined, tl: r.tdl ? Math.max(0, r.tdl - Date.now()) : 0, tlm: r.stake && r.max === 2 ? BROOM_TURN : 0, seats: bPub(r).seats});
 function bGiveBack(r) { if (!r.stake || !r.id) return; for (const uid of new Set([...r.uids, ...Object.keys(r.held || {})])) { const u = uid && db.users[uid]; if (u && u.tcHold && u.tcHold[r.id]) tcSettle(u, r.id, u.tcHold[r.id], "refund", r.game); } }   // (a match that is gone for any reason other than its result: nobody loses a coin)
 function bClose(r) { if (r.state === "run") bSpecEnd(r, {t: "bend", room: r.id, winner: -1, why: "closed"}); for (const x of r.timers) clearTimeout(x); clearTimeout(r.tt); clearTimeout(r.stm); r.search = 0; if (r.mf) mfStop(r); ldStop(r); if (r.ld) clearTimeout(r.ld.clock); arcStop(r); if (r.state === "run") bGiveBack(r); brooms.delete(r.code); for (const w of r.seats) if (w && w.broom === r.code) w.broom = null; }
+const bEnds = new Map();   // match id -> {m: its "bend", uids, at}: a phone that was cut off when its match was decided is told how it ended (bchk / bresume); before this its board simply stood still for ever
+function bEndKeep(id, em, uids) { bEnds.set(id, {m: em, uids: uids.slice(), at: Date.now()}); while (bEnds.size > 500) bEnds.delete(bEnds.keys().next().value); }
 function bEnd(r, winner, why, extra) {   // the match is over (a phone reported it, or a player left / timed out): the room is a waiting room again
   if (r.state !== "run") return;
-  const id = r.id; clearTimeout(r.tt); r.tt = null; r.tdl = 0; arcStop(r); r.state = "open"; r.id = ""; r.rem = {}; r.lastFirst = r.first; r.g = null; r.sg = null; r.drawBy = -1;
+  const id = r.id; clearTimeout(r.tt); r.tt = null; r.tdl = 0; arcStop(r); r.state = "open"; r.id = ""; r.rem = {}; r.hid = null; r.lastFirst = r.first; r.g = null; r.sg = null; r.drawBy = -1;
   const em = {t: "bend", room: id, winner, why: String(why || "").slice(0, 12), ...(extra || {})}; bToAll(r, em); bSpecEnd(r, em);
+  bEndKeep(id, em, r.uids);
   bBroadcast(r);
 }
 function bSettle(r, winner, why) {   // a 1-on-1 match is decided (winner: a seat, -1 a draw): with a stake the coins move now, then the room is told
@@ -3009,7 +3032,7 @@ function bSettle(r, winner, why) {   // a 1-on-1 match is decided (winner: a sea
 const BROOM_TURN = +process.env.BROOM_TURN_MS || 120e3;
 function bTurnClock(r) {   // a stake match has a clock: the seat that does not move in time loses (a stalling loser cannot keep the coins locked)
   clearTimeout(r.tt); r.tt = null; r.tdl = 0; if (!r.stake || r.state !== "run" || r.max !== 2 || ARC.ARC_GAMES.has(r.game)) return;
-  const tok = r.id, seat = r.turn; r.tdl = Date.now() + BROOM_TURN;
+  const tok = r.id, seat = r.turn; r.tdl = Date.now() + BROOM_TURN;   // (a friendly match has no clock: see "bclaim")
   r.tt = setTimeout(() => { if (r.id === tok && r.state === "run" && r.turn === seat && brooms.get(r.code) === r) bSettle(r, 1 - seat, "time"); }, BROOM_TURN);
 }
 function bDrop(r, i, why) {   // the seat is given up
@@ -3031,7 +3054,25 @@ function boardDrop(ws) {
   r.away[i] = Date.now(); bBroadcast(r);
   clearTimeout(r.timers[i]); r.timers[i] = setTimeout(() => { r.timers[i] = null; if (r.away[i] && brooms.get(r.code) === r) bDrop(r, i, "away"); }, r.state === "run" ? BROOM_GRACE : BROOM_OPEN_GRACE);
 }
-function bAttach(r, i, ws) { const old = r.seats[i]; if (old && old !== ws && old.broom === r.code) old.broom = null; r.seats[i] = ws; ws.broom = r.code; clearTimeout(r.timers[i]); r.timers[i] = null; r.away[i] = 0; }
+function bAttach(r, i, ws) { const old = r.seats[i]; if (old && old !== ws && old.broom === r.code) old.broom = null; r.seats[i] = ws; ws.broom = r.code; clearTimeout(r.timers[i]); r.timers[i] = null; r.away[i] = 0; if (r.hid) r.hid[i] = 0; }
+const bStateMsg = (r, i) => r.game === "mafia" ? mfViewMsg(r, i) : r.ld ? ldMsg(r) : r.arc ? arcFull(r) : {t: "bsync", room: r.id, moves: r.moves};   // the running match as seat i sees it
+// ---- A MATCH MUST NOT STAND STILL (the owner, Dec 21: "when it is the other's turn it sometimes freezes, or his move comes only after mine"). What went wrong and what is done now:
+// (1) a move sent into a dead connection was lost and nobody knew: every move has its number (`n`) and is answered (`bmok`), the phone sends it again until it is; (2) a phone with a slow network opened TWO connections, the server
+// closed the first one ("replaced") and the second had no seat: whatever it sent was ignored - the new connection now takes over everything the old one had (seatTakeOver), and a board message from a connection without a seat
+// takes the player's seat first; (3) a match decided while a phone was cut off left its board standing: the phone asks every few seconds (`bchk`: "I have n moves of match X") and gets the missing moves, or the result, or "gone".
+function bSeatOf(uid, run) { for (const r of brooms.values()) if ((!run || r.state === "run") && r.uids.includes(uid)) return r; return null; }
+function bSitDown(r, i, ws) { bUnspec(ws); bAttach(r, i, ws); if (r.search) setTimeout(() => bMatchUp(r), 0); }
+function bOnlyRoom(ws, keep) { for (const o of [...brooms.values()]) if (o !== keep) { const i = o.uids.indexOf(ws.uid); if (i >= 0) bDrop(o, i, "left"); } }   // (a player who takes a seat in one room gives up the seats he still has in others: a friend is not left waiting for him there)
+function bCheck(ws, m) {   // the phone's question in a running match, every few seconds: is it still on, do I have every move?
+  if (!bucket(ws, "bchk", 8, 1200)) return;
+  const id = String(m.room || "").slice(0, 40); if (!id) return;
+  let r = null; for (const x of brooms.values()) if (x.id === id && x.state === "run") { r = x; break; }
+  const i = r ? r.uids.indexOf(ws.uid) : -1;
+  if (i < 0) { const e = bEnds.get(id); return wsSend(ws, e && e.uids.includes(ws.uid) ? {...e.m, late: 1} : {t: "bgone", room: id}); }
+  if (r.seats[i] !== ws || r.away[i]) { bSitDown(r, i, ws); wsSend(ws, bStateMsg(r, i)); return bBroadcast(r); }   // (this connection had no seat: now it has)
+  if (Number.isInteger(m.n) && (r.game === "shashka" || r.game === "magic") && m.n !== r.moves.length) return wsSend(ws, bStateMsg(r, i));
+  wsSend(ws, {t: "bok", room: id, n: r.moves.length});
+}
 function bHoldStakes(r, id, need) {   // every human in the room puts `need(i)` coins on hold; -1 when all could, else the seat that could not (nothing stays held then)
   const done = [];
   for (const i of [...r.uids.keys()].filter(j => r.uids[j] && !String(r.uids[j]).startsWith("bot:"))) {
@@ -3067,7 +3108,7 @@ function bStartMatch(r) {
   if (!r.stake && r.max === 2 && BR_RULES.ok && (r.game === "shashka" || r.game === "magic")) { try { r.sg = r.game === "magic" ? BR_RULES.mcNew() : BR_RULES.shNew(); } catch (e) { r.sg = null; } }
   r.state = "run"; r.id = id; r.moves = []; r.rem = {}; r.at = Date.now(); bStopSearch(r);
   r.first = r.lastFirst === undefined ? crypto.randomInt(r.max) : (r.lastFirst + 1) % r.max;   // (the colours swap in a rematch)
-  r.turn = r.first; bTurnClock(r);
+  r.turn = r.first; r.mvAt = Date.now(); bTurnClock(r);
   if (ARC.ARC_GAMES.has(r.game)) arcStart(r);
   const m = bMatchMsg(r); for (let i = 0; i < r.max; i++) if (bLive(r, i)) wsSend(r.seats[i], m);
   bBroadcast(r); return true;
@@ -3268,7 +3309,7 @@ function ldEnd(r) {   // the last state has been shown: the result, and the room
   const g = L.g, id = r.id; r.ld = null;
   for (let i = 0; i < r.max; i++) if (r.uids[i] && ldIsBot(r.uids[i])) { r.uids[i] = null; r.prof[i] = null; r.seats[i] = null; r.away[i] = 0; }
   r.state = "open"; r.id = ""; r.at = Date.now();
-  const em = {t: "bend", room: id, winner: g.over.winner, why: String(g.over.why || "").slice(0, 12), ...(L.pay ? {stake: r.stake, pay: L.pay, void: L.void ? 1 : 0} : {})}; bToAll(r, em); bSpecEnd(r, em);
+  const em = {t: "bend", room: id, winner: g.over.winner, why: String(g.over.why || "").slice(0, 12), ...(L.pay ? {stake: r.stake, pay: L.pay, void: L.void ? 1 : 0} : {})}; bToAll(r, em); bSpecEnd(r, em); bEndKeep(id, em, r.uids);
   if (!bPresent(r).length) return bClose(r);
   if (!bHere(r, r.host)) r.host = bPresent(r)[0];
   bBroadcast(r);
@@ -3292,7 +3333,7 @@ const MF_GATHER = Math.max(300, Math.round(15e3 * MF_SCALE));
 function bStopSearch(r) { r.search = 0; clearTimeout(r.stm); r.stm = null; }
 function bCanPay(r, uid) { const u = uid && db.users[uid]; return !r.stake || (!!u && tcOf(u) >= (r.game === "mafia" ? 3 * r.stake : r.stake)); }
 function bMoveSeat(B, i, A) {   // the player of seat i of room B moves into a free seat of room A (B closes when it is empty)
-  const j = A.uids.findIndex(x => !x), ws = B.seats[i]; if (j < 0 || !ws) return false;
+  const j = A.uids.findIndex(x => !x), ws = B.seats[i]; if (j < 0 || !ws || (A.kicked && A.kicked.has(B.uids[i])) || (B.kicked && A.uids.some(x => B.kicked.has(x)))) return false;   // (a player the host has removed does not come back through the search)
   const uid = B.uids[i], prof = B.prof[i]; clearTimeout(B.timers[i]); B.timers[i] = null; B.seats[i] = null; B.uids[i] = null; B.prof[i] = null; B.away[i] = 0;
   A.uids[j] = uid; A.prof[j] = prof; bAttach(A, j, ws);
   if (!bPresent(B).length) bClose(B); else { if (B.host === i) B.host = bPresent(B)[0]; bBroadcast(B); }
@@ -3337,6 +3378,7 @@ setInterval(() => { for (const r of [...brooms.values()]) if (r.search) bMatchUp
 function boardMessage(ws, m, u) {
   if (m.t === "bspec") return bSpecJoin(ws, m);
   if (m.t === "bunspec") return bUnspec(ws);
+  if (m.t === "bchk") return bCheck(ws, m);
   if (m.t === "bcreate") {
     const game = String(m.game || ""), max = game === "ludo" ? (m.n === 2 ? 2 : 4) : BG_MAX[game]; if (!max) return;
     if (game === "ludo" && !ldOk()) return wsSend(ws, {t: "berr", why: "busy"});   // (the rules could not be loaded: no Ludo room)
@@ -3345,7 +3387,7 @@ function boardMessage(ws, m, u) {
     const to = ARC.ARC_GAMES.has(game) ? ARC.lengthOf(game, m.to) : 0;   // (an arcade match: first to this many goals / points)
     if (stake && !tcStakeOk(game, stake)) return wsSend(ws, {t: "berr", why: "stake"});
     if (stake && tcOf(u) < (game === "mafia" ? 3 * stake : stake)) return wsSend(ws, {t: "berr", why: "coins", need: game === "mafia" ? 3 * stake : stake});
-    leaveQueue(ws); bUnspec(ws); if (ws.broom) boardLeave(ws);
+    leaveQueue(ws); bUnspec(ws); if (ws.broom) boardLeave(ws); bOnlyRoom(ws, null);
     let code = ""; for (let k = 0; k < 40 && (!code || codeTaken(code)); k++) code = Array.from({length: 4}, () => TCODE_CH[crypto.randomInt(TCODE_CH.length)]).join("");
     if (codeTaken(code)) return wsSend(ws, {t: "berr", why: "busy"});
     const n = [...Array(max).keys()], r = {code, game, max, id: "", state: "open", host: 0, seats: n.map(i => i ? null : ws), uids: n.map(i => i ? null : ws.uid), prof: n.map(i => i ? null : mkProfile(u, m.cue, m.tbl)), away: n.map(() => 0), timers: n.map(() => null), first: 0, turn: 0, moves: [], rem: {}, at: Date.now(), stake, to, held: {}, g: null, drawBy: -1};
@@ -3356,29 +3398,45 @@ function boardMessage(ws, m, u) {
     if (!bucket(ws, "bjoin", 8, 10000) || (ws.room && !ws.room.over)) return wsSend(ws, {t: "berr", why: "busy"});
     const r = brooms.get(tcode(m.code)); if (!r) return wsSend(ws, {t: "berr", why: "none"});
     const mine = r.uids.indexOf(ws.uid);
-    if (mine >= 0) { bUnspec(ws); bAttach(r, mine, ws); if (r.state === "run") { wsSend(ws, bMatchMsg(r)); wsSend(ws, r.game === "mafia" ? mfViewMsg(r, mine) : r.ld ? ldMsg(r) : r.arc ? arcFull(r) : {t: "bsync", room: r.id, moves: r.moves}); } return bBroadcast(r); }
+    if (mine >= 0) { bUnspec(ws); bAttach(r, mine, ws); if (r.state === "run") { wsSend(ws, bMatchMsg(r)); wsSend(ws, bStateMsg(r, mine)); } return bBroadcast(r); }
+    if (r.kicked && r.kicked.has(ws.uid)) return wsSend(ws, {t: "berr", why: "kicked"});   // (the host has removed this player: not into this room again)
     if (r.state === "run") return wsSend(ws, {t: "berr", why: "started"});
     if (r.stake && tcOf(u) < (r.game === "mafia" ? 3 * r.stake : r.stake)) return wsSend(ws, {t: "berr", why: "coins", need: r.game === "mafia" ? 3 * r.stake : r.stake});
-    leaveQueue(ws); bUnspec(ws); if (ws.broom) boardLeave(ws);
+    leaveQueue(ws); bUnspec(ws); if (ws.broom) boardLeave(ws); bOnlyRoom(ws, r);
     const i = r.uids.findIndex(x => !x); if (i < 0) return wsSend(ws, {t: "berr", why: "full"});
     r.uids[i] = ws.uid; r.prof[i] = mkProfile(u, m.cue, m.tbl); bAttach(r, i, ws); if (r.search && r.max === 2) bStopSearch(r);   // (a friend came by the code: the search ends, the host starts)
     if (r.search && r.game === "mafia" && bPresent(r).filter(j => bLive(r, j)).length >= MF_STAKE_MIN) return mfStart(r);
     if (r.search && r.game === "ludo" && bPresent(r).filter(j => bLive(r, j)).length >= r.max) return ldStart(r);   // (a friend filled the last seat while the room searched)
     return bBroadcast(r);
   }
-  const r = ws.broom && brooms.get(ws.broom);
+  let r = ws.broom && brooms.get(ws.broom);
+  if (!r && m.t !== "bresume") {   // a connection without a seat, but its player has one (the phone reconnected without asking for it): it sits down first, and learns what it has missed
+    const o = bSeatOf(ws.uid, true) || bSeatOf(ws.uid);
+    if (o) { r = o; const i = o.uids.indexOf(ws.uid); bSitDown(o, i, ws); if (o.state === "run" && m.t !== "bleave" && m.t !== "bmove" && m.t !== "bover") wsSend(ws, bStateMsg(o, i)); if (m.t !== "bleave") bBroadcast(o); }
+  }
   if (m.t === "bresume") {   // the phone lost its connection (or came back from the background): it takes its seat again, and gets the match and every move so far
     if (!bucket(ws, "bresume", 8, 10000)) return;
-    const rr = r || (m.code ? brooms.get(tcode(m.code)) : [...brooms.values()].find(x => x.uids.includes(ws.uid)));
-    const i = rr ? rr.uids.indexOf(ws.uid) : -1;
-    if (!rr || i < 0) return wsSend(ws, {t: "berr", why: "none", resume: 1});
-    bUnspec(ws); bAttach(rr, i, ws); if (rr.search) setTimeout(() => bMatchUp(rr), 0);
-    if (rr.state === "run") { wsSend(ws, bMatchMsg(rr)); wsSend(ws, rr.game === "mafia" ? mfViewMsg(rr, i) : rr.ld ? ldMsg(rr) : rr.arc ? arcFull(rr) : {t: "bsync", room: rr.id, moves: rr.moves}); }
+    const rr = m.run ? bSeatOf(ws.uid, true) : r || (m.code ? brooms.get(tcode(m.code)) : bSeatOf(ws.uid));   // (run: a game that has just been opened asks for its RUNNING match only - the app was closed in the middle of it)
+    const i = rr ? rr.uids.indexOf(ws.uid) : -1, was = m.room ? bEnds.get(String(m.room).slice(0, 40)) : null;
+    if (was && was.uids.includes(ws.uid) && !(rr && rr.id === m.room)) wsSend(ws, {...was.m, late: 1});   // (its match was decided while it was away: the result first)
+    if (!rr || i < 0) return m.run ? undefined : wsSend(ws, {t: "berr", why: "none", resume: 1});
+    bSitDown(rr, i, ws);
+    if (rr.state === "run") { wsSend(ws, bMatchMsg(rr)); wsSend(ws, bStateMsg(rr, i)); }
     return bBroadcast(rr);
   }
   if (!r) return;
   const seat = r.seats.indexOf(ws); if (seat < 0 || !bHere(r, seat)) return;
   if (m.t === "bleave") return boardLeave(ws);
+  if (m.t === "bhid") {   // this phone's game went to the background / is back: the other seats see "waiting for him" instead of a board that seems frozen
+    if (!bucket(ws, "bhid", 6, 4000)) return; const on = m.on ? Date.now() : 0; r.hid = r.hid || r.uids.map(() => 0);
+    if (!!r.hid[seat] === !!on) return; r.hid[seat] = on; return bBroadcast(r);
+  }
+  if (m.t === "bkick") {   // the host does not want this player in his room (the owner, Dec 21: "the one who made the lobby sees who came in, and can put him out"): only before the match; he cannot come back into this room
+    const j = Number.isInteger(m.seat) ? m.seat : r.uids.indexOf(String(m.uid || "-").slice(0, 40)); if (r.host !== seat || r.state !== "open" || j === seat || j < 0 || j >= r.max || !r.uids[j] || !bucket(ws, "bkick", 8, 3000)) return;
+    if (m.uid && String(m.uid) !== String(r.uids[j])) return;   // (somebody else sits there meanwhile)
+    (r.kicked = r.kicked || new Set()).add(r.uids[j]); const w = r.seats[j]; if (w && w.broom === r.code) { w.broom = null; wsSend(w, {t: "berr", why: "kicked", resume: 1}); }   // (resume: 1: an older game closes the room's window at that)
+    return bDrop(r, j, "kicked");
+  }
   if (m.t === "bsearch") {   // the host stops (on: 0) or starts the search for a random opponent
     if (r.host !== seat || r.state !== "open" || !bucket(ws, "bsearch", 6, 5000)) return;
     if (!m.on) { bStopSearch(r); return bBroadcast(r); }
@@ -3435,14 +3493,22 @@ function boardMessage(ws, m, u) {
     if (m.t === "bover" && String(m.why) === "resign" && (!m.room || String(m.room) === r.id)) return bSettle(r, 1 - seat, "resign");
     return;
   }
+  if (m.t === "bclaim") {   // a friendly match has no clock: when the other seat has not moved for BROOM_TURN (2 minutes), the one who waits may take the win (his choice: nothing happens by itself; a stake match has its clock)
+    if (r.stake || r.max !== 2 || seat === r.turn || Date.now() - (r.mvAt || r.at) < BROOM_TURN * 0.98) return;
+    return bSettle(r, seat, "time");
+  }
   if (m.t === "bmove") {
-    if (seat !== r.turn || !Array.isArray(m.path) || m.path.length < 2 || m.path.length > 16 || m.path.some(x => !Number.isInteger(x) || x < 0 || x > 63) || r.moves.length >= 600) return;
+    if (!Array.isArray(m.path) || m.path.length < 2 || m.path.length > 16 || m.path.some(x => !Number.isInteger(x) || x < 0 || x > 63) || r.moves.length >= 600) return;
+    if (m.room && String(m.room) !== r.id) return bCheck(ws, {room: m.room});   // (a move of an earlier match)
+    const n = Number.isInteger(m.n) ? m.n : 0, ok = k => wsSend(ws, {t: "bmok", room: r.id, n: k});
+    if (n > 0 && n <= r.moves.length && r.moves[n - 1].join() === m.path.join()) return ok(n);   // (sent again, but it had arrived: the answer was lost)
+    if (seat !== r.turn || (n && n !== r.moves.length + 1)) { if (bucket(ws, "bout", 6, 1500)) wsSend(ws, {t: "bsync", room: r.id, moves: r.moves}); return; }   // (not his turn: his phone does not have the same game - it gets the real one)
     if (r.stake && r.g) {   // a stake match: the SERVER plays every move on its own copy of the rules; an illegal one is refused (the phone gets the real list back), and the end is the rules' end
       const magic = r.game === "magic", mv = magic ? BR_RULES.mcFind(r.g, m.path) : BR_RULES.shFind(r.g, m.path);
       if (!mv) return wsSend(ws, {t: "bsync", room: r.id, moves: r.moves});
       if (magic) BR_RULES.mcPlay(r.g, mv); else BR_RULES.shPlay(r.g, mv);
     }
-    r.moves.push(m.path.slice()); r.turn = (r.turn + 1) % r.max; r.drawBy = -1; gwShadow(r, m.path);
+    r.moves.push(m.path.slice()); r.turn = (r.turn + 1) % r.max; r.drawBy = -1; r.mvAt = Date.now(); gwShadow(r, m.path); if (n) ok(n);
     { const mv = {t: "bmove", path: m.path.slice(), from: seat, n: r.moves.length, room: r.id, tl: r.stake ? BROOM_TURN : 0}; bToAll(r, mv, seat); bSpecTo(r, mv); }
     if (r.stake && r.g) {
       if (r.g.over) { const o = r.g.over; return bSettle(r, o.winner === 0 ? -1 : o.winner > 0 ? r.first : 1 - r.first, o.why); }
@@ -3491,9 +3557,10 @@ setInterval(() => { const now = Date.now(); for (const r of [...brooms.values()]
 wss.on("connection", (ws, req) => {
   const url = new URL(req.url, "http://x"), u = db.users[url.searchParams.get("id")];
   if (!u || url.searchParams.get("token") !== u.token) return ws.close(4001, "unauthorized");
-  const old = clients.get(u.id); if (old && old !== ws) old.close(4000, "replaced");
+  const old = clients.get(u.id);
+  ws.uid = u.id; ws.alive = true; ws.room = null; ws.born = Date.now();
+  if (old && old !== ws) { if (ws.born - old.born < TWIN_MS) try { seatTakeOver(old, ws); } catch (e) { console.error("take over:", e && e.stack || e); } old.close(4000, "replaced"); }   // (only a twin of the last seconds: a page opened anew, or another device, does not know the match - its old seat waits its grace and is asked for with bresume / resume)
   clients.set(u.id, ws);
-  ws.uid = u.id; ws.alive = true; ws.room = null;
   ws.on("pong", () => { ws.alive = true; });
   ws.on("message", data => {
     let m; try { m = JSON.parse(data); } catch (e) { return; }
@@ -3530,6 +3597,7 @@ wss.on("connection", (ws, req) => {
           return;
         }
         if (m.rejoin) return wsSend(ws, {t: "nocode"});
+        if (L.kicked && L.kicked.has(ws.uid)) return wsSend(ws, {t: "nocode", why: "kicked"});   // (the host has put this player out: not into this lobby again)
         if (L.players.length >= L.max) return wsSend(ws, {t: "lobbyfull"});
         L.players.push(ws); ws.lobby = code; lobbyBroadcast(L); return lobbyWelcome(L, ws);   // (also while a tournament runs: he watches it and plays in the next one)
       }
@@ -3539,6 +3607,11 @@ wss.on("connection", (ws, req) => {
       if (!opp) { if (code && m.join) return wsSend(ws, {t: "nocode"}); q.push(ws); return wsSend(ws, {t: "queued", city, waiting: q.length, rule: nine ? "nine" : undefined}); }
       q.splice(q.indexOf(opp), 1);
       startRoom(opp, ws, city, null, null, null, nine ? "nine" : "");
+    } else if (m.t === "lkick") {   // the lobby host puts a player out while the lobby is open (see "bkick"); he cannot come back into this lobby
+      const L = ws.lobby && lobbies.get(ws.lobby), uid = String(m.uid || "").slice(0, 40), p = L && L.players.find(x => x.uid === uid);
+      if (!L || L.host !== ws || L.state !== "open" || !p || p === ws || !bucket(ws, "lkick", 8, 3000)) return;
+      (L.kicked = L.kicked || new Set()).add(uid); L.players.splice(L.players.indexOf(p), 1); p.lobby = null; p.lvOn = false; p.away = 0;
+      wsSend(p, {t: "nocode", why: "kicked"}); lobbyBroadcast(L);
     } else if (m.t === "start") {   // the lobby host starts the tournament (2-8 players)
       const L = ws.lobby && lobbies.get(ws.lobby);
       if (!L || L.host !== ws || L.state !== "open") return;
@@ -3674,15 +3747,14 @@ setInterval(() => {
 
 // ---------------------------------------------------------------- the world chat: ONE room for every player (text, stickers, "my lobby" posts)
 // Like the world chat of Mobile Legends: the chat lines on the left, a list of "lobbies looking for players" on the right (the host's league, the table, the seats, a Join button). The lobby's code is NEVER in that list.
-// "Join" sends the host a request (a push on his lobby socket, an accept / decline pop-up); only when he accepts does the asking player get the code (GET /api/world/req) and join like with a typed code.
+// "Join" gives the lobby's code at once and the player walks in like with a typed code (until Dec 21 the host had to accept a request first); the host sees who came in and can put him out (bkick / tkick / lkick).
 // Plain HTTP for the chat itself (the page polls every 2-3 s while the window is open): no socket handlers to clash with the lobby's.
 const WORLD = []; let worldSeq = 0;                              // the last messages, kept in memory only (a restart empties the room)
 const worldPosts = new Map();                                    // lobby wid -> {wid, uid, name, avatar, frame, level, league, country, city, fee, at}: the lobbies posted to the room
 const WORLD_TTL = +process.env.WORLD_TTL_MS || 3600e3;   // a chat line lives ONE HOUR (the owner: "1 soat tursin"), then it is gone from the server
 function worldPrune() { const old = Date.now() - WORLD_TTL; while (WORLD.length && WORLD[0].at < old) WORLD.shift(); }
-const WORLD_KEEP = 150, WORLD_LEN = 100, WORLD_REQ_MS = +process.env.WORLD_REQ_MS || 40e3, WORLD_PENDING_MAX = +process.env.WORLD_PENDING_MAX || 6;   // (most open join requests one host can have at a time)
+const WORLD_KEEP = 150, WORLD_LEN = 100;
 const WORLD_STK = new Set(["🎱", "🏆", "🏅", "👑", "🤴", "♨️", "🧊", "⚔️", "🎖️", "🦊", "🐯", "🐼", "🦅", "🐸", "🐺", "🐻", "🐰", "🦎", "🤣", "😜", "🥰", "🕶️", "🤯", "🥶", "😈", "🤡", "🤩", "🍕", "🍔", "🍉", "🍩", "☕", "🍿", "🍟", "🍣", "🥐", "🔮", "⚡", "🌟", "🌈", "🧿", "💎", "🚀", "💗", "💙", "💖", "💔", "❤️", "🌹", "🎁", "💘"]);                              // the sticker emojis of the game's packs
-const worldReq = new Map();                                      // request id -> {rid, uid, host, code, wid, at, state: "wait" | "yes" | "no" | "full"}
 const ubk = new Map();                                           // "uid|key" -> token bucket (per player, not per socket: the chat is plain HTTP)
 function ubucket(uid, key, max, perMs) {
   const k = uid + "|" + key, now = Date.now(), x = ubk.get(k) || {n: max, t: now};
@@ -3814,64 +3886,35 @@ Object.assign(routes, {
     worldPosts.set(L.wid, {wid: L.wid, uid: u.id, name: cleanChat(String(u.name || "Player").slice(0, 16)), avatar: u.avatar | 0, frame: u.frame | 0, level: u.level | 0, league: u.league | 0, country: String(u.country || "").slice(0, 3), city: L.city, fee: L.fee, at: Date.now()});
     return {ok: true, lobbies: worldLobbies()};
   },
-  async "POST /api/world/join"(req, u) {   // {wid}: "I want into this lobby" -> a request to the host
+  async "POST /api/world/join"(req, u) {   // {wid}: "I want into this lobby" -> its code, at once (the owner, Dec 21: "the one who posted the lobby need not give permission, he posted it because he wanted to"); the host can put a player out: bkick / tkick / lkick
     const b = await jsonBody(req);
     if (muted(u)) return [403, {error: "muted"}];
-    if (!ubucket(u.id, "wjoin", 3, 8000)) return [429, {error: "slow"}];
-    const wid = String(b.wid || "").slice(0, 16), post = worldPosts.get(wid);
+    if (!ubucket(u.id, "wjoin", 5, 5000)) return [429, {error: "slow"}];
+    const wid = String(b.wid || "").slice(0, 16), post = worldPosts.get(wid), out = R => !!(R.kicked && R.kicked.has(u.id));   // (why "kicked": an older game reads it as "the lobby is closed")
     if (post && post.kind === "board") {   // a board room
-      const R = broomByWid(wid), hw = R && broomHost(R);
-      if (!R || R.state !== "open" || !hw) return {state: "gone"};
-      if (R.uids.includes(u.id)) return {state: "in", code: R.code, game: R.game};
-      if (!broomFree(R)) return {state: "full"};
-      if (R.stake && tcOf(u) < (R.game === "mafia" ? 3 * R.stake : R.stake)) return {state: "coins", need: R.game === "mafia" ? 3 * R.stake : R.stake};   // (not enough table coins for the stake: the host is not bothered)
-      for (const r of worldReq.values()) if (r.uid === u.id && r.wid === wid && r.state === "wait" && Date.now() - r.at < WORLD_REQ_MS) return {state: "wait", rid: r.rid};
-      if ([...worldReq.values()].filter(r => r.host === hw.uid && r.state === "wait" && Date.now() - r.at < WORLD_REQ_MS).length >= WORLD_PENDING_MAX) return {state: "busy"};
-      const rid = crypto.randomBytes(6).toString("hex");
-      worldReq.set(rid, {rid, uid: u.id, host: hw.uid, code: R.code, wid, at: Date.now(), state: "wait", board: R.game});
-      wsSend(hw, {t: "wreq", rid, ttl: WORLD_REQ_MS, from: {uid: u.id, name: cleanChat(String(u.name || "Player").slice(0, 16)), avatar: u.avatar | 0, frame: u.frame | 0, level: u.level | 0, league: u.league | 0, country: String(u.country || "").slice(0, 3)}});
-      return {state: "wait", rid};
+      const R = broomByWid(wid);
+      if (!R || R.state !== "open" || !broomHost(R)) return {state: "gone"};
+      if (!R.uids.includes(u.id)) {
+        if (out(R)) return {state: "gone", why: "kicked"};
+        if (!broomFree(R)) return {state: "full"};
+        if (R.stake && tcOf(u) < (R.game === "mafia" ? 3 * R.stake : R.stake)) return {state: "coins", need: R.game === "mafia" ? 3 * R.stake : R.stake};   // (not enough table coins for the stake)
+      }
+      return {state: "in", code: R.code, game: R.game};
     }
     if (post && post.kind === "team") {   // a 2v2 room
-      const R = teamByWid(wid), hw = R && teamHost(R);
-      if (!R || R.state !== "open" || !hw) return {state: "gone"};
-      const mine = R.uids.indexOf(u.id); if (mine >= 0 && !R.gone[mine]) return {state: "in", code: R.code, team: 1};
-      if (!teamFree(R)) return {state: "full"};
-      for (const r of worldReq.values()) if (r.uid === u.id && r.wid === wid && r.state === "wait" && Date.now() - r.at < WORLD_REQ_MS) return {state: "wait", rid: r.rid};
-      if ([...worldReq.values()].filter(r => r.host === hw.uid && r.state === "wait" && Date.now() - r.at < WORLD_REQ_MS).length >= WORLD_PENDING_MAX) return {state: "busy"};
-      const rid = crypto.randomBytes(6).toString("hex");
-      worldReq.set(rid, {rid, uid: u.id, host: hw.uid, code: R.code, wid, at: Date.now(), state: "wait", team: 1});
-      wsSend(hw, {t: "wreq", rid, ttl: WORLD_REQ_MS, from: {uid: u.id, name: cleanChat(String(u.name || "Player").slice(0, 16)), avatar: u.avatar | 0, frame: u.frame | 0, level: u.level | 0, league: u.league | 0, country: String(u.country || "").slice(0, 3)}});
-      return {state: "wait", rid};
+      const R = teamByWid(wid);
+      if (!R || R.state !== "open" || !teamHost(R)) return {state: "gone"};
+      const mine = R.uids.indexOf(u.id);
+      if (!(mine >= 0 && !R.gone[mine])) { if (out(R)) return {state: "gone", why: "kicked"}; if (!teamFree(R)) return {state: "full"}; }
+      return {state: "in", code: R.code, team: 1};
     }
     const L = post ? lobbyByWid(wid) : null;
     if (!L || L.state !== "open" || !L.host || L.host.readyState !== 1) return {state: "gone"};
-    if (L.host.uid === u.id || L.players.some(p => p.uid === u.id)) return {state: "in", code: L.code};
-    if (L.players.filter(p => seatKept(p)).length >= L.max) return {state: "full"};
-    for (const r of worldReq.values()) if (r.uid === u.id && r.wid === wid && r.state === "wait" && Date.now() - r.at < WORLD_REQ_MS) return {state: "wait", rid: r.rid};   // already asked
-    if ([...worldReq.values()].filter(r => r.host === L.host.uid && r.state === "wait" && Date.now() - r.at < WORLD_REQ_MS).length >= WORLD_PENDING_MAX) return {state: "busy"};   // the host has enough pop-ups to answer already
-    const rid = crypto.randomBytes(6).toString("hex");
-    worldReq.set(rid, {rid, uid: u.id, host: L.host.uid, code: L.code, wid, at: Date.now(), state: "wait"});
-    wsSend(L.host, {t: "wreq", rid, ttl: WORLD_REQ_MS, from: {uid: u.id, name: cleanChat(String(u.name || "Player").slice(0, 16)), avatar: u.avatar | 0, frame: u.frame | 0, level: u.level | 0, league: u.league | 0, country: String(u.country || "").slice(0, 3)}});
-    return {state: "wait", rid};
-  },
-  "GET /api/world/req"(req, u) {   // ?rid=: the asking player's answer (the code only comes with "yes")
-    const r = worldReq.get(String(new URL(req.url, "http://x").searchParams.get("rid") || "")); if (!r || r.uid !== u.id) return {state: "gone"};
-    const L = r.board ? brooms.get(r.code) : r.team ? trooms.get(r.code) : lobbies.get(r.code);
-    if (r.state === "wait" && Date.now() - r.at > WORLD_REQ_MS) r.state = "timeout";   // the host did not answer in time (not the same as "no")
-    if (r.state === "yes" && (!L || L.state !== "open")) return {state: "gone"};
-    return r.state === "yes" ? {state: "yes", code: r.code, game: r.board || undefined, team: r.team ? 1 : undefined} : {state: r.state};
-  },
-  async "POST /api/world/answer"(req, u) {   // the host: {rid, ok}
-    const b = await jsonBody(req), r = worldReq.get(String(b.rid || ""));
-    if (!r || r.host !== u.id) return [404, {error: "none"}];
-    if (r.state === "wait" && Date.now() - r.at > WORLD_REQ_MS) r.state = "timeout";
-    if (r.state !== "wait") return {ok: true, state: r.state};
-    const L = r.board ? brooms.get(r.code) : r.team ? trooms.get(r.code) : lobbies.get(r.code);
-    if (!b.ok) { r.state = "no"; return {ok: true, state: "no"}; }
-    if (!L || L.state !== "open") { r.state = "no"; return {ok: true, state: "gone"}; }
-    if (r.board ? !broomFree(L) : r.team ? !teamFree(L) : L.players.filter(p => seatKept(p)).length >= L.max) { r.state = "full"; return {ok: true, state: "full"}; }
-    r.state = "yes"; return {ok: true, state: "yes"};
+    if (!L.players.some(p => p.uid === u.id)) {
+      if (out(L)) return {state: "gone", why: "kicked"};
+      if (L.players.filter(p => seatKept(p)).length >= L.max) return {state: "full"};
+    }
+    return {state: "in", code: L.code};
   },
   async "POST /api/world/report"(req, u) {   // {mid}: a player reports a message; three different players within an hour mute its sender for 30 minutes
     worldPrune();
@@ -3898,7 +3941,6 @@ Object.assign(routes, {
   },
   "GET /admin/world": () => [200, {__html: `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Dunyo chati</title><style>body{font:15px system-ui;background:#0b1226;color:#e8eef7;max-width:820px;margin:16px auto;padding:0 12px}input,button{box-sizing:border-box;margin:4px 0;padding:9px;border-radius:10px;border:1px solid #3b4a74;background:#141d38;color:#fff;font:inherit}button{background:#1f9d4a;border:0;font-weight:700}table{border-collapse:collapse;width:100%;margin:6px 0 16px}td,th{border-bottom:1px solid #26335a;padding:5px 6px;text-align:left;vertical-align:top}small{opacity:.7}.x{background:#b3261e}</style><h2>Dunyo chati</h2><small>Oxirgi xabarlar va shikoyatlar. "Jim qilish" o'yinchini belgilangan vaqtga yozishdan to'xtatadi.</small><br><input id=k type=password placeholder="Admin kalit (ADMIN_KEY)"> <button onclick=go()>Ko'rsatish</button><div id=o></div><script>const H=s=>String(s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));async function go(){const r=await fetch('/api/world/admin',{headers:{'x-admin-key':k.value}});if(!r.ok){o.textContent='Xato: '+r.status;return}const j=await r.json();let h='<h3>Xabarlar</h3><table><tr><th>vaqt</th><th>kim</th><th>matn</th><th></th></tr>';for(const m of j.msgs)h+='<tr><td>'+new Date(m.at).toLocaleTimeString()+'</td><td>'+H(m.name)+'<br><small>'+H(m.uid)+(m.muted?' · jim':'')+'</small></td><td>'+(m.kind==='text'?H(m.text):'['+m.kind+']')+'</td><td><button class=x onclick="mute(\\''+H(m.uid)+'\\',1440)">Jim 1 kun</button><button onclick="mute(\\''+H(m.uid)+'\\',0)">Ochish</button></td></tr>';h+='</table><h3>Shikoyatlar</h3><table><tr><th>vaqt</th><th>kim haqida</th><th>matn</th></tr>';for(const x of j.reports)h+='<tr><td>'+new Date(x.at).toLocaleString()+'</td><td>'+H(x.name)+'<br><small>'+H(x.uid)+'</small></td><td>'+H(x.text)+'</td></tr>';o.innerHTML=h+'</table>'}async function mute(uid,mins){await fetch('/api/world/mute',{method:'POST',headers:{'x-admin-key':k.value,'Content-Type':'application/json'},body:JSON.stringify({uid,mins})});go()}</script>`}],
 });
-setInterval(() => { const now = Date.now(); for (const [k, r] of worldReq) if (now - r.at > 5 * 60e3) worldReq.delete(k); }, 60e3).unref();
 
 createStore.loadWithRetry(store).then(loaded => {
   if (loaded) db = Object.assign({users: {}, codes: {}, purchases: {}, meta: {}, clubs: {}, dms: {}, p2p: {}}, loaded);

@@ -6,7 +6,7 @@
 //  - the small round button on the home screen opens the window; lines show name, league badge, level; text / emoji / the stickers the player owns; everybody sees everybody's lines within a few seconds
 //  - links, phone numbers, @names are refused (a toast), swear words are masked, the same line twice and a flood are stopped, a muted player cannot write
 //  - the host posts his open lobby: a card in the list on the right with the table, the entry fee, the seats (1/8) and his league; the lobby's CODE is never in what the server sends to the room
-//  - Join sends the host a request (✓ / ✗ banner): declined = the asking player stays out, accepted = he is in that lobby; no answer in time = "did not answer"; too many open requests = "busy"; a closed lobby leaves the list
+//  - Join takes the player straight into the lobby (since Dec 21; before that the host had to accept); the host is told who came in and can put him out: his Join is refused after that; a closed lobby leaves the list
 //  - tap a name: report (the admin page / API lists it; three different reporters mute the sender for a while) and block (his lines are hidden here)
 const { chromium } = require("playwright"), { spawn } = require("child_process"), path = require("path"), fs = require("fs"), os = require("os");
 const sleep = ms => new Promise(r => setTimeout(r, ms)), ROOT = process.env.B8_ROOT || path.resolve(__dirname, ".."), SHOT = process.env.SHOT || "";
@@ -108,30 +108,21 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     const noLobby = await api(B, "/api/world/lobby", {}); ok(!noLobby.ok && /nolobby/.test(noLobby.e), "a player who has no open lobby cannot post one", noLobby);
     ok(await B.evaluate(() => (document.querySelector("#wLobList .wlc .btn") || {}).textContent.includes("➜")), "Join carries the arrow like in the video");
     await shot(B, "world_lobby_list");
-    // ---- join: declined
+    // ---- join: straight in (since Dec 21: before that the host was asked first)
     await B.evaluate(() => document.querySelector("#wLobList [data-w]").click());
-    ok(await B.waitForFunction(() => document.querySelector("#wReq .wrq.me"), null, { timeout: 8000 }).then(() => true, () => false), "Join shows the asking player a waiting line (with Cancel)");
-    ok(await A.waitForFunction(() => document.querySelector("#wReq .wrq .y") && document.querySelector("#wReq .wrq .n"), null, { timeout: 8000 }).then(() => true, () => false), "the host gets the request with ✓ and ✗ right where he is (his lobby screen)");
-    await sleep(600);   // (the banner pops in with an animation: measure it when it stands still)
-    const bn = await A.evaluate(() => { const t = document.querySelector("#wReq .wrq .t"); return { txt: t.textContent, w: document.querySelector("#wReq .wrq .y").getBoundingClientRect().width }; });
-    ok(/Guest/.test(bn.txt) && /accept/i.test(bn.txt) && bn.w >= 30, "...naming the player and asking \"accept?\" with buttons big enough to tap", bn);
-    await shot(A, "host_request_banner");
-    await A.evaluate(() => document.querySelector("#wReq .wrq .n").click());
-    ok(await until(async () => /declined/i.test(await toasts(B)), 9000), "declined: the asking player is told", await toasts(B));
-    ok(await B.evaluate(() => !LB && !document.querySelector("#wReq .wrq")), "...and stays out of the lobby, the waiting line is gone");
-    ok(await A.evaluate(() => LB.players.length === 1), "the lobby still has only its host");
-    // ---- join: accepted
-    await sleep(1500); await B.evaluate(() => document.querySelector("#wLobList [data-w]").click());
-    await A.waitForFunction(() => document.querySelector("#wReq .wrq .y"), null, { timeout: 8000 }); await A.evaluate(() => document.querySelector("#wReq .wrq .y").click());
-    ok(await B.waitForFunction(c => LB && !LB.pending && LB.code === c, code, { timeout: 15000 }).then(() => true, () => false), "accepted: the asking player is in the host's lobby (same code)");
+    ok(await B.waitForFunction(c => LB && !LB.pending && LB.code === c, code, { timeout: 15000 }).then(() => true, () => false), "Join: the player is in the host's lobby at once (same code)");
+    ok(await A.evaluate(() => !document.querySelector("#wReq .wrq")), "the host is not asked");
     ok(await until(() => A.evaluate(() => LB.players.length === 2), 10000), "the host's lobby now has 2 players");
-    // ---- join: no answer / closed
+    ok(await until(async () => /Guest joined the room/i.test(await toasts(A)), 6000), "...and the host is told who came in", await toasts(A));
+    await shot(A, "host_joined");
     await C.evaluate(() => { document.getElementById("modal").classList.remove("on"); });
     await open(C); ok(await hasL(C, r => /2\/8/.test(r.txt), 9000), "a third player sees the card with the seats NOW (2/8)", await lobs(C));
+    // ---- the host puts the player out: he is told, his Join is refused from then on
     const wid = await C.evaluate(() => document.querySelector("#wLobList [data-w]").dataset.w);
-    await C.evaluate(() => document.querySelector("#wLobList [data-w]").click()); await sleep(900);
-    const busy = await api(D, "/api/world/join", { wid }); ok(busy.ok && busy.r.state === "busy", "a lobby that already has the most open requests answers \"busy\" (the host is not flooded with pop-ups)", busy);
-    ok(await until(async () => /did not answer/i.test(await toasts(C)), 16000), "no answer from the host in time: \"did not answer\"", await toasts(C));
+    await A.evaluate(() => document.querySelector("#lbScr [data-kick]").click()); await sleep(400); await A.evaluate(() => [...document.querySelectorAll("#mBtns button")].find(x => /Remove/.test(x.textContent)).click());
+    ok(await until(() => B.evaluate(() => !LB && /removed you/.test(document.getElementById("mTitle").textContent)), 8000), "removed by the host: the player is out of the lobby and is told");
+    const kj = await api(B, "/api/world/join", { wid }); ok(kj.ok && kj.r.state === "gone" && kj.r.why === "kicked", "a removed player's Join gets no code any more", kj);
+    await B.evaluate(() => document.getElementById("modal").classList.remove("on"));
     await A.evaluate(() => { for (const e of document.querySelectorAll("#wReq .wrq")) e.remove(); });
     await A.evaluate(() => lbLeave()); await sleep(1500);
     ok(await until(async () => (await lobs(C)).length === 0, 12000), "a closed lobby leaves the list", await lobs(C));

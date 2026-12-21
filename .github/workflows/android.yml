@@ -74,51 +74,17 @@ jobs:
           # sign-in with Google / Facebook goes through the phone's own browser (both refuse an app's embedded WebView, see android/README.md): the page the browser ends on opens royalbilliard8://auth, which brings the game back to the front (launchMode singleTask)
           sed -i '0,/<\/intent-filter>/s##&\n            <intent-filter>\n                <action android:name="android.intent.action.VIEW" />\n                <category android:name="android.intent.category.DEFAULT" />\n                <category android:name="android.intent.category.BROWSABLE" />\n                <data android:scheme="royalbilliard8" android:host="auth" />\n            </intent-filter>#' android/app/src/main/AndroidManifest.xml
           grep -c 'android:scheme="royalbilliard8"' android/app/src/main/AndroidManifest.xml
-          # the bars STAY hidden: Capacitor hides them once at start, but a swipe from the screen edge (or a dialog, the microphone question ...) brought the navigation bar back and it stayed on screen.
-          # MainActivity hides them again every time the window gets focus, and a swipe from the edge shows them only for a moment
+          # the app's window (android/native/MainActivity.java, Dec 21): full screen that stays, Back answered by the page, the page started again when its process dies (the app does not close), the microphone question;
+          # and its helper plugin RbApp (the phone's share window, what closed the app the last time)
           MA=$(find android/app/src/main/java -name MainActivity.java | head -1)
           PKG=$(grep -m1 '^package ' "$MA")
-          cat > "$MA" <<JAVA
-          $PKG
-
-          import android.os.Bundle;
-          import android.view.Window;
-          import androidx.core.view.WindowCompat;
-          import androidx.core.view.WindowInsetsCompat;
-          import androidx.core.view.WindowInsetsControllerCompat;
-          import com.getcapacitor.BridgeActivity;
-
-          public class MainActivity extends BridgeActivity {
-              @Override
-              public void onCreate(Bundle savedInstanceState) {
-                  registerPlugin(RbAdsPlugin.class);   // the Google AdMob ads (android/native/RbAdsPlugin.java), must be registered before super.onCreate
-                  registerPlugin(RbAgePlugin.class);   // Play Age Signals (android/native/RbAgePlugin.java)
-                  registerPlugin(RbGamesPlugin.class);   // Google Play Games: achievements + leaderboards (android/native/RbGamesPlugin.java)
-                  super.onCreate(savedInstanceState);
-              }
-
-              private void hideBars() {
-                  Window w = getWindow();
-                  WindowInsetsControllerCompat c = WindowCompat.getInsetsController(w, w.getDecorView());
-                  c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-                  c.hide(WindowInsetsCompat.Type.systemBars());
-              }
-
-              @Override
-              public void onResume() {
-                  super.onResume();
-                  hideBars();
-              }
-
-              @Override
-              public void onWindowFocusChanged(boolean hasFocus) {
-                  super.onWindowFocusChanged(hasFocus);
-                  if (hasFocus) hideBars();
-              }
-          }
-          JAVA
-          cat "$MA"
+          sed "1s/.*/$PKG/" native/MainActivity.java > "$MA"
+          sed "1s/.*/$PKG/" native/RbAppPlugin.java > "$(dirname "$MA")/RbAppPlugin.java"
+          head -3 "$MA"
           grep -c "hideBars" "$MA"
+          grep -c "onRenderProcessGone" "$MA"
+          grep -c "OnBackPressedCallback(true)" "$MA"
+          grep -c "registerPlugin(RbAppPlugin.class)" "$MA"
           # ads: rewarded video, a short break between games and the App open ad when the game is opened, through Google AdMob (own small plugin, the ad unit ids come from the game server). The AdMob APP id (not secret) is in android/admob_app_id.txt and goes into the manifest: without it the AdMob SDK crashes at start.
           # The file holds the owner's real app id (Royal Billiard 8, publisher pub-5392719663952138); a build with Google's public TEST app id is refused (it must never reach Google Play).
           sed "1s/.*/$PKG/" native/RbAdsPlugin.java > "$(dirname "$MA")/RbAdsPlugin.java"

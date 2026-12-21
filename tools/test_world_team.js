@@ -15,7 +15,7 @@ const until = async (fn, to = 15000, step = 150) => { const t0 = Date.now(); whi
   const open = async name => {
     const ctx = await b.newContext({ viewport: { width: 915, height: 412 }, locale: "en-US", deviceScaleFactor: SHOT ? 2 : 1, hasTouch: true, isMobile: true }), p = await ctx.newPage(); p._ctx = ctx; p._name = name;
     p.on("pageerror", e => errs.push(name + ": " + e.message.slice(0, 240)));
-    await p.addInitScript(n => { window.__WZ_OFF = true; localStorage.setItem("b8guest", "1"); localStorage.setItem("billiard8v2", JSON.stringify({ name: n, tutDone: true, games: 30, lang: "en", coins: 100000, genderAsked: true, country: "UZ" })); }, name);
+    await p.addInitScript(n => { window.__WZ_OFF = true; localStorage.setItem("b8guest", "1"); localStorage.setItem("b8_hd", "off"); localStorage.setItem("billiard8v2", JSON.stringify({ name: n, tutDone: true, games: 30, lang: "en", coins: 100000, genderAsked: true, country: "UZ" })); }, name);
     await p.goto(base + "/", { waitUntil: "commit" });
     await p.waitForFunction(() => typeof profile !== "undefined" && document.getElementById("home") && !document.getElementById("boot"), null, { timeout: 150000 });
     await p.evaluate(() => { const e = document.getElementById("loginSplash"); if (e) e.remove(); document.getElementById("modal").classList.remove("on"); window.__toasts = []; window.toast = (i, t) => window.__toasts.push(String(t)); }); await sleep(1500);
@@ -25,11 +25,10 @@ const until = async (fn, to = 15000, step = 150) => { const t0 = Date.now(); whi
   const card = p => p.evaluate(() => [...document.querySelectorAll("#wLobList .wlc")].map(c => ({ t: c.querySelector(".wlt").textContent, host: (c.querySelector(".wln b") || {}).textContent, btn: (c.querySelector("button[data-w]") || {}).textContent, dis: !!(c.querySelector("button[data-w]") || {}).disabled, off: c.classList.contains("off") })));
   const seats = p => p.evaluate(() => document.querySelectorAll("#tnRoom .tn-seat:not(.free)").length);
   const inRoom = p => p.evaluate(() => !!(document.getElementById("tnRoom") && document.getElementById("tnRoom").classList.contains("on")) && !!TN.code);
-  const ask = async (guest, host, yes) => {   // the guest taps Join on the card, the host answers the banner
+  const ask = async (guest, host) => {   // the guest taps Join on the card: straight in, the host is not asked (since Dec 21)
     await guest.evaluate(() => { window.__toasts = []; document.querySelector("#wLobList [data-w]").click(); });
-    const got = await until(() => host.evaluate(() => !!document.querySelector("#wReq .wrq .y")), 6000);
-    if (got) await host.evaluate(y => document.querySelector("#wReq .wrq " + (y ? ".y" : ".n")).click(), yes);
-    return got;
+    const got = await until(() => inRoom(guest), 8000);
+    return got && !(await host.evaluate(() => !!document.querySelector("#wReq .wrq")));
   };
   try {
     const A = await open("Ann"), B = await open("Bob"), C = await open("Cat"), D = await open("Dan"), E = await open("Eve");
@@ -51,13 +50,13 @@ const until = async (fn, to = 15000, step = 150) => { const t0 = Date.now(); whi
     ok(await A.evaluate(() => document.querySelector('#tnRoom [data-a="world"]').disabled), "the key rests for a few seconds after a post");
     ok(await A.evaluate(() => Net.api("/api/world/lobby", { team: 1 }).then(() => "posted").catch(e => String(e && e.message))) === "wait", "a second post right away is asked to wait by the server (no flood)");
 
-    // ------------------------------------------------------------------ Bob sees the card and asks to join; Ann says yes
+    // ------------------------------------------------------------------ Bob sees the card and joins
     await B.evaluate(() => WorldChat.open()); await sleep(900);
     const c1 = await card(B); ok(c1.length === 1 && /2v2/.test(c1[0].t) && /1\/4/.test(c1[0].t) && c1[0].host === "Ann" && /Join/.test(c1[0].btn) && !c1[0].dis, "Bob's world chat shows the card: Online 2v2, 1/4, the host, a Join key", c1);
     if (SHOT) await B.screenshot({ path: path.join(SHOT, "02_world.png") });
-    ok(await ask(B, A, true), "Ann gets the question (a banner with yes / no) over her room window");
-    ok(await until(() => inRoom(B), 10000), "yes: Bob's 2v2 room window opens");
-    ok(await B.evaluate(c => TN.code === c, code) && !(await B.evaluate(() => document.getElementById("wChat").classList.contains("on"))), "Bob is in Ann's room (the code came only with the yes), the world chat is closed");
+    ok(await ask(B, A), "Join goes straight in, Ann is not asked");
+    ok(await until(() => inRoom(B), 10000), "Bob's 2v2 room window opens");
+    ok(await B.evaluate(c => TN.code === c, code) && !(await B.evaluate(() => document.getElementById("wChat").classList.contains("on"))), "Bob is in Ann's room (the code came only with Join), the world chat is closed");
     ok(await until(async () => (await Promise.all([A, B].map(seats))).every(n => n === 2), 8000), "both phones show the two seats taken");
     const w2 = await world(C); ok(w2.lobbies.length === 1 && w2.lobbies[0].n === 2 && w2.lobbies[0].open === true, "the card says 2/4, still open", w2.lobbies[0]);
     // joining the room I am already in is just "in" (with the code, as a 2v2 room); a card that does not exist is "gone"
@@ -65,14 +64,10 @@ const until = async (fn, to = 15000, step = 150) => { const t0 = Date.now(); whi
     ok(again.state === "in" && again.code === code && again.team === 1, "Join on the room I am already in answers 'in' with the room (2v2)", again);
     ok((await B.evaluate(() => Net.api("/api/world/join", { wid: "zzzz" }))).state === "gone", "a Join on a card that does not exist says gone");
 
-    // ------------------------------------------------------------------ Cat asks: Ann says NO; then Cat asks again and Ann says yes
+    // ------------------------------------------------------------------ Cat joins
     await C.evaluate(() => WorldChat.open()); await sleep(900);
-    ok(await ask(C, A, false), "Ann is asked again (Cat)");
-    ok(await until(() => C.evaluate(() => window.__toasts.some(t => /declined/i.test(t))), 8000), "no: Cat is told 'the lobby owner declined'", await C.evaluate(() => window.__toasts));
-    ok(!(await inRoom(C)) && (await seats(A)) === 2, "...and she is not in the room (2 seats)");
-    await sleep(1500);
-    ok(await ask(C, A, true), "Cat asks once more, Ann is asked");
-    ok(await until(() => inRoom(C), 10000), "yes: Cat's room window opens");
+    ok(await ask(C, A), "Cat is in at once too");
+    ok(await until(() => inRoom(C), 10000), "Cat's room window opens");
     // Dan: yes -> the room is full
     await D.evaluate(() => WorldChat.open()); await sleep(900);
     ok(await ask(D, A, true), "Dan asks, Ann is asked");
@@ -91,6 +86,8 @@ const until = async (fn, to = 15000, step = 150) => { const t0 = Date.now(); whi
     // ------------------------------------------------------------------ one seat is given up: the card opens again; the match starts: the card leaves
     await D.evaluate(() => { document.querySelector('#tnRoom [data-a="close"]').click(); }); await sleep(900);
     const w4 = await world(E); ok(w4.lobbies.length === 1 && w4.lobbies[0].n === 3 && w4.lobbies[0].open === true, "Dan leaves: the card says 3/4 and is open again", w4.lobbies[0]);
+    await A.evaluate(() => document.querySelector('#tnRoom [data-a="search"]').click());   // (since the 2v2 search: Start with a free seat looks for players first, then "Start now")
+    ok(await until(() => A.evaluate(() => !!document.querySelector('#tnRoom [data-a="start"]')), 5000), "Start with a free seat: the search, with 'Start now'");
     await A.evaluate(() => document.querySelector('#tnRoom [data-a="start"]').click()); await sleep(1500);
     ok((await world(E)).lobbies.length === 0, "the match starts: the card leaves the list");
     for (const x of [A, B, C]) await x.evaluate(() => { try { toMenu("mini"); } catch (e) {} }); await sleep(800);
