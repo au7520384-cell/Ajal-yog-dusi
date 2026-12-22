@@ -19713,6 +19713,7 @@ const RV = (() => {
     const onl = !BSP.on && (!!brGame() || !!BR.mf || (typeof ARO !== "undefined" && ARO.on) || (typeof LDU !== "undefined" && LDU.on && LDU.mode === "online"));   // (a watcher: no voice)   // (BR.mf: the Mafia screen is on; ARO.on: an air hockey match; LDU: an online Ludo match)
     for (const b of document.querySelectorAll('#brRoom [data-a="mic"],#tnRoom [data-a="mic"],#shScr [data-a="mic"],#mcScr [data-a="mic"],#wzScr [data-a="mic"],#mfScr [data-a="mic"],#hkScr [data-a="mic"],#ldScr [data-a="mic"]')) { b.style.display = onl || b.closest("#brRoom,#tnRoom") ? "" : "none"; b.className = "sh-b" + (!want ? "" : talk ? " on" : " mute"); const ic = talk ? IC.mic : IC.micOff; if (b.dataset.i !== ic) { b.dataset.i = ic; b.innerHTML = ic; } b.title = T(!want ? "Ovozli xona" : talk ? "Mikrofon yoqiq" : listenOnly ? "Faqat eshitish rejimi" : "Mikrofon o'chiq"); }
     for (const b of document.querySelectorAll('#brRoom [data-a="spk"],#tnRoom [data-a="spk"],#shScr [data-a="spk"],#mcScr [data-a="spk"],#wzScr [data-a="spk"],#mfScr [data-a="spk"],#hkScr [data-a="spk"],#ldScr [data-a="spk"]')) { b.style.display = onl || BSP.on || b.closest("#brRoom,#tnRoom") ? "" : "none"; b.className = "sh-b" + (so ? " off" : ""); const ic = so ? IC.spkOff : IC.spk; if (b.dataset.i !== ic) { b.dataset.i = ic; b.innerHTML = ic; } }
+    { const l = document.getElementById("ldScr"); if (l) l.classList.toggle("k4", [...l.querySelectorAll(".ld-l button")].filter(b => b.style.display !== "none").length > 3); }   // (Ludo: four keys in one row, see .k4)
     for (const a of els) a.muted = sm() || (gate && a._uid && !gate.from(a._uid));
     try { if (tnMatch()) Voice.ui(); } catch (e) {}   // (a 2v2 match: the game's own mic / speaker keys show this voice room)
     try { Cast.paint(); } catch (e) {}   // (a watcher's speaker key: the players' voice it hears, see Cast)
@@ -22666,8 +22667,9 @@ html #brRoom.ldon.ldon .tn-body>.sh-b{min-width:0;min-height:0;max-width:none;ma
 #ldScr .ld-gf{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid #fff;background:radial-gradient(circle at 35% 30%,#ffe2f2,#ff5fa8 55%,#c2186b);box-shadow:0 3px 8px #0009,0 0 10px #ff6fb2aa;font:16px/1 system-ui;padding:0;cursor:pointer;animation:ldGfW 3.2s ease-in-out infinite}
 #ldScr .ld-gf:active{transform:scale(.85)}
 #ldScr .ld-gf.ch{background:radial-gradient(circle at 35% 30%,#e2f2ff,#3b8cff 55%,#1450b8);box-shadow:0 3px 8px #0009,0 0 10px #6fb2ffaa;animation:ldGfW 4.5s 1.5s ease-in-out infinite}
-#ldScr:not(.port) .ld-side.ld-l{flex-wrap:nowrap;width:auto;left:calc((var(--bx) - 10px) / 2);transform:translate(-50%,-50%);gap:6px}
-#ldScr:not(.port) .ld-side .ld-b,#ldScr:not(.port) .ld-side .sh-b{width:40px;height:40px;flex:none}
+#ldScr{--lgap:6px;--lkey:40px}#ldScr.k4{--lgap:clamp(4px,calc((var(--bx) - 130px) / 6),6px);--lkey:min(40px,calc((var(--bx) - 14px - 3 * var(--lgap)) / 4))}   /* (k4: all four keys are there, see RV.paint. A 16:9 phone has less room beside the board: they went off the screen and over the board, so they get smaller there) */
+#ldScr:not(.port) .ld-side.ld-l{flex-wrap:nowrap;width:auto;left:calc((var(--bx) - 10px) / 2);transform:translate(-50%,-50%);gap:var(--lgap)}
+#ldScr:not(.port) .ld-side .ld-b,#ldScr:not(.port) .ld-side .sh-b{width:var(--lkey);height:var(--lkey);flex:none}
 #ldScr:not(.port) .ld-info{flex-direction:row;flex-wrap:wrap;justify-content:center;column-gap:8px;row-gap:2px;padding:6px 9px}
 #ldScr .ld-gf.off{display:none}
 @keyframes ldGfW{0%,82%,100%{transform:rotate(0)}86%{transform:rotate(-16deg) scale(1.1)}90%{transform:rotate(14deg) scale(1.1)}94%{transform:rotate(-8deg)}}
