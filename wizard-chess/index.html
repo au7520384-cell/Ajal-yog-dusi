@@ -1560,6 +1560,7 @@ function flat(size,tex,color,opacity=1,additive=true){
 }
 const selRing=flat(1.35,ringTex,0xffc95e);
 const dots=[...Array(28)].map(()=>flat(.5,dotTex,0xffcf6e,.9));
+for(const d of dots){ d.material.depthTest=false; d.renderOrder=6; }   // seen through the pieces: the raised piece itself hides the cell in front of it (a pawn's one step had no dot to touch at all)
 const capRings=[...Array(16)].map(()=>flat(1.15,ringTex,0xff4a32));
 const lastA=flat(.98,softSq,0xffc65a,.55), lastB=flat(.98,softSq,0xffc65a,.55);
 const checkGlow=flat(1.7,checkTex,0xff2a12);
@@ -1883,12 +1884,19 @@ function rayHits(cx,cy){
 }
 function pickAt(cx,cy){
   let list=rayHits(cx,cy);
+  const direct=list.length>0;
   let sq=null;
   if(ray.ray.intersectPlane(boardPlane,_hit)){ const f=Math.floor(_hit.x+4), r=Math.floor(4-_hit.z); if(f>=0&&f<8&&r>=0&&r<8) sq=r*16+f; }
   if(!list.length&&isTouch){
     for(let k=0;k<8&&!list.length;k++){ const a=k/8*Math.PI*2; list=rayHits(cx+Math.cos(a)*13,cy+Math.sin(a)*13); }
   }
-  return {piece:list[0]||null,list,sq};
+  return {piece:list[0]||null,list,sq,direct};
+}
+const targetsAt=sq=>sq===null?[]:targets.filter(m=>((m>>7)&127)===sq);
+function onDot(cx,cy,sq){   // the finger is on the gold dot of that cell (about a third of the cell around its middle)
+  const rc=canvas.getBoundingClientRect(), q=sqPos(sq), at=(x,z)=>{ const v=new THREE.Vector3(q.x+x,.016,q.z+z).project(camera); return [rc.left+(v.x+1)/2*rc.width,rc.top+(1-v.y)/2*rc.height]; };
+  const c=at(0,0), a=at(.5,0), b=at(0,.5), half=Math.max(Math.hypot(a[0]-c[0],a[1]-c[1]),Math.hypot(b[0]-c[0],b[1]-c[1]));
+  return Math.hypot(cx-c[0],cy-c[1])<Math.max(9,half*.72);
 }
 
 // ---------------------------------------------------------------- game state
@@ -1917,19 +1925,28 @@ const humanTurn=()=>!settings.watch&&(settings.mode==='2p'||game.s.side===settin
 const canAct=()=>!busy&&!gameOver&&!aiPending&&!introRunning;
 
 // ---------------------------------------------------------------- selection
+function dotHidden(q){ const v=new THREE.Vector3(q.x,.016,q.z).project(camera), rc=canvas.getBoundingClientRect(); return rayHits(rc.left+(v.x+1)/2*rc.width,rc.top+(1-v.y)/2*rc.height).length>0; }
+let dotChk=0;
+function markHidden(){   // once the piece is raised: a cell next to it that is behind a piece gets a bigger glow, or its dot is taken for a part of the piece
+  dotChk=0; if(!selected) return; const p=sqPos(selected.sq);
+  for(const d of dots) if(d.visible){ const q=d.position; d.userData.k=Math.abs(q.x-p.x)<1.5&&Math.abs(q.z-p.z)<1.5&&dotHidden(q)?1.9:1; }
+}
 function showTargets(){
   for(const d of dots) d.visible=false; for(const r of capRings) r.visible=false;
   if(!selected){ selRing.visible=false; return; }
   const p=sqPos(selected.sq); selRing.position.set(p.x,.014,p.z); selRing.visible=true;
+  dotChk=performance.now()+300;
   const seen=new Set(); let di=0, ci=0;
   for(const m of targets){
     const d=E.decode(m); if(seen.has(d.to)) continue; seen.add(d.to);
     const q=sqPos(d.to), isCap=game.s.b[d.to]!==0||(d.flags&F_EP);
     if(isCap&&ci<capRings.length){ const r=capRings[ci++]; r.position.set(q.x,.016,q.z); r.visible=true; }
-    else if(di<dots.length){ const o=dots[di++]; o.position.set(q.x,.016,q.z); o.visible=true; }
+    else if(di<dots.length){ const o=dots[di++]; o.position.set(q.x,.016,q.z); o.userData.k=1; o.visible=true; }
   }
 }
+let selAt=0;
 function selectPiece(pc){
+  selAt=performance.now();
   if(selected&&selected!==pc) lowerPiece(selected);
   selected=pc;
   targets=E.legalMoves(game.s).filter(m=>(m&127)===pc.sq);
@@ -1940,8 +1957,16 @@ function lowerPiece(pc){ const y0=pc.root.position.y; if(y0>.001) tween(.18,k=>{
 function clearSelection(){ if(selected) lowerPiece(selected); selected=null; targets=[]; showTargets(); }
 function onTap(cx,cy){
   if(!canAct()||!humanTurn()){ return; }
-  const {piece,list,sq}=pickAt(cx,cy), side=game.s.side;
+  const {piece,list,sq,direct}=pickAt(cx,cy), side=game.s.side;
   if(selected){
+    // the cell in front of the raised piece is hidden behind it, so a finger on that cell's dot touched the piece and only put it down again: a pawn could hardly make its one step (Dec 21).
+    // The dot is drawn over the pieces now, and a finger on it (or straight on the free ground of the cell, with a piece only near it) is the move
+    const here=targetsAt(sq);
+    if(here.length&&piece&&piece.color===side&&(!direct||onDot(cx,cy,sq))){
+      if(performance.now()-selAt<300) return;   // the second half of a double tap is not a move
+      if(here.length>1) askPromotion(here); else humanMove(here[0]);
+      return;
+    }
     if(piece&&piece.color===side){
       if(piece!==selected){ selectPiece(piece); return; }
       const behind=list.slice(1).find(pc=>pc.color===side);
@@ -2497,7 +2522,8 @@ function frame(now){
   if(selected&&!busy){ const ty=.24+Math.sin(time*3.2)*.05; selected.root.position.y+=(ty-selected.root.position.y)*Math.min(1,dt*12); if(R0()<dt*14){ const p=selected.root.position, a=R0()*Math.PI*2; fx.emit(p.x+Math.cos(a)*.42,.05,p.z+Math.sin(a)*.42,0,.6+R0()*.6,0,.9,.12,.02,[1,.85,.45],[1,.55,.2],1,.2,0); } }
   selRing.rotation.z+=dt*.6; const pulse=.75+.25*Math.sin(time*4);
   selRing.material.opacity=pulse;
-  for(const d of dots) if(d.visible) d.scale.setScalar(.9+.12*Math.sin(time*4.5));
+  if(dotChk&&performance.now()>dotChk) markHidden();
+  for(const d of dots) if(d.visible) d.scale.setScalar((d.userData.k||1)*(.9+.12*Math.sin(time*4.5)));
   for(const r of capRings) if(r.visible){ r.rotation.z-=dt*.9; r.material.opacity=.7+.3*Math.sin(time*6); }
   if(checkGlow.visible) checkGlow.material.opacity=.55+.45*Math.sin(time*6);
   for(const pc of pieces) if(pc.alive) pc.live(time,dt,pc===selected);

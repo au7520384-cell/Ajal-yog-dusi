@@ -84,6 +84,22 @@ const until = async (fn, to = 15000, step = 250) => { const t0 = Date.now(); whi
     if (hum === "1") { await tapPiece(p, "d2"); await tapCell(p, "d4"); } else { ok(await until(async () => ((await fstate(p)) || { uci: [] }).uci.length === 1, 30000), "the computer, White, opens"); await until(async () => { const s = await fstate(p); return s && !s.busy; }, 15000); const u = await randomLegal(p); await playTap(p, u); }
     ok(await until(async () => { const s = await fstate(p); return s && s.uci.length >= 2 && !s.aiPending && !s.busy; }, 40000), `I am ${hum === "1" ? "White" : "Black"}: my move is played and the computer answers`, await fstate(p));
     if (SHOT) await p.screenshot({ path: path.join(SHOT, "02_bot.png") });
+    // the cell in front of the raised piece is hidden behind it: its dot is drawn over the piece and a finger on the dot is the move (before Dec 21 it only put the piece down again: a pawn could not make its one step)
+    for (const my of [-1, 1]) {
+      await p.evaluate(() => document.querySelector('#wzScr [data-a="exit"]').click()); await sleep(500);
+      await p.evaluate(m => { const r = Math.random; Math.random = () => m > 0 ? 0.1 : 0.9; try { mcStartBot("easy"); } finally { Math.random = r; } }, my); await hall(p); const who = my > 0 ? "White" : "Black", done = [];
+      const mine = () => until(async () => { const s = await fstate(p); return s && !s.busy && !s.aiPending && !s.gameOver && s.uci.length % 2 === (my > 0 ? 0 : 1); }, 40000);
+      await mine();
+      const p0 = my > 0 ? "d2" : "d7", far = my > 0 ? "d4" : "d5", n0 = (await fstate(p)).uci.length;
+      await tapPiece(p, p0); await sleep(300); await tapSq(p, p0, 0.05); await tapSq(p, far); await sleep(500); ok((await fstate(p)).uci.length === n0, who + ": a second touch on the foot of the raised piece puts it down (the next touch on a cell is no move)");
+      for (const file of ["d", "g", "b"]) {
+        const u = my > 0 ? file + "2" + file + "3" : file + "7" + file + "6"; await mine();
+        if (!await frameOf(p).evaluate(u => { const E = window.__wc.E; return E.legalMoves(window.__wc.game.s).some(m => E.toUCI(m) === u); }, u)) { done.push("(" + u + " is not legal now)"); continue; }
+        await tapPiece(p, u.slice(0, 2)); await sleep(350); await tapSq(p, u.slice(2, 4), 0.016); if (SHOT) await p.screenshot({ path: path.join(SHOT, "03_onestep_" + who + ".png") });
+        done.push(await until(async () => ((await fstate(p)) || { uci: [] }).uci.includes(u), 8000) ? u : "NOT " + u);
+      }
+      ok(done.filter(x => /^[a-h]/.test(x)).length >= 2 && !done.some(x => x.startsWith("NOT")), who + ": a pawn makes its one step with a finger on the dot", done);
+    }
     await p.evaluate(() => document.querySelector('#wzScr [data-a="exit"]').click()); await sleep(400);
     // a muted game opens the hall silent; and when the frame cannot draw the hall it says so and the flat board takes over
     await p.evaluate(() => { profile.muted = true; mcStartBot("easy"); }); ok(await hall(p), "a muted game: the hall opens");
