@@ -1679,7 +1679,15 @@ The owner: *"O'yin inglizcha bo'lsa ham 29 ta kiyning nomi o'zbekcha chiqadi. In
 - **Names:** `nc_01` .. `nc_29` were the only cues without a line in `tools/xt.txt`. They have one now, in all the languages (Oltin Toj = Golden Crown, Qirol Sakkizligi = Royal Eight ...); in Uzbek they stay as they were. No other cue's name changed (all 510 compared, before and after, in 15 languages).
 - **Refunds:** when Google Play refunded a 💵 pack (`cash_15` ... `cash_2000`), the server sent `{kind: "refund", take: <the pack's 💎>}`; a 💵 pack has none, so nothing was taken and the player read "−0 💎". Now the grant carries `takeCash`, and the page subtracts it once, by the same rule as the 💎: what was spent stays spent, the balance never goes below 0. The admin's Telegram message names the 💵.
 - **Apps up to 1.7.5** carry a page that does not know `takeCash` and would drop it. The page now says `rf: 1` when it syncs; from a page that does not, the server keeps such a grant in `u.grants` until the player updates.
-- **VIP points of a refunded pack are not taken back** (💎 or 💵): that was so before and was not asked for.
+- **VIP points of a refunded pack:** taken back too since "Dec 22 (11)" below.
 - **Tests:** `server/test_play.js` 67/0, `tools/test_play_ui.js` 56/0 (a 50 💵 pack bought and refunded through the real server and a fake Google), `tools/test_new_cues.js` 33/0. **Not checked:** a real refund (the live server has had none: `/api/health` -> `play.refunded` = 0).
 - **`tools/test_cue_same.js`** failed now and then: who breaks is random, and when the bot broke the test took the turn away from it in the middle of its shot. It now takes a match the player breaks (6 runs in a row 13/0).
 - **Not built:** the app, Y8 and Playgama get this with their next build.
+
+### Dec 22 (11): the VIP points of a refunded purchase are taken back
+The owner: *"VIP ochkoni ham ol"* (= take the VIP points too).
+- **What it was:** a purchase gives VIP points (`SKUS[...].vip`: 65 ... 13 000) and a refund left them with the player.
+- **Now** the refund grant carries `takeVip` = exactly what that purchase gave, for all 16 products of Google Play (💎, 💵, table coins, "Ad-Free Forever"). The page subtracts it once, never below 0; points are never spent, so the ones earned by levelling up stay. One message for the player ("−50 💵 −364 VIP"); the admin's Telegram message names the points. A lower VIP level only means a smaller daily VIP gift.
+- **Which page gets what** (`refundSplit()` in `server/server.js`): the page says in `/api/sync` what it can take back: nothing = the app up to 1.7.5 (💎 and ad-free only), `rf: 1` = the 💵 too, `rf: 2` = the VIP points too. The part a page does not know waits in `u.grants` until the player updates; the part it knows is not held up. **A new kind of `take...` needs the next number here.**
+- **Tests:** `server/test_play.js` 72/0 (each of the 16 products bought and refunded: the same points, 💎, 💵 go back), `tools/test_play_ui.js` 65/0. **Not checked:** a real refund (there has been none).
+- **Not built:** the app, Y8 and Playgama get this with their next build (only the app sells through Google Play).

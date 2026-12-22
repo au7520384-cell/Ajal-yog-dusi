@@ -123,6 +123,7 @@ const tag = id => crypto.createHash("sha256").update("rb8-play:" + id).digest("h
     await sleep(2600);   // the server asks Google for voided purchases every 1.5 s here (30 min for real)
     const rf = await grants(ann);
     ok(rf.length === 1 && rf[0].kind === "refund" && rf[0].take === 250 && !rf[0].gems && !rf[0].coins, "a refunded purchase: one 'refund' grant of the same 250 💎", rf);
+    ok(!rf[0].takeVip, "...an app up to 1.7.5 does not know the VIP points: they are not in what it gets (they wait)", rf);
     await sleep(2200); ok((await grants(ann)).length === 0, "...taken back only once (the next checks add nothing)");
     const rv = await A(ann, "/api/play/verify", { sku: "gems_250", token: T(10) });
     ok(rv.s === 200 && rv.j.again === true && (await grants(ann)).length === 0, "the refunded token cannot be claimed again for more 💎", rv);
@@ -158,6 +159,17 @@ const tag = id => crypto.createHash("sha256").update("rb8-play:" + id).digest("h
     order(T(111), "gems_100", { account: tag(bob.id) }); await A(bob, "/api/play/verify", { sku: "gems_100", token: T(111) }); order(T(112), "cash_15", { account: tag(bob.id) }); await A(bob, "/api/play/verify", { sku: "cash_15", token: T(112) }); await grants(bob);
     fake.voidOrder(T(111), 1); fake.voidOrder(T(112), 1); await sleep(2600);
     const mix = [await sync2(bob), await sync2(bob, { rf: 1 })]; ok(mix[0].length === 1 && mix[0][0].take === 100 && !mix[0][0].takeCash && mix[1].length === 1 && mix[1][0].takeCash === 20, "a 💎 and a 💵 pack refunded together: the old app gives the 💎 back at once, the 20 💵 wait for the update", mix);
+    // ---- the VIP points of a refunded purchase go back too (the owner, Dec 22: "VIP ochkoni ham ol"), to a page that knows how (rf: 2); until then they wait here
+    const wAnn = await sync2(ann, { name: "Ann", rf: 2 }), wBob0 = await sync2(bob, { rf: 1 }), wBob = await sync2(bob, { rf: 2 }), vips = a => a.map(g => g.takeVip).join();
+    ok(wBob0.length === 0 && [...wAnn, ...wBob].every(g => g.kind === "refund" && !g.take && !g.takeCash && !g.unad && !g.vip) && vips(wAnn) === "364,325" && vips(wBob) === "65,364,130,130", "the points of the refunds above waited, each once: Ann gems_250 + adfree, Bob tc_2k, cash_50, gems_100, cash_15", [wBob0, wAnn, wBob]);
+    ok((await sync2(ann, { name: "Ann", rf: 2 })).length === 0 && (await sync2(bob, { rf: 2 })).length === 0, "...and only once");
+    // everything Google Play sells: bought, then refunded: what goes back is exactly what was given
+    const dee = (await api(P, null, "/api/register", { name: "Dee", avatar: 5 })).j, eli = (await api(P, null, "/api/register", { name: "Eli", avatar: 6 })).j, all = (await A(dee, "/api/play/status")).j.skus, gave = {}, took = {};
+    let k = 200; for (const sku of all) { const u = sku === "tc_10k" ? eli : dee, t = T(++k); order(t, sku, { account: tag(u.id) }); await A(u, "/api/play/verify", { sku, token: t }); gave[sku] = (await sync2(u, { name: "D", rf: 2 })).filter(g => g.kind === "purchase"); fake.voidOrder(t, 1); }
+    await sleep(2600); const back = [...await sync2(dee, { name: "D", rf: 2 }), ...await sync2(eli, { name: "E", rf: 2 })];
+    ok(all.length === 16 && all.every(s => gave[s].length === 1 && gave[s][0].vip > 0) && back.length === 16 && back.every(g => g.kind === "refund"), "all 16 products of Google Play give VIP points; each refund is one grant (one message to the player)", [all.length, back.length, Object.values(gave).map(g => g[0] && g[0].vip)]);
+    for (const g of back) took[g.from] = g; const bad = all.filter(s => { const p = gave[s][0], b = took[p.from]; return !b || b.takeVip !== p.vip || (b.take | 0) !== (p.gems | 0) || (b.takeCash | 0) !== (p.cash | 0) || (b.unad | 0) !== ((p.items || {}).adfree | 0); });
+    ok(bad.length === 0, "...with exactly the VIP points, 💎, 💵 (and ad-free) the purchase gave", bad.map(s => [s, gave[s], took[gave[s][0].from]]));
     // ---- the key never leaves the server
     const pub = JSON.stringify([(await A(ann, "/api/play/status")).j, (await A(null, "/api/skus")).j]);
     ok(!/PRIVATE KEY|private_key|royal-test\.iam/.test(pub), "no key material in the public answers");
