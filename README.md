@@ -1653,3 +1653,7 @@ The owner: *"Keyin reklama birinchi kirganlargayam qo'yilsin, reklama chiqsin, b
 - **the ad between games** (`y8Break`): after every 2nd game, from the first one on (at most one per 90 s, as before).
 
 Not changed: the Ad-Free owner sees none; no ad in a match, the tutorial (it is inside a match) or over a window; the 3 minutes before an App open ad; the other builds (Telegram, Y8, Playgama), whose rules are their own. Google's own advice for App open ads is to wait until a player has used the app a few times (advice, not a rule): if new players leave early (Play Console -> Statistics -> retention), put the limit back for `appOpenOk` first. Test: `tools/test_ads_app.js`. The app needs a new AAB (1.7.6).
+
+### Dec 22 (4): Unity Ads set up by the owner (not in the app yet)
+
+The owner made it in the Unity dashboard (cloud.unity.com, the old "Afandi" project renamed to ROYAL BILLIARD 8, app `com.royalbilliard8.app`, "not primarily targeted at children"; Developer Data sharing left off). For a later AdMob **bidding** integration: Game ID `800549636`; placements `BP_Rewarded_Android`, `BP_Interstitial_Android`, `BP_Banner_Android` (Unity has no app-open format). Still to do, when the owner asks: the Unity adapter in the app (`tools/build_android.sh` / the workflow), Unity Ads as a bidding source in AdMob (with its partnership agreement), Unity's lines in app-ads.txt, the privacy message's partner list, Play's Data safety form, payment details in Unity (the owner).
