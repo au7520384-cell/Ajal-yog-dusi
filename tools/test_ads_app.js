@@ -75,8 +75,8 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     ok(await ret(20000, old) === 0, "back after only 20 s: none");
     ok(await ret(70000, () => { Y8.lastBreak = Date.now() - 60000; }) === 0, "back after 70 s, but the last ad was 1 minute ago: none (at least 3 minutes between ads)");
     ok(await ret(70000, () => { Y8.lastBreak = Date.now() - 10 * 60000; profile.adfree = 1; }, () => { profile.adfree = 0; }) === 0, "the Ad-Free owner: none");
-    ok(await ret(70000, () => { Y8.lastBreak = Date.now() - 10 * 60000; profile.games = 2; }, () => { profile.games = 60; }) === 0, "a new player (fewer than 3 games): none");
-    ok(await ret(70000, () => { Y8.lastBreak = Date.now() - 10 * 60000; profile.tutDone = false; }, () => { profile.tutDone = true; }) === 0, "a player who has not finished the tutorial: none");
+    ok(await ret(70000, () => { Y8.lastBreak = Date.now() - 10 * 60000; profile.games = 2; }, () => { profile.games = 60; }) === 1, "a new player (fewer than 3 games): it comes too (the owner, Dec 22 (3))");
+    ok(await ret(70000, () => { Y8.lastBreak = Date.now() - 10 * 60000; profile.tutDone = false; }, () => { profile.tutDone = true; }) === 1, "a player who has not finished the tutorial: it comes too");
     ok(await p.evaluate(() => { Y8.lastBreak = Date.now() - 10 * 60000; const ok1 = appOpenOk(); mode = "game"; const r = appOpenOk(); mode = "menu"; SHU.on = true; const r2 = appOpenOk(); SHU.on = false; return ok1 && !r && !r2; }), "in the middle of a match or a board game: none");
     ok(await ret(70000, () => { Y8.lastBreak = Date.now() - 10 * 60000; $("modal").classList.add("on"); }, () => { $("modal").classList.remove("on"); }) === 0, "a window open over the menu: none");
     ok(await ret(70000, () => { Y8.lastBreak = Date.now() - 10 * 60000; go("shop"); }, () => { go("home"); }) === 1, "on another menu screen (shop): it comes");
@@ -102,16 +102,16 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     ok(await p.evaluate(() => profile.cash | 0) === h0 + 2, "two videos pay +1 💵 each", await p.evaluate(() => profile.cash | 0));
     const r2 = (await A(p)).rew; await clear(p); await p.evaluate(() => $("frCash").click()); await sleep(700);
     ok(await p.evaluate(() => profile.cash | 0) === h0 + 2 && (await A(p)).rew === r2 && /over|tomorrow|ended/i.test(await toasts(p)), "the third 💵 video of the day is refused before any ad is shown", await toasts(p));
-    // ---- 3) the short ad between games: every 2nd game, not for new players, not for the Ad-Free owner
+    // ---- 3) the short ad between games: every 2nd game, for new players too, not for the Ad-Free owner
     const brk = n => p.evaluate(async n => { for (let i = 0; i < n; i++) { Y8.lastBreak = 0; await new Promise(r => y8Break(r)); } }, n);
     await p.evaluate(() => { Y8.matches = 0; __ad.inter = 0; __ad.ao = 0; }); await brk(8);
     ok((await A(p)).ao === 0, "the ads between games are interstitials, never the App open ad", await A(p));
     ok((await A(p)).inter === 4, "8 games = 4 short ads (every 2nd game)", await A(p));
     await p.evaluate(() => { Y8.matches = 0; __ad.inter = 0; profile.adfree = 1; }); await brk(8);
     ok((await A(p)).inter === 0, "the Ad-Free owner sees none", await A(p));
-    await p.evaluate(() => { Y8.matches = 0; __ad.inter = 0; profile.adfree = 0; profile.games = 1; }); await brk(8);
-    ok((await A(p)).inter === 0, "a new player (fewer than 3 games) sees none", await A(p));
-    await p.evaluate(() => { profile.games = 60; });
+    await p.evaluate(() => { Y8.matches = 0; __ad.inter = 0; profile.adfree = 0; profile.games = 1; profile.tutDone = false; }); await brk(8);
+    ok((await A(p)).inter === 4, "a new player (fewer than 3 games) sees them as well (every 2nd game)", await A(p));
+    await p.evaluate(() => { profile.games = 60; profile.tutDone = true; });
     // ---- 4) 'watch N ads' buttons: only where 💵 buys
     await p.evaluate(() => { go("shop"); buildShop("frames"); }); await sleep(1000);
     const fr = await p.evaluate(() => [...document.querySelectorAll('#shopBody [data-p="usd"]')].map(e => e.textContent.trim()));
@@ -142,8 +142,13 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     await p.evaluate(() => { __ad.aoReady = true; }); await sleep(2500);
     ok((await A(p)).ao === 1, "…the ad loads a moment later: it is shown then, once", await A(p));
     await p.context().close();
-    p = await phone(P, { tutDone: false, games: 0 }); await sleep(6500); await p.evaluate(() => $("modal").classList.remove("on")); await sleep(2000);
-    ok(await p.evaluate(() => Y8.adsReady) && (await A(p)).ao === 0, "launch for a new player (tutorial not done): no App open ad", await A(p));
+    // a new player on his very first start: the sign-in screen first (no ad, no banner over it), then the App open ad and the banner
+    p = await phone(P, { tutDone: false, games: 0 }); await p.evaluate(() => { if (!$("loginSplash")) { const d = document.createElement("div"); d.id = "loginSplash"; document.body.appendChild(d); } }); await sleep(6500); await p.evaluate(() => $("modal").classList.remove("on")); await sleep(2500);
+    ok(await p.evaluate(() => Y8.adsReady) && (await A(p)).ao === 0 && await p.evaluate(() => !__ad.ban || !__ad.ban.show), "launch for a new player: no App open ad and no banner over the sign-in screen", await A(p));
+    await p.evaluate(() => { $("loginSplash").remove(); $("modal").classList.remove("on"); toastQ.length = 0; $("toasts").innerHTML = ""; }); await sleep(2800);
+    ok((await A(p)).ao === 1, "...when it closes he gets the App open ad, once", await A(p));
+    for (let i = 0; i < 12 && !(await p.evaluate(() => !!(__ad.ban && __ad.ban.show))); i++) { await p.evaluate(() => { $("modal").classList.remove("on"); toastQ.length = 0; $("toasts").innerHTML = ""; }); await sleep(400); }
+    ok(await p.evaluate(() => !!(__ad.ban && __ad.ban.show) && !profile.tutDone && !(profile.games | 0)), "...and the home banner, before his first game", await p.evaluate(() => __ad.ban));
     await p.context().close();
     p = await phone(P, { adfree: 1 }); await sleep(6500); await p.evaluate(() => $("modal").classList.remove("on")); await sleep(2000);
     ok((await A(p)).ao === 0 && (await A(p)).inter === 0, "launch for the Ad-Free owner: no App open ad", await A(p));
@@ -166,8 +171,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     await hidden("a match", () => { mode = "game"; }, () => { mode = "menu"; });
     await hidden("Google's full-screen ad", () => { Y8.busy = true; }, () => { Y8.busy = false; });
     await hidden("Google Play's payment window", () => { playBusy = true; }, () => { playBusy = false; });
-    await hidden("a new player (fewer than 3 games)", () => { profile.games = 2; }, () => { profile.games = 60; });
-    await hidden("the tutorial not done", () => { profile.tutDone = false; }, () => { profile.tutDone = true; });
+    await p.evaluate(() => { profile.games = 0; profile.tutDone = false; }); await sleep(800); ok((await ban()).show, "a new player (no game yet, the tutorial not done): the banner stays", await ban()); await p.evaluate(() => { profile.games = 60; profile.tutDone = true; });
     await hidden("the Ad-Free owner", () => { profile.adfree = 1; }, () => { profile.adfree = 0; }, a => a.destroy === true);
     ok(await p.evaluate(() => { const k = hbanId; hbanId = ""; const r = hbanWant(); hbanId = k; return r === null; }), "no Banner ad unit: no banner");
     const n0 = await p.evaluate(() => __ad.banN); await sleep(2000);
