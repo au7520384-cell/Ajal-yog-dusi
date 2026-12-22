@@ -1161,7 +1161,7 @@ const dshotRank = (rows, uid) => { const i = rows.findIndex(r => r.id === uid); 
 
 // The Android app's AdMob ad units (Royal Billiard 8, publisher pub-5392719663952138, made by the owner on Dec 18). They are not secret (every copy of the app carries them); the ADMOB_* env vars on Render can replace them, ADMOB_OFF=1 switches the app's ads off without a new build.
 const ADMOB_DEF = {rewarded: "ca-app-pub-5392719663952138/2751264649", interstitial: "ca-app-pub-5392719663952138/9598231254", appOpen: "ca-app-pub-5392719663952138/6974414833",
-  banner: ""};   // (the home screen's banner, Dec 20: empty = no banner until the owner makes the Banner ad unit in AdMob and its id is put here or in ADMOB_BANNER_ID on Render)
+  banner: "ca-app-pub-5392719663952138/1175658205"};   // (the home screen's banner, Dec 20: "Home banner", the Banner ad unit the owner made on Dec 22; ADMOB_BANNER_ID on Render replaces it)
 // The app versions up to 1.7.5 have an ad plugin that CLOSES THE APP when Google has no ad ready (RbAdsPlugin.ready() loaded an ad outside the main thread, Dec 21): they ask /api/auth/config without ?app=2 and get no ad units
 // (no ads there, and no crash); the fixed app asks with ?app=2. ADMOB_OLD=1 on Render gives the ad units to the old versions again.
 function admobCfg() {

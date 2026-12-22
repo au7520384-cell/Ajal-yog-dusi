@@ -48,7 +48,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     const c3 = await cfg(P3), c2 = await cfg(P2);
     ok(c3.admob && c3.admob.rewarded === "ca-app-pub-5392719663952138/2751264649" && c3.admob.interstitial === "ca-app-pub-5392719663952138/9598231254" && c3.admob.appOpen === "ca-app-pub-5392719663952138/6974414833", "the server hands the app the owner's 3 AdMob ad units (rewarded, interstitial, App open)", c3.admob);
     ok(c2.admob === null, "ADMOB_OFF=1: the server hands out no ad units", c2.admob);
-    ok(c3.admob && c3.admob.banner === "", "no Banner ad unit yet (nothing on Render): the server hands out none, the app shows no banner", c3.admob);
+    ok(c3.admob && c3.admob.banner === "ca-app-pub-5392719663952138/1175658205", "nothing on Render: the server hands out the owner's own Banner ad unit (Dec 22)", c3.admob);
     // ---- 1) ads switched off on the server: no ads at all
     let p = await phone(P2); await sleep(6500);
     ok(await p.evaluate(() => isApp() && !Y8.sdk && !Y8.adsReady && __ad.init.length === 0), "ADMOB_OFF=1: the plugin is not started, no ads");
