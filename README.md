@@ -1667,3 +1667,8 @@ The owner: *"Unity chalasini to'g'irlaylik"*, *"kodini qo'shasanmi ... qolgan na
 - **Not checked:** a phone. No real Unity ad has been seen yet: that needs the AdMob mediation group, and the new AAB.
 - **Privacy text** (`/privacy`): names Unity Ads (live after a Render Manual Deploy).
 - **Left for the owner:** the AdMob mediation groups (rewarded, interstitial, banner; Game ID and placements in the section above), Unity's `app-ads.txt` lines (they paste them, `server.js` serves them), Unity Ads among the ad partners of AdMob's consent message, payment details at Unity.
+
+### Dec 22 (6): Unity's app-ads.txt lines; the AdMob mediation groups are made
+- **The owner made the three AdMob mediation groups** (bidding, Unity Ads): `Unity rewarded` (rb8_rewarded), `Unity interstitial` (rb8_interstitial), `Unity banner` (Home banner), each with Game ID `800549636` and its `BP_..._Android` placement; all three enabled (seen in their screenshot). Unity only serves in an app that carries its adapter (1.7.6).
+- **`server/app-ads.txt`** (new): our Google AdMob line, then the 164 lines the owner copied from Unity (Monetization -> Settings -> Organization; checked line by line, one of them `unity.com, ..., DIRECT`). `GET /app-ads.txt` serves it; `APP_ADS_TXT` on Render still replaces it. When Unity reports missing sellers again, replace the Unity lines of that file.
+- Unity's page showed `badUrlForm` with its **Developer website** field empty: the owner was asked to put `https://billiard8.onrender.com` there (the same site as on the Play listing).

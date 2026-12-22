@@ -250,6 +250,9 @@ for (const [id, usd] of Object.entries(CUE_USD)) SKUS["cue_" + id] = {items: {cu
 // hand-written CUE_USD above, so cue power / price changes made in index.html only need the script to be re-run.
 let ITEM_PRICES = {};
 try { ITEM_PRICES = JSON.parse(fs.readFileSync(path.join(__dirname, "prices.json"), "utf8")); } catch (e) { console.warn("server/prices.json missing: run `node tools/build_prices.js`"); }
+// /app-ads.txt: server/app-ads.txt (our AdMob line, then Unity Ads' list); the AdMob line alone if the file is missing. APP_ADS_TXT on Render replaces both.
+let APP_ADS = "google.com, pub-5392719663952138, DIRECT, f08c47fec0942fa0";
+try { APP_ADS = fs.readFileSync(path.join(__dirname, "app-ads.txt"), "utf8").trim() || APP_ADS; } catch (e) { console.warn("server/app-ads.txt missing: only the AdMob line is served"); }
 for (const [sku, usd] of Object.entries(ITEM_PRICES)) {
   const m = sku.match(/^(cue|av|frame|tbl|stk)_(.+)$/); if (!m || !(usd >= 0.5)) continue;   // Stripe's minimum charge is $0.50
   const [, kind, id] = m, items = kind === "cue" ? {cues: [id]} : kind === "av" ? {avs: [+id]} : kind === "frame" ? {pframes: [id]} : kind === "stk" ? {stk: [id]} : {tables: [id]};
@@ -2239,10 +2242,10 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "POST" && url.pathname === "/api/stripe/webhook") return stripeWebhook(req, res);
     if (req.method === "POST" && url.pathname === "/api/paddle/webhook") return paddleWebhook(req, res);
     if (req.method === "GET" && url.pathname.startsWith("/api/photo/")) return photoPage(req, res, url);
-    // app-ads.txt: AdMob checks it at the root of the developer website named on the Play listing (public by design).
+    // app-ads.txt: AdMob and Unity check it at the root of the developer website named on the Play listing (public by design).
     if (req.method === "GET" && url.pathname === "/app-ads.txt") {
       res.writeHead(200, {"Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600"});
-      return res.end((process.env.APP_ADS_TXT || "google.com, pub-5392719663952138, DIRECT, f08c47fec0942fa0") + "\n");
+      return res.end((process.env.APP_ADS_TXT || APP_ADS) + "\n");
     }
     if (req.method === "GET" && url.pathname === "/pay" && PADDLE_TOKEN) return payPage(res);
     if (req.method === "GET" && (url.pathname === "/auth/google/start" || url.pathname === "/auth/facebook/start")) return authStart(req, res, url);
