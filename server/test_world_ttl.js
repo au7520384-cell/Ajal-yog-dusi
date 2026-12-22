@@ -29,6 +29,6 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); let pass = 0, fail = 0;
     const again = (await api(A, "/api/world/send", { text: "back again" })).j; await sleep(300);
     w = (await api(B, "/api/world")).j; ok(w.msgs.length === 1 && w.msgs[0].text === "back again" && w.from === again.msg.id, "a new line after the empty room works", w);
   } catch (e) { fail++; console.log("ERROR", e && e.stack || e); }
-  srv.kill(); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 });
+  srv.kill(); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {}
   console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);
 })();

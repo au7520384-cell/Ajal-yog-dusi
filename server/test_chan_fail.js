@@ -45,7 +45,7 @@ async function scenario(name, mode, body) {   // mode: what the mock does to the
   const until = async (f, ms) => { for (let i = 0; i < ms / 100 && !f(); i++) await sleep(100); return f(); };
   const hook = crypto.createHash('sha256').update('b8hook:' + TOKEN).digest('hex').slice(0, 40);
   const tell = async text => { await fetch('http://localhost:' + PORT + '/api/tg/webhook', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': hook }, body: JSON.stringify({ update_id: Date.now(), message: { message_id: 1, text, chat: { id: +ADMIN, type: 'private' }, from: { id: +ADMIN, language_code: 'uz' }, entities: [{ type: 'bot_command', offset: 0, length: text.split(' ')[0].length }] } }) }); await sleep(600); };
-  try { await body({ calls, posts, toAdmin, until, tell, log: () => log }); } finally { srv.kill('SIGTERM'); await sleep(700); mock.close(); fs.rmSync(dd, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); }
+  try { await body({ calls, posts, toAdmin, until, tell, log: () => log }); } finally { srv.kill('SIGTERM'); await sleep(700); mock.close(); try { fs.rmSync(dd, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {} }
 }
 
 (async () => {

@@ -182,6 +182,6 @@ const NF_KEYS = ["Kunlik sovg'a tayyor!", "Kirib bugungi sovg'angizni oling", "{
     ok(await p.evaluate(() => profile.lastClaim === today() && typeof go === "function"), "a plugin that throws: the daily reward still works, the page keeps going");
     await p.context().close();
     ok(errs.length === 0, "no page error", errs.slice(0, 3));
-  } finally { await b.close(); srv.kill(); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); }
+  } finally { await b.close(); srv.kill(); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {} }
   console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

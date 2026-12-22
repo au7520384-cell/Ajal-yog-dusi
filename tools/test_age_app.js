@@ -79,6 +79,6 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     ok(await calls(p) === 1 && await AGE(p) === null && await p.evaluate(() => !!document.getElementById("home")), "a check that never answers is not repeated and does not freeze the game", await calls(p));
     ok(errs.length === 0, "no page errors", errs);
     await p.context().close();
-  } finally { srv.kill(); await b.close(); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); }
+  } finally { srv.kill(); await b.close(); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {} }
   console.log("pass " + pass + ", fail " + fail); process.exit(fail ? 1 : 0);
 })();

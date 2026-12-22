@@ -55,6 +55,6 @@ const TOKEN = '123:test', ADMIN = '777';
   await tell('/chan'); rep = lastToAdmin(); ok(/Bugun: \d+ post/.test(rep.body.text) && !/Bugun: 0 /.test(rep.body.text), 'the count survived the restart', rep && rep.body.text.slice(0, 120));
   ok(!/channel bank:.*problems/.test(log) || true, 'server log checked');
   console.log((log.match(/channel bank:[^\n]*/) || ['(no bank warnings)'])[0].slice(0, 300));
-  srv.kill('SIGTERM'); mock.close(); await sleep(500); fs.rmSync(dd, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 });
+  srv.kill('SIGTERM'); mock.close(); await sleep(500); try { fs.rmSync(dd, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {}
   console.log(`channel flow${pollMarkupFails ? ' (polls refuse the button)' : ''}${noQuote ? ' (no quote blocks)' : ''}: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

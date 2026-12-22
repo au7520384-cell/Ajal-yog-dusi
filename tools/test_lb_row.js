@@ -64,6 +64,6 @@ const iso = t => new Date(t).toISOString().slice(0, 10);
     }
     ok(overflowed >= 3, "the test really exercises the bug: at several phones the loaded board is taller than the screen (so the old CSS shrank the row)", overflowed);
     ok(errs.length === 0, "no page errors", errs.slice(0, 3));
-  } finally { await b.close(); srv.kill("SIGTERM"); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); }
+  } finally { await b.close(); srv.kill("SIGTERM"); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {} }
   console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.log("ERR", e); process.exit(1); });

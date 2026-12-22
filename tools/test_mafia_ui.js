@@ -124,6 +124,6 @@ const until = async (fn, to = 15000, step = 150) => { const t0 = Date.now(); whi
     await C._ctx.close(); await D._ctx.close();
     ok(errs.length === 0, "no page errors", errs.slice(0, 6));
   } catch (e) { fail++; console.log("EXCEPTION", e && e.stack || e); }
-  srv.kill("SIGTERM"); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 });
+  srv.kill("SIGTERM"); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {}
   console.log(`pass ${pass}, fail ${fail}`); try { await b.close(); } catch (e) {} process.exit(fail ? 1 : 0);
 })();

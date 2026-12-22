@@ -207,6 +207,6 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     ok(await p.evaluate(() => !document.documentElement.classList.contains("desk") && document.querySelector("#nav .nb").getBoundingClientRect().width < 50), "a small window / a phone: the top bar is as it was", await p.evaluate(() => document.querySelector("#nav .nb").getBoundingClientRect().width));
     ok(errs.length === 0, "no page errors", errs);
     await p.context().close();
-  } finally { srv.kill(); srv2.kill(); srv3.kill(); await b.close(); for (const d of [tmp, tmp2, tmp3]) fs.rmSync(d, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); }
+  } finally { srv.kill(); srv2.kill(); srv3.kill(); await b.close(); for (const d of [tmp, tmp2, tmp3]) try { fs.rmSync(d, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {} }
   console.log("pass " + pass + ", fail " + fail); process.exit(fail ? 1 : 0);
 })();

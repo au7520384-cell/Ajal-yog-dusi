@@ -112,7 +112,7 @@ function client(acct, name) {
     W.clear(); E.send({ t: "cast", k: "offer", to: dh.from, d: SDP }); await sleep(250);
     ok(!W.cast("offer").length, "a player of another match cannot send the watcher anything");
   } catch (e) { fail++; console.log("ERROR", e && e.stack || e); }
-  srv.kill(); await sleep(300); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 });
+  srv.kill(); await sleep(300); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {}
   if (/cast:/.test(errs)) { fail++; console.log("server errors:", errs.slice(0, 1500)); }
   console.log(`test_cast: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();
