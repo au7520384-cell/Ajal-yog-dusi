@@ -5559,7 +5559,7 @@ function shareDailyShot(best, rank) {   // the Telegram chat picker (a friend's 
   const {web, tg} = inviteLinks(), url = tg || web, text = TT("Kunlik zarba: oltin shar nishondan {0} px! Meni yeng!", fmt(best)) + (rank ? ` #${rank}` : "");
   if (TG && TG.openTelegramLink) { try { TG.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(url) + "&text=" + encodeURIComponent(text)); return true; } catch (e) {} }
   if (navigator.share) { navigator.share(url ? {title: "Royal Billiard 8", text, url} : {title: "Royal Billiard 8", text}).catch(() => {}); return true; }
-  try { navigator.clipboard.writeText(url ? `${text} ${url}` : text); toast("📋", T("Nusxalandi!"), T("Ulashish")); } catch (e) {}
+  copyText(url ? `${text} ${url}` : text).then(ok => ok ? toast("📋", T("Nusxalandi!"), T("Ulashish")) : toast("🔗", url || text, T("Ulashish")));
   return false;
 }
 setInterval(() => {   // a finished lucky / daily shot is never left on the screen without a window: when the player has closed every window (or one failed), its result comes back after ~3 s - and it has "Menyu"
@@ -5975,7 +5975,7 @@ else goFullscreen(true);
 const rbApp = () => { try { const c = window.Capacitor; return c && typeof c.isNativePlatform === "function" && c.isNativePlatform() && c.Plugins && c.Plugins.RbApp || null; } catch (e) { return null; } };
 if (!navigator.share && rbApp()) try {
   navigator.share = d => Promise.resolve(rbApp().share({title: String(d && d.title || ""), text: String(d && d.text || ""), url: String(d && d.url || "")})).then(r => { if (r && r.ok) return; throw new Error("share"); })
-    .catch(() => { const t = [d && d.text, d && d.url].filter(Boolean).join(" "); try { navigator.clipboard.writeText(t).then(() => toast("📋", T("Nusxalandi!"), "")).catch(() => {}); } catch (e) {} });
+    .catch(() => { const t = [d && d.text, d && d.url].filter(Boolean).join(" "); copyText(t).then(ok => { if (ok) toast("📋", T("Nusxalandi!"), ""); }); });
 } catch (e) {}
 if (navigator.share) try { const sh = navigator.share.bind(navigator);
   navigator.share = function (data) { fsShareMark(); const p = sh(data); Promise.resolve(p).then(fsShareBack, fsShareBack); return p; }; } catch (e) {}
@@ -11890,7 +11890,7 @@ ${T("Do'stingiz ham oladi")}: <b style="color:#8dff9a">💵 ${got.cash} + 🪙 $
 </div>`;
 fitFtabs(); requestAnimationFrame(fitFtabs); setTimeout(fitFtabs, 250);
 document.querySelectorAll("[data-ft]").forEach(b => b.onclick = () => { document.querySelectorAll("[data-ft]").forEach(x => x.className = "btn " + (x === b ? "orange" : "gray")); const k = b.dataset.ft; $("frList").style.display = k === "fr" ? "" : "none"; $("gfList").style.display = k === "gf" ? "" : "none"; $("gfHead").style.display = k === "gf" ? "flex" : "none"; $("sgList").style.display = k === "sg" ? "" : "none"; $("actBox").style.display = k === "ac" ? "" : "none"; });
-$("copyCode").onclick = () => { navigator.clipboard && navigator.clipboard.writeText(Net.acct ? Net.acct.code : "").then(() => toast("📋", T("Nusxalandi!"), "ID")); };
+$("copyCode").onclick = () => { const c = Net.acct ? Net.acct.code : ""; if (c) copyText(c).then(ok => ok ? toast("📋", T("Nusxalandi!"), "ID") : toast("📋", c, "ID")); };
 $("shareCode").onclick = () => { shareInvite(); };
 const codeVal = () => $("frCode").value.trim().toUpperCase();
 $("addFr").onclick = () => { const c = codeVal(); if (!c) return; Net.api("/api/friends/request", {code: c}).then(r => { frSent(r); $("frCode").value = ""; loadFriends(); }).catch(e => toast("⚠️", errText(e), T("Do'stlar"))); };
@@ -12105,7 +12105,7 @@ $("pName").oninput = e => { profile.name = e.target.value.trim() || "O'yinchi"; 
 $("pCountry").value = profile.country || "";
 $("pCountry").onchange = e => { profile.country = e.target.value; profile.countryManual = true; save(); Net.sync(); buildProfile(); };
 $("pVip").onclick = vipClubModal; document.querySelectorAll(".pst").forEach(e => { if (e.firstChild && e.firstChild.textContent === T("Eng tez break")) { e.style.cursor = "pointer"; e.onclick = breakModal; } }); $("pGifts").onclick = cheerCollection;
-$("pCopy").onclick = () => { try { navigator.clipboard.writeText(code); toast("📋", T("ID nusxalandi!"), code); } catch (e) {} };
+$("pCopy").onclick = () => { copyText(code).then(ok => toast("📋", ok ? T("ID nusxalandi!") : code, ok ? code : "")); };
 $("pCups").onclick = () => openCabinet();
 $("pRings").onclick = () => { ringSel = null; ringsModal(); }; $("pMed").onclick = medalsModal; $("pCh").onclick = challengesModal; $("pAch").onclick = achModal; $("pCue").onclick = () => go("shop", "cues");
 $("pAvs").onclick = () => {
@@ -12798,8 +12798,9 @@ if (/; wv\)/.test(ua)) return "WebView";
 if (/iPhone|iPad|iPod/.test(ua) && !/Safari|CriOS|FxiOS|EdgiOS|OPiOS/.test(ua)) return "WebView";
 return "";
 }
-function copyFallback(t) { const a = document.createElement("textarea"); a.value = t; a.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); } catch (e) {} a.remove(); }
-function copyText(t) { try { if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).catch(() => copyFallback(t)); } catch (e) {} copyFallback(t); }
+function copyFallback(t) { const a = document.createElement("textarea"); a.value = t; a.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(a); a.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (e) {} a.remove(); return ok; }
+// every "copy" key goes through here: a page inside another page (Y8, Playgama) may not use navigator.clipboard, the old way still works there. The answer: true = it is really copied
+function copyText(t) { try { if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).then(() => true, () => copyFallback(t)); } catch (e) {} return Promise.resolve(copyFallback(t)); }
 function inAppBox(app, tech) {   // voice needs a real browser: say why, and hand over a link to open there (the lobby link when the player is in a lobby); tech: the browser's own error name, shown small so a report says exactly what happened
 const code = typeof LB !== "undefined" && LB ? LB.code : "", link = code ? (lobbyLink && lobbyLink.includes(code) ? lobbyLink : lobbyDefaultLink(code)) : location.href;
 openModal({icon: "🎧", title: T(app === "Telegram" ? "Telegram mikrofonga ruxsat bermadi" : "Ovozli chat bu brauzerda ishlamaydi"),
@@ -14706,7 +14707,7 @@ if (!LB) return;
 const link = lobbyLink && lobbyLink.includes(LB.code) ? lobbyLink : lobbyDefaultLink(LB.code), text = T("Royal Billiard 8 turniriga qo'shiling!");
 if (TG && TG.openTelegramLink) TG.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(`${text} ${LB.code}`));   // Telegram's own chat picker
 else if (navigator.share) navigator.share({title: "Royal Billiard 8", text: `${text} ${LB.code}`, url: link}).catch(() => {});
-else { try { navigator.clipboard.writeText(`${text} ${link}`); } catch (e) {} toast("🔗", T("Havola nusxalandi — do'stingizga yuboring!"), LB.code); }
+else { const code = LB.code; copyText(`${text} ${link}`).then(ok => toast("🔗", ok ? T("Havola nusxalandi — do'stingizga yuboring!") : link, code)); }
 }
 function lbTourStart(m) {
 if (!LB) return;
@@ -14823,7 +14824,7 @@ body.innerHTML = `<div class="lbwrap"><div class="lbinfo"><div class="lbhd" styl
 <div class="lbcode" id="lbCodeBox" title="${T("Lobbi kodi")}"><b id="lbCodeB">${LB.code}</b>${SVG_COPY}</div>
 <div class="lbbt"><button class="btn blue" id="lbShare">${SVG_SHARE}<span>${T("Ulashish")}</span></button><button class="btn blue" id="lbInv">${SVG_ADD}<span>${T("Do'stni chaqirish")}</span></button></div>${!run && host && !NO_WORLD ? `<div class="lbbt"><button class="btn blue" id="lbWorld">🌐<span>${T("Dunyo chatiga yuborish")}</span></button></div>` : ""}${LobbyVoice.barHTML()}${run ? "" : host ? `<label class="lbauto lbpubrow"><input type="checkbox" id="lbPubT"${LB.pub ? " checked" : ""}> ${T("Ochiq lobbi (hamma ko'radi)")}</label>` : LB.pub ? `<div class="lbvn">🌐 ${T("Ochiq lobbi")}</div>` : ""}</div>
 <div class="lbright">${right}</div></div>`;
-$("lbCodeBox").onclick = () => { try { navigator.clipboard.writeText(LB.code); } catch (e) {} toast("🔑", LB.code, T("Havola nusxalandi — do'stingizga yuboring!")); };
+$("lbCodeBox").onclick = () => { const code = LB.code; copyText(code).then(ok => toast("🔑", code, ok ? T("Nusxalandi!") : "")); };
 $("lbShare").onclick = lbShare; $("lbInv").onclick = lbInviteBox; if ($("lbWorld")) $("lbWorld").onclick = () => WorldChat.postLobby($("lbWorld"));
 body.querySelectorAll(".lbslot:not(.on)").forEach(el => el.onclick = lbInviteBox);   // an empty seat asks a friend
 body.querySelectorAll("[data-kick]").forEach(b => b.onclick = e => { e.stopPropagation(); try { Snd.click(); } catch (x) {} const p = LB && LB.players.find(x => String(x.uid) === b.dataset.kick); if (p) kickAsk(p.name, () => Net.send({t: "lkick", uid: p.uid})); });
@@ -15532,7 +15533,7 @@ function shareInvite() {   // true: a share window opened; false: the text was o
 const {code, web, tg} = inviteLinks(), text = `${T("Men bilan Royal Billiard 8 o'ynang! Kodim")}: ${code}`, url = tg || web;
 if (TG && TG.openTelegramLink) { try { TG.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(url) + "&text=" + encodeURIComponent(text)); return true; } catch (e) {} }
 if (navigator.share) { navigator.share(url ? {title: "Royal Billiard 8", text, url} : {title: "Royal Billiard 8", text}).catch(() => {}); return true; }
-try { navigator.clipboard.writeText(url ? `${text} ${url}` : text); toast("📋", T("Nusxalandi!"), T("Ulashish")); } catch (e) {}
+copyText(url ? `${text} ${url}` : text).then(ok => ok ? toast("📋", T("Nusxalandi!"), T("Ulashish")) : toast("🔗", url || text, T("Ulashish")));
 return false;
 }
 function friendInviteRun() {   // someone opened the Mini App from a friend's invite link (startapp=f_CODE): they become friends at once (a new player) or a friend request goes out
@@ -16589,7 +16590,7 @@ Net.ensure().then(() => Net.api("/api/recovery/key", {})).then(r => {
 openModal({icon: "🔑", title: T("Tiklash kaliti"), text: T("Buni yozib qo'ying! Yangi telefonda ID va shu kalit bilan kirasiz."),
 extra: `<div class="card" style="font-family:var(--fh);font-size:22px;line-height:1.6">ID: <b style="color:#ffe27a">${esc(Net.acct.code)}</b><br>${T("Kalit")}: <b style="color:#7ff7ff">${esc(r.key)}</b></div>
 <p class="muted" style="margin:6px 0 0">${T("Yangi kalit olsangiz, eskisi ishlamay qoladi.")}</p>`,
-buttons: [{label: T("Nusxalash"), cls: "blue", fn: () => { try { navigator.clipboard.writeText(`Royal Billiard 8 · ID ${Net.acct.code} · ${r.key}`); toast("📋", T("Nusxalandi!"), ""); } catch (e) {} }}, {label: T("Yopish"), cls: "gray", fn: () => {}}]});
+buttons: [{label: T("Nusxalash"), cls: "blue", fn: () => { copyText(`Royal Billiard 8 · ID ${Net.acct.code} · ${r.key}`).then(ok => toast("📋", ok ? T("Nusxalandi!") : r.key, "")); }}, {label: T("Yopish"), cls: "gray", fn: () => {}}]});
 }).catch(e => toast("⚠️", errText(e), T("Tiklash kaliti")));
 }
 function recoverAccount() {
@@ -16865,7 +16866,7 @@ const url = pubOrigin() + location.pathname;
 const el = document.createElement("div"); el.className = "setrow instcard"; el.style.cssText = "flex-wrap:wrap";
 el.innerHTML = `<b>📲 ${T("Ilovani o'rnatish")}</b><div class="muted" style="width:100%;margin:4px 0 8px">${T("Ilovani telefon yoki kompyuteringizga o'rnating yoki do'stlaringizga ulashing.")}</div><code style="word-break:break-all;width:100%;font-size:13px">${esc(url)}</code><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn gray" id="instCopy">${T("Havolani nusxalash")}</button><button class="btn orange" id="instShare">${T("Ulashish")}</button>${deferredInstall ? `<button class="btn green" id="instGo">${T("O'rnatish")}</button>` : ""}</div>`;
 body.prepend(el);
-el.querySelector("#instCopy").onclick = () => { navigator.clipboard && navigator.clipboard.writeText(url).then(() => toast("📋", T("Nusxalandi!"), url)); };
+el.querySelector("#instCopy").onclick = () => { copyText(url).then(ok => toast("📋", ok ? T("Nusxalandi!") : url, ok ? url : "")); };
 el.querySelector("#instShare").onclick = () => { if (navigator.share) navigator.share({title: "Royal Billiard 8", text: T("Royal Billiard 8 — bilyard o'yini"), url}).catch(() => {}); else el.querySelector("#instCopy").click(); };
 const g = el.querySelector("#instGo"); if (g) g.onclick = async () => { deferredInstall.prompt(); try { await deferredInstall.userChoice; } catch (e) {} deferredInstall = null; g.remove(); };
 }
@@ -18144,7 +18145,7 @@ async function proShareClip(R) {
     const url = TG && link.tg ? link.tg : link.web;
     if (TG && TG.openTelegramLink) { try { TG.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(url) + "&text=" + encodeURIComponent(text)); return; } catch (e) {} }   // Telegram's own chat picker
     if (navigator.share) { await navigator.share({title: "Royal Billiard 8", text, url}).catch(() => {}); return; }
-    try { await navigator.clipboard.writeText(`${text} ${url}`); toast("📋", T("Nusxalandi!"), T("Ulashish")); } catch (e) { toast("🔗", url, T("Ulashish")); }
+    if (await copyText(`${text} ${url}`)) toast("📋", T("Nusxalandi!"), T("Ulashish")); else toast("🔗", url, T("Ulashish"));
   } finally { R.busy = false; }
 }
 const PRO_WANT = "b8rp";   // kept in the game's own store (a portal build swaps that for its own, and its pages must not touch the browser's storage directly): {id, at} - the shared shot this page was opened for, until it has been shown (or two minutes)
@@ -18574,7 +18575,7 @@ async function tnShare() {
   const l = tnLink(code), url = TG && l.tg ? l.tg : l.web, text = TT("2v2 o'ynaymiz! Xona kodi: {0}", code) + " · Royal Billiard 8";
   if (TG && TG.openTelegramLink) { try { TG.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(url) + "&text=" + encodeURIComponent(text)); return; } catch (e) {} }
   if (navigator.share) { await navigator.share({title: "Royal Billiard 8", text, url}).catch(() => {}); return; }
-  try { await navigator.clipboard.writeText(`${text} ${url}`); toast("📋", T("Nusxalandi!"), code); } catch (e) { toast("🔗", url, code); }
+  if (await copyText(`${text} ${url}`)) toast("📋", T("Nusxalandi!"), code); else toast("🔗", url, code);
 }
 function tnEnsure() {
   let ov = $("tnRoom"); if (ov) return ov;
@@ -18587,7 +18588,7 @@ function tnEnsure() {
     else if (a === "join") { const c = tnNorm(ov.querySelector(".tn-code").value); if (c.length >= 4) tnJoin(c); else toast("⌨️", T("4 belgili kodni kiriting"), ""); }
     else if (a === "share") tnShare();
     else if (a === "world") { try { WorldChat.postTeam(b); } catch (x) {} }   // (the host posts the open room into the world chat: the same key as the board rooms)
-    else if (a === "copy") { const c = TN.code; try { navigator.clipboard.writeText(c).then(() => toast("📋", T("Nusxalandi!"), c)).catch(() => toast("📋", c, "")); } catch (er) { toast("📋", c, ""); } }
+    else if (a === "copy") { const c = TN.code; copyText(c).then(ok => toast("📋", ok ? T("Nusxalandi!") : c, ok ? c : "")); }
     else if (a === "sit") { Net.send({t: "tmove", seat: +b.dataset.seat}); }
     else if (a === "start") tnStartRoom();
     else if (a === "search") tnSearch();
@@ -19176,7 +19177,7 @@ async function brShare() {
   const l = brLink(code), url = NO_SOCIAL ? "" : TG && l.tg ? l.tg : l.web, text = TT(BR.game === "magic" ? "Sehrli shaxmat o'ynaymiz! Xona kodi: {0}" : BR.game === "mafia" ? "Mafiya o'ynaymiz! Xona kodi: {0}" : BR.game === "hockey" ? "Aeroxokkey o'ynaymiz! Xona kodi: {0}" : BR.game === "ludo" ? "Ludo o'ynaymiz! Xona kodi: {0}" : "Shashka o'ynaymiz! Xona kodi: {0}", code) + " · Royal Billiard 8";
   if (url && TG && TG.openTelegramLink) { try { TG.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(url) + "&text=" + encodeURIComponent(text)); return; } catch (e) {} }
   if (navigator.share) { await navigator.share(url ? {title: "Royal Billiard 8", text, url} : {title: "Royal Billiard 8", text}).catch(() => {}); return; }
-  try { await navigator.clipboard.writeText(url ? `${text} ${url}` : text); toast("📋", T("Nusxalandi!"), code); } catch (e) { toast("🔗", url || text, code); }
+  if (await copyText(url ? `${text} ${url}` : text)) toast("📋", T("Nusxalandi!"), code); else toast("🔗", url || text, code);
 }   // (a portal - Y8, Playgama - forbids out-links: the 📤 key is there too and shares the text with the code only; the friend opens the game on the same portal and types it in the 🔑 box. The owner, Dec 10: "after copying the code he must be able to send it to a friend, like our billiards lobby")
 // "Challenge a friend" (the billiards lobby's key, now in every room window): a friend of the game gets an invitation in the game itself (/api/challenge with the game) - works on every portal, no out-link
 function brFriends(cb) { if (BR.fr && Date.now() - BR.frAt < 60000) return cb(BR.fr); Net.api("/api/friends").then(r => { BR.fr = (r.friends || []).slice().sort((x, y) => (y.online | 0) - (x.online | 0)).slice(0, 30); BR.frAt = Date.now(); cb(BR.fr); }).catch(() => cb([])); }
@@ -19520,7 +19521,7 @@ function brEnsure() {
     }
     else if (a === "share") brShare();
     else if (a === "world") { try { WorldChat.postBoard(b); } catch (x) {} }
-    else if (a === "copy") { const c = BR.code; try { navigator.clipboard.writeText(c).then(() => toast("📋", T("Nusxalandi!"), c)).catch(() => toast("📋", c, "")); } catch (er) { toast("📋", c, ""); } }
+    else if (a === "copy") { const c = BR.code; copyText(c).then(ok => toast("📋", ok ? T("Nusxalandi!") : c, ok ? c : "")); }
     else if (a === "start") Net.send({t: "bstart"});
     else if (a === "unsearch") Net.send({t: "bsearch", on: 0});
     else if (a === "invite") brInviteBox();
