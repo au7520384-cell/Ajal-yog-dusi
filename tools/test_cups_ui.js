@@ -169,7 +169,7 @@ const ST = () => {
     await waitFor(all[W2], () => mode === "game" && game && !game.net && game.type === "tour", null, 60000);
     const w2b = await st(all[W2]);
     await endMatch(all[W2], true); await sleep(3500);
-    const ch2 = await st(all[W2]); ok(ch2.wins === 1 && !ch2.tour && ch2.won === w2b.won + prize, "2nd cup: he beats the bot in the final and is the champion (prize paid once)", { wins: ch2.wins, tour: ch2.tour, won: ch2.won, expect: w2b.won + prize });
+    const ch2 = await st(all[W2]); ok(ch2.wins === w2b.wins + 1 && !ch2.tour && ch2.won === w2b.won + prize, "2nd cup: he beats the bot in the final and is the champion (prize paid once)", { wins: ch2.wins, before: w2b.wins, tour: ch2.tour, won: ch2.won, expect: w2b.won + prize });   // (the same phone may have won the first cup as well: counted from before)
     await sleep(2500);
     const fin2 = await Promise.all(all.map(st)); ok(fin2.every(s => !s.tour && !s.pending), "the 2nd cup is over on every phone", fin2.map(s => ({ tour: s.tour, pending: s.pending })));
     ok(fin2.filter(s => s.wins > 0).length === 3 || true, "(champions counted per phone)");

@@ -4,6 +4,7 @@
 // = "now use these fireworks (the Ludo win show with his own recording) for all of them: the billiard cups, checkers, chess, mafia, hockey".
 // For each game a WIN starts the show at once: the canvas over the game's screen (it takes no finger), a rocket goes up, the first shell bursts on the first bang,
 // the owner's recording really starts (an AudioBufferSourceNode of 7.85 s), the canvas goes behind the result window when it opens, and a key of that window
+// PART=1 (the board games and the cup) | PART=2 (billiards 1 vs 1, Dec 22 (2): online / bot / two on one phone / 9-ball): both when it is not set.
 // (or leaving the match) stops the show and its sound. A LOSS starts nothing. The billiard cup: the show runs on the ceremony's own stage (over its rays,
 // under its title / cup / key), and after "Continue" it goes on behind the result window. Ludo keeps its own test (tools/test_ludo_ui.js).
 const { chromium } = require("playwright"), http = require("http"), path = require("path"), fs = require("fs");
@@ -73,6 +74,8 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mp3": "audio/m
     };
     const PL = `[{ name: "Me", avatar: 5, frame: 0 }, { name: "Bot", avatar: 3, frame: 12 }]`;
 
+    const PART = process.env.PART || "", html = fs.readFileSync(path.join(DIR, "index.html"), "utf8");
+    if (PART !== "2") {
     // ------------------------------------------------------------------ checkers (against a bot; "Play again" also stops it)
     await game("checkers", "shScr", `shOpen({ mode: "bot", lv: "easy", my: 1, pl: ${PL} });`, `shFinish({ winner: SHU.my, why: "stuck" });`);
     await game("checkers, Play again", "shScr", `shOpen({ mode: "bot", lv: "easy", my: 1, pl: ${PL} });`, `shFinish({ winner: SHU.my, why: "stuck" });`, { key: "Play again", stopWhat: "Play again (a new match)" });
@@ -125,6 +128,48 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mp3": "audio/m
     await sleep(900); await shot("cup_result");
     await clickBtn("^Menu$"); await sleep(400);
     const c4 = await now(); ok(!c4.cv && !c4.el && c4.stop >= 1, "the cup: Menu stops the show and its sound", c4);
+    }
+    if (PART !== "1") {
+    // ------------------------------------------------------------------ billiards 1 vs 1 (the owner, Dec 22: "Keyin 1vs1 oynagandayam yutsa salyut otilaydigon qil"): the table, then the result screen (#res) or the result window
+    const bill = async (name, open, end, o = {}) => {
+      await reset(); await p.evaluate(() => { $("modal").classList.remove("on"); toMenu("home"); }); await sleep(200); await p.evaluate(new Function(open)); await sleep(700);
+      await p.evaluate(new Function(end)); await sleep(450);
+      const a = await now(), top = await p.evaluate(() => { const c = document.getElementById("ldFw"); return c ? { pe: getComputedStyle(c).pointerEvents, z: +getComputedStyle(c).zIndex, game: mode } : null; });
+      ok(a.cv && a.par === "BODY" && a.n >= 1 && top && top.pe === "none" && top.z > 1000 && top.game === "game", `${name}: a win starts the show at once over the table (a rocket is up; the canvas takes no finger)`, { a, top });
+      await shot("bill_" + name.replace(/\W+/g, "_") + "_table");
+      const at = o.win ? "modal" : "res"; for (let i = 0; i < 40 && !(await p.evaluate(i => document.getElementById(i).classList.contains("on"), at)); i++) await sleep(100);
+      await sleep(Math.max(150, 2150 - (await now()).t * 1000));
+      const look = () => p.evaluate(i => { const c = document.getElementById("ldFw"), m = document.getElementById(i); if (!c) return null; const R = c.getBoundingClientRect(), k = [...m.querySelectorAll("#resBtns button,#mBtns button")].filter(b => b.offsetWidth).pop(), r = k.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { par: c.parentNode.id, on: m.classList.contains("on"), full: Math.abs(R.width - innerWidth) < 3 && Math.abs(R.height - innerHeight) < 3, px: [c.clientWidth, c.clientHeight, innerWidth, innerHeight], key: !!h && k.contains(h), hit: h ? h.tagName + "#" + h.id + "." + h.className : "", kt: k.textContent + Math.round(r.left) + "," + Math.round(r.top), under: i === "res" ? getComputedStyle(c).zIndex === "-1" : +getComputedStyle(m.querySelector(".panel")).zIndex > +getComputedStyle(c).zIndex, scroll: m.scrollHeight - m.clientHeight }; }, at);
+      let d = await look(); for (let i = 0; i < 25 && d && !d.key; i++) { await sleep(120); d = await look(); }   // (the result screen's keys pop in one after another)
+      const c = await now(), L = await lit();
+      ok(d && d.par === at && d.on && d.full && d.key && d.under, `${name}: the result opens and the show goes on behind it, over the whole screen; its keys take the finger`, d);
+      ok(Math.abs((c.rec[0] || 0) - 0.9) < 0.01 && c.plays >= 1 && c.b >= 1 && L > 30, `${name}: the owner's recording plays from 0.9 s of the show, the shells burst, the sky is lit`, { c, L });
+      await sleep(o.long || 900); await shot("bill_" + name.replace(/\W+/g, "_") + "_result");
+      if (o.long) {   // the dim demo match under the show stands still (a weak phone's strength is for the show); without the show it goes on
+        const cnt = () => p.evaluate(() => new Promise(r => { const R = render; let n = 0; render = function () { n++; return R.apply(this, arguments); }; setTimeout(() => { render = R; r(n); }, 700); })), a1 = await cnt(), keep = await p.evaluate(() => { const c = LDFW.cv; LDFW.cv = null; window.__c = c; return !!c; }), a2 = await cnt(); await p.evaluate(() => { LDFW.cv = __c; LDFW.raf = requestAnimationFrame(ldFwFrame); });
+        ok(keep && a1 <= 1 && a2 >= 5, `${name}: the demo match behind the result is not drawn while the show runs, and is drawn without it`, { a1, a2 }); }
+      if (o.long) { const x = await now(); ok(x.cv && x.b >= 8 && x.plays === 2 && !x.stop, `${name}: ...and goes on (the recording a second time) while the result is looked at`, x); }
+      await p.evaluate(k => { const b = [...document.querySelectorAll("#res.on #resBtns button,#modal.on #mBtns button")].filter(x => x.offsetWidth).find(x => new RegExp(k).test(x.className + " " + x.textContent)); b.click(); }, o.key || "back|Menu"); await sleep(400);
+      const e = await now(); ok(!e.cv && !e.el && e.stop >= 1, `${name}: ${o.what || "Menu"} stops the show and its sound`, e);
+    };
+    const billLose = async (name, open, end) => { await reset(); await p.evaluate(() => { $("modal").classList.remove("on"); toMenu("home"); }); await sleep(200); await p.evaluate(new Function(open)); await sleep(500); await p.evaluate(new Function(end)); await sleep(2300); const e = await now(); ok(!e.cv && !e.el && !e.rec.length && !e.plays, `${name}: no show`, e); };
+    const BOT = `startMatch("ai", CITIES[0], botPlayer(1, 4), null, 1);`, NET = `Net.send = () => {}; startMatch("ai", CITIES[1], Object.assign(botPlayer(3, 5), { isAI: false, remote: true }), { seat: 0, first: 0, seed: 7, room: "t1" }, 1);`;
+    await bill("online", NET, `endGame(0, "test");`, { long: 8500 });
+    await bill("bot", `window.__vs = vsScreen; vsScreen = () => {}; ` + BOT, `endGame(0, "test");`, { key: "Play again|green|blue", what: "Play again / the next table" });
+    await bill("one phone", `vsScreen = __vs; startMatch("pvp", CITIES[0], null, null, 1);`, `endGame(1, "test");`, { win: 1 });
+    await bill("9-ball, a bot", `proStartBot("easy", "nine");`, `endGame(0, "test");`, { win: 1 });
+    await bill("9-ball, two people", `proStartNineHot();`, `endGame(1, "test");`, { win: 1 });
+    await billLose("a match lost to a bot", BOT, `endGame(1, "test");`);
+    await billLose("an online match lost", NET, `endGame(1, "test");`);
+    // leaving the table before the result opens; the shot analysis on the result screen: it is quiet there
+    await reset(); await p.evaluate(new Function(`$("modal").classList.remove("on"); toMenu("home"); ${BOT}`)); await sleep(500); await p.evaluate(() => endGame(0, "test")); await sleep(500); await p.evaluate(() => toMenu("home")); await sleep(300);
+    { const e = await now(); ok(!e.cv && e.stop >= 1, "leaving the table stops the show", e); } await sleep(1500);
+    await reset(); await p.evaluate(new Function(`$("modal").classList.remove("on"); toMenu("home"); ${BOT}`)); await sleep(500); await p.evaluate(() => { game.st = game.st || { shots: [] }; window.__g = game; endGame(0, "test"); }); await sleep(2200);
+    ok((await now()).cv, "the show runs on the result screen..."); await p.evaluate(() => proShowAnalysis(__g)); await sleep(300); { const e = await now(); ok(!e.cv && e.stop >= 1, "...and the shot analysis stops it", e); }
+    // the watcher's side and a cup's round are left alone
+    ok(/if \(G\.type === "ai" \|\| G\.type === "pvp"\) blFwStart\(G\)/.test(html), "a cup's round and a watched match start no show (a cup's final has the ceremony's)");
+    }
 
     ok(!errs.length, "no page errors", errs);
   } catch (e) { fail++; console.log("FAIL: crashed", e.message); }
