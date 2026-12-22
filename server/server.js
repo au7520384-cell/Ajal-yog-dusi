@@ -1827,7 +1827,7 @@ const routes = {
   // Google Play Billing (the Android app, see play.js): the app buys a 💎 pack with Google Play and sends the purchase token here. The server asks Google whether it is a real, paid purchase of that pack,
   // hands the 💎 over ONCE through fulfill() (the same grant as a card payment) and consumes the purchase so the pack can be bought again. The packs are the six gems_* SKUs: the Play Console product ids are the same.
   "GET /api/play/status"(req, u) {   // before the Google window opens the app asks: can this server verify a purchase at all? (no - nobody should be charged) and which account tag to give Google
-    return {configured: PLAY.configured(), acct: PLAY.accountTag(u.id), skus: playSkus()};
+    return {configured: PLAY.configured(), acct: PLAY.accountTag(u.id), skus: playSkus(), tc: tcBuyLeft(u)};   // (tc: how many table coins this player may still buy today - the app says so before Google charges)
   },
   async "POST /api/play/verify"(req, u) {
     if (!PLAY.configured()) return [503, {error: "play_not_configured"}];
@@ -2014,7 +2014,7 @@ async function tgApi(method, body, ms) {   // ms (optional): give up after that 
   return j.result;
 }
 const PLAY_KEEP = new Set(["adfree"]);   // Google Play one-time products the player keeps for good (acknowledged, never consumed): "Ad-Free Forever" (the owner, Dec 17: pay once, no more ads for that player)
-const playSkus = () => Object.keys(SKUS).filter(k => (/^(gems|cash)_\d+$/.test(k) && (SKUS[k].gems || SKUS[k].cash) && !SKUS[k].coins && !SKUS[k].legacy) || PLAY_KEEP.has(k));   // what Google Play sells: the six 💎 packs, the six 💵 packs and "adfree" (not the old orders, not the coin packs)
+const playSkus = () => Object.keys(SKUS).filter(k => (/^(gems|cash)_\d+$/.test(k) && (SKUS[k].gems || SKUS[k].cash) && !SKUS[k].coins && !SKUS[k].legacy) || PLAY_KEEP.has(k) || SKUS[k].tc);   // what Google Play sells: the six 💎 packs, the six 💵 packs, "adfree" and the three table coin packs (tc_2k, tc_4k, tc_10k; the owner, Dec 22) - not the old orders, not the coin packs
 // Google Play refunds: Google lists the purchases it refunded / charged back (purchases.voidedpurchases). The 💎 of such a purchase we delivered are taken back ONCE: a "refund" grant (the app subtracts them, never below 0)
 // and the admin is told in the bot chat. State in db.meta.playvoid: t = the newest voiding time handled, runs / taken / at / err for /api/health. Runs every PLAY_VOID_MS (30 min) and once shortly after the start.
 const PLAY_VOID_WHY = ["boshqa", "pushaymon", "olinmadi", "nosoz", "tasodifiy xarid", "firibgarlik", "firibgarlik", "chargeback", "o'z vaqtida tasdiqlanmagan"];
@@ -2046,6 +2046,11 @@ async function playVoidSweep() {
           st.taken = (st.taken | 0) + 1;
           console.log(`google play: refund of ${rec.sku} (${it.orderId}) from ${u.id}: ad-free taken back, reason ${PLAY_VOID_WHY[it.reason] || it.reason}`);
           if (ADMIN_TG && TG_BOT_TOKEN) tgApi("sendMessage", {chat_id: ADMIN_TG, text: `↩️ Google Play pulni qaytardi\n👤 ${String(u.name || "").slice(0, 30)}\n🛒 ${sku.name} (reklama yana chiqadi)\n📝 ${PLAY_VOID_WHY[it.reason] || it.reason}\n🧾 ${it.orderId}`}).catch(() => {});
+        } else if (u && sku && sku.tc) {   // table coins refunded: what is left of them is taken back (never below 0; they live here, not in the phone's save)
+          const back = Math.min(tcOf(u), sku.tc); if (back > 0) tcAdd(u, -back, "back");
+          st.taken = (st.taken | 0) + 1;
+          console.log(`google play: refund of ${rec.sku} (${it.orderId}) from ${u.id}: ${back} table coins taken back, reason ${PLAY_VOID_WHY[it.reason] || it.reason}`);
+          if (ADMIN_TG && TG_BOT_TOKEN) tgApi("sendMessage", {chat_id: ADMIN_TG, text: `↩️ Google Play pulni qaytardi\n👤 ${String(u.name || "").slice(0, 30)}\n🛒 ${sku.name} (${back} stol tangasi olindi)\n📝 ${PLAY_VOID_WHY[it.reason] || it.reason}\n🧾 ${it.orderId}`}).catch(() => {});
         } else if (u && sku) {
           grant(u, {kind: "refund", take: sku.gems, from: sku.name});   // (take, not gems: nothing but fulfill() may hand 💎 out)
           st.taken = (st.taken | 0) + 1;

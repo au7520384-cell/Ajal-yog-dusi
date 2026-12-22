@@ -214,7 +214,7 @@ function client(acct, name) {
       // Ludo: the page makes the room, Cem joins, Ann watches
       A.clear(); C.clear();
       await W.evaluate(() => { toMenu("mini"); ldPick(); }); await sleep(600); await W.evaluate(() => document.querySelector('#mExtra [data-id="online"]').click()); await sleep(800);
-      await W.evaluate(() => { document.querySelector('#brRoom [data-ldn="2"]').click(); document.querySelector('#brRoom [data-ldm="quick"]').click(); }); await sleep(200);
+      await W.evaluate(() => document.querySelector('#ldModes [data-gm="quick"]').click()); await sleep(500); await W.evaluate(() => document.querySelector('#brRoom [data-ldn="2"]').click()); await sleep(200);
       await W.evaluate(() => document.querySelector('#brRoom [data-a="create"]').click());
       ok(await until(() => W.evaluate(() => /^[A-Z2-9]{4}$/.test((document.querySelector("#brRoom .tn-codev") || {}).textContent || "")), 8000), "player's side: the page makes a Ludo room");
       const lc = await W.evaluate(() => document.querySelector("#brRoom .tn-codev").textContent);

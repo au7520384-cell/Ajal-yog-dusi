@@ -32,9 +32,9 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) { pass++; console.log("
   const room = async (host, guests, n) => {
     await host.evaluate(() => { toMenu("mini"); ldPick(); }); await sleep(600);
     await host.evaluate(() => document.querySelector('#mExtra [data-id="online"]').click()); await sleep(800);
+    await host.evaluate(() => document.querySelector('#ldModes [data-gm="quick"]').click()); await sleep(500);
     await host.evaluate(n => document.querySelector(`#brRoom [data-ldn="${n}"]`).click(), String(n)); await sleep(200);
-    await host.evaluate(() => document.querySelector('#brRoom [data-ldm="quick"]').click()); await sleep(200);
-    await host.evaluate(() => document.querySelector('#brRoom [data-a="create"]').click());
+    await host.evaluate(() => { tcPickFor = () => 0; tcGate = async () => true; document.querySelector('#brRoom [data-a="create"]').click(); });   // (a room without a stake, as the portals and older app versions make it: only there bots fill the free seats)
     await until(() => host.evaluate(() => /^[A-Z2-9]{4}$/.test((document.querySelector("#brRoom .tn-codev") || {}).textContent || "")), 8000);
     const code = await host.evaluate(() => document.querySelector("#brRoom .tn-codev").textContent);
     for (const g of guests) { await g.evaluate(() => toMenu("menu")); await sleep(400); await g.evaluate(() => document.getElementById("codeBtn").click()); await sleep(500);

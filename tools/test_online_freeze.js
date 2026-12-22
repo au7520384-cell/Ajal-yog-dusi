@@ -41,11 +41,12 @@ const modal = p => p.evaluate(() => document.getElementById("modal").classList.c
 const btn = (p, re) => p.evaluate(r => { const e = [...document.querySelectorAll("#mBtns button")].find(x => new RegExp(r, "i").test(x.textContent)); if (e) e.click(); return !!e; }, re);
 const toasts = p => p.evaluate(() => window.__toasts.splice(0));
 const code = p => p.evaluate(() => (document.querySelector("#brRoom .tn-codev") || {}).textContent || "");
-const room = async (p, game) => { await p.evaluate(g => { toMenu("mini"); shRoomOpen(g); }, game); await sleep(300); await p.evaluate(() => { BR.busy = 0; document.querySelector('#brRoom [data-a="create"]').click(); }); await until(async () => /^[A-Z2-9]{4}$/.test(await code(p)), 8000); return code(p); };
+// (free: a room without a stake, as the portals and older app versions make it: only there the waiting player is asked after two minutes - a match for coins has the server's clock)
+const room = async (p, game, free) => { await p.evaluate(g => { toMenu("mini"); shRoomOpen(g); }, game); await sleep(300); await p.evaluate(f => { const a = tcPickFor, b = tcGate; if (f) { tcPickFor = () => 0; tcGate = async () => true; setTimeout(() => { tcPickFor = a; tcGate = b; }, 3000); } BR.busy = 0; document.querySelector('#brRoom [data-a="create"]').click(); }, !!free); await until(async () => /^[A-Z2-9]{4}$/.test(await code(p)), 8000); return code(p); };
 const join = async (p, game, c) => { await p.evaluate(g => { toMenu("mini"); shRoomOpen(g); }, game); await sleep(300); await p.evaluate(x => { BR.busy = 0; document.querySelector("#brRoom .tn-code").value = x; document.querySelector('#brRoom [data-a="join"]').click(); }, c); };
 const seats = p => p.evaluate(() => BR.R ? BR.R.seats.filter(Boolean).length : 0);
 const V = p => p.evaluate(() => { const g = brGame(); if (!g) return null; const G = g.U.G, N = g.U.net; return { id: g.id, ply: G.moves.length, mv: JSON.stringify(G.moves), turn: (G.side > 0 ? N.first : 1 - N.first) === N.seat && !G.over, over: G.over ? G.over.why : "", busy: g.U.busy, un: !!N.un, n: N.n, room: N.room, msg: (document.querySelector("#shScr .sh-msg") || {}).textContent || "" }; });
-const start = async (A, B, game) => { await join(B, game, await room(A, game)); await until(async () => await seats(A) === 2, 8000); await A.evaluate(() => document.querySelector('#brRoom [data-a="start"]').click()); return until(async () => (await V(A)) && (await V(B)), 10000); };
+const start = async (A, B, game, free) => { await join(B, game, await room(A, game, free)); await until(async () => await seats(A) === 2, 8000); await A.evaluate(() => document.querySelector('#brRoom [data-a="start"]').click()); return until(async () => (await V(A)) && (await V(B)), 10000); };
 // one legal move by the phone whose turn it is (through the game's own code for a finished tap)
 const move = p => p.evaluate(() => { const l = shGen(SHU.G.b, SHU.G.side), m = l[Math.floor(l.length / 2)]; for (const c of m.path) document.querySelector(`#shBoard .sq[data-i="${c}"]`).click(); });
 const turnOf = async (A, B) => (await V(A)).turn ? [A, B] : [B, A];
@@ -54,7 +55,7 @@ const same = (A, B, n) => async () => { const x = await V(A), y = await V(B); re
 async function part1() {
   const s = await server(P0), A = await phone(s, "Ann"), B = await phone(s, "Bob");
   try {
-    ok(await start(A, B, "shashka"), "a shashka match runs on both phones");
+    ok(await start(A, B, "shashka", true), "a shashka match runs on both phones");
     let [m, o] = await turnOf(A, B); await move(m); ok(await until(same(A, B, 1), 6000), "a move goes over"); ok(await until(async () => !(await V(m)).un, 3000), "...and the server's answer (bmok) is noted");
     // lost on the way out
     [m, o] = await turnOf(A, B); await m.evaluate(() => { __dropOut.bmove = 1; }); await move(m); let t0 = Date.now();

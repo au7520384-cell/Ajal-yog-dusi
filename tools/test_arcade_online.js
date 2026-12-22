@@ -44,7 +44,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     const win = await A.evaluate(() => ({ on: document.getElementById("brRoom").classList.contains("on"), head: document.querySelector("#brRoom .tn-head b").textContent, create: !!document.querySelector('#brRoom [data-a="create"]'), chips: [...document.querySelectorAll("#brRoom [data-arcto]")].map(x => x.textContent + (x.classList.contains("on") ? "*" : "")), stakes: document.querySelectorAll("#brRoom [data-tcp]").length }));
     ok(win.on && /Online/.test(win.head) && /Air hockey|Aeroxokkey/i.test(win.head) && win.create, "the Online row opens the room window of the air hockey (🌐 Air hockey · Online)", win);
     ok(win.chips.join() === "First to 3,First to 5*,First to 7", "the host chooses the length: first to 3 / 5 / 7 goals (5 is the default)", win.chips);
-    ok(win.stakes >= 2, "...and the stake (the same chips as in the board games: friendly, 3, 5, 10 ... coins)", win.stakes);
+    ok(win.stakes >= 2, "...and the stake (the same chips as in the board games: 3, 5, 10 ... coins)", win.stakes);
     await shot(A, "01_window");
     await A.evaluate(() => document.querySelector('#brRoom [data-arcto="3"]').click()); await sleep(200);
     ok(await A.evaluate(() => document.querySelector('#brRoom [data-arcto="3"]').classList.contains("on")), "a tap on 3 chooses it");

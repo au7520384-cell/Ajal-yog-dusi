@@ -94,7 +94,7 @@ const until = async (fn, to = 15000, step = 150) => { const t0 = Date.now(); whi
     // ------------------------------------------------------------------ two phones in one room: the voice gate, no role seen on the other phone
     const C = await open("Cat"), D = await open("Dan");
     for (const x of [C, D]) await x.evaluate(() => toMenu("mini"));
-    await C.evaluate(() => shRoomOpen("mafia")); await sleep(600); await C.evaluate(() => document.querySelector('#brRoom [data-a="create"]').click());
+    await C.evaluate(() => shRoomOpen("mafia")); await sleep(600); await C.evaluate(() => { tcPickFor = () => 0; tcGate = async () => true; document.querySelector('#brRoom [data-a="create"]').click(); });   // (a room without a stake, as the portals make it: with a stake there are no bots and 5 real players are needed)
     ok(await until(() => C.evaluate(() => /^[A-Z2-9]{4}$/.test((document.querySelector("#brRoom .tn-codev") || {}).textContent || "")), 8000), "a Mafia room is made (the room window: the code, 8 seats)");
     const code = await C.evaluate(() => document.querySelector("#brRoom .tn-codev").textContent);
     await D.evaluate(() => shRoomOpen("mafia")); await sleep(500); await D.evaluate(c => { document.querySelector("#brRoom .tn-code").value = c; document.querySelector('#brRoom [data-a="join"]').click(); }, code);

@@ -29,7 +29,7 @@ const tag = id => crypto.createHash("sha256").update("rb8-play:" + id).digest("h
     ok((await api(P2, bob2, "/api/play/verify", { sku: "gems_100", token: T(0) })).s === 503, "...and verify answers 503 (nothing is asked from Google)");
     ok((await A(null, "/api/play/verify", { sku: "gems_100", token: T(1) })).s === 401 && (await A(null, "/api/play/status")).s === 401, "verify and status need a signed-in player (401)");
     const s0 = await A(ann, "/api/play/status");
-    ok(s0.s === 200 && s0.j.configured === true && s0.j.acct === tag(ann.id) && [...s0.j.skus].sort().join() === "adfree,cash_110,cash_15,cash_2000,cash_256,cash_50,cash_800,gems_100,gems_1000,gems_250,gems_2500,gems_500,gems_5000", "status: configured, the account tag of this player, the twelve pack ids (6 cash + 6 diamond) and adfree", s0.j);
+    ok(s0.s === 200 && s0.j.configured === true && s0.j.acct === tag(ann.id) && [...s0.j.skus].sort().join() === "adfree,cash_110,cash_15,cash_2000,cash_256,cash_50,cash_800,gems_100,gems_1000,gems_250,gems_2500,gems_500,gems_5000,tc_10k,tc_2k,tc_4k" && s0.j.tc === 10000, "status: configured, the account tag of this player, the twelve pack ids (6 cash + 6 diamond), adfree and the three table coin packs, and how many table coins may still be bought today (10 000)", s0.j);
     // ---- a good purchase: paid once, consumed
     order(T(10), "gems_250", { account: tag(ann.id) });
     const v1 = await A(ann, "/api/play/verify", { sku: "gems_250", token: T(10) });
@@ -140,6 +140,13 @@ const tag = id => crypto.createHash("sha256").update("rb8-play:" + id).digest("h
     ok(ra.length === 1 && ra[0].kind === "refund" && ra[0].unad === 1 && !ra[0].take && !ra[0].gems, "a refunded adfree: one 'refund' grant with unad:1 (no 💎 taken)", ra);
     const ra2 = await A(ann, "/api/play/verify", { sku: "adfree", token: T(90) });
     ok(ra2.s === 402 && ra2.j.error === "refunded" && (await grants(ann)).length === 0, "the refunded adfree token is refused (402 refunded)", ra2);
+    // ---- the table coins (Dec 22): tc_2k / tc_4k / tc_10k are consumed like the 💎 packs, the coins are there at once (they live on the server), and a refund takes back what is left of them
+    order(T(100), "tc_2k", { account: tag(bob.id) }); const tw0 = (await A(bob, "/api/tc")).j.tc;
+    const tv1 = await A(bob, "/api/play/verify", { sku: "tc_2k", token: T(100) }), tw1 = (await A(bob, "/api/tc")).j, ts1 = (await A(bob, "/api/play/status")).j;
+    ok(tv1.s === 200 && tv1.j.ok === true && orders.get(T(100)).consumed === true && tw1.tc === tw0 + 2000 && tw1.buy.left === 8000 && ts1.tc === 8000, "tc_2k: 2 000 table coins at once, consumed, 8 000 may still be bought today", [tv1, tw0, tw1.tc, tw1.buy.left, ts1.tc]);
+    const tv2 = await A(bob, "/api/play/verify", { sku: "tc_2k", token: T(100) }); ok(tv2.s === 200 && tv2.j.again === true && (await A(bob, "/api/tc")).j.tc === tw0 + 2000, "...the same token pays only once", tv2);
+    ok((await A(ann, "/api/play/verify", { sku: "tc_2k", token: T(100) })).s === 403, "...and never another player (403)");
+    fake.voidOrder(T(100), 1); await sleep(2600); ok((await A(bob, "/api/tc")).j.tc === tw0 && !(await grants(bob)).some(g => g.kind === "refund"), "a refunded tc_2k: the 2 000 coins are taken back once, nothing is taken from the 💎", [(await A(bob, "/api/tc")).j.tc, tw0]);
     // ---- the key never leaves the server
     const pub = JSON.stringify([(await A(ann, "/api/play/status")).j, (await A(null, "/api/skus")).j]);
     ok(!/PRIVATE KEY|private_key|royal-test\.iam/.test(pub), "no key material in the public answers");

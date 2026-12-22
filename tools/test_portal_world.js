@@ -10,7 +10,7 @@
 //  - every portal page: the flags (ON_PORTAL, brWorldOk() true, NO_WORLD false), the 🌐 button on the home screen opens the chat, a line one portal player writes reaches another
 //  - the room windows of shashka, Magic Chess, Mafia, Air hockey and Ludo (Ludo took the table tennis's place on Dec 10) (Y8 and Playgama: all five; GameMonetize: shashka and Ludo) and the billiards lobby: the host has the 🌐 key, a tap posts it
 //    (the server says 200), the OTHER player's world chat window lists the card (the game, the seats, the host; the code is not in the list), Join asks the host, a "yes" puts both in the room
-//  - the stakes (the table coin, tcPortal()) are still hidden on the portals: no chips, no wallet key, no banner (the three chips of Air hockey are the match length, Ludo's are the players and the mode); the 📤 invite key is still
+//  - the stakes (the table coin, tcPortal()) are still hidden on the portals: no chips, no wallet key, no banner (the three chips of Air hockey are the match length; Ludo's window has the players and the mode); the 📤 invite key is still
 //    hidden (it opens Telegram / web links: NO_SOCIAL); no page errors
 // The control (the plain page): everything is there as before, the stake chips, the wallet key and the world key (the test would catch a check that is blind).
 const { chromium } = require("playwright"), { spawn } = require("child_process"), http = require("http"), path = require("path"), fs = require("fs"), os = require("os"), cp = require("child_process");
@@ -101,7 +101,7 @@ const PLAN = { y8: [["shashka", "magic", "mafia"], ["hockey", "ludo", "lobby"]],
   const lobbiesOk = async p => { for (let i = 0; i < 8; i++) { const w = await lobbies(p); if (w) return w; await sleep(1200); } return { lobbies: [], raw: "" }; };
   const goneFor = (p, hn) => until(async () => { const w = await lobbies(p); return !!w && !w.lobbies.some(x => x.name === hn); }, 14000, 1000);
   const leave = p => p.evaluate(() => { try { shLeaveOnline(); } catch (e) {} try { brClose(); } catch (e) {} try { lbDrop(); } catch (e) {} });
-  const grab = p => p.evaluate(() => ({ acts: [...document.querySelectorAll("#brRoom [data-a]")].map(x => x.dataset.a), chips: document.querySelectorAll("#brRoom [data-tcp]").length, box: !!document.querySelector("#brRoom .tcs"), wallet: !!document.querySelector("#brRoom [data-tcw]"), len: document.querySelectorAll("#brRoom [data-arcto]").length, ldn: document.querySelectorAll("#brRoom [data-ldn]").length, ldm: document.querySelectorAll("#brRoom [data-ldm]").length, banner: !!document.querySelector("#brRoom .tcb"), stake: (BR.R && BR.R.stake) | 0, globe: /🌐 (Dunyo chati|World chat)/i.test(document.getElementById("brRoom").textContent) }));
+  const grab = p => p.evaluate(() => ({ acts: [...document.querySelectorAll("#brRoom [data-a]")].map(x => x.dataset.a), chips: document.querySelectorAll("#brRoom [data-tcp]").length, box: !!document.querySelector("#brRoom .tcs"), wallet: !!document.querySelector("#brRoom [data-tcw]"), len: document.querySelectorAll("#brRoom [data-arcto]").length, ldn: document.querySelectorAll("#brRoom [data-ldn]").length, ldm: document.querySelectorAll('#brRoom [data-a="ldmode"]').length, banner: !!document.querySelector("#brRoom .tcb"), stake: (BR.R && BR.R.stake) | 0, globe: /🌐 (Dunyo chati|World chat)/i.test(document.getElementById("brRoom").textContent) }));
   const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.join(OUT, name) }); };
   const gameTitle = (p, g) => p.evaluate(g => { const gi = (typeof BGLIST !== "undefined" && BGLIST.find(x => x.id === g)) || (typeof ARC_GAMES !== "undefined" && ARC_GAMES[g]) || (g === "ludo" ? { name: "Ludo" } : { name: g }); return T(gi.name); }, g);
 
@@ -128,7 +128,7 @@ const PLAN = { y8: [["shashka", "magic", "mafia"], ["hockey", "ludo", "lobby"]],
     const sh = await H.evaluate(async () => { const got = []; try { Object.defineProperty(navigator, "share", { value: d => { got.push(JSON.stringify(d)); return Promise.resolve(); }, configurable: true }); } catch (e) {} await brShare(); return got[0] || ""; });
     ok(post.acts.includes("share") && sh.includes(code) && !/https?:|t\.me|\?b=/.test(sh), `${tag}: the 📤 invite key shares the code only (no link out of the portal)`, { acts: post.acts, sh });
     if (game === "hockey") ok(pre.len === 3, `${tag}: the three chips are the match length (goals), not stakes`, pre);
-    if (game === "ludo") ok(pre.ldn === 2 && pre.ldm === 6 && !pre.chips && !pre.wallet && !pre.stake, `${tag}: the chips are the players (2 / 4) and the mode (6: Classic, Quick, Capture, 1 hit, Wall, Blitz), not stakes`, pre);
+    if (game === "ludo") ok(pre.ldn === 2 && pre.ldm === 1 && !pre.chips && !pre.wallet && !pre.stake, `${tag}: the window has the players (2 / 4) and the chosen mode, no stakes`, pre);
     if (SHOTS && (game === "ludo" || game === "hockey" || game === "shashka")) await shot(H, `world_${kind}_${game}_room.png`);
     if (!key) { await leave(H); return; }
     const n0 = H._posts.length;

@@ -115,6 +115,21 @@ const tag = id => crypto.createHash("sha256").update("rb8-play:" + id).digest("h
     await p.evaluate(() => Net.applyGrant({ kind: "refund", take: 99999 }));
     ok(await gems(p) === 0, "a refund bigger than the balance leaves 0 💎, never a negative number", await gems(p));
     await p.evaluate(k => { profile.gems = k; save(); }, gKeep);
+    // ---- 4b2) the table coins (Dec 22): the wallet window sells tc_2k / tc_4k / tc_10k through Google Play, with Google's prices; the coins are there at once; until Play Console has the products there is only the video
+    { const pack = () => p.evaluate(() => [...document.querySelectorAll('#tcW [data-tcw="buy"]')].map(x => ({ sku: x.dataset.sku, t: x.innerText.replace(/\s+/g, " ").trim(), dis: x.disabled })));
+      await p.evaluate(() => { for (const k of PLAY_TC) delete playPrice[k]; tcWallet(); }); await sleep(900);
+      ok(await p.evaluate(() => !tcCanBuy() && !!document.getElementById("tcW")) && (await pack()).length === 0, "Google has no price for the coin packs yet: the wallet shows no packs", await pack());
+      await p.evaluate(() => { document.getElementById("modal").classList.remove("on"); playPriceAt = 0; tcWallet(); }); await p.waitForFunction(() => document.querySelectorAll('#tcW [data-tcw="buy"]').length === 3, null, { timeout: 8000 }).catch(() => {});
+      const pk = await pack(), w0 = await p.evaluate(() => TCX.n);
+      ok(pk.map(x => x.sku).join() === "tc_2k,tc_4k,tc_10k" && pk.every(x => /€/.test(x.t) && !/\$/.test(x.t) && !x.dis) && /2 000 🎲/.test(pk[0].t), "the wallet shows the three packs with Google's own prices", pk);
+      const n0 = await p.evaluate(() => window.__np.purchase.length), g0 = await gems(p);
+      await p.evaluate(() => { toastQ.length = 0; document.getElementById("toasts").innerHTML = ""; document.querySelector('#tcW [data-sku="tc_2k"]').click(); }); await p.waitForFunction(n => TCX.n >= n + 2000, w0, { timeout: 15000 }).catch(() => {}); await sleep(500);
+      const rec = [...fake.orders.values()].find(r => r.productId === "tc_2k"), aft = await p.evaluate(() => ({ n: TCX.n, left: TCX.buy.left, c: window.__np.purchase.length }));
+      ok(aft.n === w0 + 2000 && aft.c === n0 + 1 && rec && rec.consumed === true && aft.left === 8000 && await gems(p) === g0 && /\+2.000/.test(await toasts(p)), "tc_2k: 2 000 table coins at once (consumed, no 💎 moved), the player is told '+2 000'", { aft, w0, rec, t: await toasts(p) });
+      ok((await pack()).find(x => x.sku === "tc_10k").dis && !(await pack()).find(x => x.sku === "tc_4k").dis, "8 000 may still be bought today: the 10 000 pack is off, the 4 000 one is on", await pack());
+      const c1 = await p.evaluate(async () => { toastQ.length = 0; document.getElementById("toasts").innerHTML = ""; await playBuy("tc_10k"); return window.__np.purchase.length; }); await sleep(300);
+      ok(c1 === aft.c && /8.000/.test(await toasts(p)), "over the daily limit the Google window does not even open (nobody is charged)", await toasts(p));
+      await p.evaluate(() => document.getElementById("modal").classList.remove("on")); }
     // ---- 4c) "Ad-Free Forever" (adfree): bought ONCE through Google Play, acknowledged by the server, never consumed (the player keeps it); no more ads for this player
     await money(p);
     const af = await p.evaluate(() => { const b = document.querySelector('#shopBody [data-sku="adfree"]'), c = b && b.closest(".card"); return b ? { price: b.textContent.trim(), txt: c.innerText, first: document.getElementById("shopBody").firstElementChild === c } : null; });

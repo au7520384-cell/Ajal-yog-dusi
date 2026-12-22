@@ -21,7 +21,7 @@ const until = async (fn, to = 15000, step = 150) => { const t0 = Date.now(); whi
     await p.evaluate(() => { const e = document.getElementById("loginSplash"); if (e) e.remove(); document.getElementById("modal").classList.remove("on"); window.__toasts = []; window.toast = (i, t, s) => window.__toasts.push(String(t) + " | " + String(s || "")); }); await sleep(1500);
     await p.evaluate(() => Net.ensure().then(() => Net.connect())); await sleep(500); return p;
   };
-  const chips = p => p.evaluate(() => [...document.querySelectorAll("#brRoom .tcs-c")].map(c => ({ t: c.textContent.trim(), p: c.dataset.tcp, on: c.classList.contains("on"), dis: c.disabled })));
+  const chips = p => p.evaluate(() => [...document.querySelectorAll("#brRoom .tcs-c")].map(c => ({ t: c.textContent.trim(), p: c.dataset.tcp, on: c.classList.contains("on"), dis: c.disabled || c.classList.contains("lk") })));
   const coins = p => p.evaluate(() => ({ n: TCX.n, hold: TCX.hold }));
   const tossed = (p, re) => p.evaluate(s => window.__toasts.some(t => new RegExp(s, "i").test(t)), re.source);
   try {
@@ -30,11 +30,19 @@ const until = async (fn, to = 15000, step = 150) => { const t0 = Date.now(); whi
     // ------------------------------------------------------------------ the room window: chips, the wallet key
     await A.evaluate(() => shRoomOpen("shashka")); ok(await until(() => A.evaluate(() => !!document.querySelector("#brRoom .tcs-c") && TCX.ok), 8000), "the room window shows the stake chips and has the wallet loaded");
     const ch = await chips(A);
-    ok(ch[0].t === "Friendly" && ch[0].on && ch.slice(1).map(c => c.p).join() === "3,5,10,25,50,100,250,500,1000,2500,5000,10000,25000,50000,100000", "chips: Friendly (on) and the 15 stakes 3 ... 100 000", ch);
-    ok(ch.slice(1).filter(c => !c.dis).map(c => c.p).join() === "3,5,10", "a new player has 12 coins: only 3, 5 and 10 can be chosen", ch);
+    ok(ch.map(c => c.p).join() === "3,5,10,25,50,100,250,500,1000,2500,5000,10000,25000,50000,100000" && ch[0].on && ch.filter(c => c.on).length === 1 && !/Friendly/i.test(await A.evaluate(() => document.getElementById("brRoom").textContent)), "chips: the 15 stakes 3 ... 100 000 with 3 chosen, no 'Friendly' any more (an online match is always played for coins, Dec 22)", ch);
+    ok(ch.filter(c => !c.dis).map(c => c.p).join() === "3,5,10", "a new player has 12 coins: only 3, 5 and 10 can be chosen", ch);
     ok(await A.evaluate(() => document.querySelector("#brRoom .tcs-w b").textContent.trim()) === "12", "the wallet key shows 12");
     ok(await A.evaluate(() => window.__toasts.some(t => /12 table coins/i.test(t))), "a new player is told about the 12 coins (a gift)", await A.evaluate(() => window.__toasts));
     if (SHOT) await A.screenshot({ path: path.join(SHOT, "01_chips.png") });
+    // a stake he cannot pay: the tap opens the wallet with the missing amount and the choice stays; with fewer than 3 coins no room is made at all
+    await A.evaluate(() => document.querySelector('#brRoom [data-tcp="25"]').click()); await sleep(500);
+    ok(await A.evaluate(() => /Needed: 25/.test((document.getElementById("tcW") || {}).textContent || "") && document.querySelector("#brRoom .tcs-c.on").dataset.tcp === "3"), "a tap on 25 (he has 12): the wallet opens with 'Needed: 25', the stake stays 3");
+    await A.evaluate(() => { document.getElementById("modal").classList.remove("on"); window.__toasts = []; window.__sent = 0; const s0 = Net.send; window.__s0 = s0; Net.send = function (m) { if (m && m.t === "bcreate") window.__sent++; return s0.apply(this, arguments); }; TCX.n = 2; TCX.at = Date.now(); brRender(); }); await sleep(200);
+    const none = await A.evaluate(() => ({ on: document.querySelectorAll("#brRoom .tcs-c.on").length, n: document.querySelector("#brRoom .tcs-n").textContent })); ok(none.on === 0 && /Not enough coins/.test(none.n) && /Needed: 3/.test(none.n), "with 2 coins no stake is on, the note says 'Not enough coins · Needed: 3'", none);
+    await A.evaluate(() => document.querySelector('#brRoom [data-a="create"]').click()); await sleep(900);
+    const st0 = await A.evaluate(() => ({ sent: window.__sent, R: !!BR.R, busy: BR.busy, t: window.__toasts, w: (document.getElementById("tcW") || {}).textContent || "" })); ok(st0.sent === 0 && !st0.R && !st0.busy && st0.t.some(t => /Not enough coins/.test(t)) && /Needed: 3/.test(st0.w), "'Open a room' with 2 coins: no room is made, 'Not enough coins', the wallet opens with 'Needed: 3'", st0);
+    await A.evaluate(() => { Net.send = window.__s0; document.getElementById("modal").classList.remove("on"); return tcLoad(true); }); await sleep(400);
     await A.evaluate(() => document.querySelector('#brRoom [data-tcp="3"]').click()); await sleep(300);
     ok((await chips(A)).find(c => c.p === "3").on && /stakes 3 .*winner gets 5/i.test(await A.evaluate(() => document.querySelector("#brRoom .tcs-n").textContent)), "a stake of 3: the note says each of you stakes 3 and the winner gets 5 (3 + 3 -> 5)", await A.evaluate(() => document.querySelector("#brRoom .tcs-n").textContent));
     await A.evaluate(() => document.querySelector('#brRoom [data-a="create"]').click());
@@ -103,7 +111,7 @@ const until = async (fn, to = 15000, step = 150) => { const t0 = Date.now(); whi
     await A.evaluate(() => { try { shLeaveOnline(); } catch (e) {} brClose(); }); await sleep(400);
     // ------------------------------------------------------------------ Mafia: the mafioso's stake is 3 times
     await A.evaluate(() => { TCX.pick = 3; profile.tcPick = 3; shRoomOpen("mafia"); }); await until(() => A.evaluate(() => TCX.ok && !!document.querySelector("#brRoom .tcs-c")), 6000); await sleep(300);
-    const mch = await chips(A); ok(mch.slice(1).map(c => c.p).join() === "3,5,10,25,50,100,250,500,1000,2500,5000,10000,25000", "Mafia: the chips stop at 25 000 (the mafioso puts in 3 times: 75 000)", mch.map(c => c.p));
+    const mch = await chips(A); ok(mch.map(c => c.p).join() === "3,5,10,25,50,100,250,500,1000,2500,5000,10000,25000", "Mafia: the chips stop at 25 000 (the mafioso puts in 3 times: 75 000)", mch.map(c => c.p));
     ok(mch.filter(c => c.p !== "0" && !c.dis).map(c => c.p).join() === "3", "Ann has 14: for Mafia only 3 can be chosen (a mafioso needs 9; 5 would need 15)", mch);
     ok(/Citizens stake 3 .*mafia stakes 9 .*5–8 real players \(no bots\)/.test(await A.evaluate(() => document.querySelector("#brRoom .tcs-n").textContent)), "the note: citizens 3, mafia 9, the winning team shares 90%, 5-8 real players without bots", await A.evaluate(() => document.querySelector("#brRoom .tcs-n").textContent));
     if (SHOT) await A.screenshot({ path: path.join(SHOT, "08_mafia_chips.png") });

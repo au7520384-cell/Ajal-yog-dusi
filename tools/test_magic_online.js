@@ -47,7 +47,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     await A.evaluate(() => { toMenu("mini"); mcPick(); }); await sleep(700);
     await A.evaluate(() => document.querySelector('#mExtra [data-id="online"]').click()); await sleep(600);
     ok(await A.evaluate(() => document.getElementById("brRoom").classList.contains("on") && /Magic Chess/.test(document.querySelector("#brRoom .tn-head b").textContent)), "the Online row opens the room window titled Magic Chess");
-    await A.evaluate(() => document.querySelector('#brRoom [data-a="create"]').click());
+    await A.evaluate(() => { tcPickFor = () => 0; tcGate = async () => true; document.querySelector('#brRoom [data-a="create"]').click(); });   // (a room without a stake, as the portals make it: with a stake the server plays the moves too and refuses the position this test sets up by hand)
     ok(await until(async () => await A.evaluate(() => /^[A-Z2-9]{4}$/.test((document.querySelector("#brRoom .tn-codev") || {}).textContent || "")), 8000), "creating a room shows its code");
     const code = await A.evaluate(() => document.querySelector("#brRoom .tn-codev").textContent);
     await B.evaluate(() => { toMenu("mini"); mcPick(); }); await sleep(600);
