@@ -1672,3 +1672,13 @@ The owner: *"Unity chalasini to'g'irlaylik"*, *"kodini qo'shasanmi ... qolgan na
 - **The owner made the three AdMob mediation groups** (bidding, Unity Ads): `Unity rewarded` (rb8_rewarded), `Unity interstitial` (rb8_interstitial), `Unity banner` (Home banner), each with Game ID `800549636` and its `BP_..._Android` placement; all three enabled (seen in their screenshot). Unity only serves in an app that carries its adapter (1.7.6).
 - **`server/app-ads.txt`** (new): our Google AdMob line, then the 164 lines the owner copied from Unity (Monetization -> Settings -> Organization; checked line by line, one of them `unity.com, ..., DIRECT`). `GET /app-ads.txt` serves it; `APP_ADS_TXT` on Render still replaces it. When Unity reports missing sellers again, replace the Unity lines of that file.
 - Unity's page showed `badUrlForm` with its **Developer website** field empty: the owner was asked to put `https://billiard8.onrender.com` there (the same site as on the Play listing).
+
+### Dec 22 (7): the US states' ad privacy choice (Settings -> "Ad privacy choices")
+The owner: *"Endi AQSh'ni qo'shishimiz kerak"* (= now we must add the USA: AdMob -> Privacy & messaging -> US states regulations), *"qolgan narsalarga tegma"* (= do not touch the rest).
+- **Why code was needed:** Google asks for a button in the app that opens its privacy form wherever `getPrivacyOptionsRequirementStatus()` is `REQUIRED`. The app had none (the European message was missing it as well).
+- **`RbAdsPlugin.java`:** `ready()` also says `privacy: true/false`; the new `privacy()` opens Google's own form (`UserMessagingPlatform.showPrivacyOptionsForm`).
+- **`index.html`:** a row in Settings, "Friends & privacy": `appAdPrivacyRow()`. Hidden unless the Android app says `privacy: true`; never on the web, Telegram, Y8, Playgama or in an older app. 3 phrases in 16 languages (`tools/xt.txt`).
+- **`/privacy`:** one sentence that names the button.
+- **Tests:** `tools/test_ads_app.js`, part 2c. The plugin compiles against UMP 4.0.0 (local Gradle).
+- **Not checked:** a phone, and Google's real form (it needs the published message and the next AAB, 1.7.6).
+- **Owner's part:** create and publish the US states message in AdMob.

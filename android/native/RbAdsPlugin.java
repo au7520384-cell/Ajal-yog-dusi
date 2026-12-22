@@ -82,7 +82,29 @@ public class RbAdsPlugin extends Plugin {
         o.put("rewarded", isReady(RW));
         o.put("interstitial", isReady(IN));
         o.put("appOpen", isReady(AO));
+        o.put("privacy", privacyWanted());
         return o;
+    }
+
+    // Google asks for a button in the app where the player can change their choice about ads (Europe, the US states with such a law): true where it does
+    private boolean privacyWanted() {
+        try { return UserMessagingPlatform.getConsentInformation(getContext()).getPrivacyOptionsRequirementStatus() == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED; }
+        catch (Throwable t) { return false; }
+    }
+
+    @PluginMethod
+    public void privacy(final PluginCall call) {   // that button: Google's own form
+        ui(call, new Runnable() { @Override public void run() {
+            Activity a = act();
+            if (a == null) { call.resolve(state()); return; }
+            UserMessagingPlatform.showPrivacyOptionsForm(a, new com.google.android.ump.ConsentForm.OnConsentFormDismissedListener() {
+                @Override public void onConsentFormDismissed(com.google.android.ump.FormError e) {
+                    JSObject o = state();
+                    if (e != null) { Log.w(TAG, "privacy form: " + e.getMessage()); o.put("error", e.getMessage()); }
+                    call.resolve(o);
+                }
+            });
+        } });
     }
 
     // everything runs here: on the main thread, and an error of Google's library never leaves this plugin

@@ -21,7 +21,8 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       const A = window.__ad = { init: [], rew: 0, inter: 0, ao: 0, mode: "ok", ready: true, aoReady: !window.__aoLate };
       const rb = {
         async init(x) { A.init.push(x); return { inited: !window.__noConsent }; },
-        async ready() { return { inited: true, rewarded: A.ready, interstitial: A.ready, appOpen: A.aoReady }; },
+        async ready() { return { inited: true, rewarded: A.ready, interstitial: A.ready, appOpen: A.aoReady, privacy: !!window.__privacy }; },
+        async privacy() { A.priv = (A.priv | 0) + 1; return { inited: true, privacy: true, ...(window.__privErr ? { error: "no form" } : {}) }; },
         async showAppOpen() { A.ao++; await new Promise(r => setTimeout(r, 80)); return { shown: true }; },
         async showRewarded() { A.rew++; await new Promise(r => setTimeout(r, 80)); return A.mode === "ok" ? { shown: true, rewarded: true } : A.mode === "early" ? { shown: true, rewarded: false } : { shown: false, rewarded: false, reason: "not_ready" }; },
         async showInterstitial() { A.inter++; return { shown: true }; },
@@ -102,6 +103,21 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     ok(await p.evaluate(() => profile.cash | 0) === h0 + 2, "two videos pay +1 💵 each", await p.evaluate(() => profile.cash | 0));
     const r2 = (await A(p)).rew; await clear(p); await p.evaluate(() => $("frCash").click()); await sleep(700);
     ok(await p.evaluate(() => profile.cash | 0) === h0 + 2 && (await A(p)).rew === r2 && /over|tomorrow|ended/i.test(await toasts(p)), "the third 💵 video of the day is refused before any ad is shown", await toasts(p));
+    // ---- 2c) Settings -> "Ad privacy choices": only where Google's consent library asks for the button (a page of its own each: `p` goes on below)
+    for (const [pre, want, again] of [["", false, 0], ["window.__privacy = true;", true, 0], ["window.__privacy = true; window.__privErr = true;", true, 0], ["window.__privacy = true; window.__noConsent = true;", true, 1]]) {
+      const q = await phone(P, {}, pre); await sleep(6500);
+      await q.evaluate(() => { $("modal").classList.remove("on"); aoSeq++; go("settingsScr"); }); await sleep(1500);
+      const r = await q.evaluate(() => { const row = document.getElementById("setAdPrivRow"); return { row: !!row, seen: !!row && row.getClientRects().length > 0, text: row ? row.textContent.replace(/\s+/g, " ").trim() : "" }; });
+      ok(r.row && r.seen === want && (!want || /Ad privacy choices.*Choose/.test(r.text)), want ? "a privacy choice is required: Settings shows 'Ad privacy choices'" : "no choice required: the row stays hidden", r);
+      if (want) {
+        const inits = await q.evaluate(() => __ad.init.length);
+        await q.evaluate(() => document.getElementById("setAdPriv").click()); await sleep(1800);
+        const a = await q.evaluate(() => ({ priv: __ad.priv, init: __ad.init.length, said: document.body.textContent.includes("Couldn't open it right now") }));
+        ok(a.priv === 1 && a.said === /__privErr/.test(pre), "a tap opens Google's form once (and says so if it could not open)", a);
+        ok(a.init === inits + again, again ? "ads not allowed before: after the form the app asks Google again" : "ads already on: they are not set up twice", { ...a, inits });
+      }
+      await q.context().close();
+    }
     // ---- 3) the short ad between games: every 2nd game, for new players too, not for the Ad-Free owner
     const brk = n => p.evaluate(async n => { for (let i = 0; i < n; i++) { Y8.lastBreak = 0; await new Promise(r => y8Break(r)); } }, n);
     await p.evaluate(() => { Y8.matches = 0; __ad.inter = 0; __ad.ao = 0; }); await brk(8);
