@@ -45,6 +45,8 @@ import com.google.android.ump.UserMessagingPlatform;
 // THREADS (Dec 21, the owner: "the game closes by itself"): Capacitor calls a @PluginMethod on its own "CapacitorPlugins" thread, Google's library throws there ("#008 Must be called on the main UI thread"),
 // and an exception on that thread closes the whole app. ready() used to load the missing ads right on that thread: whenever an ad had not come (no fill, VPN) the next ready() closed the game. So everything here runs
 // through ui() = the main thread, inside try / catch; nothing of Google's library is touched anywhere else. The ads are loaded ONE at a time (three ad pages at once next to the game's own page can use up a small phone's memory).
+// UNITY ADS (Dec 22): nothing here calls it. It bids inside Google's own auction through Google's adapter (the workflow adds both libraries); a mediation group in the AdMob console switches it on or off, and an ad of
+// Unity comes through the same callbacks as one of Google's. It has no App open format.
 // The ad unit ids come from the game server (/api/auth/config -> admob); the AdMob APP id sits in the manifest (the workflow writes it from android/admob_app_id.txt).
 @CapacitorPlugin(name = "RbAds")
 public class RbAdsPlugin extends Plugin {
@@ -52,6 +54,7 @@ public class RbAdsPlugin extends Plugin {
     private static final int RW = 0, IN = 1, AO = 2;   // the three kinds: rewarded video, interstitial (between games), app open (when the app is opened)
     private static final long MAX_AGE = 50L * 60L * 1000L;   // a rewarded / interstitial ad expires after an hour: older ones are thrown away and loaded again
     private static final long MAX_AGE_AO = 3L * 60L * 60L * 1000L;   // an App open ad expires after 4 hours (Google's rule): kept 3 at most
+    private static final long INIT_MAX = 8000L;   // Google waits for every ad network (Unity Ads, Dec 22) before it says "ready", up to half a minute on a slow line: after 8 s the ads are asked for anyway, a late network joins the next one
     private final Handler main = new Handler(Looper.getMainLooper());
     private boolean inited = false, started = false, earned = false;
     private boolean paused = false;
@@ -146,15 +149,21 @@ public class RbAdsPlugin extends Plugin {
         try {
             if (inited) { call.resolve(state()); return; }
             if (!ci.canRequestAds()) { started = false; call.resolve(state()); return; }
-            MobileAds.initialize(getContext(), new com.google.android.gms.ads.initialization.OnInitializationCompleteListener() {
+            final Runnable ok = new Runnable() { @Override public void run() {   // (once: the first of the two calls below)
+                if (inited) return;
+                inited = true;
+                call.resolve(state());
+                pump(-1);
+            } };
+            Activity a = act();   // (Unity's adapter wants the activity, not the application)
+            MobileAds.initialize(a != null ? a : getContext(), new com.google.android.gms.ads.initialization.OnInitializationCompleteListener() {
                 @Override public void onInitializationComplete(@NonNull com.google.android.gms.ads.initialization.InitializationStatus s) {
-                    ui(call, new Runnable() { @Override public void run() {   // (Google calls this on any thread it likes)
-                        inited = true;
-                        call.resolve(state());
-                        pump(-1);
-                    } });
+                    for (java.util.Map.Entry<String, com.google.android.gms.ads.initialization.AdapterStatus> e : s.getAdapterStatusMap().entrySet())   // (adb logcat -s RbAds: which networks take part)
+                        Log.i(TAG, e.getKey() + " " + e.getValue().getInitializationState() + " " + e.getValue().getLatency() + " ms " + e.getValue().getDescription());
+                    ui(call, ok);   // (Google calls this on any thread it likes)
                 }
             });
+            main.postDelayed(new Runnable() { @Override public void run() { ui(call, ok); } }, INIT_MAX);
         } catch (Throwable t) {
             started = false;
             call.reject("init failed: " + t.getMessage());

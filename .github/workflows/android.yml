@@ -94,9 +94,12 @@ jobs:
           if [ "$ADMOB_ID" = "ca-app-pub-3940256099942544~3347511713" ]; then echo "::error::android/admob_app_id.txt holds Google's TEST AdMob app id"; exit 1; fi
           sed -i 's#</application>#    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="'"$ADMOB_ID"'" />\n    </application>#' android/app/src/main/AndroidManifest.xml
           grep -c 'com.google.android.gms.ads.APPLICATION_ID' android/app/src/main/AndroidManifest.xml
-          sed -i "/^dependencies {/a\\    implementation 'com.google.android.gms:play-services-ads:23.6.0'\n    implementation 'com.google.android.ump:user-messaging-platform:3.1.0'" android/app/build.gradle
-          grep -c "play-services-ads:23.6.0" android/app/build.gradle
-          grep -c "user-messaging-platform:3.1.0" android/app/build.gradle
+          # Unity Ads (Dec 22, README "Unity Ads in the app"): one more buyer inside AdMob's own auction (bidding). No code of the game calls it: Google's library finds the adapter by its class name and starts it only when a
+          # mediation group in the AdMob console names Unity, so it is switched on and off there. The three versions belong together (adapter 4.22.0.0 was built with ads 25.5.0 and unity-ads 4.22.0): never raise one alone.
+          # The adapter knows two Google libraries; ours is play-services-ads, the other one (ads-mobile-sdk) is kept out, as Google's page says.
+          sed -i "/^dependencies {/a\\    implementation 'com.google.android.gms:play-services-ads:25.5.0'\n    implementation 'com.google.android.ump:user-messaging-platform:4.0.0'\n    implementation 'com.unity3d.ads:unity-ads:4.22.0'\n    implementation 'com.google.ads.mediation:unity:4.22.0.0'" android/app/build.gradle
+          printf "\nconfigurations.configureEach {\n    exclude group: 'com.google.android.libraries.ads.mobile.sdk', module: 'ads-mobile-sdk'\n}\n" >> android/app/build.gradle
+          for D in play-services-ads:25.5.0 user-messaging-platform:4.0.0 unity-ads:4.22.0 mediation:unity:4.22.0.0 "module: 'ads-mobile-sdk'"; do grep -c "$D" android/app/build.gradle; done
           grep -c "registerPlugin(RbAdsPlugin.class)" "$MA"
           # Play Age Signals API (US state age laws + Brazil): own small plugin "RbAge" asks Play for the player's age RANGE (kept on the phone, see android/README.md). It finds the library's classes by name, so the build cannot break on a wrong class name;
           # tools/age_pkg.sh reads the real package out of the library (and prints its classes + public API in this log) and writes it into the plugin. It never fails the build.
