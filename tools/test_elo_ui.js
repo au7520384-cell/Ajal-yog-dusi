@@ -12,6 +12,7 @@
 //  - a rated match the page itself plays (the server's queue, both phones agree) tells the page at once: a toast "8-ball: 1 240 (+20)", the card and the table are drawn again with the new rating
 //  - all 16 languages: no Uzbek text left on the screen or in the help, no label cut off, no sideways overflow (915x412 and 740x360)
 const { chromium } = require("playwright"), { spawn } = require("child_process"), path = require("path"), fs = require("fs"), os = require("os");
+// (the badge is compared by its full address: the page the server gives from web/ keeps its pictures in files, IMG.mahorat is "i/..." there and img.src the whole address)
 const sleep = ms => new Promise(r => setTimeout(r, ms)), ROOT = process.env.B8_ROOT || path.resolve(__dirname, ".."), P = +process.env.TEST_PORT || 8398, base = `http://localhost:${P}`;
 let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; console.log("FAIL:", m, x !== undefined ? JSON.stringify(x).slice(0, 700) : ""); } };
 const api = async (p, body, acct) => (await fetch(base + p, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json", ...(acct ? { Authorization: "Bearer " + acct.id + ":" + acct.token } : {}) }, body: body ? JSON.stringify(body) : undefined })).json();
@@ -82,7 +83,7 @@ const FIT = () => {   // labels cut off, columns out of line, sideways overflow
     // ---- the ratings screen: the gold Elo tab opens the Elo screen on the same game
     await p.evaluate(() => go("leader")); await sleep(1200);
     const tab = await p.evaluate(() => { const t = document.getElementById("lbEloTab"), tabs = [...document.querySelectorAll("#leader .lbtabs .tab")]; const i = t && t.querySelector("img.eloBadge"), ir = i && i.getBoundingClientRect(), tt = document.getElementById("eloTtlImg");
-      return t ? { alt: i && i.alt, owner: !!i && i.src === IMG.mahorat, w: i && i.naturalWidth, last: tabs[tabs.length - 1] === t, gold: t.classList.contains("elotab") && t.classList.contains("badge"), n: tabs.length, inside: !!ir && ir.right <= innerWidth + 1 && ir.top >= -1, h: ir && Math.round(ir.height), aria: t.getAttribute("aria-label") } : null; });
+      return t ? { alt: i && i.alt, owner: !!i && i.src === new URL(IMG.mahorat, location.href).href, w: i && i.naturalWidth, last: tabs[tabs.length - 1] === t, gold: t.classList.contains("elotab") && t.classList.contains("badge"), n: tabs.length, inside: !!ir && ir.right <= innerWidth + 1 && ir.top >= -1, h: ir && Math.round(ir.height), aria: t.getAttribute("aria-label") } : null; });
     ok(tab && tab.alt === "Mahorat reytingi" && tab.aria === "Mahorat reytingi" && tab.owner && tab.w === 720 && tab.last && tab.gold && tab.inside && tab.h >= 30, "the ratings screen's last tab is the owner's \"Mahorat reytingi\" picture (Dec 11 (13): as it is, loaded, inside the screen)", tab);
     await p.evaluate(() => document.getElementById("lbEloTab").click()); await sleep(1500);
     const intro = await p.evaluate(() => ({ on: document.getElementById("modal").classList.contains("on"), t: document.getElementById("mTitle").textContent, n: document.querySelectorAll("#mExtra .eloHelp p").length, x: document.getElementById("mExtra").textContent, flag: profile.eloIntro }));
@@ -91,7 +92,7 @@ const FIT = () => {   // labels cut off, columns out of line, sideways overflow
     await p.evaluate(() => go("leader")); await sleep(500); await p.evaluate(() => document.getElementById("lbEloTab").click()); await sleep(1200);
     ok(!(await p.evaluate(() => document.getElementById("modal").classList.contains("on"))), "...only the first time");
     let L = await p.evaluate(LOOK);
-    const TI = await p.evaluate(() => { const i = document.getElementById("eloTtlImg"), r = i.getBoundingClientRect(); return { owner: i.src === IMG.mahorat, w: i.naturalWidth, h: Math.round(r.height), alt: i.alt, logo: !!document.querySelector("#eloScr .eloLogo") }; });
+    const TI = await p.evaluate(() => { const i = document.getElementById("eloTtlImg"), r = i.getBoundingClientRect(); return { owner: i.src === new URL(IMG.mahorat, location.href).href, w: i.naturalWidth, h: Math.round(r.height), alt: i.alt, logo: !!document.querySelector("#eloScr .eloLogo") }; });
     ok(TI.owner && TI.w === 720 && TI.h >= 30 && TI.alt === "Mahorat reytingi" && !TI.logo, "the rating screen's title is the owner's badge too (the old round logo + words are gone)", TI);
     ok(L.on && L.game === "eight" && L.scope === "world" && L.title === "Mahorat reytingi" && L.chips.length === 7 && /8-ball/.test(L.chipOn) && /^9-ball/.test(L.chips[1]), "the tab opens the Elo screen: 8-ball (the ratings screen's billiards), the world, 7 games", L);
     ok(L.rows.length === 3 && L.rows[0].name === "Ann" && L.rows[0].me && L.rows[1].name === "Cat" && L.rows[2].name === "Bob" && L.rows.every(r => /^\d[\d\s]*$/.test(r.rt.replace(/\u00a0|\u202f/g, " "))), "8-ball's world table: Ann first (it is me, gold), then Cat, then Bob", L.rows);
@@ -183,7 +184,7 @@ const FIT = () => {   // labels cut off, columns out of line, sideways overflow
           applyLang(l); go("leader"); await new Promise(r => setTimeout(r, 300));
           const t = document.getElementById("lbEloTab"), tr = t.getBoundingClientRect(), row = t.parentNode;
           const bi = t.querySelector("img.eloBadge"), br = bi.getBoundingClientRect(), prev = t.previousElementSibling.getBoundingClientRect();
-          const tab = { txt: bi.alt, inside: br.right <= innerWidth + 1 && br.left >= prev.right - 8 && br.top >= -1, cut: false, w: bi.naturalWidth, own: bi.src === IMG.mahorat, made: /^data:image\/(webp|png)/.test(bi.src) && bi.src !== IMG.mahorat0 };
+          const tab = { txt: bi.alt, inside: br.right <= innerWidth + 1 && br.left >= prev.right - 8 && br.top >= -1, cut: false, w: bi.naturalWidth, own: bi.src === new URL(IMG.mahorat, location.href).href, made: /^data:image\/(webp|png)/.test(bi.src) && bi.src !== new URL(IMG.mahorat0, location.href).href };
           go("eloScr"); await new Promise(r => setTimeout(r, 350));
           const ti = document.getElementById("eloTtlImg"); tab.title = ti.src === bi.src && ti.naturalWidth === 720;
           const scr = document.getElementById("eloScr").innerText; eloHelp(); await new Promise(r => setTimeout(r, 150));

@@ -63,7 +63,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     await A.evaluate(() => { document.querySelector('[data-ft="fr"]') && document.querySelector('[data-ft="fr"]').click(); }); await sleep(300);
     const fit = await A.evaluate(() => [...document.querySelectorAll("#frList .frow")].map(r => { const rr = r.getBoundingClientRect(), b = r.querySelector(".frb").getBoundingClientRect(); return { inside: b.right <= rr.right + 1 && b.left >= rr.left, h: Math.round(rr.height) }; }));
     ok(fit.length >= 2 && fit.every(x => x.inside && x.h < 90), "the buttons stay inside the row and the row stays short", fit);
-    if (process.env.SHOT) await A.screenshot({ path: process.env.SHOT });
+    if (process.env.SHOT) await A.screenshot({ path: /\.(png|jpe?g)$/.test(process.env.SHOT) ? process.env.SHOT : process.env.SHOT + "/friend_country.png" });
     ok(errs.length === 0, "no page errors", errs.slice(0, 4));
   } finally { await b.close(); srv.kill(); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 }); } catch (e) {} }
   console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);

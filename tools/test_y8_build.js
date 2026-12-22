@@ -30,7 +30,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     const seen = []; let shot = false;
     for (let i = 0; i < 400 && !(fr() && await fr().evaluate(() => typeof profile !== "undefined" && !document.getElementById("boot")).catch(() => false)); i++) {
       const tx = fr() ? await fr().evaluate(() => (document.getElementById("bootT") || {}).textContent || "").catch(() => "") : ""; if (tx && seen[seen.length - 1] !== tx) seen.push(tx);
-      if (tx && !shot && process.env.SHOT) { shot = true; await p.screenshot({ path: process.env.SHOT }); }
+      if (tx && !shot && process.env.SHOT) { shot = true; await p.screenshot({ path: /\.(png|jpe?g)$/.test(process.env.SHOT) ? process.env.SHOT : process.env.SHOT + "/y8_build.png" }); }
       await sleep(100); }
     return { p, fr, ms: Date.now() - t0, seen };
   }
