@@ -44,7 +44,9 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     await p.evaluate(() => { window.__force = [3, 2]; ldTapDice(); });   // (3: no move for me; 2: the bot's throw, its token 20 -> 22)
     await p.waitForFunction(() => LDU.G.turn === 1 && !LDU.anim && !LDU.rolling, null, { timeout: 8000 }).catch(() => {}); await sleep(120);   // (the sampler writes the moments after the throw: the bot throws 520 ms later)
     if (SHOT) await p.screenshot({ path: path.join(SHOT, "01_need6.png") });
-    let L = await log(); const mine = L.filter(x => x.anim > 0);
+    let L = await log(), from = L.findIndex(x => x.anim > 0), to = L.findIndex((x, i) => i > from && !x.anim), next = L.findIndex((x, i) => i > to && x.anim > 0);   // (a busy computer, a picture: the bot may have thrown already - the first throw of the log is mine, what comes after the pause is the bot's)
+    let rest = []; if (from >= 0 && to > 0 && next > 0) { rest = L.slice(next); L = L.slice(0, next); }
+    const mine = L.filter(x => x.anim > 0);
     ok(mine.length > 20 && mine.every(x => x.dice === 0 && x.lit === 0), "my throw (no move): ALL the time it is shown the dice tumbles in MY card and my card is lit (it jumped to the bot's card before the fix)", mine.filter(x => x.dice !== 0 || x.lit !== 0).slice(0, 3));
     ok(mine.some(x => x.roll), "the dice tumbled", mine.length);
     ok(L.some(x => x.ban === "You need a 6 to bring a token out"), "the line says why there is no move: a 6 is needed", [...new Set(L.map(x => x.ban))]);
@@ -52,7 +54,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     ok(after.length && after.every(x => x.dice === 1 && x.lit === 1), "then the turn is the bot's: its card is lit, the dice moves there", after.slice(0, 2));
     // the bot throws (2) and moves its token: its card holds the dice all along; then my turn
     await p.waitForFunction(() => LDU.G.turn === 0 && !LDU.anim && !LDU.rolling, null, { timeout: 8000 }).catch(() => {});
-    L = await log(); const bot = L.filter(x => x.anim > 0);
+    L = rest.concat(await log()); const bot = L.filter(x => x.anim > 0);
     const bt = await p.evaluate(() => LDU.G.tok[1].join());
     ok(bt === "57,57,22,-1", "the bot threw 2 and moved its token 20 -> 22", bt);
     ok(bot.length > 10 && bot.every(x => x.dice === 1 && x.lit === 1), "the bot's throw and move: ITS card is lit and holds the dice until the token has moved (no jump to my card mid-move)", bot.filter(x => x.dice !== 1 || x.lit !== 1).slice(0, 3));
