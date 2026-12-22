@@ -17085,7 +17085,7 @@ Net.api("/api/clubs/mine").then(x => { if (x.club && $("clubChat")) { const atEn
 }, 4000);
 }
 }
-const PASS_TIERS = 400, PASS_STEP = 60, PASS_PRICE = 600, PASS_GEMS = diaOfGems(2800);   // the premium pass costs 💵 600 or 💎 700 ($14)
+const PASS_TIERS = 400, PASS_STEP = 60, PASS_GEMS = diaOfGems(2800);   // the premium pass costs 💎 700 ($14), and ONLY 💎 (the owner, Dec 22: never 💵)
 const seasonId = () => new Date().toISOString().slice(0, 7);
 const seasonEnds = () => { const d = new Date(); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); };
 const SEASONS = [["Muz saltanati", "#1a4a8a", "#050e24", "#9fe8ff"], ["Sevgi bog'i", "#a81a5a", "#2a0414", "#ffb0d0"], ["Bahor uyg'onishi", "#1a7a3a", "#04200c", "#a8ff9a"], ["Oltin vodiy", "#a87a10", "#2a1c02", "#ffe27a"],
@@ -17252,7 +17252,7 @@ box.innerHTML = `<div class="pass2" style="--p1:${th.c1};--p2:${th.c2};--pa:${th
 <div class="p2main"><div class="p2side">
 <div class="p2free"><img src="${RWIC.shield || ""}" alt=""><b>${T("Bepul")}</b></div>
 <div class="p2lvl"><span>${p.pts % PASS_STEP}/${PASS_STEP}</span><em>${tier}</em></div>
-<div class="p2prem"><div class="pplogo">POOL<br><small>PASS</small></div>${p.prem ? `<b style="color:#ffe27a">👑 ${T("Premium")}</b>` : `<button class="btn green" id="passBuy">${T("Pass olish")}<br><small><span class="cash"></span> ${PASS_PRICE}</small></button><button class="btn blue" id="passGem" style="padding:4px 8px;font-size:13px"><span class="gem"></span> ${fmt(PASS_GEMS)}</button>`}</div></div>
+<div class="p2prem"><div class="pplogo">POOL<br><small>PASS</small></div>${p.prem ? `<b style="color:#ffe27a">👑 ${T("Premium")}</b>` : `<button class="btn green" id="passBuy">${T("Pass olish")}<br><small><span class="gem"></span> ${fmt(PASS_GEMS)}</small></button>`}</div></div>
 <div class="passwrap"><div class="passgrid">${Array.from({length: PASS_TIERS}, (_, i) => { const t = i + 1, nr = Math.abs(t - tier) <= 9 || Math.abs(t - ft) <= 9; return (nr ? cell(t, false) : farCell(t, false)) + bars[i] + (nr ? cell(t, true) : farCell(t, true)); }).join("")}</div></div></div>
 <p class="muted" style="text-align:center;margin:6px 0 0">${p.prem ? "" : T("Premium mukofotlarni ochish uchun Pass oling.")}</p></div>`;
 const wrap = box.querySelector(".passwrap"); wrap.scrollLeft = keep === undefined ? Math.max(0, (tier - 2) * 126) : keep;
@@ -17272,10 +17272,6 @@ box.querySelectorAll("[data-claim]").forEach(claimBtn); passArtFill(wrap, cell, 
 $("passMis").onclick = passMissionsModal; $("passPast").onclick = passPastModal;
 $("passInfo").onclick = () => openModal({icon: "♞", title: th.name, text: `${T("Har bir mavsumda 400 daraja: bepul va premium mukofotlar. G'alaba, missiya va turnirlar ♞ beradi.")} ${T("Mavsum cuelari faqat shu passdan olinadi, do'konda sotilmaydi.")}`, buttons: [{label: T("Yopish"), cls: "gray", fn: () => {}}]});
 if ($("passBuy")) $("passBuy").onclick = () => {
-if ((profile.cash || 0) < PASS_PRICE) return toast("😕", T("Pul yetmaydi"), T("Premium pass"));
-profile.cash -= PASS_PRICE; p.prem = true; save(); updateNav(); Snd.win(); burst(); updatePassDot(); buildPass();
-};
-if ($("passGem")) $("passGem").onclick = () => {
 if ((profile.gems || 0) < PASS_GEMS) return gemShort();
 profile.gems -= PASS_GEMS; p.prem = true; save(); updateNav(); Snd.win(); burst(); updatePassDot(); buildPass();
 };

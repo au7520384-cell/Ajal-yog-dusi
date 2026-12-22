@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The money rules of the game, in the page (real server + a browser):  node tools/test_economy.js
 // The owner's rules: TWO premium moneys. 💎 diamonds (50 per $1, NEVER given for free: only a purchase adds them) pay for premium / horror / country cues, premium tables and avatars (and for everything else too, as a second price);
-// 💵 cash ($1 = 20 cash, hard to earn: a few at a time) pays for everything except those: frames, elite and special tables, boxes, sticker packs, surprise box, pass, gifts, emblems, limited cue ...
+// 💵 cash ($1 = 20 cash, hard to earn: a few at a time) pays for everything except those and the season pass (💎 only since Dec 22): frames, elite and special tables, boxes, sticker packs, surprise box, gifts, emblems, limited cue ...
 // Checks: an old save keeps its cash and turns its old gems into 💎, the top bar has the 💵 chip WITH a balance, cash is accepted on the right pages and NOT on avatars / premium, horror, country cues / premium tables, buying with cash and with 💎 works,
 // the cash packs and the diamond packs are on the Money page at their list prices, the exchange (💵 -> 🪙, 💎 -> 💵, 💎 -> 🪙), cash rewards are back (daily gifts, wheel, rings, scratch, showdown, records, levels, prizes, referral, quiz), no reward / grant / prize ever adds 💎 (a purchase does).
 const { chromium } = require("playwright"), { spawn } = require("child_process"), path = require("path"), fs = require("fs"), os = require("os");
@@ -142,7 +142,19 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     ok(await p.evaluate(() => { const e = ELITE_ITEMS.find(i => i.id === "bg"), c0 = profile.coins, g0 = profile.gems, h0 = profile.cash = 0; e.give(); const a = profile.gems === g0 && profile.coins - c0 === 50000; ELITE_ITEMS.find(i => i.id === "cash").give(); return a && profile.cash === 50; }), "the Elite gift is 50 000 coins, not 💎; the Elite shop sells 50 💵 for 💎");
     ok(await p.evaluate(() => { const g0 = profile.gems = 5, h0 = profile.cash = 0, lv0 = profile.level = 1; profile.xp = 0; for (let i = 0; i < 8; i++) addXp(60000); return profile.gems === g0 && profile.cash > 0 && profile.level >= 10; }), "levelling up does not give 💎 but pays 💵 on every 10th level");
     ok(await p.evaluate(() => BOX_GEMS === 90 && GOLD_GEMS === 90 && SB_SKIP === 40 && STK_GEMS === 25 && PASS_GEMS === 700 && ELITE_GEMS === 500 && PAST_COST === 1000 && LIMITED_PRICE === 1875 && SCRATCH_PRICE === 5), "the prices in 💎: box 90, golden shot 90, sticker pack 25, pass 700, Elite 500, past season 1 000, limited cue 1 875");
-    ok(await p.evaluate(() => SURPRISE_BOX === 20 && SB_SKIP_CASH === 15 && STK_CASH === 10 && PASS_PRICE === 600 && PAST_CASH === 400 && LIMITED_CASH === 750 && SCRATCH_CASH === 1 && CLUB_CASH.join() === "0,40,200"), "the prices in 💵 (as before): surprise box 20, sticker pack 10, pass 600, past season 400, limited cue 750, scratch +1 = 1, club emblems 40 / 200");
+    ok(await p.evaluate(() => SURPRISE_BOX === 20 && SB_SKIP_CASH === 15 && STK_CASH === 10 && typeof PASS_PRICE === "undefined" && PAST_CASH === 400 && LIMITED_CASH === 750 && SCRATCH_CASH === 1 && CLUB_CASH.join() === "0,40,200"), "the prices in 💵 (as before): surprise box 20, sticker pack 10, the pass NOT for 💵, past season 400, limited cue 750, scratch +1 = 1, club emblems 40 / 200");
+    // the season pass is opened with 💎 only (the owner, Dec 22): one button, a player with a lot of 💵 and too few 💎 gets the diamond store and keeps the 💵
+    const ps = await p.evaluate(() => {
+      const s = passState(), card = () => document.querySelector("#passBody .p2prem"), out = {}; document.getElementById("modal").classList.remove("on");
+      s.prem = false; profile.cash = 5000; profile.gems = PASS_GEMS - 1; go("passScr");
+      out.btns = [...card().querySelectorAll("button")].map(b => b.id + ":" + b.textContent.replace(/\D/g, "")); out.cash = card().querySelectorAll(".cash").length; out.gem = card().querySelectorAll(".gem").length;
+      card().querySelector("button").click(); out.poor = [s.prem, profile.cash, profile.gems, document.querySelectorAll("#modal.on .dstore .dsc").length]; document.getElementById("modal").classList.remove("on");
+      profile.gems = PASS_GEMS + 3; card().querySelector("button").click(); out.rich = [s.prem, profile.cash, profile.gems, card().querySelectorAll("button").length, document.querySelectorAll("#passBody .ptier.lock").length];
+      s.prem = false; profile.gems = 0; go("home"); return out;
+    });
+    ok(ps.btns.join() === "passBuy:700" && ps.cash === 0 && ps.gem === 1, "the season pass has ONE button: 💎 700, no 💵", ps);
+    ok(ps.poor.join() === "false,5000,699,6", "699 💎 + 5 000 💵: the pass stays closed, nothing is taken, the diamond store opens", ps);
+    ok(ps.rich.join() === "true,5000,3,0,0", "703 💎: the pass opens, 700 💎 are taken, the 💵 stay, the premium row is unlocked", ps);
     ok(await p.evaluate(() => { profile.cash = 25; profile.gems = 0; profile.sboxes = 0; return typeof openSurpriseBox === "function"; }), "(the surprise box page loads)");
     // ---- 7) the source
     const src = fs.readFileSync(path.join(ROOT, "index.html"), "utf8").split("\n"), up = [];
