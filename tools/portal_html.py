@@ -9,7 +9,7 @@ english_static(html) makes the raw HTML of the page English without changing wha
   - what stays visible in the HTML is English: the <title>, the <noscript> paragraph, the links "Terms of Service / Privacy Policy / Refund Policy"
   - the script with the originals is plain ASCII (every non-ASCII character is a \\uXXXX escape) and stands right AFTER <meta charset>, so no host or browser can read the labels with a wrong encoding
   - calling it again on a page that already went through it changes nothing (the same count comes back)
-Every build runs it: tools/build_web.py (the website, Telegram, the Android app, the Y8 zip) and tools/build_crazy.py (Playgama, and the CrazyGames / GameMonetize variants); UZ_HTML=1 keeps the plain Uzbek labels in the HTML and is refused outside the temp folder (only the tests compare the two).
+Every build runs it: tools/build_web.py (the website, Telegram, the Android app, the Y8 zip) and tools/build_playgama.py (Playgama); UZ_HTML=1 keeps the plain Uzbek labels in the HTML and is refused outside the temp folder (only the tests compare the two).
 RULE (the owner, Nov 16): the HTML of a shipped page is English, NEVER lang="uz" - see CLAUDE.md and tools/test_html_lang.js.
 Usage: python3 tools/portal_html.py in.html out.html"""
 import re, sys, json, html as H

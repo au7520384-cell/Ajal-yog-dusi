@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The Playgama build (tools/build_crazy.py, PORTAL=playgama): a REAL pause. Playgama's certification (step "System Events") sends the platform's pause message 3 s after "Ready" and asks
+// The Playgama build (tools/build_playgama.py): a REAL pause. Playgama's certification (step "System Events") sends the platform's pause message 3 s after "Ready" and asks
 // "Did the game pause?"; before this the build only went silent (the balls kept rolling, the turn clock kept running, the bot kept playing). The mock Bridge below can send PAUSE_STATE_CHANGED on demand.
 //  - a solo / bot match: the balls stand still while the platform says pause, and roll on from the same place after "go on"
 //  - the turn clock (number and ring) holds: after a 2.5 s pause the player still has the same time (a control without a pause loses 2.5 s)
@@ -28,8 +28,8 @@ const MIME = {".html": "text/html", ".js": "text/javascript", ".json": "applicat
 (async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "b8pgp-")); let zip = process.env.PG_ZIP;
   if (!zip) {
-    const r = spawnSync("/usr/bin/python3", [path.join(ROOT, "tools", "build_crazy.py"), path.join(tmp, "out")], { env: { ...process.env, PORTAL: "playgama", INLINE_UNDER: "6000" }, encoding: "utf8", maxBuffer: 1 << 26 });
-    ok(r.status === 0, "the Playgama build is made (build_crazy.py PORTAL=playgama)", (r.stderr || "").slice(-400)); if (r.status) { console.log(`pass ${pass}, fail ${fail}`); process.exit(1); }
+    const r = spawnSync("/usr/bin/python3", [path.join(ROOT, "tools", "build_playgama.py"), path.join(tmp, "out")], { env: { ...process.env, INLINE_UNDER: "6000" }, encoding: "utf8", maxBuffer: 1 << 26 });
+    ok(r.status === 0, "the Playgama build is made (build_playgama.py)", (r.stderr || "").slice(-400)); if (r.status) { console.log(`pass ${pass}, fail ${fail}`); process.exit(1); }
     zip = path.join(tmp, "out", "bilyard8-playgama.zip");
   }
   const dir = path.join(tmp, "site"); fs.mkdirSync(dir); const u = spawnSync("/usr/bin/python3", ["-m", "zipfile", "-e", zip, dir]); ok(u.status === 0, "the zip unpacks");

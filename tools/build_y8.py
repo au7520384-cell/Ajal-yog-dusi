@@ -20,7 +20,7 @@ shutil.rmtree(tmp)
 # Y8 (Nov 16): "the static HTML text is Uzbek ... Google judges the page from its HTML ... Uzbek isn't a supported publisher language, so AdX declines the in-game requests": the raw HTML of the page is English (tools/portal_html.py)
 sys.path.insert(0, os.path.join(root, "tools")); import portal_html
 ip = os.path.join(out, "index.html"); html = open(ip, encoding="utf-8").read()
-FLAG = "const NO_WORLD = false;"   # the world chat stays ON in the Y8 zip (the owner, Dec 5: the lobby must be postable to it): only a CrazyGames zip turns this on, so the zip must carry it as false
+FLAG = "const NO_WORLD = false;"   # the world chat stays ON in the Y8 zip (the owner, Dec 5: the lobby must be postable to it): the zip must carry it as false
 if html.count(FLAG) != 1: sys.exit("the page has no '" + FLAG + "': the world chat switch is gone from the Y8 page")
 html, moved = portal_html.english_static(html); left = portal_html.leftover(html)
 if left or moved < 50 or not re.search(r'<html\b[^>]*\blang="en"', html[:2000], re.I): sys.exit(f"the Y8 page's HTML is not English: {moved} pieces moved, left over: {left[:5]}")

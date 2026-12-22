@@ -2,8 +2,8 @@
 // The HTML of every build is English for the ad network (tools/portal_html.py), and the game looks and reads exactly as before:  node tools/test_portal_html.js   (B8_ROOT=<repo copy>; ~6 minutes: it makes six builds)
 // Y8's developer (Nov 16): "billiard_8's build page is marked and its static HTML text is Uzbek ... Google judges the page from its HTML. Uzbek isn't a Google-supported publisher language, so AdX declines
 // the in-game requests ... make the static HTML text English ... restore y8GameId 288343 / y8AppId 6ad579a6abe0343702b12ba1 (the v1.6 build sends Icy Tower's IDs)".
-// Then the owner: "did you make lang=en everywhere: Telegram, the app, Playgama too?" - so the step runs in tools/build_web.py (website + Telegram, the Android app, the Y8 zip) and tools/build_crazy.py
-// (Playgama, and the CrazyGames / GameMonetize variants); UZ_HTML=1 keeps the plain page (tests only: the builds refuse it outside the temp folder). THE RULE: CLAUDE.md, tools/test_html_lang.js.
+// Then the owner: "did you make lang=en everywhere: Telegram, the app, Playgama too?" - so the step runs in tools/build_web.py (website + Telegram, the Android app, the Y8 zip) and tools/build_playgama.py
+// (Playgama); UZ_HTML=1 keeps the plain page (tests only: the builds refuse it outside the temp folder). THE RULE: CLAUDE.md, tools/test_html_lang.js.
 // Checked here:
 //  - the default build_web.py page (website / Telegram / app): <html lang="en">, no Uzbek label left in the markup (what a crawler reads), the English title / noscript / terms links still there, 86 pieces of text
 //    in window.__SEN; it is byte for byte what tools/portal_html.py makes of the plain page, and running the tool on it again changes nothing
@@ -47,10 +47,10 @@ const rawChecks = (tag, raw) => {
   ok(t2.status === 0 && fs.readFileSync(path.join(tmp, "cli2.html"), "utf8") === raw, "running the tool on a page that already went through it changes nothing", t2.stdout + t2.stderr);
   ok(/^[\s\S]{0,1024}<meta charset="utf-8">/.test(Buffer.from(raw, "utf8").subarray(0, 1024).toString("latin1")), "<meta charset> is inside the first 1024 bytes (what a browser looks at before it decodes anything)");
   // the other builds: the raw HTML
-  const portals = [["Playgama", { PORTAL: "playgama" }]];   // (the owner does not use the CrazyGames / GameMonetize variants: build_crazy.py still refuses to build them with Uzbek HTML)
+  const portals = [["Playgama", { PORTAL: "playgama" }]];
   for (const [name, env] of portals) {
-    const o = path.join(tmp, "p_" + name), r = py("build_crazy.py", [o], { INLINE_UNDER: "6000", ...env });
-    ok(r.status === 0, `${name}: the build is made (tools/build_crazy.py)`, (r.stderr || r.stdout).slice(-300));
+    const o = path.join(tmp, "p_" + name), r = py("build_playgama.py", [o], { INLINE_UNDER: "6000", ...env });
+    ok(r.status === 0, `${name}: the build is made (tools/build_playgama.py)`, (r.stderr || r.stdout).slice(-300));
     if (r.status) continue;
     const f = fs.readdirSync(o).find(x => /_index\.html$/.test(x)); rawChecks(name, fs.readFileSync(path.join(o, f), "utf8"));
   }

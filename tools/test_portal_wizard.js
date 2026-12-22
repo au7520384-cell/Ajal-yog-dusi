@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The 3D Wizard Chess in a PORTAL zip (Dec 12, the owner's Playgama screenshot: the portals showed only the flat board; tools/wizard_portal.py).
-//   node tools/test_portal_wizard.js            builds the Playgama zip (PORTAL=playgama tools/build_crazy.py)
+//   node tools/test_portal_wizard.js            builds the Playgama zip (tools/build_playgama.py)
 //   PG_ZIP=<zip> node tools/test_portal_wizard.js   checks a zip that is already built
 //  - the zip carries wizard-chess/ (index.html lang=en, three.min.js, ok.json, fonts/); the game finds it on the portal (WZ.ok) and opens the hall in its frame (ready)
 //  - nothing is asked outside the zip (no Google Fonts: the hall's fonts come from wizard-chess/fonts/ and are really used)
@@ -25,7 +25,7 @@ const MIME = {".html": "text/html", ".js": "text/javascript", ".json": "applicat
 (async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "b8pgw-")); let zip = process.env.PG_ZIP;
   if (!zip) {
-    const r = spawnSync("/usr/bin/python3", [path.join(ROOT, "tools", "build_crazy.py"), path.join(tmp, "out")], { env: { ...process.env, PORTAL: "playgama", INLINE_UNDER: "6000" }, encoding: "utf8", maxBuffer: 1 << 26 });
+    const r = spawnSync("/usr/bin/python3", [path.join(ROOT, "tools", "build_playgama.py"), path.join(tmp, "out")], { env: { ...process.env, INLINE_UNDER: "6000" }, encoding: "utf8", maxBuffer: 1 << 26 });
     ok(r.status === 0, "the Playgama build is made", (r.stderr || "").slice(-400)); if (r.status) { console.log(`pass ${pass}, fail ${fail}`); process.exit(1); }
     zip = path.join(tmp, "out", "bilyard8-playgama.zip");
   }

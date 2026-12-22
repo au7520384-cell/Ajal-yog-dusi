@@ -2259,7 +2259,7 @@ width:calc(40px / var(--uiz,1))!important;height:calc(33px / var(--uiz,1))!impor
   var fin, done = false; window.__pre = new Promise(function (r) { fin = function () { if (!done) { done = true; r(); } }; });
   var api = window.__hd = {avail: false, state: "none", size: 0, pct: 0, on: function () {}, off: function () {}, apply: function () { location.reload(); }};   /* state: none | off | skipped | downloading | partial | ready (applies on the next start) | on */
   try {
-    if (!/^https?:$/.test(location.protocol) || !("serviceWorker" in navigator) || !window.caches || window.top !== window.self || /(^|\.)(y8\.com|id\.net|crazygames\.com)$/.test(location.hostname)) return fin();
+    if (!/^https?:$/.test(location.protocol) || !("serviceWorker" in navigator) || !window.caches || window.top !== window.self || /(^|\.)(y8\.com|id\.net)$/.test(location.hostname)) return fin();
     var boot = document.getElementById("boot"), box = document.getElementById("bootDl"); if (!boot || !box) return fin();
     var CN = "billiard8-v6", HN = "billiard8-hd";   /* the same caches as sw.js */
     var TX = {uz: ["Resurslar yuklab olinmoqda", "Faqat bir marta yuklanadi, keyin o'yin tez va yengil ishlaydi.", "Keyinroq", "HD grafika yuklab olinmoqda", "Bir marta yuklanadi: shar, avatar va kiyalar juda tiniq bo'ladi."],
@@ -2380,10 +2380,10 @@ width:calc(40px / var(--uiz,1))!important;height:calc(33px / var(--uiz,1))!impor
 })();
 </script>
 <script>
-/* Portal pages (Y8, CrazyGames, any frame): the page is light now, so instead of the download screen the logo carries a thin loading bar (stages are real events: page read, scripts run, page loaded, menu up; between them it creeps ahead, never past 95%). */
+/* Portal pages (Y8, Playgama, any frame): the page is light now, so instead of the download screen the logo carries a thin loading bar (stages are real events: page read, scripts run, page loaded, menu up; between them it creeps ahead, never past 95%). */
 (function () {
   try {
-    var portal = window.top !== window.self || /(^|\.)(y8\.com|id\.net|crazygames\.com)$/.test(location.hostname);
+    var portal = window.top !== window.self || /(^|\.)(y8\.com|id\.net)$/.test(location.hostname);
     if (!portal || !/^https?:$/.test(location.protocol)) return;
     var boot = document.getElementById("boot"), box = document.getElementById("bootDl"); if (!boot || !box) return;
     var W = {uz: "Yuklanmoqda", en: "Loading", ru: "Загрузка", tr: "Yükleniyor", es: "Cargando", pt: "Carregando", fr: "Chargement", de: "Wird geladen", ar: "جارٍ التحميل", id: "Memuat", hi: "लोड हो रहा है", ko: "로딩 중", ja: "読み込み中", zh: "加载中", th: "กำลังโหลด", vi: "Đang tải"}, ALIAS = {kk: "ru", ky: "ru", tg: "ru", be: "ru", uk: "ru", tk: "ru", az: "tr", ms: "id"}, lang = "";
@@ -2752,7 +2752,7 @@ let TG = null, TG_LINK = "", STARS_K = 55, TG_PAY = null, TG_P2P = null;   // TG
 const CARD_PAY = true, CARD_ON_PORTAL = false, NO_CARD = !CARD_PAY || (ON_PORTAL && !CARD_ON_PORTAL) ;   // inside Telegram the same prices are charged in Telegram Stars (usdTxt shows them, checkout opens the Stars invoice)
 const NO_SOCIAL = ON_PORTAL;   // Y8 and the other portals forbid out-links to social media (Y8's reviewer: "Please remove the social media out-links"): there are no Facebook / Telegram / Instagram / TikTok keys, no "share on Facebook / X", no news key that opens a web page and no channel row in Settings; the website, Telegram and the app keep them
 if (NO_SOCIAL) document.documentElement.classList.add("nosoc");
-const NO_WORLD = false;   // the WORLD CHAT (the 🌐 key on the home screen, its window, and the "post to the world chat" keys of the billiards lobby and of the room windows of shashka / chess / mafia / hockey / Ludo / 2v2) is ON everywhere: the website, Telegram, the app, Y8, Playgama and GameMonetize (the owner, Dec 5: "in the lobby of shashka, chess, mafia, hockey, tennis I cannot post the lobby to the world chat" - on the portals the keys were missing, and a first fix that took the chat OUT of them was wrong). true only in a CrazyGames zip (tools/build_crazy.py turns it on and stops if this line is not there exactly once): that portal is not in use and its chat rules were never checked. NOT tied to NO_SOCIAL: the chat has no out-link to a social network
+const NO_WORLD = false;   // the WORLD CHAT (the 🌐 key on the home screen, its window, and the "post to the world chat" keys of the billiards lobby and of the room windows of shashka / chess / mafia / hockey / Ludo / 2v2) is ON everywhere: the website, Telegram, the app, Y8 and Playgama (the owner, Dec 5: "in the lobby of shashka, chess, mafia, hockey, tennis I cannot post the lobby to the world chat" - on the portals the keys were missing, and a first fix that took the chat OUT of them was wrong). NOT tied to NO_SOCIAL: the chat has no out-link to a social network
 const W = 1340, H = 720;
 const FX = 188, FY = 148, FW = 1000, FH = 500, RAIL = 66, R = 16;   // ball radius (was 17): about 6 % smaller balls, pockets unchanged
 const RAILC = (RAIL + 8 + 19) / 2;
@@ -12174,7 +12174,7 @@ Y8.sdk.saveLeaderboardScore({table: CONFIG.y8Leaderboard, points: profile.won, a
 }
 function y8Event(name, value) { try { if (Y8.sdk) Y8.sdk.trackCustomEvent(name, value); } catch (e) {} }
 function y8AdStat(type, name, status, viewed, ms) {   // tells our server what the ad network answered to an ad break (counted per day, page /admin/ads): "no ad came" can be told apart from "the game never asked"
-if (typeof CRAZY_BUILD !== "undefined" || !ON_PORTAL) return;   // only the Y8 build reports
+if (typeof PG_BUILD !== "undefined" || !ON_PORTAL) return;   // only the Y8 build reports
 try { fetch((Net.base || CONFIG.server || "") + "/api/adstat", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({p: "y8", t: type, n: name, s: status || "none", v: viewed ? 1 : 0, ms: Math.min(99999, ms | 0)}), keepalive: true}).catch(() => {}); } catch (e) {}
 }
 function y8Ad(type, name) {
@@ -12197,7 +12197,7 @@ setTimeout(() => done("timeout90"), 90000);
 const VID_COINS = 300;   // a rewarded video (the ad that is a real video of about 30 s and pays best) gives this many coins: it has to be worth watching (it was +15)
 function y8Preroll() {   // when the game is open: the other portal builds, the Android app and Telegram ask the plain start ad at load; the Y8 PAGE asks nothing here (the FIRST CLICK of the visit starts its one ad: y8FirstFire below)
 if (!ON_PORTAL || Y8.pre || !Y8.sdk || !Y8.adsReady || profile.adfree || !profile.tutDone || Y8.busy) return;
-if (typeof CRAZY_BUILD !== "undefined" || Y8.app || Y8.startAds) { Y8.pre = true; Y8.lastBreak = Date.now(); return y8Ad("start", "game-start"); }   // the short ad the network gives for a "start" break (about 5 s): its length is the network's choice, the game cannot make it longer; the portal's own SDK decides when it really shows
+if (typeof PG_BUILD !== "undefined" || Y8.app || Y8.startAds) { Y8.pre = true; Y8.lastBreak = Date.now(); return y8Ad("start", "game-start"); }   // the short ad the network gives for a "start" break (about 5 s): its length is the network's choice, the game cannot make it longer; the portal's own SDK decides when it really shows
 // (the Y8 page: no window and no ad at load. There was a "Sovg'a" window here, a rewarded video for +300 coins; the owner: one ad when the game is entered, nothing else. An ad is never started without a click. The rewarded video keys - Free rewards, the ×2 after a won match - stay.)
 }
 // Y8 asked for "an ad on the first click" (so that more players see ads: the gap between plays and ad impressions was huge; the start ad used to wait for the tutorial and was asked at load, without a click).
@@ -12205,7 +12205,7 @@ if (typeof CRAZY_BUILD !== "undefined" || Y8.app || Y8.startAds) { Y8.pre = true
 let y8FirstDone = false;
 function y8FirstFire() {
 if (y8FirstDone) return;
-if (typeof CRAZY_BUILD !== "undefined" || Y8.app || (!ON_PORTAL && !TG_LAUNCH)) { y8FirstDone = true; return; }   // (Y8 page and Telegram only; the other portal builds and the app keep their own rules)
+if (typeof PG_BUILD !== "undefined" || Y8.app || (!ON_PORTAL && !TG_LAUNCH)) { y8FirstDone = true; return; }   // (Y8 page and Telegram only; the other portal builds and the app keep their own rules)
 if (Y8.pre || Y8.busy) { y8FirstDone = true; return; }   // another ad is the first-click ad
 if (!Y8.sdk || !Y8.adsReady) return;   // the SDK / Adsgram is still loading: the next click tries again
 if (!ON_PORTAL && Y8.startAds !== "tg") { y8FirstDone = true; return; }   // Telegram without an Adsgram interstitial block: no ad
@@ -14600,9 +14600,8 @@ const w = u.split(/\s+/).filter(x => x.length >= 4);
 return (w.filter(x => x.length === 6).pop() || w[0] || "").slice(0, 8);
 };
 // ================= friend lobby: table -> lobby (up to 8 players) -> knockout tournament =================
-let lobbyLink = "", lobbyHook = null;   // lobbyHook: the CrazyGames build plugs its invite / room calls in here
+let lobbyLink = "";
 const lobbyDefaultLink = code => TG_LINK ? TG_LINK + (TG_LINK.includes("?") ? "&" : "?") + "startapp=" + code : (/^https?:/.test(location.protocol) && !ON_PORTAL ? pubOrigin() + location.pathname : (Net.base || CONFIG.server) + "/") + "?join=" + code;
-const lhook = (ev, a, b) => { try { if (lobbyHook) lobbyHook(ev, a, b); } catch (e) {} };
 let LB = null;   // the lobby I am in: {code, role, city, fee, max, state, host, players, tour, results, standings, invited, friends}
 const lbCityOf = id => CITIES.find(c => c.id === id) || CITIES[0];
 const SVG_SHARE = '<svg viewBox="0 0 24 24" width="20" height="20"><g fill="#fff"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/></g><path d="M8.5 10.6l7-4M8.5 13.4l7 4" stroke="#fff" stroke-width="2" fill="none"/></svg>';
@@ -14623,7 +14622,6 @@ const code = lbCodeGen(); lobbyLink = lobbyDefaultLink(code);
 const pubEl = document.getElementById("lbPub"), pub = o && o.pub != null ? !!o.pub : !!(pubEl && pubEl.checked), from = (o && o.from) || (inviteIds && inviteIds.length ? "" : LBX.from), rule = (o && o.rule) || LBX.rule || "";
 LBX = {pub: false, from: "", rule: ""};
 lbConnect(code, false, c.id, {inviteIds: inviteIds || [], auto: !cityId ? false : !!(document.getElementById("lbAuto") && document.getElementById("lbAuto").checked), pub, from, rule});
-lhook("created", code);
 }
 function lobbyJoin(code) { code = parseLobbyCode(code); if (!code || code.length < 3) return; lbConnect(code, true, null, {}); }
 function lbConnect(code, join, cityId, opt) {
@@ -14648,7 +14646,7 @@ Net.ensure().then(() => Net.connect()).then(() => { if (LB !== mine) return; lbB
 setInterval(() => { if (LB && !document.hidden) lbResume(); }, 3000);
 function lbBind() {
 Net.on("lobbystate", m => lbState(m));
-Net.on("nocode", m => { if (!LB) return; if (m && m.why === "kicked") { const back = lbBackScr(LB.opt && LB.opt.from || ""); LobbyVoice.stop(); LB = null; lbChip(false); lhook("leave"); if (mode === "menu" && $("lbScr").classList.contains("on")) go(back); kickTold(); return; } if (mode === "game" && game && game.net && !game.net.spec && !game.over) { LobbyVoice.stop(); LB = null; lbChip(false); return; } lbFail(T("Bunday lobbi topilmadi")); });   // (not in the middle of a live match: that one goes on, the lobby is left quietly)
+Net.on("nocode", m => { if (!LB) return; if (m && m.why === "kicked") { const back = lbBackScr(LB.opt && LB.opt.from || ""); LobbyVoice.stop(); LB = null; lbChip(false); if (mode === "menu" && $("lbScr").classList.contains("on")) go(back); kickTold(); return; } if (mode === "game" && game && game.net && !game.net.spec && !game.over) { LobbyVoice.stop(); LB = null; lbChip(false); return; } lbFail(T("Bunday lobbi topilmadi")); });   // (not in the middle of a live match: that one goes on, the lobby is left quietly)
 Net.on("lobbyfull", () => LB && lbFail(T("Lobbi to'lgan")));
 Net.on("lobbybusy", () => LB && lbFail(T("Turnir boshlangan")));
 Net.on("lobbyerr", () => toast("😕", T("Kamida 2 o'yinchi kerak"), T("Lobbi")));
@@ -14665,7 +14663,6 @@ if (!first && m.host === lbMe() && m.state === "open" && LB.state === "open") fo
 Object.assign(LB, {city: m.city, fee: m.fee, max: m.max, state: m.state, pub: !!m.pub, kick: !!m.kick, host: m.host, players: m.players, role: m.host === lbMe() ? "host" : "guest", rule: m.rule === "nine" ? "nine" : "eight"});
 if (m.state === "open") LB.tour = null;
 LobbyVoice.sync(first);
-lhook("open", LB.code, m.state === "open" && m.players.length < m.max);
 if (first && LB.role === "host") {
 const ids = LB.opt.inviteIds || [];
 if (LB.opt.auto) lbInviteAll(); else ids.forEach(id => lbInvite(id));
@@ -14682,7 +14679,7 @@ LB = null; const next = o.quick.shift();
 if (next) return lbConnect(next, true, null, {from, quick: o.quick});
 return lobbyCreate(null, [], {pub: true, from});
 }
-LB = null; try { Net.send({t: "cancel"}); } catch (e) {} lhook("leave"); toast("😕", msg, T("Lobbi"));
+LB = null; try { Net.send({t: "cancel"}); } catch (e) {} toast("😕", msg, T("Lobbi"));
 const back = lbBackScr(from); if (mode === "menu") go(back); else toMenu(back);
 }
 function lbLeave(force) {
@@ -14690,9 +14687,9 @@ if (LB && LB.state === "running" && !(LB.results) && !force) return openModal({i
 LobbyVoice.stop();
 try { Net.send({t: "cancel"}); } catch (e) {}
 const back = lbBackScr(LB && LB.opt && LB.opt.from);
-LB = null; lhook("leave"); go(back);
+LB = null; go(back);
 }
-function lbDrop() { if (!LB) return; LobbyVoice.stop(); try { Net.send({t: "cancel"}); } catch (e) {} LB = null; lbChip(false); lhook("leave"); }   // leave the lobby I am in (e.g. to take an invitation to another one) without moving to another screen
+function lbDrop() { if (!LB) return; LobbyVoice.stop(); try { Net.send({t: "cancel"}); } catch (e) {} LB = null; lbChip(false); }   // leave the lobby I am in (e.g. to take an invitation to another one) without moving to another screen
 const lbJoinFrom = code => { code = parseLobbyCode(code); if (LB && LB.code === code && !LB.pending) return lbShow(); lbDrop(); lobbyJoin(code); };   // an invitation: the lobby I may be sitting in is left first
 function lbInvite(id) { if (!LB || LB.invited[id]) return; LB.invited[id] = 1; Net.api("/api/challenge", {to: id, code: LB.code, city: LB.city}).catch(() => {}); }
 function lbFriends(cb) { if (LB && LB.friends) return cb(LB.friends); Net.api("/api/friends").then(r => { const f = (r.friends || []).slice().sort((x, y) => (y.online | 0) - (x.online | 0)).slice(0, 30); if (LB) LB.friends = f; cb(f); }).catch(() => cb([])); }
@@ -14716,7 +14713,6 @@ if (!LB) return;
 profile.coins = Math.max(0, profile.coins - m.fee); save(); updateNav();
 LB.state = "running"; LB.results = null; LB.standings = null; LB.tour = {n: m.n, rounds: m.rounds, prizes: m.prizes, pool: m.pool, fee: m.fee, round: 0, matches: [], results: {}};
 toast("🏆", T("Turnir boshlandi"), `${T("Kirish to'lovi")}: −${fmt(m.fee)}`);
-lhook("open", LB.code, false);
 if ($("lbScr").classList.contains("on")) lbRender();
 }
 function lbMatch(m) {   // a bracket match: the opponent is known, play it
@@ -15393,7 +15389,7 @@ $("wLobList").addEventListener("click", e => { const j = e.target.closest("[data
 $("wLobPost").onclick = () => { if (LB && LB.role === "host" && LB.state === "open" && !LB.pending) postLobby($("wLobPost")); else if (LB) toast("🎱", T("Avval joriy lobbidan chiqing"), T("Dunyo chati")); else { close(); lbTablesOpen(); } };   // (inside somebody else's lobby / a running one: leave it first, never drop it silently)
 setInterval(() => { if (isOpen() && (mode === "game" || NO_WORLD)) close(); }, 700);   // the room is a menu thing: a match closes it
 Net.on("wreq", incoming);
-if (NO_WORLD) $("hWorld").style.display = "none";   // (only a CrazyGames zip has no world chat)
+if (NO_WORLD) $("hWorld").style.display = "none";   // (a page without a world chat)
 return {open, close, postLobby, postBoard, postTeam, incoming, join, state: () => ({open: isOpen(), n: msgs.length, lobs: lobs.length, last, online, mine, muted, blocked: [...blocked()]}), add, draw};
 })();
 // ---- friend requests (the other player accepts or refuses), direct messages between friends, sharing the invite
@@ -15582,7 +15578,7 @@ function genderAskWait() {   // asks once (boy / girl) when the player sees the 
 if (profile.genderAsked || profile.gender) return;
 let tries = 0; const t = setInterval(() => {
 if (++tries > 120 || profile.genderAsked) return clearInterval(t);
-if (!(mode === "menu" && $("home").classList.contains("on") && !$("modal").classList.contains("on") && !LB && !document.getElementById("loginSplash") && (typeof CRAZY_BUILD === "undefined" || profile.tutDone))) return;
+if (!(mode === "menu" && $("home").classList.contains("on") && !$("modal").classList.contains("on") && !LB && !document.getElementById("loginSplash") && (typeof PG_BUILD === "undefined" || profile.tutDone))) return;
 clearInterval(t); profile.genderAsked = true; save();
 openModal({icon: "🙂", title: T("Siz kimsiz?"), text: T("Avatar sizga mos qo'yiladi. Keyin Profilda o'zgartira olasiz."),
 buttons: [{label: "👦 " + T("Bola"), cls: "blue", fn: () => setGender("m")}, {label: "👧 " + T("Qiz"), cls: "purple", fn: () => setGender("f")}, {label: T("Hozirgisi qolsin"), cls: "gray", fn: () => {}}]});
@@ -16864,7 +16860,7 @@ ov.querySelector("#slCp").onclick = () => { const t = items.map(([id]) => id + "
 let deferredInstall = null;
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstall = e; });
 function addInstallCard() {
-const body = $("setBody"); if (!body || body.querySelector(".instcard") || ON_PORTAL) return;   // not on portals (CrazyGames, Y8): the page address there is theirs, and sharing it is not allowed
+const body = $("setBody"); if (!body || body.querySelector(".instcard") || ON_PORTAL) return;   // not on portals (Playgama, Y8): the page address there is theirs, and sharing it is not allowed
 const url = pubOrigin() + location.pathname;
 const el = document.createElement("div"); el.className = "setrow instcard"; el.style.cssText = "flex-wrap:wrap";
 el.innerHTML = `<b>📲 ${T("Ilovani o'rnatish")}</b><div class="muted" style="width:100%;margin:4px 0 8px">${T("Ilovani telefon yoki kompyuteringizga o'rnating yoki do'stlaringizga ulashing.")}</div><code style="word-break:break-all;width:100%;font-size:13px">${esc(url)}</code><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn gray" id="instCopy">${T("Havolani nusxalash")}</button><button class="btn orange" id="instShare">${T("Ulashish")}</button>${deferredInstall ? `<button class="btn green" id="instGo">${T("O'rnatish")}</button>` : ""}</div>`;
@@ -19181,7 +19177,7 @@ async function brShare() {
   if (url && TG && TG.openTelegramLink) { try { TG.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(url) + "&text=" + encodeURIComponent(text)); return; } catch (e) {} }
   if (navigator.share) { await navigator.share(url ? {title: "Royal Billiard 8", text, url} : {title: "Royal Billiard 8", text}).catch(() => {}); return; }
   try { await navigator.clipboard.writeText(url ? `${text} ${url}` : text); toast("📋", T("Nusxalandi!"), code); } catch (e) { toast("🔗", url || text, code); }
-}   // (a portal - Y8, Playgama, GameMonetize - forbids out-links: the 📤 key is there too and shares the text with the code only; the friend opens the game on the same portal and types it in the 🔑 box. The owner, Dec 10: "after copying the code he must be able to send it to a friend, like our billiards lobby")
+}   // (a portal - Y8, Playgama - forbids out-links: the 📤 key is there too and shares the text with the code only; the friend opens the game on the same portal and types it in the 🔑 box. The owner, Dec 10: "after copying the code he must be able to send it to a friend, like our billiards lobby")
 // "Challenge a friend" (the billiards lobby's key, now in every room window): a friend of the game gets an invitation in the game itself (/api/challenge with the game) - works on every portal, no out-link
 function brFriends(cb) { if (BR.fr && Date.now() - BR.frAt < 60000) return cb(BR.fr); Net.api("/api/friends").then(r => { BR.fr = (r.friends || []).slice().sort((x, y) => (y.online | 0) - (x.online | 0)).slice(0, 30); BR.frAt = Date.now(); cb(BR.fr); }).catch(() => cb([])); }
 function brInviteBox(code0, game0) {   // (code0 / game0: another room's - the 2v2 room's "team")
@@ -20739,9 +20735,9 @@ TCX.pick = (profile.tcPick | 0) || 0;
 const tcPrize = s => Math.floor(2 * s * 0.9);   // (1-on-1: both put the stake in, the winner gets 90% of the pool; the server does the sum, this is only for the text)
 const tcNeed = (game, s) => game === "mafia" ? 3 * s : s;   // (Mafia: a mafioso stakes 3 times as much; everybody must be able to pay that when the match starts)
 const tcPlay = () => typeof playOn === "function" && playOn();   // the Google Play app: the packs are Google's products with the same ids (tc_2k, tc_4k, tc_10k), shown once Play Console has them (Google says their price)
-const tcCanBuy = () => typeof CRAZY_BUILD === "undefined" && (tcPlay() ? PLAY_TC.some(k => playPrice[k]) : !NO_CARD);   // (no coin shop in the portals)
+const tcCanBuy = () => typeof PG_BUILD === "undefined" && (tcPlay() ? PLAY_TC.some(k => playPrice[k]) : !NO_CARD);   // (no coin shop in the portals)
 const tcCanAd = () => !!(Y8.sdk && Y8.adsReady);
-const tcPortal = () => ON_PORTAL || typeof CRAZY_BUILD !== "undefined";   // (the portals - Y8, Playgama, GameMonetize - do not take betting-like features: there are no stakes, no chips, no wallet key; a stake room met by a code is left)
+const tcPortal = () => ON_PORTAL || typeof PG_BUILD !== "undefined";   // (the portals - Y8, Playgama - do not take betting-like features: there are no stakes, no chips, no wallet key; a stake room met by a code is left)
 function tcSet(n, hold) {
   if (!Number.isFinite(n)) return; TCX.n = n | 0; if (Number.isFinite(hold)) TCX.hold = hold | 0;
   for (const e of document.querySelectorAll("[data-tcn]")) e.textContent = fmt(TCX.n);

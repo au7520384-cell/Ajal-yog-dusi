@@ -7,7 +7,7 @@ The owner (Nov 16): *"never lang=uz - understood? never forget this."*
   (`noAdPreloaded`, eCPM $0.01, no income). Details: README, section "Y8: AdX declined the page (Uzbek HTML)...".
 - **What it means:** every page that leaves this repo (the website + Telegram `web/`, the Android app, Y8, Playgama, any portal) has `<html lang="en">`,
   an English `<title>` / `<noscript>`, and **no Uzbek label in its markup**. The Uzbek labels in `index.html`'s markup are only the *keys* of the translations
-  (`collectStatic()` / `T()`): `tools/portal_html.py` (run by `tools/build_web.py` and `tools/build_crazy.py`) moves them into `window.__SEN`, and the page puts them back
+  (`collectStatic()` / `T()`): `tools/portal_html.py` (run by `tools/build_web.py` and `tools/build_playgama.py`) moves them into `window.__SEN`, and the page puts them back
   when it starts (`restoreStatic()`), so players see exactly what they always saw.
 - **Never:** write `lang="uz"` in any HTML file, add Uzbek text to a page's HTML outside that mechanism, ship a page built without the step, or use `UZ_HTML=1`
   (the plain Uzbek page: the tests use it, the build scripts refuse it outside the temp folder).
@@ -22,10 +22,10 @@ Royal Billiard 8 = Y8 **game `288343`**, **app `6ad579a6abe0343702b12ba1`** (`CO
 `282389` / `6a9dd9da38fed6db2f1f1339` are **Icy Tower's**: never put them back. Check an ID against README before changing it.
 
 ## 3. Which builds the owner uses: ONLY Google Play, Y8, Playgama
-The owner (Dec 12): *"menga faqat Play Market'dagi, Y8'dagi, Playgama'dagilar kerak, qolganlari umuman kerak emas ... GameMonetize balo-battarlarni xotirangdan o'chirib tashla"*
-(= "I need only the ones on Play Market, Y8 and Playgama; the rest are not needed at all; delete GameMonetize and the like from your memory").
-- **In use:** the Android app (Google Play: `tools/build_android.sh` + the GitHub workflow), Y8 (`python3 tools/build_y8.py <out>`), Playgama (`PORTAL=playgama INLINE_UNDER=6000 python3 tools/build_crazy.py <out>`; uploaded through the Playgama tools, the catalog update only on his explicit yes).
-- **Never build, upload, send or offer:** GameMonetize, CrazyGames or any other portal. Their code paths in `tools/build_crazy.py` and their tests are left as they are (not run); do not spend time on them.
+The owner (Dec 12): *"menga faqat Play Market'dagi, Y8'dagi, Playgama'dagilar kerak, qolganlari umuman kerak emas"* (= "I need only the ones on Play Market, Y8 and Playgama; the rest are not needed at all").
+Dec 22: *"shularni umuma o'chirib tasha iltimos"* (= "delete them completely"): the build code, tests and notes of the other portals are gone from the repo.
+- **In use:** the Android app (Google Play: `tools/build_android.sh` + the GitHub workflow), Y8 (`python3 tools/build_y8.py <out>`), Playgama (`INLINE_UNDER=6000 python3 tools/build_playgama.py <out>`; uploaded through the Playgama tools, the catalog update only on his explicit yes).
+- **Never build, upload, send or offer** any other portal, and never bring their code, tests or notes back.
 - The Render server stays: it is the online part (rooms, ratings, accounts) of all three. `web/` is still rebuilt after a change of `index.html` (section 1): the server serves it.
 
 ## 4. Files sent to the owner

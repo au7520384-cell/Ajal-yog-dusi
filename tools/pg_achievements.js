@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Writes tools/pg_achievements.json: every achievement of the game (the 9 main ones, ACHS, and the 62 of the second set, ACH2) with its English name and description exactly as the game shows them (T()).
-// tools/build_crazy.py declares them in playgama-bridge-config.json ("achievements": id / name / description, the way Playgama's Bridge docs ask) and the Playgama build unlocks each one on the platform when it is earned.
+// tools/build_playgama.py declares them in playgama-bridge-config.json ("achievements": id / name / description, the way Playgama's Bridge docs ask) and the Playgama build unlocks each one on the platform when it is earned.
 // Run it again after ACHS / ACH2 change:   node tools/pg_achievements.js        (tools/test_playgama_achievements.js fails when the file is out of date)
 const { chromium } = require("playwright"), http = require("http"), path = require("path"), fs = require("fs");
 const ROOT = process.env.B8_ROOT || path.resolve(__dirname, ".."), OUT = process.argv[2] || path.join(__dirname, "pg_achievements.json");

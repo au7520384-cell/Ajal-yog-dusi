@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The Playgama build (tools/build_crazy.py, PORTAL=playgama): achievements through Playgama's Bridge (wiki.playgama.com, Achievements): declare them in playgama-bridge-config.json (id / name / description) and call
+// The Playgama build (tools/build_playgama.py): achievements through Playgama's Bridge (wiki.playgama.com, Achievements): declare them in playgama-bridge-config.json (id / name / description) and call
 // bridge.achievements.unlock(id) ONCE, when it is earned. The game has 71 of them: the 9 main ones (ACHS, unlock()) and the 62 of the second set (ACH2, profile.ach2, checkAch()).
 //  - the config declares exactly the game's 71 ids with English names and descriptions; they are the texts the game itself shows (tools/pg_achievements.json is current); the first nine keep their Y8 mapping, the others have none
 //  - a main achievement earned in the game is unlocked on the platform once (a second award sends nothing)
@@ -26,8 +26,8 @@ const MIME = {".html": "text/html", ".js": "text/javascript", ".json": "applicat
 (async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "b8pga-")); let zip = process.env.PG_ZIP;
   if (!zip) {
-    const r = spawnSync("/usr/bin/python3", [path.join(ROOT, "tools", "build_crazy.py"), path.join(tmp, "out")], { env: { ...process.env, PORTAL: "playgama", INLINE_UNDER: "6000" }, encoding: "utf8", maxBuffer: 1 << 26 });
-    ok(r.status === 0, "the Playgama build is made (build_crazy.py PORTAL=playgama)", (r.stderr || "").slice(-400)); if (r.status) { console.log(`pass ${pass}, fail ${fail}`); process.exit(1); }
+    const r = spawnSync("/usr/bin/python3", [path.join(ROOT, "tools", "build_playgama.py"), path.join(tmp, "out")], { env: { ...process.env, INLINE_UNDER: "6000" }, encoding: "utf8", maxBuffer: 1 << 26 });
+    ok(r.status === 0, "the Playgama build is made (build_playgama.py)", (r.stderr || "").slice(-400)); if (r.status) { console.log(`pass ${pass}, fail ${fail}`); process.exit(1); }
     zip = path.join(tmp, "out", "bilyard8-playgama.zip");
   }
   const dir = path.join(tmp, "site"); fs.mkdirSync(dir); const u = spawnSync("/usr/bin/python3", ["-m", "zipfile", "-e", zip, dir]); ok(u.status === 0, "the zip unpacks");

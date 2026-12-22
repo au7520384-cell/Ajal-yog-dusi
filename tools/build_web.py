@@ -2,7 +2,7 @@
 """Light static build of the game for free static hosting (Cloudflare Pages / GitHub Pages / Netlify):
 index.html with every embedded picture moved to img/<hash>.<ext> (the page drops from ~35 MB to a few MB, pictures load only when the game shows them),
 the game server stays on Render (CONFIG.server) and only answers API / WebSocket calls.
-Usage: python3 tools/build_web.py [out_dir]   (default: ./web_site)   Optional: SQUEEZE=1 (smaller pictures, as in build_crazy.py)
+Usage: python3 tools/build_web.py [out_dir]   (default: ./web_site)   Optional: SQUEEZE=1 (smaller pictures, as in build_playgama.py)
 The game server of this repo serves the build in ./web itself (server/server.js, same origin, pictures cached for a year, a stale build is ignored):
    SAME_ORIGIN=1 INLINE_UNDER=6000 NO_ZIP=1 python3 tools/build_web.py web      <- run it after every change of index.html, then commit web/
 SAME_ORIGIN=1 keeps the API on the same host (the default build points it at CONFIG.server, for Cloudflare Pages); INLINE_UNDER=N leaves pictures smaller than N bytes inside index.html

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The Playgama build (tools/build_crazy.py, PORTAL=playgama) with Bridge SaaS: Playgama's own leaderboard service (wiki: Bridge SDK -> SaaS). The real platform has no leaderboard of its own (type "not_available");
+// The Playgama build (tools/build_playgama.py) with Bridge SaaS: Playgama's own leaderboard service (wiki: Bridge SDK -> SaaS). The real platform has no leaderboard of its own (type "not_available");
 // with the PUBLIC token of the game's card in the developer dashboard in the config (saas.publicToken) Bridge reports "in_game" and sends setScore / getEntries to api.playgama.com/api/bridge/v1.
 // This test runs the REAL Bridge SDK (fetched from bridge.playgama.com with curl, or taken from B8_BRIDGE_DIR) with its real "playgama" platform bridge on the real page of the build; only the platform's own SDK
 // (playgama.com/platform-sdk/v1.js) is a stub and Playgama's backend (api.playgama.com) is a mock that answers like the SaaS client expects (JSON) and logs every request. No network = the test says SKIP.
@@ -40,10 +40,10 @@ const PLATFORM_SDK = store => `(function () {
   console.log("Bridge SDK " + sdkVersion);
 
   // 0. the build
-  const bad = spawnSync("/usr/bin/python3", [path.join(ROOT, "tools", "build_crazy.py"), path.join(tmp, "badout")], { env: { ...process.env, PORTAL: "playgama", INLINE_UNDER: "6000", PG_SAAS_TOKEN: "not a token!" }, encoding: "utf8", maxBuffer: 1 << 26 });
+  const bad = spawnSync("/usr/bin/python3", [path.join(ROOT, "tools", "build_playgama.py"), path.join(tmp, "badout")], { env: { ...process.env, INLINE_UNDER: "6000", PG_SAAS_TOKEN: "not a token!" }, encoding: "utf8", maxBuffer: 1 << 26 });
   ok(bad.status !== 0 && /public token/.test((bad.stdout || "") + (bad.stderr || "")), "a token that is not a token stops the build (no zip with a broken config)", ((bad.stderr || "") + (bad.stdout || "")).slice(-300));
   if (!zip) {
-    const r = spawnSync("/usr/bin/python3", [path.join(ROOT, "tools", "build_crazy.py"), path.join(tmp, "out")], { env: { ...process.env, PORTAL: "playgama", INLINE_UNDER: "6000", PG_SAAS_TOKEN: TOKEN }, encoding: "utf8", maxBuffer: 1 << 26 });
+    const r = spawnSync("/usr/bin/python3", [path.join(ROOT, "tools", "build_playgama.py"), path.join(tmp, "out")], { env: { ...process.env, INLINE_UNDER: "6000", PG_SAAS_TOKEN: TOKEN }, encoding: "utf8", maxBuffer: 1 << 26 });
     ok(r.status === 0, "the Playgama build with PG_SAAS_TOKEN is made", (r.stderr || "").slice(-400)); if (r.status) { console.log(`pass ${pass}, fail ${fail}`); process.exit(1); }
     zip = path.join(tmp, "out", "bilyard8-playgama.zip");
   }

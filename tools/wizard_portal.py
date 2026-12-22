@@ -7,8 +7,8 @@ Re-run safe: each step is skipped when it is done.   python3 tools/wizard_portal
 2. wizard-chess/index.html: the platform's silence. {wc:1, t:"sound", on} from the game mutes / unmutes the hall's sound (an ad, the platform's pause,
    a hidden tab), apart from the hall's own sound key; the hall also stops its sound by itself while the page is hidden.
 3. index.html: the 3D page is no longer refused on a portal (wzCheck said ON_PORTAL -> the flat board); the game tells the frame when it must be silent
-   (window.__B8_MUTE: Playgama / GameMonetize, Y8.busy: a Y8 ad, document.hidden).
-The portal builds (tools/build_crazy.py, tools/build_y8.py) put wizard-chess/ into their zips: wizard_files() below.
+   (window.__B8_MUTE: Playgama, Y8.busy: a Y8 ad, document.hidden).
+The portal builds (tools/build_playgama.py, tools/build_y8.py) put wizard-chess/ into their zips: wizard_files() below.
 """
 import os, re, sys, urllib.request
 

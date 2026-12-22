@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-// The WORLD CHAT on Y8, Playgama and GameMonetize:  node tools/test_portal_world.js   (B8_ROOT=<repo copy>; OUT=<folder for screenshots>; about 5 minutes)
-// It builds the Y8 page (tools/build_y8.py), the Playgama, the GameMonetize and the CrazyGames page (tools/build_crazy.py) into the temp folder, starts the REAL server (server/server.js) and plays each page in a
+// The WORLD CHAT on Y8 and Playgama:  node tools/test_portal_world.js   (B8_ROOT=<repo copy>; OUT=<folder for screenshots>; about 5 minutes)
+// It builds the Y8 page (tools/build_y8.py), the Playgama page (tools/build_playgama.py) into the temp folder, starts the REAL server (server/server.js) and plays each page in a
 // phone-sized Chromium (Y8: referred from y8.com, so the page knows it is on a portal; Playgama: with a mock Bridge). The plain page (the website / Telegram / the Android app) is the control.
 // The owner (Dec 5, twice): the Air hockey / Table tennis "Online" room windows of a portal build had no way to post the room to the world chat, and "in the lobby of shashka, chess, mafia, hockey, tennis
 // I cannot post the lobby to the world chat". Cause: brWorldOk() (the room window's 🌐 key) also asked for !NO_SOCIAL, and NO_SOCIAL is on in every portal page (that flag is about social-network OUT-LINKS: the world
-// chat has none); the Playgama / GameMonetize pages (CRAZY_BUILD) had no world chat window at all. A first fix on Dec 5 took the chat OUT of the portals: that was the opposite of what he asked, and is gone.
+// chat has none); the Playgama page (PG_BUILD) had no world chat window at all. A first fix on Dec 5 took the chat OUT of the portals: that was the opposite of what he asked, and is gone.
 // What is checked:
-//  - the pages: Y8 / Playgama / GameMonetize say NO_WORLD = false, the CrazyGames page says NO_WORLD = true (the one build without a world chat), no page has the Y8_ZIP flag of the wrong fix; the HTML is English (CLAUDE.md rule 1)
+//  - the pages: Y8 / Playgama say NO_WORLD = false, no page has the Y8_ZIP flag of the wrong fix; the HTML is English (CLAUDE.md rule 1)
 //  - every portal page: the flags (ON_PORTAL, brWorldOk() true, NO_WORLD false), the 🌐 button on the home screen opens the chat, a line one portal player writes reaches another
-//  - the room windows of shashka, Magic Chess, Mafia, Air hockey and Ludo (Ludo took the table tennis's place on Dec 10) (Y8 and Playgama: all five; GameMonetize: shashka and Ludo) and the billiards lobby: the host has the 🌐 key, a tap posts it
+//  - the room windows of shashka, Magic Chess, Mafia, Air hockey and Ludo (Ludo took the table tennis's place on Dec 10) and the billiards lobby: the host has the 🌐 key, a tap posts it
 //    (the server says 200), the OTHER player's world chat window lists the card (the game, the seats, the host; the code is not in the list), Join asks the host, a "yes" puts both in the room
 //  - the stakes (the table coin, tcPortal()) are still hidden on the portals: no chips, no wallet key, no banner (the three chips of Air hockey are the match length; Ludo's window has the players and the mode); the 📤 invite key is still
 //    hidden (it opens Telegram / web links: NO_SOCIAL); no page errors
@@ -41,26 +41,22 @@ const MOCK = store => `(function () {
 })();`;
 const GAMES = ["shashka", "magic", "mafia", "hockey", "ludo"], SEATS = { shashka: 2, magic: 2, mafia: 8, hockey: 2, ludo: 4 };   // (Ludo took the table tennis's place on Dec 10; its room window opens with 4 seats)
 // who posts what: the server lets one player post 3 times in 2 minutes (its own flood limit), so a portal page gets two hosts: [host A's posts, host B's posts]; "lobby" is the billiards lobby.
-// The guest also JOINS the first post of host A (ask -> yes -> both in the room). GameMonetize: one host, a sample of three.
-const PLAN = { y8: [["shashka", "magic", "mafia"], ["hockey", "ludo", "lobby"]], playgama: [["shashka", "magic", "mafia"], ["hockey", "ludo", "lobby"]], gamemonetize: [["shashka", "ludo", "lobby"]] };
+// The guest also JOINS the first post of host A (ask -> yes -> both in the room).
+const PLAN = { y8: [["shashka", "magic", "mafia"], ["hockey", "ludo", "lobby"]], playgama: [["shashka", "magic", "mafia"], ["hockey", "ludo", "lobby"]] };
 
 (async () => {
   // ------------------------------------------------------------------ 1) the pages
-  const y8dir = process.env.Y8_SITE || path.join(TMP, "y8"), pgdir = path.join(TMP, "pg"), gmdir = path.join(TMP, "gm"), crdir = path.join(TMP, "cr");
-  const pgsite = process.env.PG_SITE || path.join(pgdir, "crazy_site"), gmsite = process.env.GM_SITE || path.join(gmdir, "crazy_site"), crsite = process.env.CR_SITE || path.join(crdir, "crazy_site");
+  const y8dir = process.env.Y8_SITE || path.join(TMP, "y8"), pgdir = path.join(TMP, "pg");
+  const pgsite = process.env.PG_SITE || path.join(pgdir, "playgama_site");
   if (!process.env.Y8_SITE) run([path.join(ROOT, "tools", "build_y8.py"), y8dir]);
-  if (!process.env.PG_SITE) run([path.join(ROOT, "tools", "build_crazy.py"), pgdir], { PORTAL: "playgama", INLINE_UNDER: "6000" });
-  if (!process.env.GM_SITE) run([path.join(ROOT, "tools", "build_crazy.py"), gmdir], { PORTAL: "gamemonetize", INLINE_UNDER: "6000", SQUEEZE: "" });
-  if (!process.env.CR_SITE && !process.env.NO_CRAZY) run([path.join(ROOT, "tools", "build_crazy.py"), crdir], { PORTAL: "crazy", INLINE_UNDER: "6000" });
-  const SITES = { y8: y8dir, playgama: pgsite, gamemonetize: gmsite };
+  if (!process.env.PG_SITE) run([path.join(ROOT, "tools", "build_playgama.py"), pgdir], { INLINE_UNDER: "6000" });
+  const SITES = { y8: y8dir, playgama: pgsite };
   for (const [name, dir] of Object.entries(SITES)) {
     const html = fs.readFileSync(path.join(dir, "index.html"), "utf8");
     ok(/<html\b[^>]*\blang="en"/i.test(html.slice(0, 2000)) && !/lang="uz"/i.test(html.slice(0, 4000)), `the ${name} page's HTML is English (lang="en", CLAUDE.md rule 1)`);
     ok(html.includes("const NO_WORLD = false;") && !html.includes("const NO_WORLD = true;"), `the ${name} page says NO_WORLD = false (the world chat is on)`);
     ok(!/Y8_ZIP/.test(html), `the ${name} page has no Y8_ZIP flag (the first, wrong fix of Dec 5 is gone)`);
   }
-  if (fs.existsSync(path.join(crsite, "index.html"))) { const html = fs.readFileSync(path.join(crsite, "index.html"), "utf8");
-    ok(html.includes("const NO_WORLD = true;") && !html.includes("const NO_WORLD = false;"), "the CrazyGames page says NO_WORLD = true (the one build without a world chat: that portal is not in use, its chat rules were never checked)"); }
   { const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8"), web = fs.existsSync(path.join(ROOT, "web", "index.html")) ? fs.readFileSync(path.join(ROOT, "web", "index.html"), "utf8") : "";
     ok(html.includes("const NO_WORLD = false;") && !/Y8_ZIP/.test(html) && html.includes("const brWorldOk = () => !NO_WORLD;"), "the source index.html: NO_WORLD = false, brWorldOk() = !NO_WORLD (not tied to NO_SOCIAL), no Y8_ZIP");
     ok(!web || (web.includes("const NO_WORLD = false;") && !/Y8_ZIP/.test(web)), "the website build web/ says NO_WORLD = false"); }
@@ -70,7 +66,7 @@ const PLAN = { y8: [["shashka", "magic", "mafia"], ["hockey", "ludo", "lobby"]],
   const srv = spawn("node", [path.join(ROOT, "server", "server.js")], { env: { ...process.env, PORT: String(P), DATA_DIR: tmp, MAFIA_SCALE: "0.08", WORLD_REQ_MS: "8000", BROOM_TURN_MS: "90000" }, stdio: "ignore" });
   await until(() => fetch(base + "/api/health").then(r => r.ok).catch(() => false), 60000, 300);
   const b = await chromium.launch(), errs = [], servers = [];
-  // kind: "y8" | "playgama" | "gamemonetize" | "site"; the page is opened like the portal opens it; name = the player (every browser context is its own guest account)
+  // kind: "y8" | "playgama" | "site"; the page is opened like the portal opens it; name = the player (every browser context is its own guest account)
   const open = async (kind, dir, name) => {
     const PROF = { name, tutDone: true, games: 30, lang: "en", coins: 100000, genderAsked: true, country: "UZ" };
     const s = await serve(dir); servers.push(s.srv);
@@ -87,7 +83,7 @@ const PLAN = { y8: [["shashka", "magic", "mafia"], ["hockey", "ludo", "lobby"]],
     await sleep(1200); await p.evaluate(() => Net.ensure().then(() => Net.connect())).catch(() => {}); await sleep(500); return p;
   };
   const worldReqs = p => p._reqs.filter(u => /\/api\/world/.test(u));
-  const flags = p => p.evaluate(() => ({ portal: ON_PORTAL, crazy: typeof CRAZY_BUILD !== "undefined", tcPortal: tcPortal(), worldOk: brWorldOk(), noWorld: typeof NO_WORLD !== "undefined" ? NO_WORLD : null, noSocial: NO_SOCIAL, y8zip: typeof Y8_ZIP !== "undefined" }));
+  const flags = p => p.evaluate(() => ({ portal: ON_PORTAL, crazy: typeof PG_BUILD !== "undefined", tcPortal: tcPortal(), worldOk: brWorldOk(), noWorld: typeof NO_WORLD !== "undefined" ? NO_WORLD : null, noSocial: NO_SOCIAL, y8zip: typeof Y8_ZIP !== "undefined" }));
   // the 🌐 button of the home screen: visible, a tap opens the chat window, WorldChat.open() too (the window is left open: the caller closes it)
   const homeChat = p => p.evaluate(async () => {
     const vis = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).display !== "none" && getComputedStyle(el).visibility !== "hidden", wait = ms => new Promise(r => setTimeout(r, ms)), o = { btn: vis(document.getElementById("hWorld")) };
@@ -212,7 +208,7 @@ const PLAN = { y8: [["shashka", "magic", "mafia"], ["hockey", "ludo", "lobby"]],
       await leave(p); await p._ctx.close(); }
 
     // ---------------------------------------------------------------- the portals
-    for (const kind of ["y8", "playgama", "gamemonetize"]) {
+    for (const kind of ["y8", "playgama"]) {
       const plan = PLAN[kind], A = await open(kind, SITES[kind], "Ann"), G = await open(kind, SITES[kind], "Bob"), B = plan[1] ? await open(kind, SITES[kind], "Dan") : null;
       for (const p of [A, G]) {
         const f = await flags(p);

@@ -118,8 +118,8 @@ const until = async (fn, to = 15000, step = 150) => { const t0 = Date.now(); whi
     await A.evaluate(() => { BR.busy = 0; document.querySelector('#brRoom [data-a="create"]').click(); }); await until(() => A.evaluate(() => BR.R && BR.R.game === "mafia" && BR.R.stake === 3), 6000);
     ok(/Stake: citizens 3 .*mafia 9/.test(await A.evaluate(() => (document.querySelector("#brRoom .tcb") || {}).textContent || "")), "a Mafia room with a stake says 'citizens 3, mafia 9'", await A.evaluate(() => (document.querySelector("#brRoom .tcb") || {}).textContent));
     if (SHOT) await A.screenshot({ path: path.join(SHOT, "09_mafia_room.png") });
-    // ------------------------------------------------------------------ the portals (Y8 / Playgama / GameMonetize) have no stakes: no chips, no wallet key, a stake room met by a code is left
-    const Q = await open("Pat"); await Q.evaluate(() => { window.CRAZY_BUILD = true; toMenu("mini"); shRoomOpen("shashka"); }); await sleep(900);
+    // ------------------------------------------------------------------ the portals (Y8 / Playgama) have no stakes: no chips, no wallet key, a stake room met by a code is left
+    const Q = await open("Pat"); await Q.evaluate(() => { window.PG_BUILD = true; toMenu("mini"); shRoomOpen("shashka"); }); await sleep(900);
     ok(await Q.evaluate(() => !document.querySelector("#brRoom .tcs") && !!document.querySelector('#brRoom [data-a="create"]')), "a portal build: the room window has no stake chips and no wallet key");
     const codeM = await A.evaluate(() => BR.R && BR.R.code); await Q.evaluate(c => brJoin(c), codeM); ok(await until(() => tossed(Q, /Stake rooms are not available here/), 6000) && await until(() => Q.evaluate(() => !BR.R), 4000), "a portal player who meets a stake room by its code leaves it at once", await Q.evaluate(() => window.__toasts)); await Q._ctx.close();
     ok(errs.length === 0, "no page errors", errs.slice(0, 6));

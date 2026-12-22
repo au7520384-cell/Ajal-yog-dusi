@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The Playgama build (tools/build_crazy.py, PORTAL=playgama): the platform's leaderboard in "in_game" mode. Playgama's certification step "Leaderboards" (the QA tool) said
+// The Playgama build (tools/build_playgama.py): the platform's leaderboard in "in_game" mode. Playgama's certification step "Leaderboards" (the QA tool) said
 // "Leaderboard entries were not requested: when opening the leaderboard the game did not request player data. In In-Game mode you must fetch entries from the platform."
 // (bridge.leaderboards.type === "in_game": the platform keeps the scores - setScore - and the game draws the table from getEntries(id)). The mock Bridge below can be in any mode and logs every call.
 //  - in_game: the leaderboard screen opens on a "Playgama" tab and asks the platform for the entries ONCE when it opens (getEntries("main")); the rows show rank, name and score; the top three get medals; a name with markup is shown as text;
@@ -38,8 +38,8 @@ const ENT = [
 (async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "b8pgl-")); let zip = process.env.PG_ZIP;
   if (!zip) {
-    const r = spawnSync("/usr/bin/python3", [path.join(ROOT, "tools", "build_crazy.py"), path.join(tmp, "out")], { env: { ...process.env, PORTAL: "playgama", INLINE_UNDER: "6000" }, encoding: "utf8", maxBuffer: 1 << 26 });
-    ok(r.status === 0, "the Playgama build is made (build_crazy.py PORTAL=playgama)", (r.stderr || "").slice(-400)); if (r.status) { console.log(`pass ${pass}, fail ${fail}`); process.exit(1); }
+    const r = spawnSync("/usr/bin/python3", [path.join(ROOT, "tools", "build_playgama.py"), path.join(tmp, "out")], { env: { ...process.env, INLINE_UNDER: "6000" }, encoding: "utf8", maxBuffer: 1 << 26 });
+    ok(r.status === 0, "the Playgama build is made (build_playgama.py)", (r.stderr || "").slice(-400)); if (r.status) { console.log(`pass ${pass}, fail ${fail}`); process.exit(1); }
     zip = path.join(tmp, "out", "bilyard8-playgama.zip");
   }
   const dir = path.join(tmp, "site"); fs.mkdirSync(dir); const u = spawnSync("/usr/bin/python3", ["-m", "zipfile", "-e", zip, dir]); ok(u.status === 0, "the zip unpacks");

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The Playgama build (tools/build_crazy.py, PORTAL=playgama) on a mock Playgama Bridge: the ads the Playgama sandbox counts ("0.30 ad shows per play").
+// The Playgama build (tools/build_playgama.py) on a mock Playgama Bridge: the ads the Playgama sandbox counts ("0.30 ad shows per play").
 // The mock keeps the real Bridge's own refusals (Bridge 2.4.3, AdvertisementModule.show): an interstitial asked before the game sent "game_ready" FAILS, one asked within
 // `initialInterstitialDelay` seconds of game_ready FAILS (the SDK's default is 30 s; our playgama-bridge-config.json says 0), one asked within `minimumDelayBetweenInterstitial` s of the last
 // closed ad FAILS - a failed ad shows nothing. This was the owner's "Playgamada kirganda reklama qo'ymayapti": the entry ad was asked ~1 s after the logo and Bridge refused it.
@@ -38,8 +38,8 @@ const MIME = {".html": "text/html", ".js": "text/javascript", ".json": "applicat
 (async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "b8pg-")); let zip = process.env.PG_ZIP;
   if (!zip) {
-    const r = spawnSync("/usr/bin/python3", [path.join(ROOT, "tools", "build_crazy.py"), path.join(tmp, "out")], { env: { ...process.env, PORTAL: "playgama", INLINE_UNDER: "6000" }, encoding: "utf8", maxBuffer: 1 << 26 });
-    ok(r.status === 0, "the Playgama build is made (build_crazy.py PORTAL=playgama)", (r.stderr || "").slice(-400)); if (r.status) { console.log(`pass ${pass}, fail ${fail}`); process.exit(1); }
+    const r = spawnSync("/usr/bin/python3", [path.join(ROOT, "tools", "build_playgama.py"), path.join(tmp, "out")], { env: { ...process.env, INLINE_UNDER: "6000" }, encoding: "utf8", maxBuffer: 1 << 26 });
+    ok(r.status === 0, "the Playgama build is made (build_playgama.py)", (r.stderr || "").slice(-400)); if (r.status) { console.log(`pass ${pass}, fail ${fail}`); process.exit(1); }
     zip = path.join(tmp, "out", "bilyard8-playgama.zip");
   }
   const dir = path.join(tmp, "site"); fs.mkdirSync(dir); const u = spawnSync("/usr/bin/python3", ["-m", "zipfile", "-e", zip, dir]); ok(u.status === 0, "the zip unpacks");
