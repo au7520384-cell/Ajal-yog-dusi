@@ -129,7 +129,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     ok((await A(p)).inter === 4, "a new player (fewer than 3 games) sees them as well (every 2nd game)", await A(p));
     await p.evaluate(() => { profile.games = 60; profile.tutDone = true; });
     // ---- 4) 'watch N ads' buttons: only where 💵 buys
-    await p.evaluate(() => { go("shop"); buildShop("frames"); }); await sleep(1000);
+    await p.evaluate(() => { go("shop"); buildShop("frames"); }); await p.waitForFunction(() => document.querySelectorAll('#shopBody [data-p="usd"]').length > 5, null, { timeout: 15000 }).catch(() => {}); await sleep(1000);   // (a busy computer draws the list later than in 1 s)
     const fr = await p.evaluate(() => [...document.querySelectorAll('#shopBody [data-p="usd"]')].map(e => e.textContent.trim()));
     ok(fr.length > 5 && fr.every(t => /^📺 \d+\/\d+$/.test(t)), "frames: every row has a 'watch N ads' button (no card price)", fr.slice(0, 4));
     const rew0 = (await A(p)).rew; await p.evaluate(() => document.querySelector('#shopBody [data-p="usd"]').click()); await sleep(1200);
