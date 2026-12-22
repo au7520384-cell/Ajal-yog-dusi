@@ -122,6 +122,6 @@ function client(acct, name) {
     for (const g of ["shashka", "magic", "mafia", "hockey", "ludo"]) { const b = await gb(J, g); ok(b && b.game === g && Array.isArray(b.top) && String(b.prizes) === "150,100,50" && b.endsAt > Date.now(), `${g}: /api/gboard answers (board, prizes 150/100/50, end of the week)`, b); }
     ok(!/TypeError|ReferenceError/.test(errs), "the server logged no error", errs.slice(0, 500));
   } catch (e) { fail++; console.log("FAIL: exception", e && e.stack); }
-  srv.kill(); try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
+  srv.kill(); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {}
   console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);
 })();

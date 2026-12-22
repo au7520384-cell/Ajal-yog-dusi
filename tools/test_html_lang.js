@@ -50,9 +50,9 @@ try {
   for (const [n, script, env] of rootInTmp ? [] : [["build_web.py", "build_web.py", { INLINE_UNDER: "6000", NO_ZIP: "1" }], ["build_playgama.py", "build_playgama.py", { INLINE_UNDER: "6000", PORTAL: "playgama" }]]) {
     const outside = path.join(ROOT, "_uz_html_must_not_exist"), r = py(script, [outside], { ...env, UZ_HTML: "1" });
     ok(r.status !== 0 && /tests only/.test(r.stderr + r.stdout) && !fs.existsSync(outside), `${n}: UZ_HTML=1 is refused outside the temp folder and nothing is written`, { status: r.status, out: (r.stderr + r.stdout).slice(0, 200) });
-    try { fs.rmSync(outside, { recursive: true, force: true }); } catch (e) {}
+    try { fs.rmSync(outside, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {}
   }
   const pl = path.join(tmp, "plain"), r3 = py("build_web.py", [pl], { INLINE_UNDER: "6000", NO_ZIP: "1", UZ_HTML: "1" });
   ok(r3.status === 0 && UZ.some(x => readable(fs.readFileSync(path.join(pl, "index.html"), "utf8")).includes(x)), "(control) UZ_HTML=1 inside the temp folder still gives the plain page with its Uzbek labels, so the checks above can fail");
-} finally { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {} }
+} finally { try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {} }
 console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);

@@ -100,6 +100,6 @@ const shots = process.env.NC_SHOTS; if (shots) fs.mkdirSync(shots, { recursive: 
     await p.evaluate(() => { toMenu(); }); await sleep(800);
     ok(errs.length === 0, "no page errors", errs);
     await ctx.close();
-  } finally { srv.kill(); await b.close(); fs.rmSync(tmp, { recursive: true, force: true }); }
+  } finally { srv.kill(); await b.close(); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); }
   console.log("pass " + pass + ", fail " + fail); process.exit(fail ? 1 : 0);
 })();

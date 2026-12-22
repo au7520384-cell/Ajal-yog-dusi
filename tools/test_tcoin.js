@@ -97,6 +97,6 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     ok(errs.length === 0, "no page errors", errs.slice(0, 4));
     await ctx.close();
   } catch (e) { fail++; console.log("EXCEPTION", e && e.stack || e); }
-  await b.close(); srv.kill("SIGTERM"); fs.rmSync(tmp, { recursive: true, force: true });
+  await b.close(); srv.kill("SIGTERM"); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 });
   console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

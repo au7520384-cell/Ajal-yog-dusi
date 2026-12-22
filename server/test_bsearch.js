@@ -120,6 +120,6 @@ function client(acct, name) {
 
     ok(!/TypeError|ReferenceError|board:/.test(errs), "the server logged no error", errs.slice(0, 500));
   } catch (e) { fail++; console.log("FAIL: exception", e && e.stack); }
-  srv.kill(); try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
+  srv.kill(); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {}
   console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);
 })();

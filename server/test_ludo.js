@@ -222,6 +222,6 @@ function client(acct, name) {
     { const b = (await api(A3.acct, "/api/gboard?game=ludo")).j; ok(b && b.game === "ludo" && String(b.prizes) === "150,100,50" && b.total >= 1, "/api/gboard?game=ludo: the board, the prizes 150 / 100 / 50, the win of the stake match", b); }
     ok(!/TypeError|ReferenceError|SyntaxError/.test(errs), "the server logged no error", errs.slice(0, 600));
   } catch (e) { fail++; console.log("FAIL: exception", e && e.stack); }
-  srv.kill(); try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
+  srv.kill(); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {}
   console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);
 })();

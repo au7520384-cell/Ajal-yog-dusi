@@ -69,6 +69,6 @@ const iso = t => new Date(t).toISOString().slice(0, 10);
   ok(a1.lastWeek && a1.lastWeek.won === 1920 && a1.lastWeek.rank === 1 && a1.me.weekWon === 0, "ann's last week is kept (rank 1, 1920) and the new week starts at 0", { lw: a1.lastWeek, w: a1.me && a1.me.weekWon });
   const lwB = (await api(acctB.cat, "/api/leaderboard/lastweek")).j;
   ok(lwB.lastWeek && lwB.lastWeek.week === W0 && lwB.lastWeek.top.length === 3 && lwB.lastWeek.top[0].name === "ann", "the 'last week' page lists all three players", lwB.lastWeek);
-  await stop(); try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
+  await stop(); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {}
   console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); try { require('child_process').execSync(`pkill -f "PORT=${P}" || true`); } catch (x) {} process.exit(1); });

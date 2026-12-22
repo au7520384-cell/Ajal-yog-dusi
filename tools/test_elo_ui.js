@@ -199,6 +199,6 @@ const FIT = () => {   // labels cut off, columns out of line, sideways overflow
     await p.evaluate(() => applyLang("uz"));
     ok(!errs.length, "no page errors", errs);
   } catch (e) { fail++; console.log("FAIL: crashed", e && e.stack ? e.stack.slice(0, 600) : e); }
-  finally { if (b) await b.close(); await new Promise(r => { srv.once("exit", r); srv.kill("SIGTERM"); setTimeout(r, 5000); }); fs.rmSync(tmp, { recursive: true, force: true }); }
+  finally { if (b) await b.close(); await new Promise(r => { srv.once("exit", r); srv.kill("SIGTERM"); setTimeout(r, 5000); }); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); }
   console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

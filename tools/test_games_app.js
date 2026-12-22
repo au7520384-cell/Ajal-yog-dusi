@@ -94,6 +94,6 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     ok(await p.evaluate(() => typeof go === "function" && !!document.getElementById("setGpA")), "a plugin that never answers: the page keeps working");
     await p.context().close();
     ok(errs.length === 0, "no page error", errs.slice(0, 3));
-  } finally { await b.close(); const gone = new Promise(r => srv.once("exit", r)); srv.kill(); await Promise.race([gone, sleep(5000)]); fs.rmSync(tmp, { recursive: true, force: true }); }   // (the server saves its db.json when it is told to stop: the folder is removed after that)
+  } finally { await b.close(); const gone = new Promise(r => srv.once("exit", r)); srv.kill(); await Promise.race([gone, sleep(5000)]); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); }   // (the server saves its db.json when it is told to stop: the folder is removed after that)
   console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

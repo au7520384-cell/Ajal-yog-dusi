@@ -86,6 +86,6 @@ const rawChecks = (tag, raw) => {
       ok(!c.marker && c.sen && c.lang === lang, `${lang}: no marker is left in the page and the page's lang is the player's language (${c.lang})`, { marker: c.marker, sen: c.sen, lang: c.lang });
     }
     ok(errs.length === 0, "no page errors", errs.slice(0, 4));
-  } finally { await b.close(); srv.close(); try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {} }
+  } finally { await b.close(); srv.close(); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {} }
   console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

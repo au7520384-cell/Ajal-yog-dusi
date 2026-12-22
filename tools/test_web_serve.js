@@ -67,6 +67,6 @@ const get = async (u, h) => { const r = await fetch(u, { headers: h || {} }); re
   const s2 = start(path.join(t2, "server", "server.js"), P + 1, path.join(tmp, "d2")); await sleep(2000);
   const h2 = await (await fetch(`http://localhost:${P + 1}/api/health`)).json(), pg2 = await get(`http://localhost:${P + 1}/`, { "accept-encoding": "identity" });
   ok(h2.web === false && /single-file page/.test(pg2.buf.toString()), "a stale light build is ignored", [h2.web, pg2.buf.toString().slice(0, 40)]);
-  s2.kill(); fs.rmSync(tmp, { recursive: true, force: true });
+  s2.kill(); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 });
   console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);
 })();

@@ -36,7 +36,7 @@ async function scenario(name, mode, body) {   // mode: what the mock does to the
       res.end(JSON.stringify({ ok: true, result: { message_id: calls.length } }));
     });
   }).listen(MOCK); await sleep(200);
-  const dd = path.join(os.tmpdir(), 'b8_chan_fail_' + process.pid + '_' + name); fs.rmSync(dd, { recursive: true, force: true }); fs.mkdirSync(dd, { recursive: true });
+  const dd = path.join(os.tmpdir(), 'b8_chan_fail_' + process.pid + '_' + name); fs.rmSync(dd, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); fs.mkdirSync(dd, { recursive: true });
   const env = { ...process.env, PORT: String(PORT), DATA_DIR: dd, TELEGRAM_BOT_TOKEN: TOKEN, TG_API_BASE: 'http://localhost:' + MOCK, CHANNEL_AUTOPOST: '1', TELEGRAM_APP_LINK: 'https://t.me/Billiard8PoolBot/Play', TELEGRAM_CHANNEL_LINK: 'https://t.me/Royalbilliard8', ADMIN_TG_ID: ADMIN,
     CHAN_SLOTS: hm(nowMin - 5), CHAN_JITTER_MIN: '0', CHAN_GAP_MIN: '0', CHAN_END: '23:59', CHAN_TICK_MS: '300', CHAN_FIRST_MS: '200', CHAN_RETRY_MS: '60,120', CHAN_AGAIN_MS: '900', CHAN_ALERT_AFTER_MS: '2500' };
   const srv = spawn('node', ['server.js'], { cwd: __dirname, env, stdio: ['ignore', 'pipe', 'pipe'] }); let log = ''; srv.stdout.on('data', d => log += d); srv.stderr.on('data', d => log += d);
@@ -45,7 +45,7 @@ async function scenario(name, mode, body) {   // mode: what the mock does to the
   const until = async (f, ms) => { for (let i = 0; i < ms / 100 && !f(); i++) await sleep(100); return f(); };
   const hook = crypto.createHash('sha256').update('b8hook:' + TOKEN).digest('hex').slice(0, 40);
   const tell = async text => { await fetch('http://localhost:' + PORT + '/api/tg/webhook', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': hook }, body: JSON.stringify({ update_id: Date.now(), message: { message_id: 1, text, chat: { id: +ADMIN, type: 'private' }, from: { id: +ADMIN, language_code: 'uz' }, entities: [{ type: 'bot_command', offset: 0, length: text.split(' ')[0].length }] } }) }); await sleep(600); };
-  try { await body({ calls, posts, toAdmin, until, tell, log: () => log }); } finally { srv.kill('SIGTERM'); await sleep(700); mock.close(); fs.rmSync(dd, { recursive: true, force: true }); }
+  try { await body({ calls, posts, toAdmin, until, tell, log: () => log }); } finally { srv.kill('SIGTERM'); await sleep(700); mock.close(); fs.rmSync(dd, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); }
 }
 
 (async () => {

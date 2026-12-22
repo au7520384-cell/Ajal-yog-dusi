@@ -29,7 +29,7 @@ const iso = t => new Date(t).toISOString().slice(0, 10);
   };
   let srv; const startServer = async db => {
     if (srv) { srv.kill("SIGTERM"); await sleep(1100); }
-    fs.rmSync(tmp, { recursive: true, force: true }); fs.mkdirSync(tmp, { recursive: true }); fs.writeFileSync(path.join(tmp, "db.json"), JSON.stringify(db));
+    fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); fs.mkdirSync(tmp, { recursive: true }); fs.writeFileSync(path.join(tmp, "db.json"), JSON.stringify(db));
     srv = spawn("node", [path.join(ROOT, "server", "server.js")], { env: { ...process.env, PORT: String(P), DATA_DIR: tmp }, stdio: "ignore" });
     for (let i = 0; i < 60; i++) { try { if ((await fetch(base + "/api/health")).ok) break; } catch (e) {} await sleep(300); }
   };
@@ -175,6 +175,6 @@ const iso = t => new Date(t).toISOString().slice(0, 10);
     await ctx.close();
     ok(errs.length === 0, "no page errors", errs.slice(0, 4));
   } catch (e) { fail++; console.log("EXCEPTION", e && e.stack || e); }
-  await b.close(); if (srv) srv.kill("SIGTERM"); try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
+  await b.close(); if (srv) srv.kill("SIGTERM"); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {}
   console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);
 })();

@@ -122,6 +122,6 @@ const api = async (acct, p, body) => { for (let i = 0; i < 30; i++) { try { cons
       await p.context().close();
     }
     ok(errs.length === 0, "no page errors", errs);
-  } finally { if (b) await b.close(); srv.kill("SIGTERM"); await sleep(500); try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {} }
+  } finally { if (b) await b.close(); srv.kill("SIGTERM"); await sleep(500); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {} }
   console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

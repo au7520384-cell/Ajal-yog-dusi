@@ -38,6 +38,6 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     const pn = await p.evaluate(async () => { buildChat("p"); $("chatPanel").classList.add("on"); await new Promise(r => setTimeout(r, 300)); const P = $("chatPanel"), L = P.querySelector(".citems"), pr = P.getBoundingClientRect(), t0 = L.scrollTop; const full = L.scrollHeight > L.clientHeight; L.scrollTop = 9999; await new Promise(r => setTimeout(r, 100)); return { panelBottom: Math.round(pr.bottom), vh: innerHeight, top: Math.round(pr.top), canScroll: full, moved: L.scrollTop > t0, lastVisible: (() => { const last = L.lastElementChild.getBoundingClientRect(), lr = L.getBoundingClientRect(); return last.bottom <= lr.bottom + 1; })(), tabs: !!P.querySelector(".ctabs"), input: !!P.querySelector("#chatIn") }; });
     ok(pn.panelBottom <= pn.vh && pn.canScroll && pn.moved && pn.lastVisible && pn.tabs && pn.input, "on a 300 px high screen the panel fits, the list scrolls to the last phrase, tabs and the typing row stay", pn);
     ok(errs.length === 0, "no page errors", errs);
-  } finally { await b.close(); srv.kill(); fs.rmSync(tmp, { recursive: true, force: true }); }
+  } finally { await b.close(); srv.kill(); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); }
   console.log("pass " + pass + ", fail " + fail); process.exit(fail ? 1 : 0);
 })();

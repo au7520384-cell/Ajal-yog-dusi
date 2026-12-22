@@ -17,6 +17,6 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); let pass = 0, fail = 0;
       const want = fr === 5000 ? 999 : fr;
       ok(sent.s === 200 && line && line.frame === want && line.avatar === 563, `frame ${fr} reaches the other players as ${want} (avatar 563 as it is)`, line);
     }
-  } finally { srv.kill("SIGTERM"); await sleep(500); try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {} }
+  } finally { srv.kill("SIGTERM"); await sleep(500); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {} }
   console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

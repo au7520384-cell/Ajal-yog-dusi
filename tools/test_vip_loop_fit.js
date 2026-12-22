@@ -81,6 +81,6 @@ const LANGS = QUICK ? ["ru", "de"] : ["ru", "de", "uz", "en", "tr", "ar", "th", 
     await p.context().close();
   }
   ok(errs.length === 0, "no page errors", errs.slice(0, 4));
-  await b.close(); srv.kill(); await sleep(300); try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
+  await b.close(); srv.kill(); await sleep(300); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {}
   console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

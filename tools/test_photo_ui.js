@@ -113,6 +113,6 @@ const TOKEN = "123456:TESTTOKEN";
     await T.evaluate(() => Net.sync()); await sleep(800);
     ok(await T.evaluate(() => !isPhotoAv(profile.avatar) && !Net.pic), "when the server no longer has my photo the page goes back to a game avatar at the next sync", await T.evaluate(() => [profile.avatar, Net.pic]));
     ok(errs.length === 0, "no script errors", errs.slice(0, 4));
-  } finally { await b.close(); srv.kill("SIGTERM"); fake.close(); await sleep(500); try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {} }
+  } finally { await b.close(); srv.kill("SIGTERM"); fake.close(); await sleep(500); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {} }
   console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -111,6 +111,6 @@ const TOKEN = "123456:TESTTOKEN";
     // a second sign-in of the same Google account with another picture: the same number, the new picture
     const G2 = await api(null, "/api/auth/login", { provider: "google", token: "g|gsub1|/ok.png", name: "Gina", avatar: 3 });
     ok(G2.s === 200 && G2.j.existing === true, "the same Google account signs in again (a new photo number may be given after 'photo off')", { ex: G2.j.existing, pic: G2.j.pic });
-  } finally { srv.kill("SIGTERM"); fake.close(); await sleep(500); try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {} }
+  } finally { srv.kill("SIGTERM"); fake.close(); await sleep(500); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {} }
   console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -19,7 +19,7 @@ const iso = t => new Date(t).toISOString().slice(0, 10);
     const db = { users: {}, codes: {}, purchases: {}, meta: { state: { week: prev } }, clubs: {}, dms: {}, p2p: {} }; acct = {};
     PL.forEach(([n, cc, won], i) => { const nn = String(i).padStart(2, "0"), id = ("u" + nn).padEnd(16, "a"), token = ("t" + nn + "x").padEnd(48, "k"), code = ("C" + nn).padEnd(7, "Z"); acct[n] = { id, token };
       db.users[id] = { id, token, code, name: n, avatar: 3, frame: 0, level: 6, xp: 0, won: 0, wins: 0, games: 0, friends: [], referredBy: null, referrals: [], grants: [], inbox: [], gifted: {}, created: now - 20 * 864e5, lastSeen: now - 6 * 864e5, country: cc, league: 0, week: prev, weekWon: won }; db.codes[code] = id; });
-    fs.rmSync(tmp, { recursive: true, force: true }); fs.mkdirSync(tmp, { recursive: true }); fs.writeFileSync(path.join(tmp, "db.json"), JSON.stringify(db));
+    fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); fs.mkdirSync(tmp, { recursive: true }); fs.writeFileSync(path.join(tmp, "db.json"), JSON.stringify(db));
     srv = spawn("node", [path.join(ROOT, "server", "server.js")], { env: { ...process.env, PORT: String(P), DATA_DIR: tmp }, stdio: "ignore" }); await sleep(2800);
   };
   const b = await chromium.launch(), errs = [];
@@ -73,6 +73,6 @@ const iso = t => new Date(t).toISOString().slice(0, 10);
       ok(r2.wk && !r2.got, "a player without a prize gets the recap without a 'credited' line", r2); await q.ctx.close();
     }
     ok(errs.length === 0, "no page errors", errs.slice(0, 4));
-  } finally { await b.close(); if (srv) srv.kill("SIGTERM"); await sleep(600); try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {} }
+  } finally { await b.close(); if (srv) srv.kill("SIGTERM"); await sleep(600); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {} }
   console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); try { require("child_process").execSync("pkill -f 'server/server.js' || true"); } catch (x) {} process.exit(1); });

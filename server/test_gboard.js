@@ -246,6 +246,6 @@ const iso = t => new Date(t).toISOString().slice(0, 10);
     // a win in the new week starts that player's new count; last week's place stays readable
     ok((await api(acct.Ann, "/api/gboard/lastweek?game=shashka")).j.me.rank === 1, "last week's place is still readable after the new week began");
   } catch (e) { fail++; console.log("EXCEPTION", e && e.stack || e); }
-  await stop(); try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
+  await stop(); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {}
   console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

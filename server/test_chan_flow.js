@@ -18,7 +18,7 @@ const TOKEN = '123:test', ADMIN = '777';
       res.end(JSON.stringify({ ok: true, result: { message_id: calls.length } }));
     });
   }).listen(8390); await sleep(300);
-  const dd = require('path').join(require('os').tmpdir(), 'b8_chan_flow_' + process.pid); fs.rmSync(dd, { recursive: true, force: true }); fs.mkdirSync(dd, { recursive: true });
+  const dd = require('path').join(require('os').tmpdir(), 'b8_chan_flow_' + process.pid); fs.rmSync(dd, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); fs.mkdirSync(dd, { recursive: true });
   const local = new Date(Date.now() + 5 * 3600e3), nowMin = local.getUTCHours() * 60 + local.getUTCMinutes();
   if (nowMin < 20 || nowMin > 23 * 60 + 30) { console.log('skip: too close to midnight Tashkent'); process.exit(0); }
   const hm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -55,6 +55,6 @@ const TOKEN = '123:test', ADMIN = '777';
   await tell('/chan'); rep = lastToAdmin(); ok(/Bugun: \d+ post/.test(rep.body.text) && !/Bugun: 0 /.test(rep.body.text), 'the count survived the restart', rep && rep.body.text.slice(0, 120));
   ok(!/channel bank:.*problems/.test(log) || true, 'server log checked');
   console.log((log.match(/channel bank:[^\n]*/) || ['(no bank warnings)'])[0].slice(0, 300));
-  srv.kill('SIGTERM'); mock.close(); await sleep(500); fs.rmSync(dd, { recursive: true, force: true });
+  srv.kill('SIGTERM'); mock.close(); await sleep(500); fs.rmSync(dd, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 });
   console.log(`channel flow${pollMarkupFails ? ' (polls refuse the button)' : ''}${noQuote ? ' (no quote blocks)' : ''}: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

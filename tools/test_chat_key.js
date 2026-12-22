@@ -41,8 +41,8 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       }
       if (SHOT) await p.screenshot({ path: path.join(SHOT, "chatkey_" + nm + ".png") });
       if (w === 915) {   // a watcher keeps the old corner (his lobby microphone key is there: the chat key sits above it)
-        await p.evaluate(() => document.getElementById("lbChatG").classList.add("spec")); await sleep(200);
-        const s = await g(); ok(s.chat[0] < 14 && s.chat[1] < a.chat[1] - 20, nm + ": a watcher's key stays in the old corner (class spec)", [s.chat, a.chat]);
+        const s = await p.evaluate(() => { const e = document.getElementById("lbChatG"); e.classList.add("spec"); const q = e.getBoundingClientRect(); return { chat: [q.left, q.top, q.right, q.bottom].map(v => Math.round(v * 10) / 10) }; });   // (measured at once: this player is no watcher, so the game's own timer takes the class away again)
+        ok(s.chat[0] < 14 && s.chat[1] < a.chat[1] - 20, nm + ": a watcher's key stays in the old corner (class spec)", [s.chat, a.chat]);
       }
       await ctx.close();
     }

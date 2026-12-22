@@ -135,7 +135,7 @@ const ANIMALS = ["🦊", "🐯", "🐼", "🦅", "🐸", "🐺", "🐻", "🐰",
       const bad = mp3.filter(f => { const q = spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path.join(out, "a", f)], { encoding: "utf8" }); return q.status !== 0 || !(parseFloat(q.stdout) > 0.3); });
       ok(bad.length === 0, "...and every one is a valid MP3 of more than 0.3 s", bad);
     }
-  } finally { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {} }
+  } finally { try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {} }
 
   ok(errs.length === 0, "no page errors", errs);
   await b.close(); srv.close(); console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);

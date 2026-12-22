@@ -57,6 +57,6 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       await p.context().close();
     }
     ok(errs.length === 0, "no page errors", errs.slice(0, 4));
-  } finally { await b.close(); srv.kill(); await sleep(300); try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {} }
+  } finally { await b.close(); srv.kill(); await sleep(300); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {} }
   console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

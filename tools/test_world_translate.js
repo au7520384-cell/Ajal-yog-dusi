@@ -16,7 +16,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     s.writeHead(200, { "Content-Type": "application/json" }); s.end(JSON.stringify({ data: { translations: [{ translatedText: `[${b.target}] ${b.q}`, detectedSourceLanguage: src }] } })); }); });
   await new Promise(r => mock.listen(MP, r));
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "b8wt-")); let srv;
-  const start = async env => { if (srv) { srv.kill("SIGTERM"); await sleep(900); } fs.rmSync(tmp, { recursive: true, force: true }); fs.mkdirSync(tmp, { recursive: true });
+  const start = async env => { if (srv) { srv.kill("SIGTERM"); await sleep(900); } fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); fs.mkdirSync(tmp, { recursive: true });
     srv = spawn("node", [path.join(ROOT, "server", "server.js")], { env: { ...process.env, PORT: String(P), DATA_DIR: tmp, ...env }, stdio: "ignore" }); await sleep(2500); };
   const b = await chromium.launch(), errs = [];
   const mk = async (name, lang) => {
@@ -78,6 +78,6 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     ok(!lim.ok && /limit/.test(lim.e) && calls.length === used0 + 1, "the daily character budget stops the calls (Google is asked no more)", { lim, calls: calls.length - used0 });
     ok((await lines(A)).length > 3, "the room still works");
     ok(errs.length === 0, "no page errors", errs.slice(0, 3));
-  } finally { await b.close(); if (srv) srv.kill("SIGTERM"); mock.close(); await sleep(500); try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {} }
+  } finally { await b.close(); if (srv) srv.kill("SIGTERM"); mock.close(); await sleep(500); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {} }
   console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); try { require("child_process").execSync("pkill -f 'server/server.js' || true"); } catch (x) {} process.exit(1); });

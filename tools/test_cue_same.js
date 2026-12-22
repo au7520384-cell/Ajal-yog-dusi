@@ -52,6 +52,6 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       ok(!t.btn.includes(sp.own) && t.btn.every(x => x === want), "spectator: the picker key never shows the spectator's own cue " + sp.own + " (the key is a picture since Nov 12: the list may be empty)", t.btn);
     }
     ok(errs.length === 0, "no page errors", errs);
-  } finally { srv.kill(); await b.close(); fs.rmSync(tmp, { recursive: true, force: true }); }
+  } finally { srv.kill(); await b.close(); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); }
   console.log("pass " + pass + ", fail " + fail); process.exit(fail ? 1 : 0);
 })();

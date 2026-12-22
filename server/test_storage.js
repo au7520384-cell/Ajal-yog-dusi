@@ -85,7 +85,7 @@ async function server() {
     ok(h.ok && h.db && h.db.kind === "file" && h.db.everyMs === 600000 && h.db.pending === true && h.db.lastOk === true && typeof h.db.ageSec === "number", "/api/health says: file store, batch 600000 ms, a change is waiting, the last save was fine", h && h.db);
     await stop(S);
     ok(names(S).includes("Bob"), "a SIGTERM (a deploy, Render's spin-down) writes what waits", names(S));
-  } finally { await stop(S, "SIGKILL"); fs.rmSync(S.tmp, { recursive: true, force: true }); }
+  } finally { await stop(S, "SIGKILL"); fs.rmSync(S.tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); }
 
   // file store, nothing set: as before
   S = await start(8682, {});
@@ -93,7 +93,7 @@ async function server() {
     await api(S, null, "/api/register", { name: "Cy", avatar: 1 }); await sleep(2600);
     ok(names(S).includes("Cy"), "a file store with nothing set: saved within 2 s as before", names(S));
     const h = (await api(S, null, "/api/health")).j; ok(h.db && h.db.everyMs === 0 && h.db.pending === false, "/api/health: everyMs 0 (the old behaviour), nothing waits", h && h.db);
-  } finally { await stop(S, "SIGKILL"); fs.rmSync(S.tmp, { recursive: true, force: true }); }
+  } finally { await stop(S, "SIGKILL"); fs.rmSync(S.tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); }
 
   // Postgres path (fake pg), the default batch
   S = await start(8683, { DATABASE_URL: "postgres://fake/db" }, true);
@@ -106,7 +106,7 @@ async function server() {
     const h = (await api(S, null, "/api/health")).j;
     ok(h.db && h.db.kind === "postgres" && h.db.everyMs === 900000 && h.db.pending === true, "/api/health: postgres, 900000 ms, a change is waiting", h && h.db);
     ok(A && A.token, "(the account was made)");
-  } finally { await stop(S, "SIGKILL"); fs.rmSync(S.tmp, { recursive: true, force: true }); }
+  } finally { await stop(S, "SIGKILL"); fs.rmSync(S.tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); }
 
   // Postgres path with the OLD 2-second cadence: a phone that syncs every second must not write the database every second
   S = await start(8684, { DATABASE_URL: "postgres://fake/db", SAVE_EVERY_MS: "2000" }, true);
@@ -117,7 +117,7 @@ async function server() {
     ok(inserts >= 1 && inserts <= 3, "a phone syncing every second for 9 s (9 requests, lastSeen moving each time) wrote the database at most 3 times, not 9", { inserts, log: pgLines(S) });
     await api(S, A, "/api/sync", { name: "Fay2", avatar: 1, level: 3, xp: 10 }); await sleep(2600);
     ok(pgLines(S).filter(l => /^INSERT users/.test(l)).length > inserts, "...and a real change (a new name) is still written within the cadence", pgLines(S));
-  } finally { await stop(S, "SIGKILL"); fs.rmSync(S.tmp, { recursive: true, force: true }); }
+  } finally { await stop(S, "SIGKILL"); fs.rmSync(S.tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); }
 }
 
 (async () => {

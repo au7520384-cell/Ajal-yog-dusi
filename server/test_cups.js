@@ -51,7 +51,7 @@ async function realWaits() {   // the real waiting times, on a second server WIT
     ok(s32 && w(s32) > 175000 && w(s32) <= 180500, "the real waiting room of a 32-player cup is 3 minutes", w(s32));
     ok(s48 && w(s48) > 175000 && w(s48) <= 180500, "the real waiting room of a 48-player cup is 3 minutes", w(s48));
     ok(s64 && w(s64) > 295000 && w(s64) <= 300500, "the real waiting room of the 64-player World Cup is 5 minutes", w(s64));
-  } finally { for (const x of socks) try { x.close(); } catch (e) {} srv2.kill("SIGTERM"); await sleep(300); try { fs.rmSync(tmp2, { recursive: true, force: true }); } catch (e) {} }
+  } finally { for (const x of socks) try { x.close(); } catch (e) {} srv2.kill("SIGTERM"); await sleep(300); try { fs.rmSync(tmp2, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {} }
 }
 const J = { cup: "t1", n: 8, city: "lon", cue: "start", tbl: "" };
 (async () => {
@@ -121,6 +121,6 @@ const J = { cup: "t1", n: 8, city: "lon", cue: "start", tbl: "" };
     await waitFor(I, m => m.t === "cupend", 30000);
     // ---- 8. the real waiting times (no test timers)
     await realWaits();
-  } finally { for (const c of all) try { c.ws.close(); } catch (e) {} srv.kill("SIGTERM"); await sleep(400); try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {} }
+  } finally { for (const c of all) try { c.ws.close(); } catch (e) {} srv.kill("SIGTERM"); await sleep(400); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {} }
   console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

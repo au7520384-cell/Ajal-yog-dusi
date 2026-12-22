@@ -13,7 +13,7 @@ const errs = []; let b;
 async function server(port, env = {}) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "b8of-")), base = `http://localhost:${port}`;
   const start = () => spawn("node", [path.join(ROOT, "server", "server.js")], { env: { ...process.env, PORT: String(port), DATA_DIR: tmp, ...env }, stdio: "ignore" });
-  const s = { base, tmp, srv: start(), up: () => until(() => fetch(base + "/api/health").then(r => r.ok).catch(() => false), 60000, 200), async restart() { s.srv.kill("SIGKILL"); await sleep(400); s.srv = start(); await s.up(); }, stop() { try { s.srv.kill("SIGKILL"); } catch (e) {} setTimeout(() => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {} }, 300); } };
+  const s = { base, tmp, srv: start(), up: () => until(() => fetch(base + "/api/health").then(r => r.ok).catch(() => false), 60000, 200), async restart() { s.srv.kill("SIGKILL"); await sleep(400); s.srv = start(); await s.up(); }, stop() { try { s.srv.kill("SIGKILL"); } catch (e) {} setTimeout(() => { try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {} }, 300); } };
   await s.up(); return s;
 }
 async function phone(s, name, o = {}) {

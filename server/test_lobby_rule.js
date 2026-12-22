@@ -130,6 +130,6 @@ const waitFor = async (c, pred, ms = 8000, from = 0) => { const t0 = Date.now();
     const sX = await waitFor(E, m => m.t === "lobbystate" && m.code === "ODD001", 4000, x0);
     ok(sX && !("rule" in sX), "an unknown rule makes an ordinary 8-ball lobby", sX);
   } catch (e) { fail++; console.log("EXCEPTION", e && e.stack || e); }
-  finally { for (const c of socks) try { c.ws.close(); } catch (e) {} srv.kill("SIGTERM"); await sleep(300); try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {} }
+  finally { for (const c of socks) try { c.ws.close(); } catch (e) {} srv.kill("SIGTERM"); await sleep(300); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {} }
   console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);
 })();
