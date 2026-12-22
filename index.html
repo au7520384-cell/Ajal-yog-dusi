@@ -11444,7 +11444,9 @@ if (e.isIntersecting) { io.unobserve(e.target); e.target.appendChild(cueCanvas(e
 }), {rootMargin: "300px"}) : null;
 const tierCol = {Standart: "#ffe27a", Premium: "#d9b3ff", Oddiy: "#ffe27a", Yuqori: "#ffe27a", Ekspert: "#ffb35e", Afsonaviy: "#ffcf3d"};
 if (cueCat === "premium") {
-if (Date.now() - editionsAt > 60000) { editionsAt = Date.now(); Net.api("/api/editions").then(r => { editions = r; if (cueCat === "premium" && $("shop").classList.contains("on")) buildShop("cues"); }).catch(() => {}); }
+if (Date.now() - editionsAt > 60000) { editionsAt = Date.now(); Net.api("/api/editions").then(r => { editions = r; if (!$("shop").classList.contains("on")) return;
+const on = document.querySelector("#cueTabs .tab.on"), t = on && on.dataset.tab;   // the answer may come after the player has gone to another tab: only the page they are on is drawn again, never back to the cues
+if (t === "frames" || t === "tables" || (t === "cues" && cueCat === "premium")) buildShop(t); }).catch(() => {}); }
 body.insertAdjacentHTML("beforeend", `<p class="muted" style="margin:0 0 8px">${T("Har bir premium kiy — premium stolning jufti. Ikkalasi bo'lsa: to'plam bonusi +10%.")}</p>`);
 }
 list.forEach(c => {

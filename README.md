@@ -1681,4 +1681,11 @@ The owner: *"Endi AQSh'ni qo'shishimiz kerak"* (= now we must add the USA: AdMob
 - **`/privacy`:** one sentence that names the button.
 - **Tests:** `tools/test_ads_app.js`, part 2c. The plugin compiles against UMP 4.0.0 (local Gradle).
 - **Not checked:** a phone, and Google's real form (it needs the published message and the next AAB, 1.7.6).
-- **Owner's part:** create and publish the US states message in AdMob.
+- **Owner's part:** done Dec 22: the US states message `Royal Billiard 8 US` (all supported states) is published in AdMob.
+
+### Dec 22 (8): the shop no longer jumps back to the cues
+The owner: *"ha, tuzat lekin 1.7.6 yig'may tur"* (= yes, fix it, but do not build 1.7.6 yet).
+- **What was wrong:** opening the shop (premium cues) asks `/api/editions` for the limited-edition counts, at most once a minute. The answer drew the cues again whatever the player had opened meanwhile, so a quick tap on Frames, Tables, Money ... jumped back to the cues on a slow connection. An old fault, found by the longer `test_ads_app.js`.
+- **Now (`buildShop`):** the answer draws only the page the player is on, and only if it shows such counts (premium cues, frames, tables).
+- **Test:** `node tools/test_shop_tab.js` (about 50 s; the answer is held back until the player has tapped): 14 pass; the page before this change fails 9 of them.
+- **Not built:** Android 1.7.6, Y8 and Playgama get it with their next build.
