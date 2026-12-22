@@ -12,7 +12,7 @@ The owner (Nov 16): *"never lang=uz - understood? never forget this."*
 - **Never:** write `lang="uz"` in any HTML file, add Uzbek text to a page's HTML outside that mechanism, ship a page built without the step, or use `UZ_HTML=1`
   (the plain Uzbek page: the tests use it, the build scripts refuse it outside the temp folder).
 - At run time the game still sets `document.documentElement.lang` to the **player's own language** (`applyLang()`): that is the live page, not the HTML an ad network reads.
-- **Do this after ANY change of `index.html`:** rebuild `web/` (`SAME_ORIGIN=1 INLINE_UNDER=6000 NO_ZIP=1 python3 tools/build_web.py web`, run it from the repo root, then commit `web/`;
+- **Do this after ANY change of `index.html`:** rebuild `web/` (`SAME_ORIGIN=1 INLINE_UNDER=6000 NO_ZIP=1 python3 tools/build_web.py web`, run it from the repo root, then commit `web/` and `server/page.sha1` (the build writes it: Render deploys only a push that changes `server/`);
   the server only serves `web/` while `web/.src` is the sha1 of `index.html`), and run `node tools/test_html_lang.js` (about 30 s). `node tools/test_portal_html.js` (about 6 min) proves
   the game reads and looks the same in uz / en / ru / th / tr.
 - The Android app gets it through `tools/build_android.sh` (it fails the build if the HTML is not English); the Y8 zip through `tools/build_y8.py`.

@@ -37,6 +37,7 @@ try {
   const WEB = path.join(ROOT, "web");
   if (fs.existsSync(path.join(WEB, "index.html"))) {
     ok(fs.readFileSync(path.join(WEB, ".src"), "utf8").trim() === crypto.createHash("sha1").update(fs.readFileSync(path.join(ROOT, "index.html"))).digest("hex"), "web/ is built from the current index.html (else the server would serve the single-file page with Uzbek labels): rebuild web/");
+    ok(fs.readFileSync(path.join(ROOT, "server", "page.sha1"), "utf8").trim() === fs.readFileSync(path.join(WEB, ".src"), "utf8").trim(), "server/page.sha1 is the page's hash too (tools/build_web.py writes it; without a change in server/ Render does not deploy a new page)");
     english("web/index.html (website + Telegram)", fs.readFileSync(path.join(WEB, "index.html"), "utf8"));
   }
   // ---- fresh builds

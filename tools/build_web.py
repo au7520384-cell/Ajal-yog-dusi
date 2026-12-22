@@ -72,6 +72,9 @@ if os.path.isdir(out): shutil.rmtree(out)
 os.makedirs(os.path.join(out, "img")); os.makedirs(os.path.join(out, "a"))
 open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(src)
 open(os.path.join(out, ".src"), "w").write(SRC_HASH)
+# Render deploys only a push that changes something in server/ (its Root Directory): a page-only release never reached the site (Dec 22). So the page's hash is written there too, for the committed build web/ only.
+_repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if os.path.realpath(out) == os.path.realpath(os.path.join(_repo, "web")): open(os.path.join(_repo, "server", "page.sha1"), "w").write(SRC_HASH + "\n")
 for n, raw in list(IMGS.items()) + list(AUD.items()): open(os.path.join(out, n), "wb").write(raw)
 HASHES = {n[4:].rsplit(".", 1)[0] for n in IMGS}
 if os.path.isdir(HD_FROM):
