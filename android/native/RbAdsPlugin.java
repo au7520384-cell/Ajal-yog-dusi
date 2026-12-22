@@ -99,6 +99,7 @@ public class RbAdsPlugin extends Plugin {
             if (a == null) { call.resolve(state()); return; }
             UserMessagingPlatform.showPrivacyOptionsForm(a, new com.google.android.ump.ConsentForm.OnConsentFormDismissedListener() {
                 @Override public void onConsentFormDismissed(com.google.android.ump.FormError e) {
+                    usChoice();
                     JSObject o = state();
                     if (e != null) { Log.w(TAG, "privacy form: " + e.getMessage()); o.put("error", e.getMessage()); }
                     call.resolve(o);
@@ -106,6 +107,73 @@ public class RbAdsPlugin extends Plugin {
             });
         } });
     }
+
+    // A US player's "do not sell or share my data" (Google's form): Google's library obeys it by itself, Unity's does not read it, so it is told here
+    private void usChoice() {
+        try {
+            android.content.SharedPreferences p = getContext().getSharedPreferences(getContext().getPackageName() + "_preferences", android.content.Context.MODE_PRIVATE);   // (where the form writes)
+            com.unity3d.ads.UnityAds.setUserOptOut(usOptOut(p.getString("IABGPP_HDR_GppString", ""), p.getString("IABUSPrivacy_String", "")));
+        } catch (Throwable t) { Log.w(TAG, "us choice", t); }
+    }
+
+    // <US_OPT_OUT> (tools/test_us_optout.sh takes this part out and runs it)
+    // The two standard texts of the form: IAB's GPP string (a header with the numbers of the laws in it, then one part per law, all in base64url bits) and the older 4-letter US Privacy string.
+    // TRUE = opted out; FALSE = a US law applies and the player did not opt out; null = no US law (nothing is said). A US part that cannot be read (a newer format) counts as opted out: the careful side.
+    static Boolean usOptOut(String gpp, String usp) {
+        Boolean r = null;
+        if (usp != null && usp.length() == 4 && usp.charAt(2) != '-') r = Character.toUpperCase(usp.charAt(2)) != 'N';
+        if (gpp == null || gpp.isEmpty()) return r;
+        try {
+            String[] part = gpp.split("~");
+            java.util.List<Integer> ids = gppIds(gppBits(part[0]));
+            for (int i = 0; i < ids.size(); i++) {
+                int id = ids.get(i);
+                if (id < 6) continue;   // (2, 5 = Europe, Canada: read by Unity itself)
+                Boolean one = id == 6 ? usOptOut("", part[i + 1]) : Boolean.valueOf(gppOut(id, gppBits(part[i + 1].split("\\.")[0])));
+                if (one != null && (r == null || one)) r = one;
+            }
+            return r;
+        } catch (RuntimeException e) { return Boolean.TRUE; }
+    }
+
+    private static String gppBits(String s) {
+        StringBuilder b = new StringBuilder();
+        for (char c : s.toCharArray()) {
+            int v = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_".indexOf(c);
+            if (v < 0) throw new IllegalArgumentException("gpp");
+            for (int k = 5; k >= 0; k--) b.append((v >> k) & 1);
+        }
+        return b.toString();
+    }
+
+    // the header: type 3, version 1, how many entries, then each entry: 0 + one number, or 1 + a range; a number is in Fibonacci code and counts from the one before it
+    private static java.util.List<Integer> gppIds(String b) {
+        if (Integer.parseInt(b.substring(0, 12), 2) != (3 << 6 | 1)) throw new IllegalArgumentException("gpp header");
+        java.util.List<Integer> ids = new java.util.ArrayList<>();
+        int n = Integer.parseInt(b.substring(12, 24), 2), at = 24, last = 0;
+        for (int i = 0; i < n; i++) {
+            int many = b.charAt(at++) == '1' ? 2 : 1, first = 0;
+            for (int k = 0; k < many; k++) {
+                int end = b.indexOf("11", at), x = 1, y = 2;
+                if (end < 0) throw new IllegalArgumentException("gpp header");
+                for (int p = at; p <= end; p++) { if (b.charAt(p) == '1') last += x; int z = x + y; x = y; y = z; }
+                at = end + 2;
+                if (k == 0) first = last;
+            }
+            for (int id = first; id <= last; id++) ids.add(id);
+        }
+        return ids;
+    }
+
+    // one US law's part: the 2-bit answers "sale", "sharing / targeted ads" (the all-states part 7 has three) stand at its own place; 1 = opted out
+    private static boolean gppOut(int id, String b) {
+        int v = Integer.parseInt(b.substring(0, 6), 2);
+        if (id > 27 || v < 1 || v > (id == 7 ? 2 : 1)) return true;
+        int at = id == 7 ? 18 : id == 11 || id == 18 ? 14 : id >= 24 ? 16 : 12;
+        for (int k = 0; k < (id == 7 ? 3 : 2); k++) if (b.startsWith("01", at + 2 * k)) return true;
+        return b.length() < at + 4;
+    }
+    // </US_OPT_OUT>
 
     // everything runs here: on the main thread, and an error of Google's library never leaves this plugin
     private void ui(final PluginCall call, final Runnable r) {
@@ -177,6 +245,7 @@ public class RbAdsPlugin extends Plugin {
                 call.resolve(state());
                 pump(-1);
             } };
+            usChoice();
             Activity a = act();   // (Unity's adapter wants the activity, not the application)
             MobileAds.initialize(a != null ? a : getContext(), new com.google.android.gms.ads.initialization.OnInitializationCompleteListener() {
                 @Override public void onInitializationComplete(@NonNull com.google.android.gms.ads.initialization.InitializationStatus s) {
