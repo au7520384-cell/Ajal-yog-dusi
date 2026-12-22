@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The "Next-level promotion" (Loop) window and the VIP window on small / turned screens:  node tools/test_vip_loop_fit.js   (QUICK=1: fewer pages and languages; B8_ROOT=<repo copy>)
+// The "Next-level promotion" (Loop) window and the VIP window on small / turned screens:  node tools/test_vip_loop_fit.js   (QUICK=1: fewer pages and languages; PART=1/4 ... 4/4: a quarter of the screens each, to run it in pieces (whole: over 12 min); B8_ROOT=<repo copy>)
 // The owner's two Telegram screenshots (turned page, Russian): (1) the Loop window was bigger than its window - the orange so'm card button of every offer was cut off at the edge;
 // (2) in the VIP window the framed avatar of the "Ramka" (frame) cell was drawn on top of the cell's label ("Shlyapa" with a picture over it).
 // Real server + Chromium, a phone in Telegram (stars only / stars + so'm card button) and a phone / laptop on the web ($ button), the page turned (portrait phone), landscape phones, a laptop:
@@ -11,6 +11,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
 const VPS = [   // [name, width, height, touch]: a touch phone held upright turns the page (the game is landscape)
   ["turned phone 412x764", 412, 764, true], ["phone 915x412", 915, 412, true], ["phone 844x390", 844, 390, true], ["small phone 667x375", 667, 375, true], ["laptop 1280x720", 1280, 720, false], ["narrow desktop 412x764", 412, 764, false],
 ];
+const [PK, PN] = (process.env.PART || "1/1").split("/").map(Number); let unit = 0; const mine = () => unit++ % PN === PK - 1;   // (the 18 Loop screens and the 6 VIP screens are dealt out to the parts in turn)
 const LANGS = QUICK ? ["ru", "de"] : ["ru", "de", "uz", "en", "tr", "ar", "th", "vi"];
 (async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "b8vl-"));
@@ -43,6 +44,7 @@ const LANGS = QUICK ? ["ru", "de"] : ["ru", "de", "uz", "en", "tr", "ar", "th", 
   const MODES = [["tg", "stars", false], ["tg", "stars + so'm", true], ["web", "$", false]];
   for (const [kind, label, som] of MODES) {
     for (const vp of VPS) {
+      if (!mine()) continue;
       const p = await open(kind, vp);
       if (kind === "tg") await p.evaluate(s => { TG_PAY = s ? { cur: "UZS", k: 12700 } : null; }, som);
       for (const lang of LANGS) {
@@ -72,6 +74,7 @@ const LANGS = QUICK ? ["ru", "de"] : ["ru", "de", "uz", "en", "tr", "ar", "th", 
     document.getElementById("modal").classList.remove("on"); return out;
   }, k);
   for (const vp of VPS) {
+    if (!mine()) continue;
     const p = await open("web", vp);
     const pages = await p.evaluate(() => VOP().map((o, k) => [k, !!o.tiers[(vipSel[o.id] | 0) % o.tiers.length].frame]).filter(x => x[1]).map(x => x[0]));
     const use = QUICK ? pages.filter((_, i) => i % 5 === 0) : pages; let frames = 0, cells = 0, bad = [];
