@@ -147,6 +147,17 @@ const tag = id => crypto.createHash("sha256").update("rb8-play:" + id).digest("h
     const tv2 = await A(bob, "/api/play/verify", { sku: "tc_2k", token: T(100) }); ok(tv2.s === 200 && tv2.j.again === true && (await A(bob, "/api/tc")).j.tc === tw0 + 2000, "...the same token pays only once", tv2);
     ok((await A(ann, "/api/play/verify", { sku: "tc_2k", token: T(100) })).s === 403, "...and never another player (403)");
     fake.voidOrder(T(100), 1); await sleep(2600); ok((await A(bob, "/api/tc")).j.tc === tw0 && !(await grants(bob)).some(g => g.kind === "refund"), "a refunded tc_2k: the 2 000 coins are taken back once, nothing is taken from the 💎", [(await A(bob, "/api/tc")).j.tc, tw0]);
+    // ---- a refunded 💵 pack (Dec 22: nothing was taken back, the grant asked for 0 💎): the 💵 go back once, from a page that knows how (it says rf: 1 when it syncs); an app up to 1.7.5 does not get the grant, it waits for the update
+    order(T(110), "cash_50", { account: tag(bob.id) }); const cv1 = await A(bob, "/api/play/verify", { sku: "cash_50", token: T(110) }), cg1 = await grants(bob);
+    ok(cv1.s === 200 && cg1.length === 1 && cg1[0].kind === "purchase" && cg1[0].cash === 50 && !cg1[0].gems, "cash_50 pays 50 💵 (no 💎)", [cv1, cg1]);
+    fake.voidOrder(T(110), 1); await sleep(2600);
+    const sync2 = async (u, more) => (await A(u, "/api/sync", { name: "Bob", ...more })).j.grants || [];
+    const oldApp = [await sync2(bob), await sync2(bob)]; ok(oldApp.every(g => g.length === 0), "...refunded: an old app (no rf) is told nothing yet, however often it syncs", oldApp);
+    const cg2 = await sync2(bob, { rf: 1 }); ok(cg2.length === 1 && cg2[0].kind === "refund" && cg2[0].takeCash === 50 && !cg2[0].take && !cg2[0].cash && !cg2[0].gems, "...the updated app gets one 'refund' grant of the same 50 💵 (nothing in 💎)", cg2);
+    await sleep(2200); ok((await sync2(bob, { rf: 1 })).length === 0 && (await sync2(bob)).length === 0, "...only once (the next checks and syncs add nothing)");
+    order(T(111), "gems_100", { account: tag(bob.id) }); await A(bob, "/api/play/verify", { sku: "gems_100", token: T(111) }); order(T(112), "cash_15", { account: tag(bob.id) }); await A(bob, "/api/play/verify", { sku: "cash_15", token: T(112) }); await grants(bob);
+    fake.voidOrder(T(111), 1); fake.voidOrder(T(112), 1); await sleep(2600);
+    const mix = [await sync2(bob), await sync2(bob, { rf: 1 })]; ok(mix[0].length === 1 && mix[0][0].take === 100 && !mix[0][0].takeCash && mix[1].length === 1 && mix[1][0].takeCash === 20, "a 💎 and a 💵 pack refunded together: the old app gives the 💎 back at once, the 20 💵 wait for the update", mix);
     // ---- the key never leaves the server
     const pub = JSON.stringify([(await A(ann, "/api/play/status")).j, (await A(null, "/api/skus")).j]);
     ok(!/PRIVATE KEY|private_key|royal-test\.iam/.test(pub), "no key material in the public answers");

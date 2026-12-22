@@ -16,7 +16,7 @@ const tag = id => crypto.createHash("sha256").update("rb8-play:" + id).digest("h
   const fake = await startFakePlay(GP);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "b8pui-")), tmp2 = fs.mkdtempSync(path.join(os.tmpdir(), "b8pui2-"));
   const base = { ...process.env, PLAY_API_BASE: `http://localhost:${GP}`, PLAY_OAUTH_URL: `http://localhost:${GP}/token`, PLAY_PACKAGE: fake.PKG }; delete base.PLAY_SERVICE_ACCOUNT;
-  const srv = spawn("node", [path.join(ROOT, "server", "server.js")], { env: { ...base, PORT: String(P), DATA_DIR: tmp, PLAY_SERVICE_ACCOUNT: fake.saJson }, stdio: "ignore" });
+  const srv = spawn("node", [path.join(ROOT, "server", "server.js")], { env: { ...base, PORT: String(P), DATA_DIR: tmp, PLAY_VOID_MS: "1500", PLAY_VOID_FIRST_MS: "500", PLAY_SERVICE_ACCOUNT: fake.saJson }, stdio: "ignore" });
   const srv2 = spawn("node", [path.join(ROOT, "server", "server.js")], { env: { ...base, PORT: String(P2), DATA_DIR: tmp2 }, stdio: "ignore" });   // a server without the Google key
   await sleep(2800);
   const b = await chromium.launch(), errs = [];
@@ -115,6 +115,15 @@ const tag = id => crypto.createHash("sha256").update("rb8-play:" + id).digest("h
     await p.evaluate(() => Net.applyGrant({ kind: "refund", take: 99999 }));
     ok(await gems(p) === 0, "a refund bigger than the balance leaves 0 💎, never a negative number", await gems(p));
     await p.evaluate(k => { profile.gems = k; save(); }, gKeep);
+    // the 💵 pack bought above is refunded by Google for real: the server sees it in Google's list, the next sync takes the same 50 💵 back (Dec 22: before, the pack's 💵 stayed and the player read "−0 💎")
+    { const cash = () => p.evaluate(() => profile.cash || 0), clr = () => p.evaluate(() => { toastQ.length = 0; document.getElementById("toasts").innerHTML = ""; }), k0 = await cash(), tk = [...fake.orders].find(([, r]) => r.productId === "cash_50")[0];
+      fake.voidOrder(tk, 1); await sleep(2600); await clr(); await p.evaluate(() => Net.sync()); await sleep(700);
+      const tt = await toasts(p), pill = await p.evaluate(() => document.body.innerText.includes("undefined") || document.body.innerText.includes("NaN"));
+      ok(await cash() === k0 - 50 && await gems(p) === gKeep && /−50 💵/.test(tt) && /refunded/i.test(tt) && !/💎|diamond/i.test(tt) && !pill, "Google refunded the 50 💵 pack: exactly 50 💵 are taken back, the 💎 stay, the player is told so", [k0, await cash(), gKeep, await gems(p), tt]);
+      await sleep(1800); await p.evaluate(() => Net.sync()); await sleep(500); ok(await cash() === k0 - 50, "...only once", await cash());
+      ok(await p.evaluate(() => JSON.parse(localStorage.getItem("billiard8v2")).cash) === k0 - 50, "...and it is saved (a reload does not bring the 💵 back)");
+      await p.evaluate(() => { profile.cash = 7; Net.applyGrant({ kind: "refund", takeCash: 50, from: "50 Cash" }); }); ok(await cash() === 0 && await gems(p) === gKeep, "a 💵 refund bigger than what is left leaves 0 💵, never a negative number", await cash());
+      await p.evaluate(k => { profile.cash = k; save(); }, k0); }
     // ---- 4b2) the table coins (Dec 22): the wallet window sells tc_2k / tc_4k / tc_10k through Google Play, with Google's prices; the coins are there at once; until Play Console has the products there is only the video
     { const pack = () => p.evaluate(() => [...document.querySelectorAll('#tcW [data-tcw="buy"]')].map(x => ({ sku: x.dataset.sku, t: x.innerText.replace(/\s+/g, " ").trim(), dis: x.disabled })));
       await p.evaluate(() => { for (const k of PLAY_TC) delete playPrice[k]; tcWallet(); }); await sleep(900);

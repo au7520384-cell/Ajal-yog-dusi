@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The 29 new glowing cues (the owner's sheet, Nov 20: "make these for money, the most expensive 3000"):  node tools/test_new_cues.js   (about 2 minutes; NC_SHOTS=<folder> saves screenshots)
-// Checks: 29 cues nc_01..nc_29 with a picture each (thick butt, thin tip; as thick as Bronze ... Opal since Dec 17 (5)), unique names, Premium-page cues sold for 💵 CASH only (the owner: "qog'ozli pul"): 200 .. 3000 💵, the dearest exactly 3000, no 💎 / card price
+// Checks: 29 cues nc_01..nc_29 with a picture each (thick butt, thin tip; as thick as Bronze ... Opal since Dec 17 (5)), unique names (translated: English in English, Dec 22), Premium-page cues sold for 💵 CASH only (the owner: "qog'ozli pul"): 200 .. 3000 💵, the dearest exactly 3000, no 💎 / card price
 // / server SKU, stats follow the price; EVERY older cue keeps its price / stats (compared with the page of commit 0c73ca0, the one just before the new cues) and server/prices.json is unchanged; the Premium page shows a 💵 button with the price;
 // 1 💵 too little buys nothing, exactly enough buys it (💎 untouched) and equips it; it is used in a match (and shown in the in-match cue picker); Try works; no page errors.
 const { chromium } = require("playwright"), { spawn, execSync } = require("child_process"), path = require("path"), fs = require("fs"), os = require("os");
@@ -54,35 +54,46 @@ const shots = process.env.NC_SHOTS; if (shots) fs.mkdirSync(shots, { recursive: 
     { const later = k => /^cue_an_\d$/.test(k), np = Object.keys(prices).filter(k => !later(k));   // (cue_an_*: the Dec 20 animated cues, added later on purpose)
     ok(np.length === Object.keys(oldPrices).length, "…and nothing was added to prices.json (but the later Dec 20 cues)", [np.length, Object.keys(oldPrices).length]); }
 
+    // ---- the names (the owner, Dec 22: "the game is in English but the 29 cues' names come out in Uzbek"): English in English, translated in every other language, never the name of another cue
+    const EN = ["Golden Crown", "Blue Lightning", "Red Dragon", "Lionheart", "Cosmic Storm", "Black Eight", "Turquoise Crystal", "Snow Queen", "Blood Ruby", "King's Crown", "Sapphire Crown", "Violet Diamond", "Emerald Flame", "White Marble", "Honeycomb", "Water Dragon", "Fire Vortex", "Golden Ornament", "Royal Eight", "Mystic Violet", "Green Vortex", "White Eight", "Palace", "Blue Web", "Black Flame", "Violet Gem", "Turquoise Crown", "Ice Palace", "Golden Dragon"];
+    const nm = await p.evaluate(() => { const was = LANG, out = {}; try { for (const l of [...new Set(["uz", "en", "ru", ...Object.keys(XL)])]) { LANG = l; out[l] = CUES.map(c => cueName(c)); } } finally { LANG = was; } return { out, nc: CUES.map((c, i) => c.nc ? i : -1).filter(i => i >= 0), raw: CUES.filter(c => c.nc).map(c => c.name) }; });
+    const inL = l => nm.nc.map(i => nm.out[l][i]), langs = Object.keys(nm.out);
+    ok(inL("en").join("|") === EN.join("|"), "the 29 names are English when the game is in English", inL("en").filter((n, i) => n !== EN[i]));
+    ok(inL("uz").join("|") === nm.raw.join("|"), "...and stay Uzbek when it is in Uzbek");
+    ok(langs.length === 16 && langs.every(l => l === "uz" || inL(l).every((n, i) => n && n !== nm.raw[i])), "no other language shows an Uzbek name (16 languages)", [langs.length, langs.filter(l => l !== "uz" && !inL(l).every((n, i) => n && n !== nm.raw[i]))]);
+    ok(langs.every(l => nm.nc.every(i => nm.out[l].filter(n => n.toLowerCase() === nm.out[l][i].toLowerCase()).length === 1)), "in no language has a new cue the name of another cue", langs.filter(l => !nm.nc.every(i => nm.out[l].filter(n => n.toLowerCase() === nm.out[l][i].toLowerCase()).length === 1)));
+
     // ---- the Premium shop page
     await p.evaluate(() => { go("shop"); cueCat = "premium"; buildShop("cues"); }); await sleep(1500);
     const rows = await p.evaluate(() => [...document.querySelectorAll("#shopBody .cuerow.pcrow")].map(r => ({ n: (r.querySelector(".cuettl b") || {}).textContent || "", t: r.innerText.replace(/\s+/g, " ") })));
-    const names29 = await p.evaluate(() => CUES.filter(c => c.nc).map(c => T(c.name)));   // (some names have a translation: Chaqmoq = Lightning ...)
+    const names29 = await p.evaluate(() => CUES.filter(c => c.nc).map(c => T(c.name)));   // (the names as the player sees them, here in English)
     ok(names29.every(n => rows.some(r => r.n.includes(n))), "the Premium page lists all 29 new cues", names29.filter(n => !rows.some(r => r.n.includes(n))));
     const rowOf = id => rows.find(r => r.n.includes(names29[id - 1]));
+    ok(EN.every(n => rows.some(r => r.n.trim() === n || r.n.includes(n))) && !rows.some(r => nm.raw.some(u => r.n.includes(u))), "the cards of the Premium page carry the English names, none the Uzbek one", rows.filter(r => nm.raw.some(u => r.n.includes(u))).map(r => r.n));
+    const wide = await p.evaluate(() => [...document.querySelectorAll("#shopBody .cuerow.pcrow .cuettl b")].filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== "inline").map(e => e.textContent)); ok(wide.length === 0, "no name is cut on its card", wide);
     ok(rowOf(19) && /\b3\s?000\b/.test(rowOf(19).t) && rowOf(2) && /\b200\b/.test(rowOf(2).t) && !/💎|\$\d/.test(rowOf(19).t + rowOf(2).t), "a card shows its price in 💵 only: nc_19 3 000, nc_02 200 (no 💎, no $)", [rowOf(19), rowOf(2)].map(r => r && r.t.slice(0, 110)));
-    ok(await p.evaluate(() => { const r = [...document.querySelectorAll("#shopBody .cuerow.pcrow")].find(r => (r.querySelector(".cuettl b") || {}).textContent.includes("Qirol Sakkizligi")); return !!r.querySelector('[data-p="cash"] .cash') && !r.querySelector('[data-p="gems"]') && !r.querySelector('[data-p="usd"]'); }), "the card has a 💵 (banknote) button and no 💎 / $ button");
+    ok(await p.evaluate(() => { const r = [...document.querySelectorAll("#shopBody .cuerow.pcrow")].find(r => (r.querySelector(".cuettl b") || {}).textContent.includes("Royal Eight")); return !!r.querySelector('[data-p="cash"] .cash') && !r.querySelector('[data-p="gems"]') && !r.querySelector('[data-p="usd"]'); }), "the card has a 💵 (banknote) button and no 💎 / $ button");
     // scroll to the top one: the card draws its picture
     const shot = async (name, id) => { await p.evaluate(id => { const r = [...document.querySelectorAll("#shopBody .cuerow.pcrow")].find(r => (r.querySelector(".cuettl b") || {}).textContent.includes(id)); if (r) r.scrollIntoView({ block: "center" }); }, id); await sleep(1400); if (shots) await p.screenshot({ path: path.join(shots, name) }); };
     await shot("shop_qirol_sakkizligi.png", names29[18]);
-    const drawn = await p.evaluate(() => { const r = [...document.querySelectorAll("#shopBody .cuerow.pcrow")].find(r => (r.querySelector(".cuettl b") || {}).textContent.includes("Qirol Sakkizligi")); const cv = r && r.querySelector(".cuecvw canvas"); if (!cv) return null; const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++; return { w: cv.width, h: cv.height, opaque: n / (cv.width * cv.height) }; });
+    const drawn = await p.evaluate(() => { const r = [...document.querySelectorAll("#shopBody .cuerow.pcrow")].find(r => (r.querySelector(".cuettl b") || {}).textContent.includes("Royal Eight")); const cv = r && r.querySelector(".cuecvw canvas"); if (!cv) return null; const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++; return { w: cv.width, h: cv.height, opaque: n / (cv.width * cv.height) }; });
     ok(drawn && drawn.opaque > 0.03, "the card draws the cue's picture on its canvas", drawn);
     await shot("shop_oltin_toj.png", names29[0]); await shot("shop_chaqmoq.png", names29[1]);
 
     // ---- buying
     await p.evaluate(() => { profile.cash = 2999; profile.gems = 7; save(); }); await shot("shop_buy.png", names29[10]);
     const btn = id => p.evaluate(id => { const r = [...document.querySelectorAll("#shopBody .cuerow.pcrow")].find(r => (r.querySelector(".cuettl b") || {}).textContent.includes(id)); const b = r && r.querySelector('[data-p="cash"]'); if (!b) return false; b.click(); return true; }, id);
-    ok(await btn("Qirol Sakkizligi"), "the 💵 button exists"); await sleep(600);
+    ok(await btn("Royal Eight"), "the 💵 button exists"); await sleep(600);
     ok(await p.evaluate(() => !profile.cues.includes("nc_19") && profile.cash === 2999 && profile.gems === 7 && !document.querySelector(".dstore")), "1 💵 too little: nothing is bought, nothing is taken", await p.evaluate(() => [profile.cash, profile.gems, profile.cues.includes("nc_19")]));
     await p.evaluate(() => { document.getElementById("modal").classList.remove("on"); profile.cash = 3000; save(); buildShop("cues"); }); await sleep(900);
-    ok(await btn("Qirol Sakkizligi"), "the 💵 button exists (3000 💵 in the wallet)"); await sleep(900);
+    ok(await btn("Royal Eight"), "the 💵 button exists (3000 💵 in the wallet)"); await sleep(900);
     ok(await p.evaluate(() => profile.cues.includes("nc_19") && profile.cash === 0 && profile.gems === 7 && profile.cue === "nc_19"), "bought for exactly 3000 💵: owned, cash 0, 💎 untouched, equipped", await p.evaluate(() => [profile.cash, profile.gems, profile.cues.includes("nc_19"), profile.cue]));
     if (shots) await p.screenshot({ path: path.join(shots, "bought_modal.png") });
     await p.evaluate(() => { document.getElementById("modal").classList.remove("on"); buildShop("cues"); }); await sleep(900);
-    const own = await p.evaluate(() => { const r = [...document.querySelectorAll("#shopBody .cuerow.pcrow")].find(r => (r.querySelector(".cuettl b") || {}).textContent.includes("Qirol Sakkizligi")); return r ? r.innerText.replace(/\s+/g, " ") : null; });
+    const own = await p.evaluate(() => { const r = [...document.querySelectorAll("#shopBody .cuerow.pcrow")].find(r => (r.querySelector(".cuettl b") || {}).textContent.includes("Royal Eight")); return r ? r.innerText.replace(/\s+/g, " ") : null; });
     ok(own && /TANLANGAN|SELECTED|IN USE/i.test(own) && !/\b3\s?000\b/.test(own), "the owned card says it is selected and no longer sells it", own);
     await p.evaluate(() => { cueCat = "owned"; buildShop("cues"); }); await sleep(900);
-    ok(await p.evaluate(() => [...document.querySelectorAll("#shopBody .cuerow")].some(r => r.innerText.includes("Qirol Sakkizligi"))), "the 'Meniki' (owned) tab lists it");
+    ok(await p.evaluate(() => [...document.querySelectorAll("#shopBody .cuerow")].some(r => r.innerText.includes("Royal Eight"))), "the 'Meniki' (owned) tab lists it");
     await p.evaluate(() => { cueCat = "premium"; });
 
     // ---- in a match
@@ -91,7 +102,7 @@ const shots = process.env.NC_SHOTS; if (shots) fs.mkdirSync(shots, { recursive: 
     const draw = await p.evaluate(() => { const cv = document.createElement("canvas"); cv.width = 900; cv.height = 90; const g = cv.getContext("2d"), sv = ctx; ctx = g; try { g.setTransform(1, 0, 0, 1, 20, 45); drawCueStick(g, 800, cueDef("nc_06"), 1); } finally { ctx = sv; } const d = g.getImageData(0, 0, 900, 90).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++; return n; });
     ok(draw > 2000, "drawCueStick paints the illustrated cue", draw);
     let listed = false;   // (the picker opens only while no ball moves: the bot may break first, so try until the table rests)
-    for (let i = 0; i < 40 && !listed; i++) { listed = await p.evaluate(() => { if (!game || game.moving) return false; cuePicker(); const l = document.getElementById("pickList"); return !!l && l.innerText.includes("Qora Sakkizlik"); }); if (!listed) await sleep(700); }
+    for (let i = 0; i < 40 && !listed; i++) { listed = await p.evaluate(() => { if (!game || game.moving) return false; cuePicker(); const l = document.getElementById("pickList"); return !!l && l.innerText.includes("Black Eight"); }); if (!listed) await sleep(700); }
     ok(listed, "the in-match cue picker lists the owned new cue");
     await p.evaluate(() => { document.getElementById("modal").classList.remove("on"); toMenu(); }); await sleep(900);
     // Try (a trial match with a cue that is not owned)

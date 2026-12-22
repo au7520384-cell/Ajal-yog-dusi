@@ -1494,7 +1494,7 @@ const routes = {
     if (/^[a-z]{2}$/.test(String(b.lang || ""))) u.lang = String(b.lang);   // the language of the bot's messages
     if (b.prefs && typeof b.prefs === "object") u.prefs = {allowFriend: b.prefs.allowFriend !== false, showOnline: b.prefs.showOnline !== false, notifyTg: b.prefs.notifyTg !== false, chanName: b.prefs.chanName === true};   // chanName: off unless the player switched it on (their name may appear in the public channel)
     if (u.week !== curWeek()) { u.week = curWeek(); u.weekWon = 0; }
-    const grants = u.grants || []; u.grants = [];
+    const hold = b.rf ? [] : (u.grants || []).filter(g => g.takeCash), grants = (u.grants || []).filter(g => !hold.includes(g)); u.grants = hold;   // a refunded 💵 pack is taken back only by a page that knows how (rf: 1): the app up to 1.7.5 would drop it and say "−0 💎", so it waits here for the update
     markDirty();
     return {me: publicUser(u), tc: tcOf(u), chest: chestOf(u), grants, inbox: u.inbox || [], referredBy: u.referredBy, referrals: u.referrals.length, lastWeek: u.lastWeek || null, gLast: u.gLast || null, bought: u.bought || {}, cheer: u.cheer || {got: {}, sent: 0}, notify: notifyInfo(u), tgOff: !!(u.tg && u.tg.off), pic: picInfo(u)};
   },
@@ -2018,7 +2018,7 @@ async function tgApi(method, body, ms) {   // ms (optional): give up after that 
 }
 const PLAY_KEEP = new Set(["adfree"]);   // Google Play one-time products the player keeps for good (acknowledged, never consumed): "Ad-Free Forever" (the owner, Dec 17: pay once, no more ads for that player)
 const playSkus = () => Object.keys(SKUS).filter(k => (/^(gems|cash)_\d+$/.test(k) && (SKUS[k].gems || SKUS[k].cash) && !SKUS[k].coins && !SKUS[k].legacy) || PLAY_KEEP.has(k) || SKUS[k].tc);   // what Google Play sells: the six 💎 packs, the six 💵 packs, "adfree" and the three table coin packs (tc_2k, tc_4k, tc_10k; the owner, Dec 22) - not the old orders, not the coin packs
-// Google Play refunds: Google lists the purchases it refunded / charged back (purchases.voidedpurchases). The 💎 of such a purchase we delivered are taken back ONCE: a "refund" grant (the app subtracts them, never below 0)
+// Google Play refunds: Google lists the purchases it refunded / charged back (purchases.voidedpurchases). The 💎 / 💵 of such a purchase we delivered are taken back ONCE: a "refund" grant (the app subtracts them, never below 0)
 // and the admin is told in the bot chat. State in db.meta.playvoid: t = the newest voiding time handled, runs / taken / at / err for /api/health. Runs every PLAY_VOID_MS (30 min) and once shortly after the start.
 const PLAY_VOID_WHY = ["boshqa", "pushaymon", "olinmadi", "nosoz", "tasodifiy xarid", "firibgarlik", "firibgarlik", "chargeback", "o'z vaqtida tasdiqlanmagan"];
 let playVoidBusy = false, playVoidErrAt = 0;
@@ -2055,10 +2055,11 @@ async function playVoidSweep() {
           console.log(`google play: refund of ${rec.sku} (${it.orderId}) from ${u.id}: ${back} table coins taken back, reason ${PLAY_VOID_WHY[it.reason] || it.reason}`);
           if (ADMIN_TG && TG_BOT_TOKEN) tgApi("sendMessage", {chat_id: ADMIN_TG, text: `↩️ Google Play pulni qaytardi\n👤 ${String(u.name || "").slice(0, 30)}\n🛒 ${sku.name} (${back} stol tangasi olindi)\n📝 ${PLAY_VOID_WHY[it.reason] || it.reason}\n🧾 ${it.orderId}`}).catch(() => {});
         } else if (u && sku) {
-          grant(u, {kind: "refund", take: sku.gems, from: sku.name});   // (take, not gems: nothing but fulfill() may hand 💎 out)
+          const what = [sku.gems && sku.gems + " 💎", sku.cash && sku.cash + " 💵"].filter(Boolean).join(" ");
+          grant(u, {kind: "refund", take: sku.gems || 0, ...(sku.cash ? {takeCash: sku.cash} : {}), from: sku.name});   // (take / takeCash, not gems / cash: nothing but fulfill() may hand them out; a 💵 one waits for an app that knows it, see /api/sync)
           st.taken = (st.taken | 0) + 1;
-          console.log(`google play: refund of ${rec.sku} (${it.orderId}) from ${u.id}: ${sku.gems} 💎 taken back, reason ${PLAY_VOID_WHY[it.reason] || it.reason}`);
-          if (ADMIN_TG && TG_BOT_TOKEN) tgApi("sendMessage", {chat_id: ADMIN_TG, text: `↩️ Google Play pulni qaytardi\n👤 ${String(u.name || "").slice(0, 30)}\n🛒 ${sku.name} (${sku.gems} 💎 hisobdan olinadi)\n📝 ${PLAY_VOID_WHY[it.reason] || it.reason}\n🧾 ${it.orderId}`}).catch(() => {});
+          console.log(`google play: refund of ${rec.sku} (${it.orderId}) from ${u.id}: ${what} taken back, reason ${PLAY_VOID_WHY[it.reason] || it.reason}`);
+          if (ADMIN_TG && TG_BOT_TOKEN) tgApi("sendMessage", {chat_id: ADMIN_TG, text: `↩️ Google Play pulni qaytardi\n👤 ${String(u.name || "").slice(0, 30)}\n🛒 ${sku.name} (${what} hisobdan olinadi)\n📝 ${PLAY_VOID_WHY[it.reason] || it.reason}\n🧾 ${it.orderId}`}).catch(() => {});
         }
       }
       page = r.next; if (!page) break;

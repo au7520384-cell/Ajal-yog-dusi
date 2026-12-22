@@ -2,7 +2,7 @@
 // The cue on the table, the one in the power bar and the one on the picker button are the SAME cue (the player's equipped one, or the one being tried out), even when the match's own player record holds a stale copy:  node tools/test_cue_same.js
 // (Since Nov 12, f5fcc45, the picker KEY is the owner's mockup picture of two cues: no stick is drawn on it any more, so the key can only be checked not to show ANOTHER cue; table and power bar are checked for the right one.)
 const { chromium } = require("playwright"), { spawn } = require("child_process"), path = require("path"), fs = require("fs"), os = require("os");
-const sleep = ms => new Promise(r => setTimeout(r, ms)), ROOT = path.resolve(__dirname, ".."), P = 8666;
+const sleep = ms => new Promise(r => setTimeout(r, ms)), ROOT = path.resolve(__dirname, ".."), P = +process.env.TPORT || 8666;
 let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; console.log("FAIL:", m, x !== undefined ? JSON.stringify(x).slice(0, 400) : ""); } };
 (async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "b8cs-")), srv = spawn("node", [path.join(ROOT, "server", "server.js")], { env: { ...process.env, PORT: String(P), DATA_DIR: tmp }, stdio: "ignore" }); await sleep(2500);
@@ -14,7 +14,9 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     await p.waitForFunction(() => typeof profile !== "undefined" && document.getElementById("home") && !document.getElementById("boot"), null, { timeout: 120000 }); await sleep(800);
     await p.evaluate(() => { const g = document.getElementById("lsGuest"); if (g) g.click(); }); await sleep(1200);
     const ids = await p.evaluate(() => { const own = CUES.filter(c => c.id !== CUES[1].id && c.id !== CUES[0].id)[3], other = CUES.filter(c => c.id !== own.id && c.id !== CUES[1].id)[7]; profile.cues = [...new Set([...(profile.cues || []), own.id, other.id])]; profile.cue = own.id; return { own: own.id, other: other.id, def: CUES[1].id }; });
-    await p.evaluate(() => { startMatch("ai", CITIES[0], botPlayer(1, 4)); }); await sleep(2500);
+    // who breaks is random. When the bot does, its shot is already under way while the checks below hand the turn to the player, and its own cue is (rightly) on the table: take a match the player breaks
+    let first = "bot"; for (let i = 0; i < 12 && first !== "me"; i++) { await p.evaluate(() => { if (game && !game.demo) toMenu(); startMatch("ai", CITIES[0], botPlayer(1, 4)); }); await sleep(2500); first = await p.evaluate(() => game && !game.demo && !game.players[game.cur].isAI && !game.moving ? "me" : "bot"); }
+    ok(first === "me", "a match in which the player breaks", first);
     await p.evaluate(() => { window.__seen = { table: new Set(), bar: new Set(), btn: new Set() }; const o = window.drawCueStick; window.__o = o; window.drawCueStick = function (g, L, cd, wm) { const k = L === 540 ? "table" : L === 420 ? "bar" : L === 38 ? "btn" : null; if (k) window.__seen[k].add(cd.id); return o.apply(this, arguments); }; });
     const run = async (label, want) => {
       await p.evaluate(() => { for (const k of Object.keys(__seen)) __seen[k].clear(); });
