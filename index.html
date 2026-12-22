@@ -12934,7 +12934,7 @@ else if (st === "failed") { setStat("failed", "Ulanmadi", hasTurn() ? "Tarmoq to
 c.onconnectionstatechange = () => { if (pc !== c) return; ui(); if (c.connectionState === "failed") toast("🎤", T("Ovozli aloqa uzildi"), ""); };
 return c;
 }
-function closePC() { const c = pc; pc = null; queued = []; if (c) { try { c.onicecandidate = c.ontrack = c.oniceconnectionstatechange = c.onconnectionstatechange = null; c.close(); } catch (e) {} } }
+function closePC() { const c = pc; pc = null; queued = []; if (c) { negotiating = false; try { c.onicecandidate = c.ontrack = c.oniceconnectionstatechange = c.onconnectionstatechange = null; c.close(); } catch (e) {} } }
 function retry() {   // the call did not connect: the caller (seat 0) builds a fresh connection and offers again, up to 3 times
 if (!on || !game || !game.net || game.net.seat !== 0 || tries >= 3) return;
 tries++; closePC(); stat = "";
@@ -12942,9 +12942,9 @@ setTimeout(() => { if (on && !pc) negotiate().catch(() => {}); }, 1500);
 }
 async function negotiate() {
 if (!on || !remoteReady || pc || negotiating || !game || !game.net || game.net.seat !== 0) return;
-negotiating = true;   // (one offer at a time: "ready" and the end of enable() can both ask for it in the same moment)
-try { await makePC(); if (!on) return closePC(); const o = await pc.createOffer(); await pc.setLocalDescription(o); offerAt = Date.now(); send("offer", {type: o.type, sdp: o.sdp, f: 1}); }
-catch (e) { closePC(); } finally { negotiating = false; }
+const job = negotiating = {};   // (one offer at a time: "ready" and the end of enable() can both ask for it in the same moment. A browser NEVER answers createOffer / setLocalDescription of a call that is closed meanwhile, so whoever closes the call (closePC) also frees this flag: it stayed on for good and the two never heard each other)
+try { const c = await makePC(); if (!on) return closePC(); const o = await c.createOffer(); await c.setLocalDescription(o); if (pc !== c) return c.close(); offerAt = Date.now(); send("offer", {type: o.type, sdp: o.sdp, f: 1}); }
+catch (e) { if (negotiating === job) closePC(); } finally { if (negotiating === job) negotiating = false; }
 }
 function onSignal(m) { chain = chain.then(() => Promise.race([signal(m), new Promise(r => setTimeout(r, 15000))])).catch(() => {}); return chain; }   // the messages are handled one after another (an offer is answered before the next ice candidate is looked at); one that hangs blocks the others for 15 s at most
 async function signal(m) {
@@ -14928,7 +14928,7 @@ p.el.srcObject = stream; p.el.muted = sm(); p.el.play().catch(() => {});
 const t = tap(stream); if (t) { p.src = t.src; p.an = t.an; p.buf = t.buf; }
 }
 function drop(p) {   // hang up on one player
-p.gen++;
+p.gen++; p.busy = false;   // (busy: a browser never answers createOffer / setLocalDescription of a call that is closed meanwhile, so negotiate() would hold the flag for good and the two would never hear each other)
 if (p.pc) { const pc = p.pc; p.pc = null; try { pc.onicecandidate = pc.ontrack = pc.onconnectionstatechange = null; pc.close(); } catch (e) {} }
 p.q = []; p.bad = 0; p.talk = false;
 if (p.src) { try { p.src.disconnect(); } catch (e) {} } p.src = p.an = p.buf = null;
@@ -14947,9 +14947,10 @@ return pc;
 async function negotiate(p) {   // only the player with the smaller id offers
 if (!active() || !p.ready || !initiator(p.uid) || p.busy || !here(p.uid)) return;
 if (p.pc && !["failed", "closed"].includes(p.pc.connectionState)) return;
-p.busy = true;
-try { if (p.pc) drop(p); const pc = await makePC(p); if (!pc) return; const o = await pc.createOffer(); await pc.setLocalDescription(o); send("offer", p.uid, {type: o.type, sdp: o.sdp}); }
-catch (e) {} finally { p.busy = false; }
+if (p.pc) drop(p);
+const job = p.busy = {};
+try { const pc = await makePC(p); if (!pc) return; const o = await pc.createOffer(); await pc.setLocalDescription(o); if (p.pc === pc) send("offer", p.uid, {type: o.type, sdp: o.sdp}); }
+catch (e) {} finally { if (p.busy === job) p.busy = false; }
 }
 function autoListen() {   // somebody in the room has an open microphone and my speaker is on: I listen too, without a tap (just like in a match)
 if (want || starting || left || !LB || LB.pub || sm() || matchOn()) return;   // (an open lobby is full of strangers: there the room is joined by tapping, as before)
@@ -19630,7 +19631,7 @@ const RV = (() => {
   const initiator = uid => me() < String(uid);
   const sm = () => MicHub.spkOff() || !!window.__B8_MUTE;
   const send = (k, to, d, re) => Net.send({t: typeof TN !== "undefined" && TN.R ? "tvoice" : "bvoice", k, to: to || undefined, d: d || undefined, re: re ? 1 : undefined});
-  const peer = uid => peers[uid] || (peers[uid] = {uid, pc: null, el: null, q: [], ready: false, busy: false, tries: 0});
+  const peer = uid => peers[uid] || (peers[uid] = {uid, pc: null, el: null, q: [], ready: false, busy: false, tries: 0, gen: 0});
   const live = p => !!(p && p.pc && p.pc.connectionState === "connected");
   function prime() {   // inside the player's tap: the audio output is unlocked (iOS / Safari) and one <audio> per possible friend is ready
     try { if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; ctx = new AC(); } if (ctx.state === "suspended") ctx.resume(); } catch (e) { ctx = null; }
@@ -19641,11 +19642,12 @@ const RV = (() => {
     p.el.srcObject = stream; p.el.muted = sm() || (gate && !gate.from(p.uid)); p.el.play().catch(() => {});
   }
   function drop(p) {
+    p.gen++; p.busy = false;   // (busy: see LobbyVoice.drop - an offer that was being made for this call never comes back)
     p.snd = null; if (p.pc) { const pc = p.pc; p.pc = null; try { pc.onicecandidate = pc.ontrack = pc.onconnectionstatechange = null; pc.close(); } catch (e) {} }
     p.q = []; if (p.el) { p.el.srcObject = null; p.el._uid = null; p.el = null; }
   }
   async function makePC(p) {
-    const ice = await Voice.iceServers(); if (!want) return null;
+    const gen = ++p.gen, ice = await Voice.iceServers(); if (p.gen !== gen || !want) return null;
     const pc = new RTCPeerConnection({iceServers: ice}); p.pc = pc;
     if (mic) mic.getTracks().forEach(t => { const sn = pc.addTrack(t, mic); if (t.kind === "audio") p.snd = sn; }); else pc.addTransceiver("audio", {direction: "recvonly"});   // (no microphone: still in the room as a listener)
     if (gate && p.snd && !gate.to(p.uid)) p.snd.replaceTrack(null).catch(() => {});
@@ -19657,9 +19659,10 @@ const RV = (() => {
   async function negotiate(p) {
     if (!want || !p.ready || !initiator(p.uid) || p.busy || !here(p.uid)) return;
     if (p.pc && !["failed", "closed"].includes(p.pc.connectionState)) return;
-    p.busy = true;
-    try { if (p.pc) drop(p); const pc = await makePC(p); if (!pc) return; const o = await pc.createOffer(); await pc.setLocalDescription(o); send("offer", p.uid, {type: o.type, sdp: o.sdp}); }
-    catch (e) {} finally { p.busy = false; }
+    if (p.pc) drop(p);
+    const job = p.busy = {};
+    try { const pc = await makePC(p); if (!pc) return; const o = await pc.createOffer(); await pc.setLocalDescription(o); if (p.pc === pc) send("offer", p.uid, {type: o.type, sdp: o.sdp}); }
+    catch (e) {} finally { if (p.busy === job) p.busy = false; }
   }
   const myState = () => MicHub.muted() || listenOnly;
   function announce() { for (const p of Object.values(peers)) { drop(p); p.tries = 0; } send("hello", null, {m: myState(), r: 1}); paint(); }
@@ -19791,10 +19794,11 @@ const Cast = (() => {
   // -- the player's side: one send-only call per watcher (by its id)
   function pDrop(cid, tell) { const x = P.subs[cid]; if (!x) return; delete P.subs[cid]; closePC(x.pc); if (tell) send("bye", cid); }
   function pDropAll(tell) { for (const k of Object.keys(P.subs)) pDrop(k, tell); }
+  const xEnd = x => { closePC(x.pc); x.pc = null; x.busy = false; };   // (busy: see LobbyVoice.drop)
   async function pOffer(x) {
-    if (x.busy || x.pc) return; x.busy = true;
+    if (x.busy || x.pc) return; const job = x.busy = {};
     try {
-      const ice = await Voice.iceServers(); if (P.subs[x.cid] !== x || !talking()) return;
+      const ice = await Voice.iceServers(); if (x.busy !== job || P.subs[x.cid] !== x || !talking()) return;
       const pc = new RTCPeerConnection({iceServers: ice}); x.pc = pc; x.q = [];
       x.snd = pc.addTransceiver("audio", {direction: "sendonly"}).sender;
       const t = pub() ? track() : null; if (t) await x.snd.replaceTrack(t).catch(() => {});
@@ -19802,20 +19806,20 @@ const Cast = (() => {
       pc.onconnectionstatechange = () => {
         if (x.pc !== pc) return; const st = pc.connectionState;
         if (st === "connected") x.tries = 0;
-        else if (st === "failed" && (x.tries | 0) < 3) { x.tries = (x.tries | 0) + 1; closePC(pc); x.pc = null; setTimeout(() => { if (P.subs[x.cid] === x) pOffer(x); }, 1500); }
+        else if (st === "failed" && (x.tries | 0) < 3) { x.tries = (x.tries | 0) + 1; xEnd(x); setTimeout(() => { if (P.subs[x.cid] === x) pOffer(x); }, 1500); }
       };
-      const o = await pc.createOffer(); await pc.setLocalDescription(o); x.at = Date.now(); send("offer", x.cid, {type: o.type, sdp: o.sdp});
-    } catch (e) { if (x.pc) { closePC(x.pc); x.pc = null; } } finally { x.busy = false; }
+      const o = await pc.createOffer(); await pc.setLocalDescription(o); if (x.pc !== pc) return; x.at = Date.now(); send("offer", x.cid, {type: o.type, sdp: o.sdp});
+    } catch (e) { if (x.busy === job && x.pc) xEnd(x); } finally { if (x.busy === job) x.busy = false; }
   }
   function reconcile() {   // every second and on every message: the calls follow my microphone and (Mafia) the phase
     if (!P.room) return;
     const on = talking(), t = on && pub() ? track() : null;
     for (const x of Object.values(P.subs)) {
-      if (!on) { if (x.pc) { closePC(x.pc); x.pc = null; send("bye", x.cid); } continue; }   // my microphone is off: the watcher's call is closed (a new one starts when I switch it on again)
+      if (!on) { if (x.pc) { xEnd(x); send("bye", x.cid); } continue; }   // my microphone is off: the watcher's call is closed (a new one starts when I switch it on again)
       if (!x.pc) { pOffer(x); continue; }
       if (x.snd && x.snd.track !== t) x.snd.replaceTrack(t).catch(() => {});
       if (t && P.told !== P.room && x.pc.connectionState === "connected") { P.told = P.room; toast("🎧", T("Tomoshabinlar sizni eshitadi"), ""); }   // (once a match: the player knows the watchers hear him)
-      if (x.pc.signalingState === "have-local-offer" && Date.now() - (x.at || 0) > 12000) { closePC(x.pc); x.pc = null; }   // (the answer never came: offered again next time)
+      if (x.pc.signalingState === "have-local-offer" && Date.now() - (x.at || 0) > 12000) xEnd(x);   // (the answer never came: offered again next time)
     }
   }
   async function onSignal(m) {
@@ -19833,7 +19837,7 @@ const Cast = (() => {
       const cid = String(m.from || "").slice(0, 16); if (!cid) return;
       if (m.k === "hello") {   // a watcher asks to hear me (re: the server's answer to my "who" = it was there already)
         const x = P.subs[cid];
-        if (x && x.pc && (["failed", "closed", "disconnected"].includes(x.pc.connectionState) || (!m.re && !(x.pc.signalingState === "have-local-offer" && Date.now() - (x.at || 0) < 12000)))) { closePC(x.pc); x.pc = null; }   // (its own hello = it hears nothing from me: a fresh call)
+        if (x && x.pc && (["failed", "closed", "disconnected"].includes(x.pc.connectionState) || (!m.re && !(x.pc.signalingState === "have-local-offer" && Date.now() - (x.at || 0) < 12000)))) xEnd(x);   // (its own hello = it hears nothing from me: a fresh call)
         P.subs[cid] = x || {cid, pc: null, q: []}; reconcile();
       }
       else if (m.k === "bye") pDrop(cid, false);
