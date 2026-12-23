@@ -1758,3 +1758,25 @@ Y8's mail does not say which requirement. The written ones (docs.y8.com, "Game r
 - **Pictures and films for Y8's Media tab** (docs.y8.com, "Media"; everything is real gameplay of the built Y8 package, opened by `tools/y8_media_lib.js` under Y8's own address):
   `node tools/make_y8_media.js <site> <out.mp4> [table] [cue] [fps]` films one uncut take (a break, then pots found with the game's own physics) frame by frame; 16:9 as it is, `SIZE=960x720 DSF=1` for the 4:3 clip. The break is random: when the log says "no pot from here" or names fewer than two shots, run it again.
   `node tools/make_y8_shots.js <site> <raw dir> bil:<table>:<cue>[:nine] | chess | hockey | ludo | shashka` takes 2560x1440 pictures, `python3 tools/y8_media_pack.py <raw dir> <out dir> <site>` cuts them to Y8's exact sizes and puts the promos together (`tools/y8_media_pack.json` says which picture goes where). The media files themselves are not in the repo; they went to the owner.
+
+## Dec 23 (6): living cues: every premium and VIP cue is alive (module `CLV`)
+
+- **The owner:** after a sample: "yes, do it to all of them: the bats fly in front of the vampire's cue, do the others like that too; the lion is burning, wouldn't it be more interesting if the lion itself moved inside the cue; let each one have its own".
+- **Which:** all 136 picture cues: 82 VIP (`vip_*`, `vh_*`) and 54 premium (the 13 with the owner's card pictures, the 12 `pc_*`, the 29 `nc_*`). The 10 cues of the Horror page were animated before (Dec 20) and are as they were. The pictures themselves, the prices, the powers and the sounds are unchanged.
+- **What each cue does:** its table is `D` in `CLV` (one line a cue):
+  - the creature in the picture itself moves (`w`): a lion nods and opens its jaws, a snake crawls, wings beat, a heart beats, balls and moons turn, eyes look and blink; eyes and gems glow (`e`), orbs pulse (`o`);
+  - its fire, mist, lightning colours flow along the cue (`a`), and flames grow from its edge;
+  - its own things fly round it (`f`): bats, sharks, koi, dragons, skulls, crowns, snowflakes, planets ... about 60 creatures drawn by code (`fly`), some in front of the cue, some behind;
+  - pulled back, the power gathers at the tip; the hit is the cue's own burst at the cue ball (its creature, its things, its fire or smoke), gone in about a second. It replaces the old sparks (`spawnFx`) only where it is shown.
+  - The handle, the metal rings and the ferrule stand still.
+- **Where:** the table (mine and the opponent's), the power bar, the shop (over the owner's card pictures: `CLV.card()`, places in `CA`), "Watch" (rest, pull, hit), the VIP window, the offers, the profile.
+- **How it stays light:**
+  - one hidden WebGL canvas paints one cue at a time, at most 33 times a second, only as big as it is on the screen; the pictures of the last 10 places and 12 cues are kept;
+  - in lists only the cues in sight are painted, at most 4 a tick, none while the list is being scrolled or the app is in the background; the power bar holds still while the balls roll;
+  - a closed window's cue is not painted any more. (The VIP window and "Watch" used to go on drawing behind the game until another window opened; that is stopped as well.)
+  - the still picture and the old sparks stay in Settings -> Graphics -> Low, with "reduce motion", with less than 2 GB of memory, without a real GPU, and when the phone takes the GPU away (it comes alive again by itself);
+  - the guard, as for the VIP frames: if the page is slower than ~52 pictures a second the cue holds for half a second; if the page then gets faster, the cue is the reason: fewer pictures a second, then none for 7 days (`b8_cvl` in the game's `store`).
+- **Measured** (headless Chromium with a GPU that answers at once, so this is the page's own thread only; NOT a real phone): a cue at the table takes 0.1 - 0.3 ms a picture, 0.8 - 1.6 ms with a CPU 4 times slower; the page's scripts work 1 - 3 % more of the time than with the still cue. The GPU's own work could not be measured here; the guard watches it on the phone.
+- **Checks:** `node tools/test_live_cues.js` (29 checks, about a minute). `?vfx=1` in the address lets it run on a computer without a GPU; `CLV.hold = seconds` stops the clock (recordings). All 136 were looked at in pictures and in a film, not on a real phone.
+- `tools/test_tint_resume.js`: its two "4x" checks of the launch VIP window's table fail now and then on a busy computer, on the commit before this one as often as here (4 of 6 runs there, 3 of 6 here): the test looks at the window before its picture has come. Not changed.
+- **Where it reaches:** the website / Telegram at once; the Android app with 1.7.6, Y8 and Playgama with their next build. The page is about 0.12 MB bigger.
