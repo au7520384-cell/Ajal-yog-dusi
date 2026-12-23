@@ -96,7 +96,8 @@ if os.path.isdir(WZ_SRC):
 open(os.path.join(out, "_headers"), "w").write("/img/*\n  Cache-Control: public, max-age=31536000, immutable\n/hd/*\n  Cache-Control: public, max-age=31536000, immutable\n  Access-Control-Allow-Origin: *\n/assets.json\n  Cache-Control: no-store\n  Access-Control-Allow-Origin: *\n/a/*\n  Cache-Control: public, max-age=31536000, immutable\n/index.html\n  Cache-Control: no-cache\n/\n  Cache-Control: no-cache\n/wizard-chess/ok.json\n  Cache-Control: no-store\n")
 # the list of every picture / sound with its size: the page downloads them with a progress bar on the first visit (and only the new ones after an update)
 import json
-files = sorted((n, len(raw)) for n, raw in list(IMGS.items()) + list(AUD.items()))
+# (a long sound - the 8-minute music of the menus, 5.7 MB - is not in the list: it is streamed when it plays, nobody waits for it at the door)
+files = sorted((n, len(raw)) for n, raw in list(IMGS.items()) + list(AUD.items()) if not (n in AUD and len(raw) > 1_000_000))
 hd = sorted((n, os.path.getsize(os.path.join(HD_DIR, n[4:].rsplit(".", 1)[0] + ".webp"))) for n in IMGS if os.path.exists(os.path.join(HD_DIR, n[4:].rsplit(".", 1)[0] + ".webp")))   # [base name, size of its HD copy]
 man = {"v": hashlib.sha1("".join(n for n, _ in files).encode()).hexdigest()[:12], "files": files}
 if hd: man["hd"] = {"v": hashlib.sha1("".join(n + str(sz) for n, sz in hd).encode()).hexdigest()[:12], "files": hd}   # [base name, size of its HD copy]: the HD copy of img/<h>.<ext> is hd/<h>.webp

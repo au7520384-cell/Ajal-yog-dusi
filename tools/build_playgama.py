@@ -353,6 +353,14 @@ def _bare(m):
     IMGS[name] = raw
     return '"' + name + '"'
 src = re.sub(r'"(UklGR[A-Za-z0-9+/=]{300,})"', _bare, src)
+# a long sound (the 8-minute music of the menus, 5.7 MB) is a file of its own, streamed when it plays: inside index.html it doubled the page (7.6 -> 15.2 MB). The short sounds stay in the page.
+def _long(m):
+    raw = base64.b64decode(m.group(1))
+    if os.environ.get("SINGLE") or len(raw) < 1_000_000: return m.group(0)
+    name = "a/" + hashlib.sha1(raw).hexdigest()[:14] + ".mp3"
+    IMGS[name] = raw
+    return name
+src = re.sub(r"data:audio/mpeg;base64,([A-Za-z0-9+/=]+)", _long, src)
 
 # The page's raw HTML is English (the portal's ad network judges the language from it: Y8, Nov 16; tools/portal_html.py); the game puts its Uzbek static labels back when it starts. UZ_HTML=1 keeps the plain page.
 out = sys.argv[1] if len(sys.argv) > 1 else root
@@ -376,9 +384,9 @@ with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as zf:
         p = os.path.join(root, f)
         if os.path.exists(p): zf.write(p, f)
 open(os.path.join(out, "playgama_index.html"), "w", encoding="utf-8").write(src)
-os.makedirs(os.path.join(out, "playgama_site", "img"), exist_ok=True)
+for d in ("img", "a"): os.makedirs(os.path.join(out, "playgama_site", d), exist_ok=True)
 open(os.path.join(out, "playgama_site", "index.html"), "w", encoding="utf-8").write(src)
 for n, raw in IMGS.items(): open(os.path.join(out, "playgama_site", n), "wb").write(raw)
 for n, raw in WZ_FILES.items(): os.makedirs(os.path.dirname(os.path.join(out, "playgama_site", n)), exist_ok=True); open(os.path.join(out, "playgama_site", n), "wb").write(raw)
-print(len(IMGS), "images,", sum(map(len, IMGS.values())), "bytes; index.html", len(src.encode()))
+print(len(IMGS), "images / long sounds,", sum(map(len, IMGS.values())), "bytes; index.html", len(src.encode()))
 print(z, os.path.getsize(z))

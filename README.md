@@ -1720,3 +1720,15 @@ The owner: *"VIP ochkoni ham ol"* (= take the VIP points too).
 - **Measured** (headless Chromium with a GPU that answers at once, so this is the page's own thread only; NOT a real phone): a shop full of 16 living frames 0.4 ms a tick, 2.4 ms with a CPU 6 times slower; a match with two living frames 0.1 - 0.2 ms, 12 times a second, and the same fps with and without them.
 - **Checks:** `node tools/test_vip_frames.js` (about 45 s). `?vfx=1` in the address lets it run on a computer without a GPU; `VFX.hold = seconds` stops the clock (recordings).
 - **Where it reaches:** the website / Telegram at once; the Android app with 1.7.6, Y8 and Playgama with their next build.
+
+### Dec 23 (3): music in the menus (the owner's own 8-minute track)
+
+- **The owner:** first asked for a generated track (vidIQ, 25 credits: not liked, not used), then sent a file: "put this music in, take the rustling sound off its start, this 8-minute music must stay as it is, do not shorten it".
+- **The file:** `MENU_MUSIC` in `index.html` (mp3, mono like the original, 96 kbit/s, 5.7 MB). Cut off: 0 - 5.88 s (a click, rustling, knocks; the music swells in right after them) and the last 1.8 s (silence and one more rustle). The rest, 7 min 54 s, is untouched but for a 0.5 s fade in and a 2.2 s fade out, so that the loop has no jump.
+- **Rights:** the file has no title or author in it and sounds like a recording made with a phone. If the track belongs to somebody else, a store can take the game down for it: ask the owner whose it is before it goes into an AAB, a Y8 zip or a Playgama archive.
+- **Module `Mus`:** heard on the home screen and in the menus, quietly (`VOL` 0.42, on the game's mixer, so the sound key and the volume work on it). It fades out for a match, a board game, Ludo, hockey, the search for an opponent and the result window, and goes on from the same place afterwards. Silent at once for an ad, in the background and when a platform mutes the game; silent during a voice chat. Settings -> "Musiqa" (opt `music`, on by default, 16 languages).
+- **First tap:** a browser and Telegram let a sound start only inside a tap; the Android app may start it by itself (not checked on a phone).
+- **Light:** an `<audio>` element streams it (decoded whole it would take ~90 MB of memory). Nothing is loaded before it may play, and `tools/build_web.py` leaves it out of `assets.json`: nobody waits for it on the first visit. `tools/build_playgama.py` keeps the short sounds inside its page but makes this one a file of its own (`a/<sha1>.mp3`): inside, it doubled the page (7.6 -> 15.2 MB). Not uploaded to Playgama yet: look at its archive check when the next zip goes up.
+- **Checks:** `node tools/test_menu_music.js` (about 1.5 minutes: the file, when it plays and when it is silent, the Settings key, the Playgama and Y8 builds).
+- **A trap:** never change `index.html` while tests run: the server serves `web/` only while `web/.src` matches it, so `test_hd.js` failed until `web/` was rebuilt.
+- **Where it reaches:** the website / Telegram at once; the Android app with 1.7.6 (5.7 MB bigger), Y8 and Playgama with their next build.
