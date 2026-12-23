@@ -1732,3 +1732,15 @@ The owner: *"VIP ochkoni ham ol"* (= take the VIP points too).
 - **Checks:** `node tools/test_menu_music.js` (about 1.5 minutes: the file, when it plays and when it is silent, the Settings key, the Playgama and Y8 builds).
 - **A trap:** never change `index.html` while tests run: the server serves `web/` only while `web/.src` matches it, so `test_hd.js` failed until `web/` was rebuilt.
 - **Where it reaches:** the website / Telegram at once; the Android app with 1.7.6 (5.7 MB bigger), Y8 and Playgama with their next build.
+
+### Dec 23 (4): the 82 VIP cues are as thick as the premium cues
+
+- **The owner:** "make the cues of the VIP page as thick as the premium cues, they have become far too thin".
+- **Why they were thin:** their pictures (`VIP_ART`) have a thinner body (28 px where Bronze ... Rainbow Opal have 36) inside a picture 60 px high, and the shop and the power bar stretch a picture by its height, so a VIP picture was not stretched at all: 34 / 26 / 24 px in the shop at 2 / 30 / 70 % of the length against 53 / 53 / 39.
+- **Now:** 54 / 55 / 41 px (medians); the same on the table and on the power bar. Only the thickness changed: the length, the prices, the powers, the effects and every other cue are as before.
+- **`tools/thick_vip_cues.py`** (`--out DIR` looks, `--apply` writes): made from the HD copies, so nothing got blurred. In each picture the body is found (a straight line for its upper and its lower edge, for the butt and for the shaft) and every column is stretched to the reference; the glow and the flames keep their own size. Moons, lion heads and skulls, squashed flat before, are round again. Two flaws that would show more on a thicker cue are cleaned: black dashes in the glow along the butt, a thin upright line behind the tip. The new HD copies replace the old ones in `web/hd`.
+- **Drawing:** `c.artR = VIP_R`, `c.artC = CUE_CORE` for the VIP cues (`cueArtHH()`), and `vipCueShow()` (the VIP window) draws them at 3.3 instead of 4.6, so that the whole cue fits its canvas.
+- **Checks:** `node tools/test_cue_thick.js` (now with the VIP cues: thickness in the three places, the length, nothing cut in the shop, the VIP window and the VIP list, HD copies). Looked at in headless Chromium, not on a real phone.
+- `tools/test_vip_frames.js` failed now and then without a fault of the page (also on the commit before): it looked 60 ms after the GPU was taken away, and the browser may tell the page a little later on a busy computer. It now looks in the browser's own event. Run it alone: with two other page tests beside it the frames need longer than its 9 s to come alive.
+- `tools/test_vip_loop_fit.js` takes over 12 minutes whole: run `PART=1/4 ... 4/4` (about 4.5 minutes each, two at a time).
+- **Where it reaches:** the website / Telegram at once; the Android app with 1.7.6, Y8 and Playgama with their next build.

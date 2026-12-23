@@ -26,7 +26,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
 
   const one = async () => {
     // A) + B)
-    const p = await open(915, 412, ""); await shop(p); await sleep(1500); const s = await st(p);
+    const p = await open(915, 412, ""); await shop(p); await sleep(1500); await until(p, () => VFX.st < 0 && VFX.on === 0); const s = await st(p);
     ok(s.on === 0 && s.n === 0 && s.cv === 0 && s.hidden === 0, "without a real GPU nothing runs: the plain pictures", s);
     const d = await p.evaluate(() => { const vip = FRAMES.filter(f => f.vip && f.fj), D = VFX.D, bad = []; let ops = 0;
       for (const f of vip) { const x = D[f.id]; if (!x) { bad.push([f.id, "no data"]); continue; } const n = x.o.length + (x.e ? 1 : 0); ops = Math.max(ops, n);
@@ -71,7 +71,8 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     const plain = () => VFX.on === 0 && !document.querySelector(".avfc") && ![...document.querySelectorAll(".avfr")].some(e => e.style.visibility === "hidden"), alive = () => document.querySelectorAll(".avfc").length >= 8;
     await p.evaluate(() => { profile.set = profile.set || {}; window.__g = profile.set.gfx; profile.set.gfx = "low"; }); ok(await until(p, plain, null, 2500), "Settings: Low graphics -> the plain pictures", await st(p)); await p.evaluate(() => { profile.set.gfx = window.__g; }); ok(await until(p, alive), "back to normal: alive again", await st(p));
     await p.evaluate(() => { VFX.lv = 2; }); ok(await until(p, plain, null, 2500), "the guard's last step (the phone got slower): the plain pictures", await st(p)); await p.evaluate(() => { VFX.lv = 0; }); await until(p, alive);
-    const lost = await p.evaluate(async () => { const g = VFX.gl; if (!g) return "no gl"; const x = g.getExtension("WEBGL_lose_context"); if (!x) return "no ext"; x.loseContext(); await new Promise(r => setTimeout(r, 60)); return { plain: !document.querySelector(".avfc") && ![...document.querySelectorAll(".avfr")].some(e => e.style.visibility === "hidden") }; });
+    const lost = await p.evaluate(async () => { const g = VFX.gl; if (!g) return "no gl"; const x = g.getExtension("WEBGL_lose_context"); if (!x) return "no ext"; const told = new Promise(r => { g.canvas.addEventListener("webglcontextlost", () => r(true)); setTimeout(() => r(false), 3000); }); x.loseContext(); if (!(await told)) return "no event";   // (looked at in the browser's own event: it comes 5 - 60 ms after the loss, later on a busy computer)
+      return { plain: !document.querySelector(".avfc") && ![...document.querySelectorAll(".avfr")].some(e => e.style.visibility === "hidden") }; });
     ok(lost && lost.plain, "the phone takes the GPU away: the plain pictures are back at once", lost); ok(await until(p, alive, null, 12000), "and the frames come alive again by themselves", await st(p)); await p.context().close();
     // H) the cost of the page's own thread: the same work with a GPU that answers at once
     const q = await open(915, 412, "?vfx=1", () => { const o = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, a) { if (k !== "webgl") return o.call(this, k, a); o.call(this, "2d"); const f = {}; return new Proxy({}, { get: (t, n) => n === "isContextLost" ? () => false : n === "getExtension" ? () => null : /^get|^create/.test(String(n)) ? () => ({}) : /^[A-Z_0-9]+$/.test(String(n)) ? 1 : (f[n] = f[n] || (() => {})) }); }; });
