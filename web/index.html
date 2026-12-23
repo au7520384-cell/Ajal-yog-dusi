@@ -15945,7 +15945,7 @@ FRAMES.forEach(f => { if (f.id && (FRIMG2[f.id] || FRIMGV[f.id])) { f.fimg = tru
 const CLV = (() => {
 // ---- what lives in each cue. Places are pixels of the 2320 px picture, y from the cue's axis (down = +); they were read off the pictures with a ruler
 // g glow, l its light tone, k what flows in the picture (default g); a = [flow, metal shine, aura, flames outside, mist outside]; w = the parts of the PICTURE that move; e = eyes / gems that glow [x, y, r, speed];
-// o = moons / orbs that breathe [x, y, rx, ry]; f = what flies in front: [creature, its way, how many, size, colour, light]; at = the point an orbit / an emission goes round; s = the part that leaves the cue as a spirit; b = the hit's cloud (1 fire, 2 mist, 3 smoke)
+// o = moons / orbs that breathe [x, y, rx, ry]; f = what flies in front: [creature, its way, how many, size, colour, light]; at = the point an orbit / an emission goes round; s = the part that leaves the cue as a spirit; b = the hit's cloud (1 fire, 2 mist, 3 smoke); r = the big dragon of the owner's video winds round the cue, in this colour (wyrm)
 const N = (x, y, rx, ry, a, sp = 1.5, dir = 1) => [1, x, y, rx, ry, a, sp, dir],   // a head nods, its neck at the back (dir 1: it looks to the tip)
 J = (x, y, rx, ry, a, sp = 1.3) => [2, x, y, rx, ry, a, sp, 0],          // jaws open and the head lunges
 S = (x, y, rx, ry, a, sp = 2.4, k = .022) => [3, x, y, rx, ry, a, sp, k],// a body swims / waves
@@ -16038,15 +16038,15 @@ vh_54: {g: "#48b8ff", l: "#ffffff", a: [.9, .2, 1, 0, .8], w: [N(1880, 4, 130, 4
 vh_55: {g: "#28d0d0", l: "#e0fffa", a: [.9, 0, .95, 0, .9], w: [S(1080, -4, 150, 66, 7, 1.5, .012), S(1300, -4, 150, 66, 7, 1.5, .012), S(1510, -4, 110, 66, 7, 1.5, .012), S(1760, 0, 200, 40, 6, 1.6, .02)], f: [["ship", "fly", 4, 43, "#28a8a8", "#e0fffa"], ["bubble", "rise", 10, 13], ["ember", "rise", 7]], s: [1105, -6, 80, 56], b: 3},
 vh_56: {g: "#28a0ff", l: "#d8f4ff", a: [.35, .3, 1, 0, .5], w: [S(960, 0, 200, 66, 12, 1.7, .021), S(1280, -2, 170, 66, 12, 1.7, .023), S(1580, 2, 190, 52, 10, 1.7, .022), X(1900, 0, 130, 36, 18, 1.6)], f: [["jelly", "hover", 5, 34, "#38a0ff", "#e0f8ff"], ["fish", "helix", 4, 25, "#2878e0", "#d8f4ff"], ["bubble", "rise", 8, 13]], b: 3},
 vh_57: {g: "#ffb020", l: "#fff6c8", x: [[925, -75, 1030, -41], [1030, -75, 1092, -51], [1092, -75, 1762, -32]], a: [.7, .3, 1, 0, .4], w: [Y(843, 4, 120, 62, 9, 1.4, -1), Y(1310, 24, 46, 24, 7, 1.8, -1), Y(1648, 25, 46, 24, 7, 1.6, -1), Y(1945, 16, 40, 24, 7, 1.9, -1), H(1060, -38, 34, 18, 5, 1.6), H(1895, -20, 34, 18, 5, 1.8)], e: [[822, 2, 26, 3.6], [866, 2, 26, 4], [1060, -39, 15, 3.1], [1310, 27, 17, 3.7], [1648, 27, 17, 3.3], [1895, -22, 14, 4]], f: [["lantern", "hover", 5, 34], ["firefly", "hover2", 10, 9, "#ffd040", "#fffbe0"]], b: 1},
-vh_58: {g: "#ff5010", l: "#ffd880", x: [[900, -75, 1275, -43]], a: [1, .4, 1, 1, 0], w: [N(1110, 0, 85, 54, .13, 1.5), S(850, 0, 160, 50, 5, 2.6, .03)], e: [[1128, 14, 10, 2.8]], f: [["dragon", "helix", 3, 44, "#e03a10", "#ffd070"], ["flame", "rise", 8, 22], ["ember", "rise", 13]], s: [1105, 0, 66, 46], b: 1},
+vh_58: {r: "gold", g: "#ff5010", l: "#ffd880", x: [[900, -75, 1275, -43]], a: [1, .4, 1, 1, 0], w: [N(1110, 0, 85, 54, .13, 1.5), S(850, 0, 160, 50, 5, 2.6, .03)], e: [[1128, 14, 10, 2.8]], f: [["dragon", "helix", 3, 44, "#e03a10", "#ffd070"], ["flame", "rise", 8, 22], ["ember", "rise", 13]], s: [1105, 0, 66, 46], b: 1},
 vh_59: {g: "#ff2a2a", l: "#ffffff", a: [.8, 1, .9, 0, .6], w: [N(985, 0, 100, 74, .17, 2, -1), N(1100, -2, 70, 62, .17, 2, -1)], e: [[1030, -44, 13, 2, "#ffffff"], [1118, -34, 10, 2.4, "#ffffff"]], f: [["axe", "fly", 6, 38, "#ff3a30", "#ffffff"], ["shard", "rise", 6, 13, "#b8b0c0", "#ffffff"], ["ember", "rise", 8]], b: 1},
 vh_60: {g: "#c040ff", l: "#ffe8c0", x: [[1056, -75, 1140, -47]], a: [1, .7, 1, 0, .7], w: [H(1050, 6, 150, 72, 8, 1.3), S(1480, 0, 230, 46, 7, 1.9, .018)], e: [[1020, 19, 10, 2.4], [1090, 21, 10, 2.4], [1050, -8, 10, 2]], f: [["mask", "helix", 5, 34, "#d8a020", "#fff0c0"], ["butterfly", "hover", 3, 25, "#a030e0", "#ffd8ff"], ["star", "twinkle", 7, 16]], s: [1050, 4, 112, 58], b: 2},
 vh_61: {g: "#30e060", l: "#e0ffd8", x: [[890, -75, 950, -52]], a: [.9, 0, 1, 0, .95], w: [Y(947, -8, 26, 30, 11, 1.8, -1), N(1320, 10, 80, 42, .11, 1.6, 0), T(1320, 28, 34, 14, 5)], e: [[1303, 12, 8, 2.6], [1338, 12, 8, 2.6]], f: [["bird", "helix", 4, 36, "#1a5a30", "#a8ffb8"], ["ghost", "rise", 5, 24, "#58d878", "#e8ffe8"], ["ember", "rise", 9]], b: 2},
 vh_62: {g: "#3a98ff", l: "#e8f8ff", x: [[1685, -75, 1850, -30]], a: [1, 0, 1, 0, .7], w: [N(890, -8, 130, 62, .07, 1.2), S(1250, 0, 280, 46, 9, 1.8, .018), L(1677, 8, 54, 25, 8, .22, .5)], e: [[897, -17, 8, 2], [1677, 8, 19, 2.2]], f: [["drop", "drip", 14, 16, "#3a98ff", "#f0fbff"], ["butterfly", "hover", 4, 28, "#2a70e0", "#d0ecff"]], s: [890, -6, 110, 56], b: 3},
 vh_63: {g: "#d038ff", l: "#ffd8ff", a: [.9, 0, 1, 0, .85], w: [H(1000, -4, 150, 68, 7, 1.1), Y(795, -4, 70, 54, 7, 1), G(1315, -5, 90, 34, .35, .6)], o: [[1315, -5, 90, 34, 1]], e: [[1045, 6, 8, 2.4]], f: [["eye", "helix", 4, 33, "#c030ff", "#ffd0ff"], ["moth", "fly", 4, 31, "#8a18b8", "#ffc8ff"]], b: 2},
 
-olov: {g: "#ff5a10", l: "#ffe08a", a: [1, .7, .9, .9, 0], w: [], e: [[985, 8, 18, 3], [1440, 8, 18, 3.4]], f: [["phoenix", "helix", 3, 42, "#ff5a10", "#ffe890"], ["ember", "rise", 16]], b: 1},
-ajdar: {g: "#ffa820", l: "#fff0a8", k: "#ff2a14", a: [.6, .8, .8, .5, 0], w: [N(745, -4, 160, 72, .095, 1.5, -1), J(700, 20, 74, 38, 11, 1.15), S(1040, 0, 200, 56, 6, 2, .024)], e: [[740, -29, 8, 2.8, "#ff3a20"]], f: [["dragon", "fly", 3, 52, "#e0280c", "#fff0a0"], ["ember", "rise", 11]], s: [755, -4, 125, 56], b: 1},
+olov: {r: "gold", g: "#ff5a10", l: "#ffe08a", a: [1, .7, .9, .9, 0], w: [], e: [[985, 8, 18, 3], [1440, 8, 18, 3.4]], f: [["phoenix", "helix", 3, 42, "#ff5a10", "#ffe890"], ["ember", "rise", 16]], b: 1},
+ajdar: {r: "gold", g: "#ffa820", l: "#fff0a8", k: "#ff2a14", a: [.6, .8, .8, .5, 0], w: [N(745, -4, 160, 72, .095, 1.5, -1), J(700, 20, 74, 38, 11, 1.15), S(1040, 0, 200, 56, 6, 2, .024)], e: [[740, -29, 8, 2.8, "#ff3a20"]], f: [["dragon", "fly", 3, 52, "#e0280c", "#fff0a0"], ["ember", "rise", 11]], s: [755, -4, 125, 56], b: 1},
 galaktika: {g: "#a848ff", l: "#e8e0ff", a: [.8, .8, 1, 0, .25], w: [G(892, -4, 88, 43, .7, .8)], o: [[892, -4, 88, 43]], at: [892, -4, 104], f: [["planet", "orbit", 3, 25, "#48b0ff", "#e8f8ff"], ["comet", "dart", 3, 38, "#c060ff", "#ffe8ff"], ["star", "twinkle", 11, 18]], b: 3},
 afsona: {g: "#3a88ff", l: "#fff0b8", a: [.5, 1, .9, 0, 0], w: [B(920, 1, 110, 56, .09, 1.8)], e: [[920, 1, 30, 2.2], [455, 1, 13, 2.4], [1368, 1, 14, 2.7], [1897, 0, 10, 2.5]], f: [["phoenix", "fly", 2, 46, "#3a88ff", "#ffe9a0"], ["gem", "helix", 5, 24, "#3a88ff", "#d8ecff"], ["star", "twinkle", 8, 18, "#ffd24d", "#fffbe0"]], b: 0},
 s4: {g: "#3a80ff", l: "#e0eeff", a: [.5, 1, .8, 0, 0], w: [B(1170, 3, 76, 46, .12, 2)], e: [[715, 3, 14, 2.4], [890, 3, 11, 2.7], [1048, 3, 12, 2.2], [1170, 3, 24, 2], [1385, 3, 14, 2.5]], f: [["gem", "helix", 7, 27], ["star", "twinkle", 10, 18]], b: 0},
@@ -16074,7 +16074,7 @@ pc_opl: {g: "#f0b8ff", l: "#ffffff", k: "#ff66cc", a: [0, 1, .6, 0, 0, 1], e: [[
 
 nc_01: {g: "#ffc030", l: "#fff4c0", a: [.25, 1, .7, 0, 0], w: [H(1522, 0, 66, 44, 4, 1.6)], e: [[1200, 2, 14, 2.2], [1370, 2, 13, 2.6], [1026, 0, 12, 2.4], [1520, 0, 9, 2]], f: [["crown", "helix", 4, 29], ["coin", "hover", 4, 19], ["star", "twinkle", 6, 16]], b: 0},
 nc_02: {g: "#2a90ff", l: "#e0f8ff", a: [1, .4, 1, 0, .25], w: [], f: [["arc", "arc", 6], ["bird", "fly", 2, 38, "#2a80ff", "#e8fbff"], ["ember", "rise", 9]], b: 3},
-nc_03: {g: "#ff2a20", l: "#ffc8a0", a: [.9, .4, .9, .6, 0], w: [N(1490, -6, 110, 52, .10, 1.6), S(1250, 0, 210, 48, 7, 2, .024), S(850, 0, 230, 48, 7, 2, .024)], e: [[1482, -14, 7, 2.8, "#ffe040"]], f: [["dragon", "helix", 4, 44, "#e01a18", "#ffc0a0"], ["ember", "rise", 13]], b: 1},
+nc_03: {r: "red", g: "#ff2a20", l: "#ffc8a0", a: [.9, .4, .9, .6, 0], w: [N(1490, -6, 110, 52, .10, 1.6), S(1250, 0, 210, 48, 7, 2, .024), S(850, 0, 230, 48, 7, 2, .024)], e: [[1482, -14, 7, 2.8, "#ffe040"]], f: [["dragon", "helix", 4, 44, "#e01a18", "#ffc0a0"], ["ember", "rise", 13]], b: 1},
 nc_04: {g: "#ffb428", l: "#fff4c0", a: [.35, 1, .8, .3, 0], w: [N(1500, 0, 130, 58, .09, 1.5), J(1450, 0, 60, 34, 5, 1.2), S(1200, 0, 220, 46, 5, 1.8, .02)], e: [[1524, -14, 6, 2.6], [1524, 14, 6, 2.6]], f: [["paw", "walk", 14, 18], ["flame", "helix", 5, 22], ["ember", "rise", 9]], s: [1500, 0, 100, 48], b: 1},
 nc_05: {g: "#b848ff", l: "#ffe0ff", a: [1, .4, 1, 0, .3], w: [V(640, 0, 160, 44, .5, 1), V(1150, 0, 160, 42, .5, 1.3)], f: [["planet", "helix", 4, 28, "#ff6ad0", "#ffe8f8"], ["comet", "dart", 3, 38, "#8a5aff", "#f0e8ff"], ["star", "twinkle", 10, 17]], b: 3},
 nc_06: {g: "#aab4e0", l: "#ffffff", a: [0, 1, .7, 0, 0], w: [G(1527, 0, 84, 33, .7, 1)], e: [[1180, -10, 10, 2.2]], f: [["ball8", "helix", 5, 25, "#5a6080", "#ffffff"], ["star", "twinkle", 8, 16]], b: 0},
@@ -16087,7 +16087,7 @@ nc_12: {g: "#c048ff", l: "#ffe0ff", a: [.7, .8, .9, 0, .1], w: [B(967, 0, 100, 3
 nc_13: {g: "#70ff30", l: "#f4ffc8", a: [1, .3, 1, .9, 0], w: [], f: [["flame", "helix", 6, 25], ["firefly", "hover2", 9, 9], ["ember", "rise", 10]], b: 1},
 nc_14: {g: "#ffc850", l: "#ffffff", a: [0, .4, .55, 0, 0], w: [R(1491, 0, 50, 34, 1.3, .16)], e: [[1491, 0, 18, 2.2], [484, 2, 10, 2.6], [832, 2, 10, 2.4]], f: [["bird", "fly", 3, 35, "#d8dcec", "#ffffff"], ["petal", "fall", 8, 16, "#ffe8b0", "#ffffff"]], b: 0},
 nc_15: {g: "#ffb420", l: "#fff4c0", a: [.2, .9, .7, 0, 0], w: [], e: [[430, 0, 10, 2.2], [700, 0, 10, 2.6], [960, 0, 10, 2.4], [1230, 0, 10, 2.8]], f: [["bee", "hover", 6, 24, "#ffb414", "#fffbe0"], ["drop", "drip", 7, 14, "#ffa010", "#fff0a0"], ["hex", "rise", 4, 14]], b: 0},
-nc_16: {g: "#20a8ff", l: "#d8fbff", a: [.9, .4, 1, 0, .35], w: [N(1510, 6, 115, 50, .10, 1.6), S(1260, 0, 210, 48, 8, 2, .024), S(850, 0, 230, 48, 8, 2, .024)], e: [[1492, 12, 7, 2.6]], f: [["dragon", "fly", 4, 45, "#1a90f0", "#d8fbff"], ["bubble", "rise", 11, 13], ["drop", "rise", 6, 12]], b: 3},
+nc_16: {r: "blue", g: "#20a8ff", l: "#d8fbff", a: [.9, .4, 1, 0, .35], w: [N(1510, 6, 115, 50, .10, 1.6), S(1260, 0, 210, 48, 8, 2, .024), S(850, 0, 230, 48, 8, 2, .024)], e: [[1492, 12, 7, 2.6]], f: [["dragon", "fly", 4, 45, "#1a90f0", "#d8fbff"], ["bubble", "rise", 11, 13], ["drop", "rise", 6, 12]], b: 3},
 nc_17: {g: "#ff4a14", l: "#ffd880", a: [1, .3, 1, 1, 0], w: [V(980, 0, 170, 44, .5, 1.2)], e: [[985, -2, 16, 3]], f: [["flame", "vortex", 10, 22], ["ember", "rise", 15]], b: 1},
 nc_18: {g: "#ffb828", l: "#fff0b8", a: [.2, 1, .7, 0, 0], w: [], e: [[800, 0, 11, 2.2], [1140, 0, 13, 2.6]], f: [["feather", "helix", 6, 27, "#e09818", "#fff4c0"], ["leaf", "fall", 5, 18, "#e0a020", "#fff4c0"]], b: 0},
 nc_19: {g: "#3080ff", l: "#e8f4ff", a: [.7, .9, .9, 0, 0], w: [G(1530, 0, 82, 33, .7, 1), H(1680, 0, 70, 46, 4, 1.6)], e: [[1665, 0, 9, 2.2], [691, 0, 12, 2.5]], f: [["ball8", "helix", 4, 26, "#ffc030", "#fff4c0"], ["crown", "hover", 3, 27, "#ffc030", "#fff4c0"], ["star", "twinkle", 8, 17]], b: 0},
@@ -16100,7 +16100,7 @@ nc_25: {g: "#ff2824", l: "#ffc0a0", a: [1, .5, .9, .8, 0], w: [], f: [["bird", "
 nc_26: {g: "#8a50ff", l: "#f0e8ff", a: [.9, .5, 1, 0, .2], w: [B(1491, 0, 66, 34, .12, 2.4)], e: [[1491, 0, 20, 2.4]], f: [["gem", "helix", 5, 26, "#8a48ff", "#f0e8ff"], ["moth", "hover", 3, 25, "#9a50ff", "#f4ecff"], ["star", "twinkle", 6, 15]], b: 0},
 nc_27: {g: "#20c0c8", l: "#e0fffa", a: [.7, .9, .8, 0, .1], w: [B(1180, 0, 70, 36, .10, 2), H(1522, 0, 66, 44, 4, 1.6)], e: [[1180, 0, 16, 2.2, "#ffc040"], [1520, 0, 9, 2.4]], f: [["dragonfly", "fly", 4, 34, "#20b0b8", "#e0fffa"], ["crown", "helix", 3, 27, "#ffc030", "#fff4c0"]], b: 0},
 nc_28: {g: "#58b8ff", l: "#ffffff", a: [.7, .45, .8, 0, .4], w: [], e: [[1491, 0, 15, 2.2]], f: [["bird", "helix", 3, 38, "#90ccff", "#ffffff"], ["flake", "fall", 12, 15, "#90d0ff", "#ffffff"], ["shard", "hover", 3, 17, "#80c8ff", "#ffffff"]], b: 3},
-nc_29: {g: "#ffb020", l: "#fff4b8", a: [.3, 1, .8, .35, 0], w: [N(1555, -2, 110, 50, .10, 1.6), S(1280, 0, 220, 48, 7, 1.9, .023), S(850, 0, 240, 48, 7, 1.9, .023)], e: [[1552, -8, 7, 2.8, "#ff4020"]], f: [["dragon", "vortex", 4, 45, "#e8a018", "#fff8c0"], ["coin", "fall", 6, 18], ["star", "twinkle", 6, 16]], b: 1}
+nc_29: {r: "gold", g: "#ffb020", l: "#fff4b8", a: [.3, 1, .8, .35, 0], w: [N(1555, -2, 110, 50, .10, 1.6), S(1280, 0, 220, 48, 7, 1.9, .023), S(850, 0, 240, 48, 7, 1.9, .023)], e: [[1552, -8, 7, 2.8, "#ff4020"]], f: [["dragon", "vortex", 4, 45, "#e8a018", "#fff8c0"], ["coin", "fall", 6, 18], ["star", "twinkle", 6, 16]], b: 1}
 };
 // ---- the things that fly round the cues: painted once into a strip (its wing beat = n pictures), then only copied. Every painter works in a box of -1 .. 1 and looks to +x (the cue's tip); p = 0 .. 1 is the beat, c the colour, l the light one, d the dark one
 const TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos, abs = Math.abs;
@@ -16259,7 +16259,7 @@ function start() {
   glc = document.createElement("canvas"); glc.width = glc.height = 2; gl = glc.getContext("webgl", {alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power", failIfMajorPerformanceCaveat: !SOFT});
   if (gl && !SOFT) { let r = ""; try { const x = gl.getExtension("WEBGL_debug_renderer_info"); r = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch (e) {} if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(r)) gl = null; }
   if (!gl) { if (born) again = performance.now() + 20000; else st = -1; return; }   // (no real GPU: the pictures stand still; it had one before: the browser holds it back for a while, asked again later)
-  const G = gl; glc.addEventListener("webglcontextlost", () => { if (gl !== G) return; const t = performance.now(); gl = null; TX.clear(); SL.clear(); st = 0; if (t - born > 60000) tries = 0; again = t + Math.min(30000, 250 << Math.min(7, tries++)); });   // (Android takes the GPU away from an app in the background: the still pictures are back at once, the next look starts again, however often it happens; lost again and again within a minute: a longer and longer wait, at most half a minute)
+  const G = gl; glc.addEventListener("webglcontextlost", () => { if (gl !== G) return; const t = performance.now(); gl = null; TX.clear(); SL.clear(); st = 0; wg = null; if (t - born > 60000) tries = 0; again = t + Math.min(30000, 250 << Math.min(7, tries++)); });   // (Android takes the GPU away from an app in the background: the still pictures are back at once, the next look starts again, however often it happens; lost again and again within a minute: a longer and longer wait, at most half a minute)
   const mk = (ty, s) => { const x = gl.createShader(ty); gl.shaderSource(x, s); gl.compileShader(x); return x; }, link = f => { const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, VS)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, f)); gl.bindAttribLocation(p, 0, "a"); gl.linkProgram(p); return p; };
   fr = gl.getExtension("KHR_parallel_shader_compile"); pr = link(FS); pb = link(BS); st = 1; q0 = ld = born = performance.now();
 }
@@ -16268,7 +16268,7 @@ function ready() {
   if (fr && performance.now() - q0 < 4000 && !(gl.getProgramParameter(pr, fr.COMPLETION_STATUS_KHR) && gl.getProgramParameter(pb, fr.COMPLETION_STATUS_KHR))) return;
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS) || !gl.getProgramParameter(pb, gl.LINK_STATUS)) { if (gl.isContextLost()) return; err = gl.getShaderInfoLog(gl.getAttachedShaders(pr)[1]) + "|" + gl.getShaderInfoLog(gl.getAttachedShaders(pb)[1]); st = -1; return; }
   u = {}; ub = {}; for (const k of ["T", "N", "G", "t", "q", "lb", "vy", "nw", "ne", "no", "key", "gc", "lc", "ex", "am", "A", "B", "E", "EC", "O", "rg"]) u[k] = gl.getUniformLocation(pr, k); for (const k of ["N", "a", "K", "sd", "gc", "lc", "rg"]) ub[k] = gl.getUniformLocation(pb, k);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   const n = 128, f = new Float32Array(n * n), la = [16, 32, 64].map((m, o) => { const a = new Float32Array(m * m); for (let i = 0; i < a.length; i++) a[i] = rnd(i * 1.37 + o * 911 + 3); return a; }), sm = x => x * x * (3 - 2 * x);   // the noise of the fire and the mist: a 128 px tile, three octaves
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let s = 0; [16, 32, 64].forEach((m, o) => { const fx = x * m / n, fy = y * m / n, ix = fx | 0, iy = fy | 0, a = sm(fx - ix), b = sm(fy - iy), W = la[o], X = (ix + 1) % m, Y = (iy + 1) % m; s += [.62, .28, .1][o] * ((W[iy * m + ix] * (1 - a) + W[iy * m + X] * a) * (1 - b) + (W[Y * m + ix] * (1 - a) + W[Y * m + X] * a) * b); }); f[y * n + x] = s; }
   const so = Array.from(f).sort((a, b) => a - b), lo = so[n * n * .012 | 0], hi = so[n * n * .988 | 0], g = new Uint8Array(n * n); for (let i = 0; i < n * n; i++) g[i] = clp((f[i] - lo) / (hi - lo)) * 255;
@@ -16313,16 +16313,76 @@ function pose(w, t) {
     default: return [a * Math.sin(t * sp), t * 4 % TAU, z];
   }
 }
+// ---- the golden dragon of the owner's video (Dec 23) winds round the six dragon cues (D: r = its colour). Its head, paws, tail and a piece of its body are cut out of that video (tools/make_wyrm.py -> WYRM_ART, 512 x 256);
+// the body is a ribbon along a coil round the cue: what is behind the cue is painted before the cue's picture, what is in front after it, all in the same hidden canvas, so that it costs one more small draw call and no picture more.
+const WYRM_ART = "img/df64b79bf3aa75.webp";
+let qb = null, wg = null, wim = null; const WV = new Float32Array(6 * 6 * 460);
+const WVS = `attribute vec4 a;attribute vec2 b;varying vec4 v;uniform vec4 rg;uniform vec2 of;void main(){v=vec4(a.zw/vec2(512.,256.),b);vec2 p=(a.xy+of-rg.xy)/rg.zw;gl_Position=vec4(p.x*2.-1.,1.-p.y*2.,0.,1.);}`,
+WFS = `precision mediump float;varying vec4 v;uniform sampler2D T;uniform float sh;uniform vec3 c0,c1,c2;uniform float k;void main(){if(sh>0.){gl_FragColor=vec4(0.,0.,0.,texture2D(T,v.xy,1.5).a*sh*v.w*v.w);return;}vec4 c=texture2D(T,v.xy,-.6);vec3 u=c.rgb/max(c.a,.02);
+float l=dot(u,vec3(.40,.45,.15));vec3 r=mix(c0,c1,smoothstep(.05,.55,l));r=mix(r,c2,smoothstep(.55,.98,l));u=mix(u,r,k);gl_FragColor=vec4(u*c.a*v.z,c.a)*v.w;}`;
+const WC = {gold: [[0, 0, 0], [0, 0, 0], [0, 0, 0], 0], red: [[.10, 0, .01], [.86, .09, .06], [1, .86, .62], .86], blue: [[0, .04, .14], [.06, .46, .92], [.86, .99, 1], .88]};
+function wyReady() {
+  if (wg) return wg.ok ? wg : null; if (!wim) { wim = new Image(); wim.onerror = () => { setTimeout(() => { wim = null; }, 5000); }; wim.src = WYRM_ART; } if (!wim.complete || !wim.naturalWidth) return null;
+  const mk = (ty, s) => { const x = gl.createShader(ty); gl.shaderSource(x, s); gl.compileShader(x); return x; }, p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, WVS)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, WFS)); gl.bindAttribLocation(p, 0, "a"); gl.bindAttribLocation(p, 1, "b"); gl.linkProgram(p);
+  wg = {p, ok: false}; if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { if (gl.isContextLost()) wg = null; else err = "wyrm " + gl.getProgramInfoLog(p); return null; }   // (without it the cue lives as before)
+  wg.u = {}; for (const k of ["rg", "of", "T", "sh", "c0", "c1", "c2", "k"]) wg.u[k] = gl.getUniformLocation(p, k); wg.b = gl.createBuffer(); wg.t = gl.createTexture(); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, wg.t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, wim); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.activeTexture(gl.TEXTURE0); wg.ok = true; ld = performance.now(); return wg;
+}
+const WN = 104 /* the pieces of the body */, wx = new Float32Array(WN + 1), wy = new Float32Array(WN + 1), wz = new Float32Array(WN + 1), wr = new Float32Array(WN + 1), wu = new Float32Array(WN + 1), wf = new Float32Array(WN + 1), nx = new Float32Array(WN + 1), ny = new Float32Array(WN + 1);
+// where the dragon is at the time t: fills WV with its triangles (the back part first, then the front part). hy: how much the cue's picture is stretched across, V: how far from the axis is seen, hb: half the cue
+function wyrm(d, t, hy, V, hb) {
+  if (!wyReady()) return null; const r0 = clp(hb * .74, 20, V * .185), R0 = Math.min(hb + r0 * 1.08, V - r0 * 2.05), om = TAU / (R0 * 4.9), hx = 1880 + 80 * Math.sin(t * .41), Om = 1.15, LB = WN - 18;
+  let x = hx, U = 0, s = 0, n = 0; const P = (px, py, tu, tv, b, o) => { WV[n++] = px; WV[n++] = py / hy; WV[n++] = tu; WV[n++] = tv; WV[n++] = b; WV[n++] = o; }, Q = (a, b, c, e) => { P(...a); P(...b); P(...c); P(...c); P(...b); P(...e); };
+  for (let i = 0; i <= WN; i++) {   // from the neck to the tip of the tail
+    const e = i / WN, tl = i > LB, r = r0 * (.90 + .10 * ss(0, 200, s)) * (1 - .42 * ss(.42, .82, e)), R = R0 * (.30 + .70 * ss(20, 330, s)) * (1 - .10 * ss(.8, 1, e)), ph = om * x + Om * t, dz = Math.cos(ph) + 1.5 * (1 - ss(190, 400, s));
+    wx[i] = x; wy[i] = R * Math.sin(ph) + 7 * Math.sin(t * 1.9 - s * .006); wz[i] = dz; wr[i] = r; wf[i] = ph; wu[i] = U; const ds = tl || i === LB ? 284 / 28 * r0 * .58 / (WN - LB) : 17 * r0 / 30, q = R * om; U += ds / (2.5 * r); s += ds; x -= ds / Math.sqrt(1 + q * q * Math.min(1, s / 300));
+  }
+  for (let i = 0; i <= WN; i++) { const a = Math.max(0, i - 1), b = Math.min(WN, i + 1), tx = wx[a] - wx[b], ty = wy[a] - wy[b], l = Math.hypot(tx, ty) || 1; nx[i] = ty / l; ny[i] = -tx / l; }
+  const edge = (i, h) => [wx[i] - nx[i] * wr[i] * h, wy[i] - ny[i] * wr[i] * h], row = i => { const sp = wr[i] * (1 + 1.143 * (1 - .5 * ss(-.1, .95, Math.sin(wf[i])))); return [[wx[i] + nx[i] * sp, wy[i] + ny[i] * sp], edge(i, -1), edge(i, 1.43)]; };
+  const leg = (i, up, sz, ph) => {   // a paw; it is short while its part of the body turns over the edge of the cue
+    const c = wz[i], f = Math.min(1, Math.abs(c) * 2.2), K = wr[i] / 30 * sz * (.35 + .65 * f), a = Math.atan2(-nx[i], -ny[i]) * .45 + .16 * Math.sin(t * 2.1 + ph), co = Math.cos(a), si = Math.sin(a), [u0, v0, w, h, jx, jy] = up ? [260, 104, 70, 70, 9, 50] : [180, 104, 72, 118, 38, 14], ox = wx[i] + nx[i] * wr[i] * (up ? .5 : -.25), oy = wy[i] + ny[i] * wr[i] * (up ? .5 : -.25), b = c > 0 ? 1 : .46, o = c > 0 ? ss(0, .3, c) : 1;
+    const c4 = [[0, 0], [w, 0], [0, h], [w, h]].map(([X, Y]) => { const px = (X - jx) * K, py = (Y - jy) * K * f; return [ox + px * co - py * si, oy + px * si + py * co, u0 + X, v0 + Y, b, o]; }); Q(c4[0], c4[1], c4[2], c4[3]);
+  }, LG = [[16, 0, 1.12, 0], [21, 1, 1.25, 2], [48, 0, 1.12, 3.4], [53, 1, 1.25, 5]];
+  const part = fr0 => { for (let i = WN - 1; i >= 0; i--) {
+    const c = (wz[i] + wz[i + 1]) / 2; if (fr0 ? c > 0 : c < .34) { const A = row(i), B = row(i + 1), shd = x => x > 0 ? .72 + .28 * Math.min(1, x * 1.5) : .72 - .30 * Math.min(1, -x * 1.6), shn = i => .42 * Math.exp(-Math.pow((((t * .17) % 1.5) * WN - (WN - i)) / 4, 2)), b = shd(wz[i]) + shn(i), b1 = shd(wz[i + 1]) + shn(i + 1), o = fr0 ? ss(0, .3, wz[i]) : 1, o1 = fr0 ? ss(0, .3, wz[i + 1]) : 1; let ua, ub; if (i >= LB) { ua = 285 - (i - LB) / (WN - LB) * 282; ub = 285 - (i + 1 - LB) / (WN - LB) * 282; } else { ua = 296 + 140 - fra(wu[i]) * 70; ub = ua - (wu[i + 1] - wu[i]) * 70; }
+      Q([...A[0], ua, 2.5, b, o], [...B[0], ub, 2.5, b1, o1], [...A[1], ua, 34, b, o], [...B[1], ub, 34, b1, o1]); Q([...A[1], ua, 34, b, o], [...B[1], ub, 34, b1, o1], [...A[2], ua, 101.5, b, o], [...B[2], ub, 101.5, b1, o1]); }
+    for (const l of LG) if (l[0] === i && (wz[i] > 0) === fr0) leg(...l); } };
+  part(false); const nb = n / 6; part(true);
+  // the head: a small net of points, so that its jaw opens and its mane waves
+  const K = wr[0] / 20.5, a = Math.atan2(-nx[1] * -1, -ny[1]) * .42 - .10 + .07 * Math.sin(t * 1.3), co = Math.cos(a), si = Math.sin(a), br = breath(t), jw = -.10 + .09 * Math.sin(t * 1.9) + .24 * br, at = (X, Y) => { let dx = X - 84, dy = Y - 92; const D1 = Math.hypot(dx, dy), w = ss(.30, .56, Math.atan2(dy, dx)) * ss(1.9, 1.3, Math.atan2(dy, dx)) * ss(6, 34, D1) * jw, c = Math.cos(w), q = Math.sin(w), Z = X; X = 84 + dx * c - dy * q; Y = 92 + dx * q + dy * c; Y += 3.2 * ss(70, 0, Z) * Math.sin(t * 3.1 - Z * .05 + Y * .03) * ss(60, 20, Y); const px = (X - 25) * K, py = (Y - 61) * K; return [wx[0] + px * co - py * si, wy[0] + px * si + py * co]; };
+  const NX = 10, NY = 9, pt = []; for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { const X = 170 * i / NX, Y = 152 * j / NY; pt.push([...at(X, Y), 2 + X, 103 + Y, 1, 1]); } for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const k = j * (NX + 1) + i; Q(pt[k], pt[k + 1], pt[k + NX + 1], pt[k + NX + 2]); }
+  const eye = at(103, 80), mo = at(150, 118); return {n: n / 6, nb, c: d.r, head: {eye, mo, a: a + .24, r: wr[0], br}};
+}
+const breath = t => { const q = fra(t / 6.4) * 6.4; return ss(4.6, 4.95, q) * ss(6.3, 5.7, q); };   // now and then it breathes fire
+const wyLayer = (a, b, sh) => { gl.uniform1f(wg.u.sh, sh); gl.uniform2f(wg.u.of, sh ? 5 : 0, sh ? 11 : 0); if (b > a) gl.drawArrays(gl.TRIANGLES, a, b - a); };   // sh: only its shadow, a little to the side
+function wyOn(w, Vy) {
+  const u = wg.u, c = WC[w.c]; gl.useProgram(wg.p); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, wg.t); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.T, 3); gl.uniform4f(u.rg, -PX, -Vy, LEN + 2 * PX, 2 * Vy); gl.uniform3fv(u.c0, c[0]); gl.uniform3fv(u.c1, c[1]); gl.uniform3fv(u.c2, c[2]); gl.uniform1f(u.k, c[3]);
+  gl.bindBuffer(gl.ARRAY_BUFFER, wg.b); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 24, 16); gl.enable(gl.BLEND);
+}
+const wyOff = () => { gl.disableVertexAttribArray(1); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); };
+function wyBack(w, Vy, W, H) {   // the part behind the cue; the cue's picture is then laid over it
+  gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST); gl.bindBuffer(gl.ARRAY_BUFFER, wg.b); gl.bufferData(gl.ARRAY_BUFFER, WV.subarray(0, w.n * 6), gl.DYNAMIC_DRAW);
+  wyOn(w, Vy); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); wyLayer(0, w.nb, 0); wyOff();
+}
+function wyFront(w, Vy) {   // its shadow on the cue, then the part in front
+  wyOn(w, Vy); gl.blendFuncSeparate(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); wyLayer(w.nb, w.n, .55); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); wyLayer(w.nb, w.n, 0); wyOff(); gl.disable(gl.BLEND);
+}
+function wyLight(g, d, h, t, dim) {   // its eye burns, fire comes out of its mouth
+  g.globalCompositeOperation = "lighter"; const e = .6 + .4 * Math.sin(t * 3.1); blob(g, h.eye[0], h.eye[1], h.r * 1.5, d.g, .55 * e * dim); blob(g, h.eye[0], h.eye[1], h.r * .55, "#ffffff", .75 * e * dim);
+  if (h.br > .01) { const gd = d.r === "gold", c = gd ? "#ff6a10" : d.g, l = gd ? "#fff0a0" : d.l; for (let i = 0; i < 16; i++) { const p = fra(t * 1.7 + i / 16), a = h.a + (rnd(i + 7) - .5) * .26 * (.4 + p), L = p * h.r * 8.5, x = h.mo[0] + Math.cos(a) * L, y = h.mo[1] + Math.sin(a) * L - p * p * h.r * 1.2, k = h.br * ss(0, .08, p) * ss(1, .45, p) * dim;
+    g.globalCompositeOperation = "source-over"; put(g, "flame", c, l, t * 2.6 + i * .37, x, y, h.r * (.55 + 1.15 * p) * (.5 + .5 * h.br), a + Math.PI / 2, k); g.globalCompositeOperation = "lighter"; if (i % 2) blob(g, x, y, h.r * (.6 + 1.2 * p), c, k * .5); } }
+  g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+}
 const ink = d => d._k || (d._k = {k: hex(d.k || d.g), g: hex(d.g), l: hex(d.l)});
 function room(W, H) { if (glc.width < W) glc.width = W; if (glc.height < H) glc.height = H; }   // the hidden canvas only grows: a new size is a new buffer in the GPU, and the table's cue, the lists' cues and the hit's cloud take turns on it. A picture lies in its lower left corner
-function body(cd, d, o, t, q, sc, Vy) {   // the living picture of the cue: sc pixels for one of its 2320, Vy: how far from the axis is seen; returns its size on glc
+function body(cd, d, o, t, q, sc, Vy, w) {   // the living picture of the cue: sc pixels for one of its 2320, Vy: how far from the axis is seen, w: the big dragon round it (wyrm); returns its size on glc
   const W = Math.max(2, Math.round((LEN + 2 * PX) * sc)), H = Math.max(2, Math.round(2 * Vy * sc)); room(W, H);
-  const c = ink(d), am = d.a, T = t % 628.3185; gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.useProgram(pr); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, o.e); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, o.x); gl.uniform1i(u.T, 0); gl.uniform1i(u.N, 1); gl.uniform1i(u.G, 2);
+  const c = ink(d), am = d.a, T = t % 628.3185; gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); if (w) wyBack(w, Vy, W, H); gl.useProgram(pr); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, o.e); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, o.x); gl.uniform1i(u.T, 0); gl.uniform1i(u.N, 1); gl.uniform1i(u.G, 2);
   let n = 0; for (const w of d.w || []) { const p = pose(w, t); A8.set([w[1], w[2], w[3], w[4]], n * 4); B8.set([p[0], p[1], p[2] || 0, w[0]], n * 4); n++; }
   let m = 0; const own = d._e || (d._e = (d.e || []).map(e => hex(e[4] || d.g))); for (const e of d.e || []) { if (m > 8) break; const b = .42 + .58 * Math.pow(.5 + .5 * Math.sin(t * e[3] + e[0] * .013), 1.5); E8.set([e[0], e[1], e[2] * 1.15, b], m * 4); C8.set(own[m], m * 3); m++; }
   let r = 0; for (const e of d.o || []) { O8.set([e[0], e[1], e[2], e[4] ? -e[3] : e[3]], r * 4); r++; }
   gl.uniform4f(u.rg, -PX, -Vy, LEN + 2 * PX, 2 * Vy); gl.uniform1f(u.t, T); gl.uniform1f(u.q, q); gl.uniform1f(u.lb, Math.log2(sc / TK)); gl.uniform1f(u.nw, n); gl.uniform1f(u.vy, Vy); gl.uniform1f(u.ne, m); gl.uniform1f(u.no, r); gl.uniform3fv(u.key, c.k); gl.uniform3fv(u.gc, c.g); gl.uniform3fv(u.lc, c.l); gl.uniform3f(u.ex, am[3], cd.id[0] === "v" ? 716 : CA[cd.id] ? 505 : 170, am[5] || 0); gl.uniform4f(u.am, am[0], am[1], am[2], am[4]); gl.uniform4fv(u.A, A8); gl.uniform4fv(u.B, B8); gl.uniform4fv(u.E, E8); gl.uniform3fv(u.EC, C8); gl.uniform4fv(u.O, O8);
-  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); stat.n++; return [W, H];
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); if (w) wyFront(w, Vy); stat.n++; return [W, H];
 }
 const stat = {n: 0, ms: 0, s: 0};
 // ---- the things that fly: small pictures made once ("creature", colour, beat), kept while they are in use
@@ -16382,15 +16442,16 @@ function draw(g, L, cd, wm, o) {
   const J0 = performance.now(), im = cueArtEl(cd); if (!im) return false; used = J0; if (!mt && !SOFT) mt = requestAnimationFrame(meter);
   const h = LEN * im.naturalHeight / im.naturalWidth, k = L / LEN, hy = cueArtHH(cd, L, wm, h * k) / (h * k), m = g.getTransform(), dev = Math.hypot(m.a, m.b) * k, V = o.V || 170, q = o.q || 0, t = hold === null ? J0 / 1000 : hold;
   const Vy = o.bar ? h / 2 + 6 : Math.min(200, V / hy), sc = Math.min(o.max || (o.s ? .46 : STRONG ? .8 : .6), Math.max(.2, dev * (o.s === "l" ? 1 : [1.5, 1.25, 1][lv]))), gap = hold !== null ? 0 : Gb ? 1e9 : GAP[lv] - 3; let s = SL.get(o.s || "t");
-  if (o.bar && !(s && s.id === cd.id && J0 - s.at > gap)) { const z = SL.get("t"); if (z && z.id === cd.id && J0 - z.at < 200) s = z; }   // the power bar: the picture made for the table
+  if (o.bar && !d.r && !(s && s.id === cd.id && J0 - s.at > gap)) { const z = SL.get("t"); if (z && z.id === cd.id && J0 - z.at < 200) s = z; }   // the power bar: the picture made for the table (a dragon cue's own: no big dragon in the bar)
   if (!s || s.id !== cd.id || (!o.still && J0 - s.at > gap)) {
-    const x = tex(cd); if (!x) return false; const [W, H] = body(cd, d, x, t, q, sc, Vy), key = o.s || "t"; if (!s || s.key !== key) s = SL.get(key) || {key, c: document.createElement("canvas")};
-    if (s.c.width !== W || s.c.height !== H) { s.c.width = W; s.c.height = H; } const c = s.c.getContext("2d"); c.globalCompositeOperation = "copy"; c.drawImage(glc, 0, glc.height - H, W, H, 0, 0, W, H); s.id = cd.id; s.at = J0; s.Vy = Vy; SL.delete(key); SL.set(key, s); if (SL.size > 10) SL.delete(SL.keys().next().value);
+    const x = tex(cd); if (!x) return false; const w = d.r && !o.bar ? wyrm(d, t, hy, V, halfOf(cd, h, hy)) : null, [W, H] = body(cd, d, x, t, q, sc, Vy, w), key = o.s || "t"; if (!s || s.key !== key) s = SL.get(key) || {key, c: document.createElement("canvas")};
+    if (s.c.width !== W || s.c.height !== H) { s.c.width = W; s.c.height = H; } const c = s.c.getContext("2d"); c.globalCompositeOperation = "copy"; c.drawImage(glc, 0, glc.height - H, W, H, 0, 0, W, H); s.id = cd.id; s.at = J0; s.Vy = Vy; s.w = w && w.head; SL.delete(key); SL.set(key, s); if (SL.size > 10) SL.delete(SL.keys().next().value);
   }
   g.save(); g.shadowBlur = 0; g.shadowColor = "transparent"; g.translate(L, 0); g.scale(-k, k); g.imageSmoothingQuality = "medium";
   const M = g.getTransform(), D0 = M.a * M.d - M.b * M.c || 1, up = Math.atan2(M.c / D0, M.a / D0), z = 1 + (Math.max(1, .55 / Math.max(.2, k * (o.zk || 1))) - 1) * .55, hb = halfOf(cd, h, hy), dim = o.dim === undefined ? 1 : o.dim, few = lv > 1 ? 1 : 9;
   if (!o.bar) (d.f || []).forEach((f, i) => { if (i < few) swarm(g, d, f, i, t, 0, z, hb, V, up, dim); });
   g.globalAlpha = 1; g.drawImage(s.c, -PX, -s.Vy * hy, LEN + 2 * PX, 2 * s.Vy * hy);
+  if (s.w && !o.bar) wyLight(g, d, s.w, t, dim);
   if (!o.bar) { (d.f || []).forEach((f, i) => { if (i < few) swarm(g, d, f, i, t, 1, z, hb, V, up, dim); }); if (q > .02) charge(g, d, t, q, z); }
   g.restore(); const J = performance.now() - J0; stat.ms += J; stat.s++; if (hold === null && !SOFT && ld < J0) { js += (J - js) * .04; if (js > 9) down(); } return true;
 }

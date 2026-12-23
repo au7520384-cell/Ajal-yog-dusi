@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// The living premium and VIP cues (module CLV of index.html):  node tools/test_live_cues.js   (B8_ROOT=<repo copy>; about 1 minute, two pages at a time)
+// The living premium and VIP cues (module CLV of index.html):  node tools/test_live_cues.js   [1|2]   (B8_ROOT=<repo copy>; about 2 minutes, two pages at a time; 1 = A, B, G, H, I, 2 = C, D, E, F, J)
 // The owner (Dec 23): "do it to all of them: things flying in front of the cue like the vampire's bats, the lion itself moving inside the cue, each one its own".
 //  A) no real GPU (this computer without ?vfx=1): the still pictures and the old sparks, not one tick;  B) the data: every premium / VIP picture cue has its own animation;
 //  C) the shop: alive in sight only, still while scrolling, the living cue lies over the one in the owner's card pictures;  D) the table: the cue, the power bar, the pull, the hit, the opponent's cue;
-//  E) "Watch", the VIP window;  F) Low graphics, a lost GPU: the still pictures are back; the guard's last step is still alive;  G) the page turned;  H) the cost;  I) the guard: loading, a slow page, a heavy cue, the old "off for a week" note: the cues never stop for good
+//  E) "Watch", the VIP window;  F) Low graphics, a lost GPU: the still pictures are back; the guard's last step is still alive;  G) the page turned;  H) the cost;  I) the guard: loading, a slow page, a heavy cue, the old "off for a week" note: the cues never stop for good;
+//  J) the golden dragon of the owner's video round the six dragon cues: behind the cue and in front of it, in the cue's colour, everything the cue had is still there, none in the power bar, back after a lost GPU
 // ?vfx=1 lets the module run on the software GL of a headless browser (a phone never does that: failIfMajorPerformanceCaveat).
 const { chromium } = require("playwright"), http = require("http"), path = require("path"), fs = require("fs");
 const ROOT = process.env.B8_ROOT || path.resolve(__dirname, ".."), sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -25,7 +26,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
   const shop = p => p.evaluate(() => { go("shop"); buildShop("cues"); });
   const until = async (p, f, a, ms = 12000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await p.evaluate(f, a)) return true; await sleep(150); } return false; };
   const st = p => p.evaluate(() => ({ st: CLV.st, lv: CLV.lv, err: CLV.err, s: CLV.stat.s, list: CLV.list, keys: [...CLV.SL.values()].map(s => [s.key, s.id]) }));
-  const match = (p, mine, his) => p.evaluate(([a, c]) => { document.getElementById("modal").classList.remove("on"); profile.cues.push(a); profile.cue = a; startMatch("ai", CITIES[0], { name: "Jasur", avatar: 300, frame: 0, level: 20, isAI: true, color: "#d33", cue: c }, null, 1); game.ballInHand = false; }, [mine, his]);
+  const match = (p, mine, his) => p.evaluate(([a, c]) => { document.getElementById("modal").classList.remove("on"); profile.cues.push(a); profile.cue = a; startMatch("ai", CITIES[0], { name: "Jasur", avatar: 300, frame: 0, level: 20, isAI: true, color: "#d33", cue: c }, null, 1); game.cur = 0; game.ballInHand = false; }, [mine, his]);   // (who begins is a coin toss in the game; here it is me)
   // what the page's thread really does: spawnFx = the old sparks
   const spy = p => p.evaluate(() => { window.__sp = 0; const o = spawnFx; spawnFx = function () { window.__sp++; return o.apply(this, arguments); }; });
 
@@ -56,7 +57,9 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     // H) the cost of the page's own thread: the same work with a GPU that answers at once
     const q = await open(915, 412, "?vfx=1", () => { const o = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, a) { if (k !== "webgl") return o.call(this, k, a); o.call(this, "2d"); const f = {}; return new Proxy({}, { get: (t, n) => n === "isContextLost" ? () => false : n === "getExtension" ? () => null : /^get|^create/.test(String(n)) ? () => ({}) : /^[A-Z_0-9]+$/.test(String(n)) ? 1 : (f[n] = f[n] || (() => {})) }); }; });
     await match(q, "vip_z4", "vh_0"); await until(q, () => CLV.SL.has("t")); await sleep(1500); const m = await q.evaluate(async () => { const a = { ...CLV.stat }; await new Promise(r => setTimeout(r, 4000)); const b = CLV.stat; return { perPicture: +((b.ms - a.ms) / (b.s - a.s)).toFixed(2), perSec: (b.s - a.s) / 4 }; });
-    console.log("  cost of the page's thread at the table:", JSON.stringify(m), "= " + (m.perPicture * m.perSec / 10).toFixed(1) + " % of the time"); ok(m.perSec > 5 && m.perPicture < 6, "a living cue at the table is cheap (ms a picture)", m); await q.context().close();
+    console.log("  cost of the page's thread at the table:", JSON.stringify(m), "= " + (m.perPicture * m.perSec / 10).toFixed(1) + " % of the time"); ok(m.perSec > 5 && m.perPicture < 6, "a living cue at the table is cheap (ms a picture)", m);
+    await q.evaluate(() => { game = null; mode = "menu"; go("home"); }); await sleep(500); await match(q, "olov", "nc_16"); await until(q, () => CLV.SL.has("t") && CLV.SL.get("t").id === "olov" || CLV.SL.has("t") && CLV.SL.get("t").id === "nc_16"); await sleep(1500); const m2 = await q.evaluate(async () => { const a = { ...CLV.stat }; await new Promise(r => setTimeout(r, 4000)); const b = CLV.stat; return { perPicture: +((b.ms - a.ms) / (b.s - a.s)).toFixed(2), perSec: (b.s - a.s) / 4 }; });
+    console.log("  with the big dragon:", JSON.stringify(m2), "= " + (m2.perPicture * m2.perSec / 10).toFixed(1) + " % of the time"); ok(m2.perSec > 5 && m2.perPicture < 6, "a dragon cue at the table is cheap, too", m2); await q.context().close();
   };
   const two = async () => {
     // C)
@@ -100,6 +103,26 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     await p.evaluate(() => { game = null; mode = "menu"; go("home"); }); await sleep(700); await match(p, "vip_z4", "vh_0"); await p.evaluate(() => { window.__burn = 26; }); const dn = await until(p, () => CLV.lv > 0, null, 45000); await until(p, () => CLV.lv > 1, null, 20000); const s2 = await st(p), g2 = await grows(p, 2000); ok(dn && g2 > 3 && s2.st === 2, "a GPU the cue really is too heavy for: it is painted more lightly, and never stops", { s2, g2 });
     const h = await p.evaluate(() => CLV.hit(cueDef("vip_z4"), 300, 300, 0, .8)); ok(h === true, "its hit is still its own"); await p.evaluate(() => { window.__burn = 0; CLV.wait = 1500; }); ok(await until(p, () => CLV.lv === 0, null, 12000) && await grows(p, 700) > 3, "later the full cue is tried again by itself", await st(p)); await p.context().close();
   };
-  await Promise.all([one().then(three), two()]);
+  // J)
+  const four = async () => {
+    const p = await open(915, 412, "?vfx=1"); await until(p, () => CLV.st >= 0);
+    const r = await p.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), D = CLV.D, W = 1200, H = 210, out = {}, all = Object.keys(D).filter(i => D[i].r); let k = 0;
+      // the same moment of one cue, painted on nothing: with its dragon, without it, and as the power bar has it
+      const pic = async (id, o) => { const c = CUES.find(z => z.id === id), v = document.createElement("canvas"); v.width = W; v.height = H; const g = v.getContext("2d", { willReadFrequently: true }), s = "j" + k++; CLV.hold = o.t; for (let i = 0; i < 200; i++) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.translate(W - 25, H / 2); g.scale(-1, 1); if (CLV.draw(g, W - 50, c, 1, { s, V: 185, max: .9, bar: o.bar }) && i > 2) break; await w(40); } CLV.hold = null; return g.getImageData(0, 0, W, H).data; };
+      await pic("olov", { t: 1 }); await w(600);   // (the dragon's picture is read)
+      for (const id of all) { const t = 3.4, col = D[id].r, a = await pic(id, { t }), b2 = await pic(id, { t: t + .8 }), ab = await pic(id, { t, bar: 1 }); D[id].r = undefined; const b = await pic(id, { t }), bb = await pic(id, { t, bar: 1 }); D[id].r = col;
+        let up = 0, dn = 0, gone = 0, move = 0, bar = 0; const sum = [0, 0, 0], hid = new Array(W).fill(0), cov = new Array(W).fill(0);
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4, d = Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) + Math.abs(a[i + 3] - b[i + 3]), q = y - H / 2;
+          if (d > 60) { if (q < -20) up++; if (q > 20) dn++; if (Math.abs(q) > 20 && a[i + 3] > 220 && b[i + 3] < 60) { sum[0] += a[i]; sum[1] += a[i + 1]; sum[2] += a[i + 2]; } if (Math.abs(q) < 6) cov[x]++; if (Math.abs(q) > 20) hid[x]++; } if (b[i + 3] > 200 && a[i + 3] < 150) gone++;
+          if (Math.abs(a[i] - b2[i]) + Math.abs(a[i + 1] - b2[i + 1]) + Math.abs(a[i + 2] - b2[i + 2]) > 60) move++; if (Math.abs(ab[i] - bb[i]) + Math.abs(ab[i + 1] - bb[i + 1]) + Math.abs(ab[i + 2] - bb[i + 2]) > 6) bar++; }
+        const front = cov.filter(v => v > 8).length, first = cov.findIndex(v => v > 8), last = W - 1 - [...cov].reverse().findIndex(v => v > 8), behind = cov.slice(first, last).filter(v => v < 2).length, butt = hid.slice(0, 400).reduce((m, v) => m + (v > 0), 0) + cov.slice(0, 400).reduce((m, v) => m + (v > 0), 0), big = sum.indexOf(Math.max(...sum));
+        out[id] = { col, up, dn, front, behind, gone, move, bar, butt, hue: big === 2 ? "blue" : sum[1] > sum[0] * .6 ? "gold" : "red", f: D[id].f.length }; }
+      return { all, out }; });
+    ok(r.all.sort().join() === "ajdar,nc_03,nc_16,nc_29,olov,vh_58", "the dragon is on the six dragon cues", r.all);
+    for (const id of r.all) { const x = r.out[id]; ok(x.up > 2500 && x.dn > 2500 && x.front > 120 && x.behind > 60 && x.move > 5000, id + ": it winds round the cue: over it, under it, in front of it and behind it, and it moves", x); ok(x.hue === x.col, id + ": in its own colour", x); ok(x.gone === 0 && x.f > 0 && x.butt < 60, id + ": nothing of the cue's own picture is lost, its own animation is there, the butt is free", x); ok(x.bar === 0, id + ": none in the power bar", x); }
+    await match(p, "olov", "nc_16"); ok(await until(p, () => CLV.SL.has("t") && (CLV.SL.get("t").w || {}).eye), "a dragon cue at the table has its dragon", await st(p)); await p.evaluate(() => { const x = CLV.gl.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); }); await until(p, () => CLV.st !== 2);
+    ok(await until(p, () => CLV.st === 2 && CLV.SL.has("t") && (CLV.SL.get("t").w || {}).eye), "the GPU taken away: cue and dragon are back by themselves", await st(p)); await p.context().close();
+  };
+  const only = process.argv[2]; await Promise.all([only !== "2" && one().then(three), only !== "1" && two().then(four)]);
   ok(errs.length === 0, "no page errors", errs.slice(0, 5)); await b.close(); srv.close(); console.log(`live cues: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.log("FAIL: crashed", e.message.slice(0, 700)); process.exit(1); });

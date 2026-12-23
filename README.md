@@ -1806,3 +1806,17 @@ the animations were dead after 23 seconds, **for 7 days** (`b8_cvl`).
   the page before this switched them off for 7 days (`b8_vfl`) after 47 seconds; now they go down to a lighter step and stay alive. Steps: 0 = everything, 1 = 10 pictures a second, 2 = 7 a second and a cell of 168 px instead of 224 (the part of the picture that is drawn has 159). The rest as for the cues.
 - **Checks:** `node tools/test_live_cues.js` (now also part I: the old note, a slow phone in the shop, a page slow for another reason, a GPU that really is too weak, coming back; the GPU taken away five times) and `node tools/test_vip_frames.js` (the same for the frames). On the pages before this they fail. Not on a real phone.
 - **Where it reaches:** the website / Telegram at once; the Android app with 1.7.6, Y8 and Playgama with their next build.
+
+## Dec 23 (9): the golden dragon of the owner's video round the six dragon cues
+The owner sent the shop card of the Fire cue and a video of it with a golden dragon winding round it: *"could you put the animated dragon of these two on the dragon cues"*, then *"your own animation stays; would this dragon as an addition be more interesting or not? if it is not interesting, don't add it"*.
+Tried on a copy and compared side by side, it was clearly better, so it is in.
+- **The cues:** `olov` (Fire), `ajdar`, `nc_29`, `vh_58`: gold; `nc_03`: red; `nc_16`: blue (`r` in `CLV`'s data `D`). Everything they had stays: the flames, the moving parts, the eyes, the small dragons / phoenixes, the hit.
+- **The dragon is the video's own:** its head, two paws, tail and a piece of its body are cut out of it by `tools/make_wyrm.py` into one picture, `art/wyrm.webp` (512 x 256, 28 KB; its base64 is `WYRM_ART` in `index.html`). The video itself is not in the repository.
+- **How it moves** (`wyrm()` in `CLV`): the body is a ribbon along a coil round the cue; the waves run from the head to the tail, the head sways, its jaw and mane move, its eye burns, and about every 6 seconds it breathes fire. What is behind the cue is painted before the cue's picture, what is in front after it with its shadow on the cue,
+  in the same hidden canvas: a few more small draw calls, no further copy of a canvas.
+- **Where:** the shop, the owner's card pictures, the table (mine and the opponent's), Watch, the lists. Not in the power bar: there the cue is too small for it and stays as it was.
+- **If its picture cannot be loaded** it is tried again after 5 seconds, and the cue lives as before meanwhile. Low graphics and phones without a GPU: the still cue, as before.
+- **Checks:** `node tools/test_live_cues.js` (part J: on exactly these six cues, behind and in front, its colour, nothing of the cue's picture lost, none in the power bar, back after a lost GPU; part H: the page's own work for a dragon cue at the table was 0.7 % of the time, with a stand-in for the GPU).
+  `node tools/test_live_cues.js 1` / `2` runs one half. The test no longer depends on who begins the match (a coin toss in the game). The other 130 cues, old page against new at the same moment, table and power bar: the same to the last bit (in one of two runs the very first cue painted after loading differed; it did not come again).
+  Seen on this computer's software GPU only, not on a real phone.
+- **Where it reaches:** the website / Telegram at once; the Android app with 1.7.6, Y8 and Playgama with their next build.
