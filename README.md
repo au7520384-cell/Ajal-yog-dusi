@@ -1780,3 +1780,13 @@ Y8's mail does not say which requirement. The written ones (docs.y8.com, "Game r
 - **Checks:** `node tools/test_live_cues.js` (29 checks, about a minute). `?vfx=1` in the address lets it run on a computer without a GPU; `CLV.hold = seconds` stops the clock (recordings). All 136 were looked at in pictures and in a film, not on a real phone.
 - `tools/test_tint_resume.js`: its two "4x" checks of the launch VIP window's table fail now and then on a busy computer, on the commit before this one as often as here (4 of 6 runs there, 3 of 6 here): the test looks at the window before its picture has come. Not changed.
 - **Where it reaches:** the website / Telegram at once; the Android app with 1.7.6, Y8 and Playgama with their next build. The page is about 0.12 MB bigger.
+
+## Dec 23 (7): the "Last week" window's rows, and the strange avatar in the ranking
+The owner (two pictures of his phone): *"in the ranking the one who took the first place last week fell behind the second"*, *"the avatar I marked with an arrow looks strange"*.
+- **The 1st place behind the 2nd:** the rows of the small ranking windows ("Last week" = `showLastWeek()`, and "Today's best" of the daily shot = `dailyShotTop()`, the same markup) held a bare avatar of 36 px in a row of 23 px on a phone.
+  An avatar with a frame also keeps room around itself, so the whole row's contents were pushed ~12 px down and the next row covered them; the flag touched the name. Both windows now use one row, `winRow()`: the avatar in its own cell
+  (`.avc`, as in the rankings), sizes in `.lbwin`. Every frame of the game stays inside its row.
+- **The strange avatar** was not broken: it is number 99, the "Special avatar" of the Gambit shop (1000 tokens). Its card shows a crown on a cushion, but it gave one of the crude faces the first versions drew by code. Now avatar 99 IS the crown
+  of its card (`AV_GIFT`, `AV_GIFT_IMG`); the players who bought it get it at once, on every screen, nothing to do on the server. Avatars 0-98 (drawn by code, not sold any more) are unchanged; an old account may still wear one.
+- **Not changed, known:** the avatar picker (Profile) does not list number 99, so a player who changes away from the special avatar cannot pick it again.
+- **Checks:** `node tools/test_lastweek.js` (60 checks, about 25 s, no server): both windows with all 128 frames on four screens, the avatar in lists, on the canvas and from the shop. On the page before this fix 39 of them fail.
