@@ -22,6 +22,9 @@ sys.path.insert(0, os.path.join(root, "tools")); import portal_html
 ip = os.path.join(out, "index.html"); html = open(ip, encoding="utf-8").read()
 FLAG = "const NO_WORLD = false;"   # the world chat stays ON in the Y8 zip (the owner, Dec 5: the lobby must be postable to it): the zip must carry it as false
 if html.count(FLAG) != 1: sys.exit("the page has no '" + FLAG + "': the world chat switch is gone from the Y8 page")
+import y8_page   # what only the Y8 package gets: the pause when the player clicks outside, no page scroll, no outside links, the Y8 login, nothing that says "Soon" (README "Y8: the game requirements")
+html = y8_page.patch(html); hp = os.path.join(out, "wizard-chess", "index.html"); hall = y8_page.patch_hall(open(hp, encoding="utf-8").read()); open(hp, "w", encoding="utf-8").write(hall)
+portal_html.KEEP.add("Premium")   # (the label of the home card in the Y8 package: an English word, it stays in the markup)
 html, moved = portal_html.english_static(html); left = portal_html.leftover(html)
 if left or moved < 50 or not re.search(r'<html\b[^>]*\blang="en"', html[:2000], re.I): sys.exit(f"the Y8 page's HTML is not English: {moved} pieces moved, left over: {left[:5]}")
 open(ip, "w", encoding="utf-8").write(html); print("static text moved out of the markup:", moved, "(lang=en)")

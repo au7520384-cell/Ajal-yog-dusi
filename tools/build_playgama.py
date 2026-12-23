@@ -4,6 +4,7 @@ The same game on the Playgama Bridge SDK: saves only through bridge.storage, lan
 No Google/Facebook login, no real-money shop, no legal links, no service worker."""
 import sys, zipfile, os
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(root, "tools")); import portal_pause   # the real pause, shared with the Y8 build
 src = open(os.path.join(root, "index.html"), encoding="utf-8").read()
 
 def sub(old, new, count=1):
@@ -99,36 +100,7 @@ let sent = false; Y8.gameReady = false;   // (Y8.gameReady turns true right afte
 const ready = () => { if (sent) return; sent = true; try { const r = P.sendMessage("game_ready"); if (r && r.catch) r.catch(() => {}); } catch (e) {} Y8.gameReady = true; setTimeout(pgAchSync, 2000); };
 const t0 = Date.now(), iv = setInterval(() => { if (!document.getElementById("boot") || Date.now() - t0 > 7000) { clearInterval(iv); setTimeout(ready, 400); } }, 250);
 }
-// A REAL pause. The platform's pause message (an ad is on, the tab is hidden, the platform's own menu is open; Playgama's certification asks "Did the game pause?") used to silence the game only. Now a solo / bot / practice match STANDS STILL:
-// the balls, the bot's thinking and shot, the turn clock (its number and its ring), the intro and the banners all wait, and go on from the same moment when the platform says "go on" (the clocks of the match are moved on by the time that passed).
-// An ONLINE match (G.net) is only silenced: the opponent's clock keeps running and one side cannot stop the table. frame() asks b8Frz() (patched in by tools/build_playgama.py).
-var b8PauseAt = 0, b8PauseSince = 0, b8PauseTimer = 0, B8_PAUSE_MAX = 180000;
-function b8Pause(on, release) {
-  if (on) {
-    if (!b8PauseAt) b8PauseAt = b8PauseSince = performance.now();
-    // a "go on" message that never comes must not freeze the solo matches for good: a visible page that has been paused for minutes (no ad lasts that long) goes on by itself
-    if (!b8PauseTimer) b8PauseTimer = setInterval(() => { if (b8PauseAt && document.visibilityState === "visible" && performance.now() - b8PauseSince > B8_PAUSE_MAX) { b8Pause(false); try { release && release(); } catch (e) {} } }, 1000);
-    return;
-  }
-  b8Frz(); b8PauseAt = 0; clearInterval(b8PauseTimer); b8PauseTimer = 0;
-}
-function b8Frz() {   // true while the match stands still; every call also moves the match's clocks on by the time that has passed since the last call, so the turn clock shows the same number before and after the pause
-  if (!b8PauseAt) return false;
-  const G = game; if (!G || G.net) return false;
-  const now = performance.now(), d = now - b8PauseAt; b8PauseAt = now;
-  if (d > 0) {
-    G.turnStart += d;
-    if (G.intro) G.intro.t0 += d;
-    if (G.banner) G.banner.t0 += d;
-    if (G.pill) G.pill.until += d;
-    for (const b of G.bubbles) if (b) { b.until += d; if (b.t0) b.t0 += d; }
-    if (G.venue && G.venue.t0) G.venue.t0 += d;
-    if (G.movingSince) G.movingSince += d;
-    if (G.handUntil) G.handUntil += d;
-  }
-  return true;
-}
-// Achievements (Playgama's Bridge docs: declare them in the config - id / name / description, see tools/pg_achievements.json - and unlock each one ONCE, when it is earned; Bridge keeps them for the platform; they are not asked back, the game's own window shows them).
+@@PAUSE@@// Achievements (Playgama's Bridge docs: declare them in the config - id / name / description, see tools/pg_achievements.json - and unlock each one ONCE, when it is earned; Bridge keeps them for the platform; they are not asked back, the game's own window shows them).
 // The 9 main ones go through the game's unlock() -> y8Achievement() -> awardAchievement (above); the 62 of the second set (profile.ach2, checkAch()) go through pgAch() (patched in); what a player earned BEFORE this build is sent once (profile.pgAchSync).
 function pgAch(id) { try { if (Y8.sdk && id) return Y8.sdk.awardAchievement({achievementKey: String(id)}); } catch (e) {} }
 function pgAchSync() {
@@ -173,6 +145,7 @@ function pgLeader() {
   }).catch(() => { if (alive()) { list.innerHTML = `<div class="muted" style="text-align:center;margin-bottom:10px">📡 ${T("Server bilan aloqa yo'q. Internetni tekshiring.")}</div>`; lbDecoFit(); } });
 }
 '''
+PG_JS = PG_JS.replace("@@PAUSE@@", portal_pause.PAUSE_JS)
 sub("function y8LoadCloud() {", PG_JS + "function y8LoadCloud() {")
 # keep the player's own name; no Y8 nickname
 sub('String(Y8.user.nickname || "O\'yinchi"', 'String((!PG_BUILD && Y8.user.nickname) || "O\'yinchi"')
@@ -234,9 +207,7 @@ for bad in ("localStorage", "sessionStorage", "indexedDB", "document.cookie"):
 sub("master = ac.createGain(); master.gain.value = profile.muted ? 0 : level();", "master = ac.createGain(); master.gain.value = (profile.muted || window.__B8_MUTE) ? 0 : level();")
 sub("setMuted(m) { if (master) master.gain.setTargetAtTime(m ? 0 : level(), ac.currentTime, 0.02); },", "setMuted(m) { if (master) master.gain.setTargetAtTime(m || window.__B8_MUTE ? 0 : level(), ac.currentTime, 0.02); },")
 # a REAL pause (b8Pause / b8Frz in PG_JS): while the platform says "pause" a solo / bot match does not step (physics, the bot, its clocks), its animation clocks stand and the bot does not think; an online match is only silenced (b8Frz answers false for it)
-for _old, _new in (("try { update(); watchdog(); } catch (e) { onFrameError(e); }", "try { if (!b8Frz()) { update(); watchdog(); } } catch (e) { onFrameError(e); }"),
-                   ("try { if (game && game.aiGen) aiStep(game); render(); }", "try { if (game && game.aiGen && !b8Frz()) aiStep(game); render(); }"),
-                   ("FXS = Math.min(3, Math.max(0, (now - lastDraw) / STEP_MS)); lastDraw = now;", "FXS = Math.min(3, Math.max(0, (now - lastDraw) / STEP_MS)); lastDraw = now; if (b8Frz()) FXS = 0;")):
+for _old, _new in portal_pause.FRAME:
     assert src.count(_old) == 1, "the game's frame loop changed, the pause patch does not fit: " + _old[:60]
     sub(_old, _new)
 # the second set of achievements (profile.ach2, awarded in checkAch) goes to the platform too, each once (pgAch in PG_JS; the 9 main ones already do through unlock() -> y8Achievement())
