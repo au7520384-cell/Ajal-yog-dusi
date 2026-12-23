@@ -1767,7 +1767,7 @@ Y8's mail does not say which requirement. The written ones (docs.y8.com, "Game r
   - the creature in the picture itself moves (`w`): a lion nods and opens its jaws, a snake crawls, wings beat, a heart beats, balls and moons turn, eyes look and blink; eyes and gems glow (`e`), orbs pulse (`o`);
   - its fire, mist, lightning colours flow along the cue (`a`), and flames grow from its edge;
   - its own things fly round it (`f`): bats, sharks, koi, dragons, skulls, crowns, snowflakes, planets ... about 60 creatures drawn by code (`fly`), some in front of the cue, some behind;
-  - pulled back, the power gathers at the tip; the hit is the cue's own burst at the cue ball (its creature, its things, its fire or smoke), gone in about a second. It replaces the old sparks (`spawnFx`) only where it is shown.
+  - pulled back, the power gathers at the tip; the hit is the cue's own burst at the cue ball (its creature, its things, its fire or smoke), gone in about a second. It replaces the old sparks (`spawnFx`) only where it is shown. Its cloud lies over the cloth in the cue's own colour (added to the cloth's, a red cloud was pale green on a green table).
   - The handle, the metal rings and the ferrule stand still.
 - **Where:** the table (mine and the opponent's), the power bar, the shop (over the owner's card pictures: `CLV.card()`, places in `CA`), "Watch" (rest, pull, hit), the VIP window, the offers, the profile.
 - **How it stays light:**
