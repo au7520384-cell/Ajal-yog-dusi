@@ -1845,4 +1845,10 @@ The owner, 1.7.6 (42) from Internal testing on his phone, three screenshots: *"M
 - **Tests:** `node tools/test_cue_gpu.js` (new: the first question refused, the GPU late, "remove animations", software only, no WebGL and back to the game, Graphics Low; 12/0; the page before this change: 5/7), `test_play_ui` 68/0 (three new: nothing moves while the wallet is read again, the packs, the keys), `test_live_cues` 15/0 and 51/0, `test_vip_frames` 32/0, `test_tcoin` 17/0, `test_stake_ui` 36/0, `test_ludo_ui` 69/0, `test_portal_world` 197/0, `test_arcade_online` 48/0, `test_android_hd` 10/0, `test_html_lang` 23/0, `test_portal_html` 58/0.
   `test_stake_ui` and `test_ludo_ui` (1 of 69) failed once each with three other jobs beside them, and passed when run again.
 - **Not checked:** a real phone. Seen in the app's own build (`tools/build_android.sh`) in Chromium with a GPU that refuses the first question: the shop and the VIP window are alive.
-- **Where it reaches:** the website / Telegram at once; the Android app only with the next build (1.7.7, versionCode 43: not built, the owner has to ask for it), Y8 and Playgama with their next build.
+- **Where it reaches:** the website / Telegram at once; the Android app with 1.7.7 (43, below), Y8 and Playgama with their next build.
+
+### Dec 23 (12): Android 1.7.7 (versionCode 43)
+- The owner: *"1.7.7 ni yig'"* (= build 1.7.7): workflow run **#39** (id 51428912746, commit `90e0cf1`, success; log: `APP_VER: 1.7.7 (43)`, `lang=en`, `android icons ok: 22 files are the listing's picture (da15dd444c), name 'Royal Billiard 8'`, `SIGNED: 1`, `BUILD SUCCESSFUL in 1m 55s`). The bundle: 59.6 MB, sha256 `80d16a2b2d2d9ad95a9f9f2737c6900adef62c827e1911cc196462041f0dbe4d`. Sent to the owner as `bilyard8-play-v1.7.7-90e0cf1.aab`.
+- **Compared with 1.7.6 (42):** the same 2852 files, none added or gone. Different: the game's page, the version in the manifest, the signature's files, and one code file (`classes2.dex`, with its profile) that is only laid out differently: the same strings, classes and methods. `jar verified`, the same upload key. The page is byte for byte the one built here from the same commit.
+- **What is new:** "Dec 23 (11)" above.
+- **Not checked:** a phone.
