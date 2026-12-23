@@ -1775,7 +1775,7 @@ Y8's mail does not say which requirement. The written ones (docs.y8.com, "Game r
   - in lists only the cues in sight are painted, at most 4 a tick, none while the list is being scrolled or the app is in the background; the power bar holds still while the balls roll;
   - a closed window's cue is not painted any more. (The VIP window and "Watch" used to go on drawing behind the game until another window opened; that is stopped as well.)
   - the still picture and the old sparks stay in Settings -> Graphics -> Low, with "reduce motion", with less than 2 GB of memory, without a real GPU, and when the phone takes the GPU away (it comes alive again by itself);
-  - the guard, as for the VIP frames: if the page is slower than ~52 pictures a second the cue holds for half a second; if the page then gets faster, the cue is the reason: fewer pictures a second, then none for 7 days (`b8_cvl` in the game's `store`).
+  - the guard: on a phone the cue is really too heavy for it is painted more lightly, never switched off (changed the same day, see "Dec 23 (8)").
 - **Measured** (headless Chromium with a GPU that answers at once, so this is the page's own thread only; NOT a real phone): a cue at the table takes 0.1 - 0.3 ms a picture, 0.8 - 1.6 ms with a CPU 4 times slower; the page's scripts work 1 - 3 % more of the time than with the still cue. The GPU's own work could not be measured here; the guard watches it on the phone.
 - **Checks:** `node tools/test_live_cues.js` (29 checks, about a minute). `?vfx=1` in the address lets it run on a computer without a GPU; `CLV.hold = seconds` stops the clock (recordings). All 136 were looked at in pictures and in a film, not on a real phone.
 - `tools/test_tint_resume.js`: its two "4x" checks of the launch VIP window's table fail now and then on a busy computer, on the commit before this one as often as here (4 of 6 runs there, 3 of 6 here): the test looks at the window before its picture has come. Not changed.
@@ -1790,3 +1790,18 @@ The owner (two pictures of his phone): *"in the ranking the one who took the fir
   of its card (`AV_GIFT`, `AV_GIFT_IMG`); the players who bought it get it at once, on every screen, nothing to do on the server. Avatars 0-98 (drawn by code, not sold any more) are unchanged; an old account may still wear one.
 - **Not changed, known:** the avatar picker (Profile) does not list number 99, so a player who changes away from the special avatar cannot pick it again.
 - **Checks:** `node tools/test_lastweek.js` (60 checks, about 25 s, no server): both windows with all 128 frames on four screens, the avatar in lists, on the canvas and from the shop. On the page before this fix 39 of them fail.
+
+## Dec 23 (8): the living cues stopped after a while
+The owner: *"the cues' animations worked at first, after some time they stopped"*. My own fault in the guard of `CLV` (Dec 23 (6)), found by repeating it: a phone's speed (CPU 4x slower) with a GPU that answers at once, the shop's cues scrolled:
+the animations were dead after 23 seconds, **for 7 days** (`b8_cvl`).
+- **Why:** the guard also counted what happens only once (making a new cue's picture for the GPU, the small pictures of its creatures) as the weight of the animation, and in the lists it measured the list's own slow clock (33 ms) instead of the page's speed.
+  Two such "slow" verdicts switched every cue off for a week. A second reason for the same thing: after Android had taken the GPU away four times (the app left and opened again) the cues stayed still until the game was started anew.
+- **Now:**
+  - **never off:** three steps (`lv`): 0 = everything, 1 = 16 pictures a second, 2 = 12 a second, a smaller picture (still one pixel for one of the screen's) and one kind of creature. Nothing is stored; the old note `b8_cvl` is not read any more, so a phone that has it is alive at once;
+  - the page's own pictures are timed (`meter()`), loading and scrolling are left out, and the cue must be the reason twice in a row; while it is tested its picture is held, not taken away. After 2 minutes the step above is tried again (then after 6, 18, at most 30);
+  - the GPU taken away: alive again however often it happens (a wait of 0.25 s, 0.5 s ... at most half a minute, when it happens again and again within a minute);
+  - the hidden canvas only grows (`room()`): the cue, the power bar, the lists and the hit's cloud used to make it anew for every picture.
+- **The look is the same:** 69 pictures of 23 cues, old page against new at the same moment: 67 the same to the last bit, 2 differ by one unit of a colour.
+- **The VIP frames (`VFX`)** do not count loading, and the same trial did not stop them; not changed. Their guard still has its "7 days" and "4 times" rules for a phone that really is slow.
+- **Checks:** `node tools/test_live_cues.js` (now also part I: the old note, a slow phone in the shop, a page slow for another reason, a GPU that really is too weak, coming back; the GPU taken away five times). On the page before this it fails. Not on a real phone.
+- **Where it reaches:** the website / Telegram at once; the Android app with 1.7.6, Y8 and Playgama with their next build.

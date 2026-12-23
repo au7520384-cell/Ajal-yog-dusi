@@ -16249,30 +16249,30 @@ const BS = `precision highp float;varying vec2 v;uniform sampler2D N;uniform flo
 void main(){vec2 p=v;p.y+=(K<1.5?.24:.12)*a*a;float r=length(p),e=1.-pow(1.-min(1.,a*1.7),3.);vec2 w=vec2(ns(p*.16+vec2(sd,a*.18)),ns(p*.16+vec2(.5+sd,-a*.15)))-.5,z=p+w*.55;
 float n2=ns(z*.24+vec2(sd,a*.22)),n3=ns(z*.55+vec2(sd*2.,a*.5)),n1=ns(p*(.34-.2*a)+vec2(sd*3.,-a*.3)),m=n1*.36+n2*.38+n3*.26,R=.13+.72*e,d=smoothstep(R,R-.42,r+(m-.5)*.95)*smoothstep(-.02,.30,m-(-.30+1.12*smoothstep(.12,1.,a)))*smoothstep(1.,.84,r),h=clamp(d*(1.25-a*1.05)-(r/R)*.32+(m-.5)*(K<1.5?.75:1.7),0.,1.);
 vec3 c=mix(gc*.28,gc,smoothstep(0.,.42,h));c=mix(c,lc,smoothstep(.45,.85,h));c=mix(c,vec3(1.),smoothstep(.85,1.,h)*(K<1.5?1.:.5));d*=K<1.5?1.:.72;gl_FragColor=vec4(c*d,d*(K<1.5?.75:.8));}`;
-const SOFT = /[?&]vfx=1/.test(location.search), RM = matchMedia("(prefers-reduced-motion:reduce)"), STRONG = DEV_GFX === "high", LV = "b8_cvl";
-let lv = 0; if (Date.now() - store.get(LV, 0) < 7 * 864e5) lv = 2;   // this phone got slower from the living cues: they stand still for a week, then it is tried again
-let gl = null, glc = null, st = 0, tries = 0, pr, pb, u, ub, q0, fr, hold = null;
+const SOFT = /[?&]vfx=1/.test(location.search), RM = matchMedia("(prefers-reduced-motion:reduce)"), STRONG = DEV_GFX === "high";
+let lv = 0;   // how lightly the cues are painted: 0 all of it, 1 fewer pictures a second, 2 fewer still, smaller, with one kind of creature. Never off (the owner, Dec 23: "they worked at first, after a while they stopped"), and not kept: every start tries it all again
+let gl = null, glc = null, st = 0, tries = 0, again = 0, born = 0, ld = 0, pr, pb, u, ub, q0, fr, hold = null;
 const hex = s => [1, 3, 5].map(i => parseInt(s.substr(i, 2), 16) / 255), fra = x => x - Math.floor(x), rnd = i => fra(Math.sin(i * 127.1 + 311.7) * 43758.5453), clp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, ss = (a, b, x) => { x = clp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 const lowGfx = () => { try { return liteFx || (profile.set && profile.set.gfx) === "low"; } catch (e) { return false; } };
-const off = () => st < 0 || lv > 1 || RM.matches || lowGfx() || !!(navigator.deviceMemory && navigator.deviceMemory < 2);
+const off = () => st < 0 || RM.matches || lowGfx() || !!(navigator.deviceMemory && navigator.deviceMemory < 2);
 function start() {
   glc = document.createElement("canvas"); glc.width = glc.height = 2; gl = glc.getContext("webgl", {alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power", failIfMajorPerformanceCaveat: !SOFT});
   if (gl && !SOFT) { let r = ""; try { const x = gl.getExtension("WEBGL_debug_renderer_info"); r = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch (e) {} if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(r)) gl = null; }
-  if (!gl) { st = -1; return; }   // (no real GPU: the pictures stand still)
-  const G = gl; glc.addEventListener("webglcontextlost", () => { if (gl !== G) return; gl = null; TX.clear(); SL.clear(); st = ++tries < 4 ? 0 : -1; });   // (Android takes the GPU away from an app in the background: the still pictures are back at once, the next look starts again)
+  if (!gl) { if (born) again = performance.now() + 20000; else st = -1; return; }   // (no real GPU: the pictures stand still; it had one before: the browser holds it back for a while, asked again later)
+  const G = gl; glc.addEventListener("webglcontextlost", () => { if (gl !== G) return; const t = performance.now(); gl = null; TX.clear(); SL.clear(); st = 0; if (t - born > 60000) tries = 0; again = t + Math.min(30000, 250 << Math.min(7, tries++)); });   // (Android takes the GPU away from an app in the background: the still pictures are back at once, the next look starts again, however often it happens; lost again and again within a minute: a longer and longer wait, at most half a minute)
   const mk = (ty, s) => { const x = gl.createShader(ty); gl.shaderSource(x, s); gl.compileShader(x); return x; }, link = f => { const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, VS)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, f)); gl.bindAttribLocation(p, 0, "a"); gl.linkProgram(p); return p; };
-  fr = gl.getExtension("KHR_parallel_shader_compile"); pr = link(FS); pb = link(BS); st = 1; q0 = performance.now();
+  fr = gl.getExtension("KHR_parallel_shader_compile"); pr = link(FS); pb = link(BS); st = 1; q0 = ld = born = performance.now();
 }
 function ready() {
   if (gl.isContextLost()) return;
   if (fr && performance.now() - q0 < 4000 && !(gl.getProgramParameter(pr, fr.COMPLETION_STATUS_KHR) && gl.getProgramParameter(pb, fr.COMPLETION_STATUS_KHR))) return;
-  if (!gl.getProgramParameter(pr, gl.LINK_STATUS) || !gl.getProgramParameter(pb, gl.LINK_STATUS)) { err = gl.getShaderInfoLog(gl.getAttachedShaders(pr)[1]) + "|" + gl.getShaderInfoLog(gl.getAttachedShaders(pb)[1]); st = -1; return; }
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS) || !gl.getProgramParameter(pb, gl.LINK_STATUS)) { if (gl.isContextLost()) return; err = gl.getShaderInfoLog(gl.getAttachedShaders(pr)[1]) + "|" + gl.getShaderInfoLog(gl.getAttachedShaders(pb)[1]); st = -1; return; }
   u = {}; ub = {}; for (const k of ["T", "N", "G", "t", "q", "lb", "vy", "nw", "ne", "no", "key", "gc", "lc", "ex", "am", "A", "B", "E", "EC", "O", "rg"]) u[k] = gl.getUniformLocation(pr, k); for (const k of ["N", "a", "K", "sd", "gc", "lc", "rg"]) ub[k] = gl.getUniformLocation(pb, k);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   const n = 128, f = new Float32Array(n * n), la = [16, 32, 64].map((m, o) => { const a = new Float32Array(m * m); for (let i = 0; i < a.length; i++) a[i] = rnd(i * 1.37 + o * 911 + 3); return a; }), sm = x => x * x * (3 - 2 * x);   // the noise of the fire and the mist: a 128 px tile, three octaves
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let s = 0; [16, 32, 64].forEach((m, o) => { const fx = x * m / n, fy = y * m / n, ix = fx | 0, iy = fy | 0, a = sm(fx - ix), b = sm(fy - iy), W = la[o], X = (ix + 1) % m, Y = (iy + 1) % m; s += [.62, .28, .1][o] * ((W[iy * m + ix] * (1 - a) + W[iy * m + X] * a) * (1 - b) + (W[Y * m + ix] * (1 - a) + W[Y * m + X] * a) * b); }); f[y * n + x] = s; }
   const so = Array.from(f).sort((a, b) => a - b), lo = so[n * n * .012 | 0], hi = so[n * n * .988 | 0], g = new Uint8Array(n * n); for (let i = 0; i < n * n; i++) g[i] = clp((f[i] - lo) / (hi - lo)) * 255;
-  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, n, n, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, g); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.activeTexture(gl.TEXTURE0); st = 2;
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, n, n, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, g); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.activeTexture(gl.TEXTURE0); st = 2; ld = performance.now();
 }
 let err = "";
 // ---- the pictures in the GPU: the 12 used last are kept; with each the outline of the cue (512 steps), which the flames and the mist grow from
@@ -16290,7 +16290,7 @@ function tex(cd) {
   for (let X = 0; X < 512; X++) for (let y = 0; y < 32; y++) { const a = dt[(y * 512 + X) * 4 + 3], b = dt[((63 - y) * 512 + X) * 4 + 3]; if (!up[X] && a > 110) up[X] = (32 - y - 1 + a / 255) * k; if (!dn[X] && b > 110) dn[X] = (32 - y - 1 + b / 255) * k; }
   const e8 = new Uint8Array(512 * 4), sm = (f, X) => { let s = 0, w = 0; for (let j = -8; j <= 8; j++) { const c = Math.exp(-j * j / 30); s += f[clp(X + j, 0, 511)] * c; w += c; } return s / w; }; for (let X = 0; X < 512; X++) { e8[X * 4] = Math.min(255, sm(up, X) / 128 * 255); e8[X * 4 + 1] = Math.min(255, sm(dn, X) / 128 * 255); }
   const e = gl.createTexture(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, e); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 512, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, e8); par(e, gl.LINEAR); gl.activeTexture(gl.TEXTURE0);
-  o = {x, e, im, h}; TX.set(cd.id, o); if (TX.size > 12) { const i = TX.keys().next().value, z = TX.get(i); gl.deleteTexture(z.x); gl.deleteTexture(z.e); TX.delete(i); } return o;
+  o = {x, e, im, h}; TX.set(cd.id, o); if (TX.size > 12) { const i = TX.keys().next().value, z = TX.get(i); gl.deleteTexture(z.x); gl.deleteTexture(z.e); TX.delete(i); } ld = performance.now(); return o;
 }
 const A8 = new Float32Array(24), B8 = new Float32Array(24), E8 = new Float32Array(36), O8 = new Float32Array(16), C8 = new Float32Array(27);
 // where every moving part of the picture is now
@@ -16314,8 +16314,9 @@ function pose(w, t) {
   }
 }
 const ink = d => d._k || (d._k = {k: hex(d.k || d.g), g: hex(d.g), l: hex(d.l)});
+function room(W, H) { if (glc.width < W) glc.width = W; if (glc.height < H) glc.height = H; }   // the hidden canvas only grows: a new size is a new buffer in the GPU, and the table's cue, the lists' cues and the hit's cloud take turns on it. A picture lies in its lower left corner
 function body(cd, d, o, t, q, sc, Vy) {   // the living picture of the cue: sc pixels for one of its 2320, Vy: how far from the axis is seen; returns its size on glc
-  const W = Math.max(2, Math.round((LEN + 2 * PX) * sc)), H = Math.max(2, Math.round(2 * Vy * sc)); if (glc.width !== W || glc.height !== H) { glc.width = W; glc.height = H; }
+  const W = Math.max(2, Math.round((LEN + 2 * PX) * sc)), H = Math.max(2, Math.round(2 * Vy * sc)); room(W, H);
   const c = ink(d), am = d.a, T = t % 628.3185; gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.useProgram(pr); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, o.e); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, o.x); gl.uniform1i(u.T, 0); gl.uniform1i(u.N, 1); gl.uniform1i(u.G, 2);
   let n = 0; for (const w of d.w || []) { const p = pose(w, t); A8.set([w[1], w[2], w[3], w[4]], n * 4); B8.set([p[0], p[1], p[2] || 0, w[0]], n * 4); n++; }
   let m = 0; const own = d._e || (d._e = (d.e || []).map(e => hex(e[4] || d.g))); for (const e of d.e || []) { if (m > 8) break; const b = .42 + .58 * Math.pow(.5 + .5 * Math.sin(t * e[3] + e[0] * .013), 1.5); E8.set([e[0], e[1], e[2] * 1.15, b], m * 4); C8.set(own[m], m * 3); m++; }
@@ -16332,7 +16333,7 @@ function spr(ty, c, l, beat, dk) {   // dk: a dark edge (in front of flames)
   const now = performance.now(); if (now - madeAt > 12) { madeAt = now; made = 0; } if (made++ > 3 && hold === null) { for (let i = 0; i < n; i++) if ((s = SP.get(base + i))) return s; return null; }   // (at most 4 new small pictures a tick)
   if (!SC) { SC = document.createElement("canvas"); SC.width = SC.height = SB; } const t = SC.getContext("2d"); t.setTransform(1, 0, 0, 1, 0, 0); t.clearRect(0, 0, SB, SB); t.setTransform(SR, 0, 0, SR, SB / 2, SB / 2); G2 = t; F0[1](j / n, c, l, mix(c, "#000000", .82));   // the creature alone, then its glow round the whole of it
   s = document.createElement("canvas"); s.width = s.height = SB; const g = s.getContext("2d"); if (dk) { g.shadowColor = "#180400"; g.shadowBlur = 9; g.drawImage(SC, 0, 0); g.drawImage(SC, 0, 0); g.shadowColor = c; g.shadowBlur = 3; g.drawImage(SC, 0, 0); } else { g.shadowColor = c; g.shadowBlur = 11; g.drawImage(SC, 0, 0); g.drawImage(SC, 0, 0); }
-  SP.set(k, s); if (SP.size > 420) SP.delete(SP.keys().next().value); return s;
+  ld = performance.now(); SP.set(k, s); if (SP.size > 420) SP.delete(SP.keys().next().value); return s;
 }
 const GLOW = new Map();
 function glow(c) { let s = GLOW.get(c); if (!s) { s = document.createElement("canvas"); s.width = s.height = 64; const g = s.getContext("2d"), z = g.createRadialGradient(32, 32, 0, 32, 32, 32), h = c.slice(0, 7); z.addColorStop(0, h); z.addColorStop(.25, h + "a8"); z.addColorStop(.6, h + "2e"); z.addColorStop(1, h + "00"); g.fillStyle = z; g.fillRect(0, 0, 64, 64); if (GLOW.size > 90) GLOW.delete(GLOW.keys().next().value); GLOW.set(c, s); } return s; }
@@ -16377,38 +16378,38 @@ function swarm(g, d, f, fi, t, lay, z, hb, V, up, dim) {
 const SL = new Map();   // the last picture of each place where a cue is shown (at most 10)
 const halfOf = (cd, h, hy) => (cd.artC || Math.min(58, h / 2)) * hy;
 function draw(g, L, cd, wm, o) {
-  const d = D[cd.id]; if (!d || off()) return false; if (!st) { start(); return false; } if (st === 1) { ready(); return false; } if (!gl) return false;
-  const J0 = performance.now(), im = cueArtEl(cd); if (!im) return false; if (!guard(J0)) return false;
+  const d = D[cd.id]; if (!d || off()) return false; if (!st) { if (performance.now() > again) start(); return false; } if (st === 1) { ready(); return false; } if (!gl) return false;
+  const J0 = performance.now(), im = cueArtEl(cd); if (!im) return false; used = J0; if (!mt && !SOFT) mt = requestAnimationFrame(meter);
   const h = LEN * im.naturalHeight / im.naturalWidth, k = L / LEN, hy = cueArtHH(cd, L, wm, h * k) / (h * k), m = g.getTransform(), dev = Math.hypot(m.a, m.b) * k, V = o.V || 170, q = o.q || 0, t = hold === null ? J0 / 1000 : hold;
-  const Vy = o.bar ? h / 2 + 6 : Math.min(200, V / hy), sc = Math.min(o.max || (o.s ? .46 : STRONG ? .8 : .6), Math.max(.2, dev * (o.s === "l" ? 1 : 1.5))), gap = hold !== null ? 0 : (lv ? 62 : 30) - 3; let s = SL.get(o.s || "t");
+  const Vy = o.bar ? h / 2 + 6 : Math.min(200, V / hy), sc = Math.min(o.max || (o.s ? .46 : STRONG ? .8 : .6), Math.max(.2, dev * (o.s === "l" ? 1 : [1.5, 1.25, 1][lv]))), gap = hold !== null ? 0 : Gb ? 1e9 : GAP[lv] - 3; let s = SL.get(o.s || "t");
   if (o.bar && !(s && s.id === cd.id && J0 - s.at > gap)) { const z = SL.get("t"); if (z && z.id === cd.id && J0 - z.at < 200) s = z; }   // the power bar: the picture made for the table
   if (!s || s.id !== cd.id || (!o.still && J0 - s.at > gap)) {
     const x = tex(cd); if (!x) return false; const [W, H] = body(cd, d, x, t, q, sc, Vy), key = o.s || "t"; if (!s || s.key !== key) s = SL.get(key) || {key, c: document.createElement("canvas")};
-    if (s.c.width !== W || s.c.height !== H) { s.c.width = W; s.c.height = H; } const c = s.c.getContext("2d"); c.globalCompositeOperation = "copy"; c.drawImage(glc, 0, 0); s.id = cd.id; s.at = J0; s.Vy = Vy; SL.delete(key); SL.set(key, s); if (SL.size > 10) SL.delete(SL.keys().next().value);
+    if (s.c.width !== W || s.c.height !== H) { s.c.width = W; s.c.height = H; } const c = s.c.getContext("2d"); c.globalCompositeOperation = "copy"; c.drawImage(glc, 0, glc.height - H, W, H, 0, 0, W, H); s.id = cd.id; s.at = J0; s.Vy = Vy; SL.delete(key); SL.set(key, s); if (SL.size > 10) SL.delete(SL.keys().next().value);
   }
   g.save(); g.shadowBlur = 0; g.shadowColor = "transparent"; g.translate(L, 0); g.scale(-k, k); g.imageSmoothingQuality = "medium";
-  const M = g.getTransform(), D0 = M.a * M.d - M.b * M.c || 1, up = Math.atan2(M.c / D0, M.a / D0), z = 1 + (Math.max(1, .55 / Math.max(.2, k * (o.zk || 1))) - 1) * .55, hb = halfOf(cd, h, hy), dim = o.dim === undefined ? 1 : o.dim, few = lv ? 1 : 9;
+  const M = g.getTransform(), D0 = M.a * M.d - M.b * M.c || 1, up = Math.atan2(M.c / D0, M.a / D0), z = 1 + (Math.max(1, .55 / Math.max(.2, k * (o.zk || 1))) - 1) * .55, hb = halfOf(cd, h, hy), dim = o.dim === undefined ? 1 : o.dim, few = lv > 1 ? 1 : 9;
   if (!o.bar) (d.f || []).forEach((f, i) => { if (i < few) swarm(g, d, f, i, t, 0, z, hb, V, up, dim); });
   g.globalAlpha = 1; g.drawImage(s.c, -PX, -s.Vy * hy, LEN + 2 * PX, 2 * s.Vy * hy);
   if (!o.bar) { (d.f || []).forEach((f, i) => { if (i < few) swarm(g, d, f, i, t, 1, z, hb, V, up, dim); }); if (q > .02) charge(g, d, t, q, z); }
-  g.restore(); const J = performance.now() - J0; stat.ms += J; stat.s++; if (hold === null && !SOFT) { js += (J - js) * .04; if (js > 9) down(); } return true;
+  g.restore(); const J = performance.now() - J0; stat.ms += J; stat.s++; if (hold === null && !SOFT && ld < J0) { js += (J - js) * .04; if (js > 9) down(); } return true;
 }
 function charge(g, d, t, q, z) {   // the cue is pulled back: the power gathers at its tip
   const X = LEN - 30, pu = .85 + .15 * Math.sin(t * 23); g.globalCompositeOperation = "lighter";
   for (let i = 0; i < 16; i++) { const p = fra(t * (1.1 + q) + rnd(i)), an = rnd(i + 5) * TAU, r = (1 - p) * (150 + 110 * q), x = X + Math.cos(an) * r * 1.2 - (1 - p) * 60, y = Math.sin(an) * r * .8; blob(g, x, y, 8 * z, d.g, q * p); blob(g, x, y, 3.4 * z, "#ffffff", q * p); }
   blob(g, X, 0, (46 + 88 * q) * pu, d.g, q * .85); blob(g, X, 0, (16 + 30 * q) * pu, "#ffffff", q); if (q > .35) put(g, "star", d.g, d.l, 0, X, 0, (40 + 60 * q) * pu, t * .8, q * .9); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
 }
-// ---- the guard (as VFX): if the page runs slower than ~52 pictures a second, the living cue holds still for half a second; if that makes the page faster, it is the reason: fewer pictures a second, then none
-let G0 = 0, Gn = 0, Gs = 0, Gl = 0, Gb = 0, Gq = 0, js = 0, Gr = true;
-function guard(now) {
-  if (hold !== null || SOFT) return true; const dt = now - Gl; if (dt < 4) return Gr; Gl = now; return Gr = gd(now, dt);
+// ---- the guard. While a living cue is in sight the PAGE's own pictures are timed (not how often a cue is painted: a list paints on its own slow clock). Slower than ~52 a second: the cue's picture is held for half a second;
+// if the page is faster meanwhile, twice in a row, the cue is the reason and it is painted more lightly (lv). What only happens once (a new cue's picture, the shaders) is not counted. After two minutes the full cue is tried again, then more and more rarely.
+const GAP = [30, 60, 84]; let mt = 0, used = 0, Gl = 0, Gn = 0, Gs = 0, Gb = 0, Gc = 0, Gq = 0, js = 0, up = 0, wait = 120000, tried = false;
+function meter(now) {
+  mt = 0; const dt = now - Gl; Gl = now; if (now - used > 400) { Gn = Gs = Gb = Gc = 0; return; } mt = requestAnimationFrame(meter); if (hold !== null) return;
+  if (lv && now > up) { lv--; tried = true; up = now + wait; Gn = Gs = Gb = Gc = js = 0; Gq = now + 1500; return; }
+  if (dt > 200 || now - ld < 300 || now - scr < 400) { Gn = Gs = Gb = 0; return; } if (now < Gq) return;
+  Gn++; Gs += dt; if (Gb) { if (Gn < 34) return; const m = Gs / Gn; if (Gb > m * 1.13) { Gq = now + 1000; if (++Gc > 1) down(); } else { Gc = 0; Gq = now + 30000; } Gb = Gn = Gs = 0; return; }
+  if (Gn >= 60) { const m = Gs / Gn; if (m > 19.2 && lv < 2) Gb = m; Gn = Gs = 0; }
 }
-function gd(now, dt) {
-  if (!G0 || dt > 200) { G0 = now; Gn = Gs = 0; if (dt > 200) Gb = 0; return true; } if (now < Gq || now - G0 < 900) return !Gb;
-  Gn++; Gs += dt; if (Gb) { if (Gn < 34) return false; const m = Gs / Gn; if (Gb > m * 1.13) down(); else Gq = now + 30000; Gb = Gn = Gs = 0; return true; }
-  if (Gn >= 60) { const m = Gs / Gn; if (m > 19.2) Gb = m; Gn = Gs = 0; } return !Gb;
-}
-function down() { lv++; js = 0; if (lv > 1) { store.set(LV, Date.now()); SL.clear(); if (gl) for (const o of TX.values()) { gl.deleteTexture(o.x); gl.deleteTexture(o.e); } TX.clear(); } }
+function down() { js = Gc = 0; if (lv > 1) return; lv++; const now = performance.now(); if (tried) { tried = false; wait = Math.min(wait * 3, 1.8e6); } up = now + wait; }
 // ---- the lists (shop, profile, offers): one clock for all their canvases; only those in sight are painted, at most 4 a tick, none while the list is being scrolled
 const LI = new Map(); let raf = 0, turn = 0, scr = 0, lt = 0;
 document.addEventListener("scroll", () => { scr = performance.now(); }, {capture: true, passive: true});
@@ -16417,16 +16418,16 @@ const wake = () => { if (!raf) raf = requestAnimationFrame(tick); };
 function live(c, paint) { if (!io) return; LI.set(c, {c, paint, vis: false, born: performance.now(), seen: false}); io.observe(c); }   // paint(): paints the canvas again (cueCanvas)
 function tick(now) {
   raf = 0; const l = []; for (const [c, s] of LI) { if (!c.isConnected) { if (s.seen || now - s.born > 8000) { io.unobserve(c); LI.delete(c); } continue; } s.seen = true; if (s.vis) l.push(s); }
-  if (!l.length) return; raf = requestAnimationFrame(tick); if (document.hidden || bgmOn() || off() || now - scr < 130 || now - lt < (lv ? 60 : 30)) return; lt = now;
+  if (!l.length) return; raf = requestAnimationFrame(tick); if (document.hidden || bgmOn() || off() || now - scr < 130 || now - lt < GAP[lv]) return; if (Gb) { used = now; return; } lt = now;
   const n = Math.min(l.length, hold === null ? 4 : 99); for (let i = 0; i < n; i++) { const s = l[(turn + i) % l.length]; try { s.paint(); } catch (e) { console.error("cue", e); LI.delete(s.c); } } turn = (turn + n) % 9240;
 }
 // ---- the hit: the cue's own things burst out at the cue ball and are gone in under a second (small: the balls stay in sight)
 const HI = []; let hc = null;
 function hit(cd, x, y, dir, pw, to = 0) {   // to: 1 = the "Watch" window's, not the table's; false: not shown (the caller lets the old sparks fly)
-  const d = D[cd.id]; if (!d || off() || st !== 2 || lv || !gl) return false; HI.push({cd, d, to, x, y, dir, pw: clp(pw), at: hold === null ? performance.now() / 1000 : hold, n: rnd(x + y)}); if (HI.length > 3) HI.shift(); return true; }
+  const d = D[cd.id]; if (!d || off() || st !== 2 || !gl) return false; HI.push({cd, d, to, x, y, dir, pw: clp(pw), at: hold === null ? performance.now() / 1000 : hold, n: rnd(x + y)}); if (HI.length > 3) HI.shift(); return true; }
 function cloud(d, a, sd) {
-  if (glc.width !== 224 || glc.height !== 224) glc.width = glc.height = 224; gl.viewport(0, 0, 224, 224); gl.disable(gl.BLEND); gl.useProgram(pb); gl.uniform1i(ub.N, 1); gl.uniform4f(ub.rg, -1, -1, 2, 2); gl.uniform1f(ub.a, a); gl.uniform1f(ub.K, d.b); gl.uniform1f(ub.sd, sd); const c = ink(d); gl.uniform3fv(ub.gc, c.g); gl.uniform3fv(ub.lc, c.l); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-  if (!hc) { hc = document.createElement("canvas"); hc.width = hc.height = 224; } const g = hc.getContext("2d"); g.globalCompositeOperation = "copy"; g.drawImage(glc, 0, 0); return hc;
+  room(224, 224); gl.viewport(0, 0, 224, 224); gl.disable(gl.BLEND); gl.useProgram(pb); gl.uniform1i(ub.N, 1); gl.uniform4f(ub.rg, -1, -1, 2, 2); gl.uniform1f(ub.a, a); gl.uniform1f(ub.K, d.b); gl.uniform1f(ub.sd, sd); const c = ink(d); gl.uniform3fv(ub.gc, c.g); gl.uniform3fv(ub.lc, c.l); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  if (!hc) { hc = document.createElement("canvas"); hc.width = hc.height = 224; } const g = hc.getContext("2d"); g.globalCompositeOperation = "copy"; g.drawImage(glc, 0, glc.height - 224, 224, 224, 0, 0, 224, 224); return hc;
 }
 function ghost(cd, d) {   // the creature of the picture alone, its edge fading away
   if (d._s) return d._s; const im = cueArtEl(cd); if (!im || !d.s) return null; const [x, y, rx, ry] = d.s, k = im.naturalWidth / LEN, W = 220, H = Math.round(W * ry / rx), c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"); g.drawImage(im, (x - rx) * k, im.naturalHeight / 2 + (y - ry) * k, 2 * rx * k, 2 * ry * k, 0, 0, W, H);
@@ -16452,8 +16453,8 @@ function card(cd, host) {
   const a = CA[cd.id]; if (!a || !can(cd)) return null; const W = 1100, H = Math.round(W * a[4]), L = (a[1] - a[0]) * W, c = document.createElement("canvas"); c.width = W; c.height = H; c.className = "pclv"; const g = c.getContext("2d");
   live(c, () => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.translate(a[1] * W, a[2] * H); g.scale(-1, 1); draw(g, L, cd, a[3] * (L * cd.artC / 1160) / 17, {s: "l", V: 185}); }); host.appendChild(c); return c;
 }
-const can = cd => { if (!D[cd.id] || off()) return false; if (!st) start(); return st >= 0; };   // is this a living cue on this device? (the first question looks for a real GPU)
-return {D, F, draw, live, card, hit, fx, stat, HI, can, get lv() { return lv; }, set lv(v) { lv = v; }, get st() { return st; }, get err() { return err; }, get gl() { return gl; }, set hold(t) { hold = t; }, get hold() { return hold; }, get list() { return LI.size; }, SP, TX, SL};
+const can = cd => { if (!D[cd.id] || off()) return false; if (!st && performance.now() > again) start(); return st >= 0; };   // is this a living cue on this device? (the first question looks for a real GPU)
+return {D, F, draw, live, card, hit, fx, stat, HI, can, get lv() { return lv; }, set lv(v) { lv = v; up = v ? performance.now() + wait : 0; }, set wait(ms) { wait = ms; if (lv) up = performance.now() + ms; }, get st() { return st; }, get err() { return err; }, get gl() { return gl; }, set hold(t) { hold = t; }, get hold() { return hold; }, get list() { return LI.size; }, SP, TX, SL};
 })();
 
 // ===== The VIP frames come alive (the owner, Dec 23): fire burns, eyes glow and blink, wings flap, ghosts float =====
