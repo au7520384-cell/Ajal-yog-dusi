@@ -1706,3 +1706,17 @@ The owner: *"VIP ochkoni ham ol"* (= take the VIP points too).
 - **Now:** `flex:none`; a name longer than about 7 letters (`.qty.ln`; a Chinese / Japanese / Korean letter counts 1.75) is smaller and takes two lines; in a tier with the button or the tick the picture is 78% of its size, so the number has its own line. The cells' size and the prizes are the same.
 - Checks: all 400 tiers x 2 rows, locked / ready / taken, all 16 languages, phone and desktop widths (headless Chromium, not a real phone); `node tools/test_economy.js` keeps a shorter version of it.
 - **Where it reaches:** the website / Telegram at once; the Android app with 1.7.6, Y8 and Playgama with their next build.
+
+### Dec 23 (2): the 82 VIP frames are alive (fire burns, eyes glow and blink, wings flap)
+
+- **The owner:** "how could we animate these VIP frames?"; after a sample of 12: "make the frames; won't it weigh on the game?".
+- **What moves:** all 82 (`vz_0 ... vz_17`, `vf_0 ... vf_63`), each by its own picture (`VFX.D` in `index.html`: places of eyes, gems, wings, moons, chains, flowers; how much it burns; its particles; lightning; bats). The pictures themselves are unchanged and stay the fallback.
+- **Where:** the shop, the purchase window, the profile, the ranking's big rows, and in play: the billiards HUD, the cards of checkers, 2D chess and Ludo. `avHTML(i, frame, size, live)` marks a VIP frame (`class="avv" data-vf`) from 54 px up, or with `live`; small avatars in lists and the chat stand still.
+- **How it stays light** (module `VFX`):
+  - one hidden WebGL canvas (an atlas) draws every frame that is in sight in one pass, 24 times a second for up to 3 frames, 16 for more (12 in a match, 20 on a strong phone); only the painted part of the picture; 16 frames at most;
+  - not one tick when no VIP frame is in sight, while a list is being scrolled, under a window, or while the balls roll (the last picture stays; a strong phone goes on);
+  - the plain picture stays in Settings -> Graphics -> Low, with "reduce motion", with less than 2 GB of memory, without a real GPU, and when the phone takes the GPU away;
+  - the guard: if the page is slower than ~52 pictures a second, the frames hold for half a second; if the page then gets faster they are the reason: 10 a second, then none for 7 days (`b8_vfl` in the game's `store`).
+- **Measured** (headless Chromium with a GPU that answers at once, so this is the page's own thread only; NOT a real phone): a shop full of 16 living frames 0.4 ms a tick, 2.4 ms with a CPU 6 times slower; a match with two living frames 0.1 - 0.2 ms, 12 times a second, and the same fps with and without them.
+- **Checks:** `node tools/test_vip_frames.js` (about 45 s). `?vfx=1` in the address lets it run on a computer without a GPU; `VFX.hold = seconds` stops the clock (recordings).
+- **Where it reaches:** the website / Telegram at once; the Android app with 1.7.6, Y8 and Playgama with their next build.

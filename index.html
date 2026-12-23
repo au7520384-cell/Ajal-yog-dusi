@@ -227,7 +227,7 @@ box-shadow:inset 0 2px 0 #ffffff22,0 20px 60px #000c;width:100%;max-width:1000px
 .avx{display:inline-block;border-radius:10px;overflow:hidden;flex:none;vertical-align:middle;background:#0003}
 .avx img{width:100%;height:100%;display:block}
 .avx.avp{position:relative;overflow:visible;background:none;margin:calc(var(--s,40px) * .2)}.avx.avp>img:first-child{border-radius:10px}   /* (a percentage margin is a share of the CONTAINER's width: in a wide row an avatar with a frame pushed the row to several times its height - the weekly results, the owner Nov 23. It is capped at the frame's own reserve: --s is the avatar's size, set by avHTML) */
-.avx.avp.avi.avj{margin:calc(var(--s,40px) * .36)}.avx.avp.avi.avj>img:first-child{border-radius:9%;clip-path:none}.avx.avp.avi.avj .avfr{left:-86%;top:-86%;width:272%;height:272%;animation:none}
+.avx.avp.avi.avj{margin:calc(var(--s,40px) * .36)}.avx.avp.avi.avj>img:first-child{border-radius:9%;clip-path:none}.avx.avp.avi.avj .avfr{left:-86%;top:-86%;width:272%;height:272%;animation:none}.avx.avp .avfc{position:absolute;left:-34.32%;top:-62.88%;width:168.64%;height:192.73%;pointer-events:none}   /* .avfc: the living picture of a VIP frame (VFX), over the part of .avfr that is painted */
 .avx.avp.avi>img:first-child{border-radius:0;clip-path:ellipse(35% 43% at 50% 50%)}.avx.avp.avi .avfr{left:-11.5%;top:-23.6%;width:123%;height:140%}
 .avx.avp .avfr{position:absolute;left:-19.5%;top:-19.5%;width:139%;height:139%;pointer-events:none;animation:fshine 2.6s ease-in-out infinite}
 .avx.avp.avfa>img:first-child{transform:scale(var(--afs,.9))}
@@ -3097,10 +3097,10 @@ fs_0: {c: "#ff2a2a", eyes: [[50.8, 10.8], [52, 91.5]]},
 fs_1: {c: "#ff5a1a", eyes: [[8.9, 12], [90, 12], [49, 9], [9, 83.5], [89, 83.5], [49, 92]]},
 fs_2: {c: "#b05aff"}, fs_3: {c: "#ff2ad8"}, fs_4: {c: "#ff7a1a", flick: 1}, fs_5: {c: "#9fe8ff"}, fs_6: {c: "#7aff2a"}, fs_7: {c: "#ff1a3a"},
 };
-function avHTML(i, frame = 0, size = 44) {
+function avHTML(i, frame = 0, size = 44, live = size >= 54) {   // live: a VIP frame in it moves (VFX); small ones in lists and the chat stand still
 const f = FRAMES[frame | 0] || FRAMES[0];
 if (f.prem || f.art || f.fj) { const fx = FRAME_FX[f.id]; const fav = f.art && !f.fimg && !f.fj && FA_AVS[f.art];   // a frame drawn from the fa* pictures: the avatar is drawn a little smaller so that it fills the window of the picture
-return `<span class="avx avp${f.fimg ? " avi" : ""}${f.fj ? " avj" : ""}${fav ? " avfa" : ""}${fx ? " fxp" : ""}" style="width:${size}px;height:${size}px;--s:${size}px;--fg:${f.glow}${fav ? `;--afs:${fav}` : ""}${fx ? `;--fc:${fx.c}` : ""}"><img src="${avatarURL(i)}" alt=""${FRHULL[f.id] ? ` style="clip-path:polygon(${FRHULL[f.id].map(([x, y]) => `${(x * 100).toFixed(1)}% ${(y * 100).toFixed(1)}%`).join(",")})"` : ""}><img class="avfr" src="${frameArtURL(f)}" alt="">${fx && fx.eyes ? `<span class="avfx">${fx.eyes.map(([x, y], k) => `<i class="eye" style="left:${x}%;top:${y}%;animation-delay:${(k * 0.37).toFixed(2)}s"></i>`).join("")}</span>` : ""}</span>`; }
+return `<span class="avx avp${f.fimg ? " avi" : ""}${f.fj ? " avj" : ""}${fav ? " avfa" : ""}${fx ? " fxp" : ""}${live && f.vip && f.fj ? ` avv" data-vf="${f.id}` : ""}" style="width:${size}px;height:${size}px;--s:${size}px;--fg:${f.glow}${fav ? `;--afs:${fav}` : ""}${fx ? `;--fc:${fx.c}` : ""}"><img src="${avatarURL(i)}" alt=""${FRHULL[f.id] ? ` style="clip-path:polygon(${FRHULL[f.id].map(([x, y]) => `${(x * 100).toFixed(1)}% ${(y * 100).toFixed(1)}%`).join(",")})"` : ""}><img class="avfr" src="${frameArtURL(f)}" alt="">${fx && fx.eyes ? `<span class="avfx">${fx.eyes.map(([x, y], k) => `<i class="eye" style="left:${x}%;top:${y}%;animation-delay:${(k * 0.37).toFixed(2)}s"></i>`).join("")}</span>` : ""}</span>`; }
 const border = f.c ? `border:3px solid ${f.c[1]};box-shadow:0 0 0 2px ${f.c[2]}${f.glow ? `,0 0 12px ${f.glow}` : ""}` : "border:2px solid #0006";
 return `<span class="avx" style="width:${size}px;height:${size}px;${border}"><img src="${avatarURL(i)}" alt=""></span>`;
 }
@@ -9673,7 +9673,7 @@ ctx.drawImage(avDrawable(pl.avatar), x, y, s, s);
 if (fr.prem || fr.fj) {
 ctx.restore(); ctx.save();
 const o = s * 0.195; if (active) { ctx.shadowColor = "#3fe052"; ctx.shadowBlur = 18; }
-if (fr.fj) { const im = frameImg(fr); if (im && im.complete && im.naturalWidth) ctx.drawImage(im, x - 0.86 * s, y - 0.86 * s, 2.72 * s, 2.72 * s); } else if (fr.fimg) { const im = frameImg(fr); if (im && im.complete && im.naturalWidth) ctx.drawImage(im, x - 0.115 * s, y - 0.236 * s, 1.23 * s, 1.4 * s); } else ctx.drawImage(frameArt(fr), x - o, y - o, s + 2 * o, s + 2 * o); ctx.shadowBlur = 0;
+if (fr.fj) { const z = 2.72 * s, lv = fr.vip && mode === "game" && game && !game.demo ? VFX.hud(fr.id, x | 0, game.moving) : null, im = lv ? null : frameImg(fr); if (lv) ctx.drawImage(lv, x - 0.86 * s + VFX.R[0] * z, y - 0.86 * s + VFX.R[1] * z, VFX.R[2] * z, VFX.R[3] * z); else if (im && im.complete && im.naturalWidth) ctx.drawImage(im, x - 0.86 * s, y - 0.86 * s, z, z); } else if (fr.fimg) { const im = frameImg(fr); if (im && im.complete && im.naturalWidth) ctx.drawImage(im, x - 0.115 * s, y - 0.236 * s, 1.23 * s, 1.4 * s); } else ctx.drawImage(frameArt(fr), x - o, y - o, s + 2 * o, s + 2 * o); ctx.shadowBlur = 0;
 const t = performance.now() / 1000; ctx.globalCompositeOperation = "lighter";
 for (let k = 0; k < 4; k++) { const a = Math.pow(Math.max(0, Math.sin(t * (1.7 + k * 0.5) + k * 1.9)), 10); if (a < 0.05) continue;
 const px = x - o * 0.4 + (k % 2) * (s + o * 0.8), py = y - o * 0.4 + (k >> 1) * (s + o * 0.8), r = 7 * a; ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.beginPath();
@@ -15882,6 +15882,256 @@ for (const id in FRIMG2) if (!/^PLAIN_/.test(id)) FRIMG[id] = FRIMG2[id];   // (
 FRAMES.forEach(f => { if (FRIMG[f.id]) { if (!/^fp_/.test(f.id)) f.prem = true; f.fimg = true; } });   // the 8 ordinary paid frames stay in the normal frame list (they have no gem / USD price, so a Premium card would read "NaN / undefined")
 FRAMES.forEach(f => { if (f.id && (FRIMG2[f.id] || FRIMGV[f.id])) { f.fimg = true; f.fj = true; } });   // fj: illustrated square frames (avatar shows through a square opening, frame ~2.3x the avatar)
 
+// ===== The VIP frames come alive (the owner, Dec 23): fire burns, eyes glow and blink, wings flap, ghosts float =====
+// One hidden WebGL canvas (an atlas) draws every frame that is ON THE SCREEN in one pass, 16-24 times a second, only the painted part of the picture; each frame's small canvas lies over its <img>, which stays the fallback.
+// Nothing runs when no VIP frame is visible, while a list is being scrolled, while the balls roll (except on a strong phone), in Settings -> Graphics -> Low, with "reduce motion", without a real GPU, or on a phone that gets slower from it (guard()).
+const VFX = (() => {
+const RX = .19, RY = .085, RW = .62, CW = 224, CH = 256, RH = RW * CH / CW;   // the part of the 256 px picture that is drawn, and the size of its cell in the atlas
+const K = (x, y, rx, ry) => [x, y, rx, 7, ry, 0, 0, 0], E = (x, y, r, sp = 2.4, ph = 0, k = 1.1, red = 0) => [x, y, r, 1, sp, ph, k, red], F = (x, y, r, dx, dy, asp = 1) => [x, y, r, 2, dx, dy, 0, asp], V = (x, y, r, a, asp) => [x, y, r, 3, a, asp, 0, 0], W = (x, y, side, a) => [x, y, .3, 4, a, side, 0, 0], O = (x, y, r, k, sp, g) => [x, y, r, 6, k, sp, g, 0], R = (x, y, r, a, sp = 1.4) => [x, y, r, 8, a, sp, 0, 0], S = (x, y, r, a, sp, asp = 1) => [x, y, r, 9, a, sp, 0, asp];
+// K keeps a part from melting in the fire, E an eye / gem that burns (last 1: red), F floats, V a vortex, W a wing (side -1 / 1), O a moon / orb that breathes, R turns to and fro (flowers, claws), S hangs and swings.  Places are shares of the picture.
+// g glow, k the colour that burns, a = [how much it burns, metal shine, aura], p particles, c their colour, l lightning, b bats, x = [left, right, top, bottom]: a stray strip of the picture outside left..right is not drawn between top..bottom, e = an eye that looks around and blinks [x, y, iris, half width, half height, how far it looks]
+const RED = [1, .12, .08], FIRE = [1, .42, .05], GOLD = [1, .7, .12], ICE = [.2, .55, 1], VIO = [.65, .15, 1], TOX = [.35, 1, .15];
+const D = {
+vz_0: {g: "#ffb830", k: GOLD, a: [0, 1, .8], o: [E(.505, .285, .022, 2.2, 0, .8), E(.505, .19, .03, 1.7, 1, .4), E(.345, .29, .03, 1.7, 2, .4), E(.665, .29, .03, 1.7, 3, .4)], p: "star", c: "#ffc030"},
+vz_1: {g: "#4aa0ff", k: ICE, a: [.25, .9, 1], o: [E(.505, .22, .035, 2, 0, .7), E(.33, .30, .035, 1.8, 1.4, .5), E(.692, .30, .035, 1.8, 2.8, .5), K(.505, .27, .09, .05)], p: "star", c: "#9adcff"},
+vz_2: {g: "#d040ff", k: [.8, .2, 1], a: [.4, .55, 1], x: [0, .757, 0, .62], o: [E(.505, .19, .03, 2.4, 0, .7), E(.322, .36, .032, 2, 1, .6), E(.69, .36, .032, 2, 2, .6), K(.505, .30, .13, .035)], p: "star", c: "#f0a0ff", l: [[.322, .43, .322, .62], [.69, .43, .69, .62]]},
+vz_3: {g: "#3a9cff", k: ICE, a: [.45, .35, 1], o: [E(.505, .24, .035, 3, 0, .8), K(.70, .38, .05, .08)], p: "star", c: "#9adcff", l: [[.318, .34, .32, .58], [.70, .47, .69, .59], [.40, .27, .62, .27]]},
+vz_4: {g: "#ff7a20", k: FIRE, a: [.55, .3, .9], o: [E(.512, .275, .055, 7, 0, .9), E(.312, .432, .04, 6, 1, .8), E(.70, .437, .04, 6.6, 2, .8), F(.655, .322, .07, .004, .002), K(.365, .32, .07, .05), K(.35, .63, .10, .10), K(.655, .322, .065, .06), K(.66, .66, .065, .06)], p: "ember"},
+vz_5: {g: "#50ff30", k: TOX, a: [.7, .3, 1], o: [O(.508, .277, .052, .4, 2.2, .35), E(.335, .655, .045, 2, 0, .5), E(.68, .655, .045, 2, 1.6, .5)], p: "bub", c: "#70ff40"},
+vz_6: {g: "#ff3a20", k: RED, a: [.8, .7, 1], o: [K(.505, .33, .06, .06), E(.505, .30, .02, 2.4, 0, .6)], p: "ember"},
+vz_7: {g: "#50e070", k: ICE, a: [0, .15, .75], o: [R(.517, .30, .048, .17, 1.6), R(.668, .362, .075, .14, 1.3), R(.332, .587, .068, .16, 1.5), F(.35, .30, .08, .006, .004), F(.725, .57, .07, .006, .006)], p: "petal", c: "#ff5ab0"},
+vz_8: {g: "#4ab0ff", k: ICE, a: [.55, .15, 1], o: [K(.385, .325, .055, .085), K(.625, .325, .055, .085), E(.402, .312, .010, 2.4, 0, 1.2), E(.607, .312, .010, 2.4, 0, 1.2), E(.505, .27, .06, 1.8, 0, .35)], p: "wisp", c: "#60c0ff"},
+vz_9: {g: "#30b8ff", k: [.15, .65, 1], a: [.55, .35, 1], o: [K(.39, .27, .10, .10), K(.62, .27, .10, .10), R(.40, .255, .085, .10, 2), R(.62, .255, .085, -.10, 2)], p: "bub", c: "#60d0ff"},
+vz_10: {g: "#ff9020", k: [1, .5, .08], a: [.5, .7, 1], o: [K(.505, .265, .09, .07), E(.505, .312, .016, 2, 0, .9)], p: "ember", c: "#ffb030"},
+vz_11: {g: "#ffd860", k: GOLD, a: [0, .6, .65], o: [R(.352, .353, .068, .13, 1.4), R(.647, .612, .072, .13, 1.2), E(.505, .322, .018, 2, 0, .8), F(.72, .36, .07, .006, .005), F(.35, .60, .06, .005, .005)], p: "petal", c: "#fff2c8"},
+vz_12: {g: "#40a0ff", k: ICE, a: [.3, .9, .85], o: [S(.32, .335, .29, .075, 1.7, 1.55), S(.69, .335, .29, .075, 1.7, 1.55), O(.505, .275, .028, .4, 2, .4)], p: "star", c: "#ffc030"},
+vz_13: {g: "#b030ff", k: VIO, a: [.5, .5, 1], o: [F(.51, .25, .10, .012, .006), R(.36, .625, .08, .07, 1.8), R(.655, .625, .08, -.07, 1.8), K(.51, .24, .07, .07)], p: "star", c: "#e08aff"},
+vz_14: {g: "#ff7a20", k: [1, .35, .08], a: [.35, .85, .9], o: [F(.70, .275, .08, .008, -.006), E(.74, .25, .03, 3, 0, .6), E(.465, .21, .02, 2.2, 1, .7)], p: "ember"},
+vz_15: {g: "#4a90ff", k: ICE, a: [.35, .4, 1], o: [E(.505, .27, .03, 2.4, 0, .8), K(.505, .27, .17, .10)], p: "snow"},
+vz_16: {g: "#30b0ff", k: [.2, .7, 1], a: [.6, .5, 1], o: [K(.57, .275, .09, .06), K(.685, .33, .06, .06), K(.355, .65, .08, .06)], p: "bub", c: "#80e0ff"},
+vz_17: {g: "#4a70ff", k: [.25, .35, 1], a: [.35, .35, 1], o: [O(.355, .312, .088, .3, 1.6, .2), F(.65, .30, .13, .010, .008, .9), E(.703, .332, .010, 2.4, 0, .9)], p: "bub", c: "#8ab0ff"},
+vf_0: {g: "#ff2020", k: RED, a: [.7, .15, 1], b: 1, o: [O(.585, .292, .077, .35, 1.6, .2), F(.36, .265, .09, .004, .010)], p: "ember"},
+vf_1: {g: "#60ff30", k: TOX, a: [.5, .5, 1], o: [O(.65, .287, .057, .3, 1.9, .2), O(.328, .588, .057, .3, 2.1, .2), F(.33, .385, .06, .005, .006), F(.68, .635, .06, -.005, .006), E(.637, .29, .013, 3, 0, 1.1), E(.665, .29, .013, 3, 0, 1.1), E(.315, .594, .013, 3, 1, 1.1), E(.345, .594, .013, 3, 1, 1.1)], p: "fly"},
+vf_2: {g: "#40e8e0", k: [.2, .9, .9], a: [.35, .35, .75], o: [F(.505, .28, .07, .002, .005), E(.485, .289, .013, 2.4, 0, 1.3), E(.524, .289, .013, 2.4, 0, 1.3), E(.326, .325, .010, 2.4, 1, 1), E(.354, .317, .010, 2.4, 1, 1), E(.659, .317, .010, 2.4, 2, 1), E(.687, .325, .010, 2.4, 2, 1)], p: "wisp", c: "#40e0d8"},
+vf_3: {g: "#70b0ff", k: [.3, .6, 1], a: [.8, 0, 1], o: [K(.507, .27, .055, .06), F(.507, .27, .13, .005, .012), E(.487, .265, .013, 2.6, 0, 1.6), E(.527, .265, .013, 2.6, 0, 1.6)], p: "wisp", c: "#80b8ff"},
+vf_4: {g: "#c040ff", k: VIO, a: [.45, .3, 1], o: [F(.40, .23, .12, .010, .005), E(.64, .283, .045, 3.2, 0, .8), O(.653, .662, .044, .35, 2.2, .4), E(.527, .305, .02, 2, 1, .5)], p: "star", c: "#f0a0ff"},
+vf_5: {g: "#ff2a30", k: RED, a: [.6, .1, 1], o: [O(.625, .277, .096, .3, 1.6, .2), K(.44, .30, .13, .09), F(.42, .29, .12, .003, .005), E(.457, .289, .013, 2.6, 0, 1.7)], p: "ember"},
+vf_6: {g: "#ffb840", k: GOLD, a: [0, 1, .7], o: [E(.51, .27, .03, 2, 0, .5), E(.315, .31, .035, 1.8, 1, .35), E(.695, .31, .035, 1.8, 2, .35), F(.355, .61, .07, .004, .003)], p: "star", c: "#ffc860"},
+vf_7: {g: "#50ff40", k: TOX, a: [.8, .4, 1], o: [E(.505, .27, .055, 5, 0, .4)], p: "star", c: "#90ff70", l: [[.38, .295, .63, .295], [.295, .39, .295, .58], [.735, .39, .735, .58]]},
+vf_8: {g: "#a030ff", k: VIO, a: [.5, .1, 1], o: [E(.343, .32, .012, 2.6, 0, 1.4), E(.384, .325, .012, 2.6, 0, 1.4), E(.684, .371, .011, 2.6, 1.3, 1.4), E(.719, .382, .011, 2.6, 1.3, 1.4), E(.658, .615, .012, 2.6, 2.6, 1.4), E(.706, .62, .012, 2.6, 2.6, 1.4)], p: "wisp", c: "#b050ff"},
+vf_9: {g: "#7ab0ff", k: [.3, .55, 1], a: [.5, .1, 1], o: [O(.615, .28, .083, .3, 1.5, .2), F(.665, .32, .08, .004, .012)], p: "wisp", c: "#90c0ff"},
+vf_10: {g: "#70ff30", k: TOX, a: [.8, .2, 1], o: [O(.503, .225, .053, .35, 2, .4), E(.487, .223, .012, 2.6, 0, 1.4), E(.52, .223, .012, 2.6, 0, 1.4)], p: "fly"},
+vf_11: {g: "#40a0ff", k: ICE, a: [.8, .1, 1], o: [K(.525, .215, .12, .085), O(.50, .215, .075, .25, 1.6, .12), W(.41, .27, -1, .12), F(.63, .24, .10, .002, .005), E(.552, .183, .009, 2.6, 0, 2)], p: "ember", c: "#4ab0ff"},
+vf_12: {g: "#ff2a20", k: RED, a: [.85, .25, .9], b: 1, o: [O(.505, .21, .115, .38, 1.6, .22)], p: "ember"},
+vf_13: {g: "#b04aff", k: [.55, .15, 1], a: [.35, .35, .9], x: [0, .757, 0, .46], o: [K(.505, .243, .27, .10)], e: [.505, .243, .062, .125, .062], p: "star", c: "#d090ff", l: [[.30, .30, .27, .62], [.72, .30, .75, .62]]},
+vf_14: {g: "#a070ff", k: [.5, .3, 1], a: [1, 0, 1], o: [K(.512, .21, .07, .09), F(.512, .24, .16, .006, .016, .8)], p: "wisp", c: "#9a70ff"},
+vf_15: {g: "#ff6a10", k: FIRE, a: [1, .1, 1], x: [0, .742, 0, .46], o: [K(.505, .25, .075, .095), E(.477, .265, .014, 3, 0, 1.6), E(.531, .265, .014, 3, 0, 1.6)], p: "ember"},
+vf_16: {g: "#ffc84a", k: GOLD, a: [0, .9, .7], o: [W(.375, .345, -1, .16), W(.648, .345, 1, .16), E(.507, .27, .03, 2, 0, .5)], p: "star", c: "#ffc030"},
+vf_17: {g: "#5aff3a", k: TOX, a: [.8, .15, .9], o: [K(.503, .25, .06, .065), E(.479, .243, .015, 2.2, 0, 1.5), E(.529, .243, .015, 2.2, 0, 1.5)], p: "fly"},
+vf_18: {g: "#c04aff", k: [.75, .15, 1], a: [.45, .8, .9], o: [E(.506, .205, .03, 2.4, 0, .6), E(.506, .31, .025, 2.4, 1.5, .7)], p: "star", c: "#e090ff"},
+vf_19: {g: "#6ad0ff", k: [.2, .7, 1], a: [.35, .15, .9], o: [K(.35, .25, .08, .10), K(.502, .19, .05, .05), F(.35, .26, .13, .010, .022, .75), F(.502, .19, .07, .012, .016), F(.692, .64, .09, .012, .018)], p: "snow"},
+vf_20: {g: "#7ac8ff", k: ICE, a: [0, .45, .8], o: [W(.415, .27, -1, .17), W(.605, .27, 1, .17), O(.505, .205, .10, .3, 1.7, .16), E(.488, .236, .011, 3, 0, 1.7), E(.524, .236, .011, 3, 0, 1.7)], p: "snow"},
+vf_21: {g: "#4ab8ff", k: [.2, .65, 1], a: [.55, 0, 1], o: [V(.47, .24, .24, .30, 1.55)], p: "star", c: "#9adcff", l: [[.735, .24, .72, .46], [.27, .42, .31, .68]]},
+vf_22: {g: "#ff2418", k: RED, a: [1, .2, 1], o: [K(.555, .25, .115, .10), F(.565, .23, .13, .003, .008), E(.552, .216, .013, 2.6, 0, 1.9), E(.622, .216, .011, 2.6, 0, 1.9)], p: "ember"},
+vf_23: {g: "#c050ff", k: VIO, a: [.5, .3, .9], o: [F(.405, .19, .075, .002, .018), E(.405, .19, .05, 2, 0, .55), F(.69, .40, .09, .006, .012), F(.335, .65, .09, .006, .012), F(.70, .665, .09, -.006, .012)], p: "rune", c: "#c050ff"},
+vf_24: {g: "#90ff20", k: [.5, 1, .1], a: [.9, .1, 1], o: [K(.505, .19, .065, .072), F(.505, .19, .085, .002, .007), E(.475, .194, .013, 2.6, 0, 1.6), E(.531, .194, .013, 2.6, 0, 1.6)], p: "bub", c: "#a0ff30"},
+vf_25: {g: "#50e050", k: [.2, .9, .3], a: [.35, .2, .8], o: [R(.335, .206, .078, .13, 1.4), R(.68, .206, .078, .13, 1.2), R(.30, .582, .07, .14, 1.5), R(.714, .58, .075, .14, 1.3), E(.508, .312, .022, 2.2, 0, .8)], p: "petal", c: "#ff4060"},
+vf_26: {g: "#ff3030", k: RED, a: [.4, 1, .85], x: [0, .762, .24, .46], o: [E(.499, .281, .032, 2.6, 0, .9), E(.31, .165, .03, 1.7, 1, .3), E(.69, .165, .03, 1.7, 2, .3)], p: "drop", c: "#ff2020"},
+vf_27: {g: "#40b0ff", k: [.2, .65, 1], a: [.95, .15, 1], o: [K(.507, .22, .065, .09), E(.482, .205, .012, 2.6, 0, 1.7), E(.529, .205, .012, 2.6, 0, 1.7), F(.31, .37, .08, .004, .008), E(.648, .278, .012, 2.2, 1, 1), E(.697, .283, .012, 2.2, 1, 1), E(.708, .382, .012, 2.2, 2, 1), E(.744, .384, .012, 2.2, 2, 1)], p: "ember", c: "#40a8ff"},
+vf_28: {g: "#ffb020", k: GOLD, a: [0, 1, .85], o: [F(.31, .20, .075, .010, .005), F(.69, .22, .075, -.010, .005), F(.31, .42, .07, .006, .007), E(.321, .196, .010, 2.5, 0, 1.3), E(.697, .237, .010, 2.5, 1, 1.2), E(.506, .304, .02, 2, 0, .7)], p: "star", c: "#ffc030"},
+vf_29: {g: "#c040ff", k: [.6, .2, 1], a: [.35, .35, 1], o: [F(.505, .22, .15, .003, .011), K(.505, .21, .07, .07), E(.505, .258, .022, 3, 0, 1.1, 1), O(.505, .175, .04, .3, 1.7, .3)], p: "star", c: "#e090ff"},
+vf_30: {g: "#ff8a10", k: FIRE, a: [.95, 0, 1], b: 1, x: [0, .758, .17, .46], o: [K(.513, .255, .11, .08), E(.479, .238, .022, 3.4, 0, .8), E(.546, .238, .022, 3.4, 0, .8), E(.513, .303, .04, 3.4, .6, .6), O(.37, .205, .068, .25, 1.5, .15)], p: "ember"},
+vf_31: {g: "#90c0ff", k: [.35, .6, 1], a: [.5, .1, 1], o: [O(.51, .21, .068, .28, 1.5, .18), F(.64, .22, .075, .005, .010)], p: "snow"},
+vf_32: {g: "#ff2020", k: RED, a: [.7, .2, 1], b: 1, o: [W(.40, .33, -1, .05), W(.61, .33, 1, .05), E(.505, .22, .05, 1.8, 0, .3)], p: "ember"},
+vf_33: {g: "#40b0ff", k: [.2, .65, 1], a: [.8, .25, 1], o: [E(.50, .295, .035, 2, 0, .7), E(.505, .19, .03, 2.6, 1, .5)], p: "star", c: "#9adcff", l: [[.34, .42, .39, .62], [.70, .36, .64, .62]]},
+vf_34: {g: "#50ff70", k: [.3, 1, .35], a: [.6, .1, .9], x: [0, .752, .2, .56], o: [K(.515, .235, .055, .085), E(.493, .206, .013, 2.6, 0, 1.6, 1), E(.546, .212, .013, 2.6, 0, 1.6, 1), F(.33, .24, .08, .006, .009), F(.70, .25, .08, -.006, .009), F(.335, .60, .07, .004, .006), F(.71, .60, .07, -.004, .006)], p: "fly"},
+vf_35: {g: "#ff8a10", k: FIRE, a: [1, .1, 1], x: [0, .757, .17, .46], o: [K(.507, .255, .115, .08), E(.461, .239, .022, 3.4, 0, .8), E(.55, .239, .022, 3.4, 0, .8), E(.505, .292, .04, 3.4, .6, .6)], p: "ember"},
+vf_36: {g: "#b060ff", k: [.6, .3, 1], a: [.8, 0, 1], o: [K(.535, .20, .04, .055), F(.43, .26, .13, .010, .007), E(.516, .194, .010, 2.6, 0, 1.6), E(.561, .191, .010, 2.6, 0, 1.6)], p: "wisp", c: "#c080ff"},
+vf_37: {g: "#c030ff", k: [.7, .15, 1], a: [1, .4, 1], o: [K(.32, .25, .06, .09), K(.705, .60, .05, .07), F(.32, .25, .11, .008, .014), F(.705, .60, .09, -.008, .014), E(.508, .19, .03, 2.4, 0, .7)], p: "ember", c: "#d050ff"},
+vf_38: {g: "#ff2a18", k: RED, a: [1, .5, 1], o: [K(.318, .65, .06, .07), K(.688, .65, .06, .07), E(.471, .265, .013, 2.6, 0, 1.6), E(.536, .265, .013, 2.6, 0, 1.6), E(.294, .664, .013, 2.6, 1, 1.4), E(.346, .665, .013, 2.6, 1, 1.4), E(.662, .665, .013, 2.6, 2, 1.4), E(.714, .666, .013, 2.6, 2, 1.4)], p: "ember"},
+vf_39: {g: "#ffb030", k: [1, .65, .15], a: [.45, .7, .85], o: [K(.508, .24, .065, .10), F(.508, .23, .09, .001, .005), E(.479, .224, .016, 2.6, 0, 1.2, 1), E(.533, .224, .016, 2.6, 0, 1.2, 1)], p: "star", c: "#ffc030"},
+vf_40: {g: "#30ff80", k: [.2, 1, .45], a: [.8, .1, 1], o: [O(.498, .274, .035, .4, 2.4, .6), K(.67, .33, .045, .055), K(.33, .655, .05, .055), F(.67, .335, .08, .007, .013), F(.33, .655, .08, -.007, .013), F(.345, .345, .05, .005, .010)], p: "wisp", c: "#40ff90"},
+vf_41: {g: "#ff2030", k: RED, a: [.35, .45, .95], o: [R(.335, .258, .075, .10, 1.4), R(.68, .251, .075, .10, 1.2), R(.317, .654, .062, .11, 1.5), R(.687, .654, .062, .11, 1.3), E(.478, .195, .016, 2.6, 0, 1.4), E(.548, .195, .016, 2.6, 0, 1.4)], p: "petal", c: "#ff3050"},
+vf_42: {g: "#30a0ff", k: [.15, .55, 1], a: [1, .2, 1], x: [.268, .762, .25, .72], o: [K(.512, .22, .04, .09), F(.512, .23, .08, .002, .006), E(.488, .21, .013, 2.6, 0, 1.5), E(.536, .21, .013, 2.6, 0, 1.5)], p: "ember", c: "#40a8ff"},
+vf_43: {g: "#4a90ff", k: ICE, a: [.4, 1, .95], x: [0, .772, 0, .26], o: [E(.472, .281, .015, 2.6, 0, 1.5), E(.536, .281, .015, 2.6, 0, 1.5), E(.505, .196, .02, 2, 1, .8), E(.31, .19, .03, 1.7, 1, .35), E(.70, .19, .03, 1.7, 2, .35)], p: "star", c: "#9ac8ff"},
+vf_44: {g: "#b030ff", k: VIO, a: [.8, .2, 1], x: [.264, .80, .30, .72], o: [W(.63, .29, 1, .05), E(.502, .25, .022, 2.4, 0, .9), E(.42, .20, .035, 2, 1, .4)], p: "wisp", c: "#b850ff"},
+vf_45: {g: "#e040ff", k: [.9, .2, 1], a: [.55, .4, 1], o: [O(.717, .44, .052, .4, 2.2, .3), O(.30, .50, .045, .35, 2.6, .25), E(.512, .255, .024, 2, 0, .6), E(.64, .61, .05, 6, 0, .5, 1), F(.50, .25, .13, .005, .005)], p: "bub", c: "#f080ff"},
+vf_46: {g: "#ff6a10", k: FIRE, a: [1, .25, 1], x: [0, .757, 0, .62], o: [K(.51, .26, .06, .075), E(.475, .302, .015, 2.8, 0, 1.9), E(.547, .302, .015, 2.8, 0, 1.9)], p: "ember"},
+vf_47: {g: "#ffe030", k: [1, .85, .1], a: [.5, .5, 1], o: [K(.502, .21, .11, .078)], e: [.502, .21, .088, .092, .069, .015], p: "star", c: "#ffe860", l: [[.30, .32, .28, .62], [.72, .32, .74, .62]]},
+vf_48: {g: "#50ff20", k: TOX, a: [.8, .4, 1], x: [0, .762, .15, .42], o: [O(.505, .237, .058, .35, 2.2, .3), O(.682, .705, .046, .35, 2.6, .25), K(.33, .625, .065, .07), E(.301, .611, .016, 2.6, 0, 1.2), E(.358, .606, .016, 2.6, 0, 1.2)], p: "bub", c: "#70ff30"},
+vf_49: {g: "#40a0ff", k: ICE, a: [.9, .3, 1], x: [0, .755, .13, .50], o: [K(.512, .24, .075, .095), F(.512, .23, .11, .002, .005), E(.472, .226, .012, 2.6, 0, 1.7), E(.554, .224, .012, 2.6, 0, 1.7)], p: "ember", c: "#50b0ff"},
+vf_50: {g: "#ff2828", k: RED, a: [.35, .3, 1], b: 1, o: [O(.509, .196, .083, .3, 1.6, .2), W(.42, .31, -1, .07), W(.60, .31, 1, .07), R(.31, .65, .055, .10, 1.4), R(.692, .65, .055, .10, 1.2)], p: "ember"},
+vf_51: {g: "#c040ff", k: [.75, .2, 1], a: [.6, .3, 1], o: [F(.327, .232, .062, .006, .013), F(.66, .17, .058, -.006, .013), E(.53, .252, .022, 2, 0, .7), F(.35, .625, .085, .003, .009), F(.672, .62, .08, -.003, .009)], p: "rune", c: "#d070ff"},
+vf_52: {g: "#b8c8ff", k: [.6, .7, 1], a: [0, .5, .85], o: [W(.42, .30, -1, .10), W(.59, .30, 1, .10), E(.512, .152, .05, 1.8, 0, .5)], p: "petal", c: "#f0f4ff"},
+vf_53: {g: "#ff1a1a", k: RED, a: [.75, .15, 1], x: [0, .748, .12, .76], o: [K(.385, .255, .065, .075), K(.66, .255, .06, .065), F(.385, .27, .10, .002, .005), F(.67, .27, .09, -.002, .005), E(.394, .227, .013, 2.8, 0, 1.8), E(.640, .245, .012, 2.8, 1, 1.8), E(.692, .243, .010, 2.8, 1, 1.6)], p: "drop", c: "#ff2020"},
+vf_54: {g: "#50a0ff", k: ICE, a: [.4, .3, 1], o: [F(.508, .20, .13, .004, .012), E(.483, .178, .014, 2.4, 0, 1.2), E(.529, .178, .014, 2.4, 0, 1.2)], p: "snow"},
+vf_55: {g: "#20e0e0", k: [.15, .9, .9], a: [.5, .15, 1], o: [R(.60, .27, .17, .035, 1.2), E(.66, .355, .02, 2.4, 0, .6), K(.60, .24, .13, .08)], p: "bub", c: "#50f0f0"},
+vf_56: {g: "#7a50ff", k: [.4, .3, 1], a: [.4, .3, 1], x: [0, .762, 0, .45], o: [K(.585, .258, .07, .06), E(.703, .301, .014, 2, 0, 1), F(.36, .34, .09, .007, .008), F(.70, .58, .08, -.007, .008)], e: [.585, .258, .027, .048, .036], p: "bub", c: "#8a70ff"},
+vf_57: {g: "#ffb030", k: [1, .6, .1], a: [.3, .5, .9], o: [S(.495, .13, .175, .05, 1.5, 1.7), E(.495, .215, .06, 3.3, 0, .55), E(.30, .36, .04, 4.1, 1, .6), E(.715, .355, .04, 3.7, 2, .6), E(.714, .655, .035, 4.4, 3, .6), R(.335, .64, .062, .12, 1.4), R(.68, .17, .05, .10, 1.2)], p: "fly", c: "#ffd050"},
+vf_58: {g: "#ff2a18", k: RED, a: [.9, .4, 1], o: [R(.361, .245, .08, .09, 1.3), R(.662, .24, .08, .09, 1.1), E(.507, .225, .022, 2.4, 0, .7), E(.507, .716, .02, 2.4, 1, .8)], p: "ember"},
+vf_59: {g: "#ff3020", k: RED, a: [.6, 1, .95], x: [0, .748, .12, .76], o: [E(.509, .275, .025, 3, 0, 1), E(.305, .27, .035, 1.7, 1, .25), E(.71, .27, .035, 1.7, 2, .25)], p: "ember"},
+vf_60: {g: "#b040ff", k: VIO, a: [.9, .3, 1], o: [K(.51, .24, .065, .10), F(.51, .24, .11, .001, .006), E(.472, .235, .014, 2.6, 0, 1.6, 1), E(.547, .235, .014, 2.6, 0, 1.6, 1)], p: "wisp", c: "#c050ff"},
+vf_61: {g: "#ff9a30", k: [1, .55, .1], a: [.25, .25, .85], x: [0, .746, .12, .76], o: [S(.484, .135, .23, .12, 1.6, 3), E(.33, .62, .05, 5, 0, .4), E(.68, .62, .05, 5.6, 1, .4)], p: "ember"},
+vf_62: {g: "#60a8ff", k: [.25, .5, 1], a: [.4, .15, 1], x: [0, .748, .17, .76], o: [F(.51, .21, .13, .003, .012), E(.475, .162, .014, 2.4, 0, 1.2), E(.546, .162, .014, 2.4, 0, 1.2)], p: "drop", c: "#70c0ff"},
+vf_63: {g: "#ff2010", k: [1, .2, .06], a: [.9, .15, 1], o: [K(.51, .245, .05, .05), F(.51, .24, .09, .001, .006), E(.484, .241, .016, 2.6, 0, 1.9), E(.536, .241, .016, 2.6, 0, 1.9)], p: "ember"},
+};
+const FS = `precision highp float;varying vec2 v;uniform sampler2D T,N;uniform float t,lb,no,ec;uniform vec3 key,gc,am;uniform vec4 nt,cr,rg,A[8],B[8];
+float fb(vec2 p){return texture2D(N,p*.0625).r;}
+float ch(vec4 c){vec3 q=c.rgb/max(c.a,.02);float mx=max(q.r,max(q.g,q.b)),mn=min(q.r,min(q.g,q.b));vec3 d=(q-mn)/max(mx-mn,.001);return c.a*smoothstep(.16,.42,mx-mn)*smoothstep(.55,.9,dot(normalize(d+.001),normalize(key)));}
+vec2 rot(float a,vec2 q){float c=cos(a),s=sin(a);return vec2(c*q.x+s*q.y,c*q.y-s*q.x);}
+void main(){vec2 p=v,d=vec2(0.),e2=min((v-rg.xy)/rg.zw,1.-(v-rg.xy)/rg.zw);float ef=smoothstep(0.,.06,min(e2.x,e2.y)),lit=0.,orb=0.,lid=0.,rim=0.,keep=0.;vec3 add=vec3(0.);
+for(int i=0;i<8;i++){if(float(i)>=no)break;vec4 a=A[i],b=B[i];float k=a.w;vec2 q=p-a.xy;float r=length(q);
+if(k<1.5){float g=exp(-r*r/(a.z*a.z)),pu=.5+.5*sin(t*b.x+b.y);add+=mix(gc,vec3(1.,.12,.04),b.w)*g*(.45+.55*pu*pu)*b.z;}
+else if(k<2.5){float m=smoothstep(a.z,a.z*.35,length(q*vec2(1.,b.w)));d+=m*vec2(b.x*sin(t*1.7+a.x*20.),b.y*sin(t*2.1+a.x*31.));}
+else if(k<3.5){vec2 e=q*vec2(1.,b.y);float l=length(e),m=smoothstep(a.z,a.z*.1,l),w=b.x*sin(t*1.5)*m+.10*m*sin(t*4.+l*70.);d-=(rot(w,e)-e)/vec2(1.,b.y);lit+=m*.35*(fb(vec2(atan(e.y,e.x)*2.+nt.z,l*40.-nt.y))-.35);}
+else if(k<4.5){float m=smoothstep(0.,.10,q.x*b.y)*smoothstep(.12,.02,q.y),w=b.x*(sin(t*2.6)*.75+sin(t*5.2+.6)*.25)*m*b.y;d-=rot(w,q)-q;}
+else if(k<6.){float m=smoothstep(a.z,a.z*.55,r);d.x+=m*b.x;float H=(k-5.)*(1.-pow(min(abs(q.x)/b.w,1.),1.5)),e=abs(q.y)-H*b.z;lid=smoothstep(0.,.006,e)*smoothstep(.004,-.002,abs(q.y)-H)*step(b.z,.985);rim=lid*smoothstep(.012,0.,e);}
+else if(k<6.5){float m=smoothstep(a.z,a.z*.8,r),u=.5+.5*sin(t*b.y);keep=max(keep,m);orb+=m*b.x*u;add+=gc*exp(-r*r/(a.z*a.z*2.2))*b.z*u;}
+else if(k<7.5){keep=max(keep,smoothstep(1.,.75,length(q/vec2(a.z,b.x))));}
+else if(k<8.5){float m=smoothstep(a.z,a.z*.72,r);keep=max(keep,m);d-=rot(b.x*sin(t*b.y+a.x*17.)*m,q)-q;}
+else{float m=smoothstep(a.z,a.z*.82,length(q*vec2(b.w,1.)))*smoothstep(0.,.03,q.y);keep=max(keep,m);d-=rot(b.x*sin(t*b.y+a.x*3.)*m,q)-q;}}
+float fl=am.x,fm=clamp(ch(texture2D(T,p,3.2+lb))*1.5+ch(texture2D(T,p))*.4,0.,1.)*fl*(1.-keep*.93);
+float n1=fb(vec2(p.x*13.,p.y*9.+nt.x)),n2=fb(vec2(p.x*17.+9.,p.y*12.+nt.y));d+=fm*vec2((n1-.5)*.05,(n2-.5)*.075);
+vec4 c=texture2D(T,p-d,-.4);c*=1.-step(cr.z,p.y)*step(p.y,cr.w)*(1.-smoothstep(cr.x-.008,cr.x,p.x)*smoothstep(cr.y+.006,cr.y-.002,p.x));float f2=ch(c)*fl*(1.-keep*.8);
+float fk=fb(vec2(p.x*10.,p.y*7.+nt.z));c.rgb*=1.+f2*(fk-.42)*1.7+orb+lit*c.a;
+c*=mix(1.,smoothstep(.138,.185,p.y-(1.-fk)*.035*step(.01,fl)),clamp(fm*1.4,0.,1.)*ec);
+float bd=fract(t*.24)*2.6-.8,s=p.x*.8+p.y*.6,sq=(s-bd)/.035,mx=max(c.r,max(c.g,c.b));c.rgb+=c.a*exp(-sq*sq)*am.y*(.06+.62*mx*mx)*(1.-.6*smoothstep(.5,.75,c.b-c.g))*mix(vec3(1.),gc,.3);
+float o1=(1.-c.a)*texture2D(T,p-d*.5,4.6+lb).a*am.z*ef*(.6+.4*sin(t*2.))*(.55+.9*fb(vec2(p.x*9.,p.y*6.+nt.w)));
+c.rgb+=gc*o1*.75;c.rgb=mix(c.rgb,(gc*(.10+.25*gc.r*gc.g)+vec3(.03,0.,.05))*c.a+gc*rim*.9,lid);c.a=max(c.a,o1*.55);c.rgb+=add*ef*smoothstep(0.,.5,c.a+.25);c.a=clamp(max(c.a,max(add.r,max(add.g,add.b))*.6*ef),0.,1.);gl_FragColor=c;}`;
+const VS = `attribute vec2 a;varying vec2 v;uniform vec4 rg;void main(){v=rg.xy+vec2(a.x*.5+.5,.5-a.y*.5)*rg.zw;gl_Position=vec4(a,0.,1.);}`;
+const PV = `attribute vec4 a,b;varying vec4 c;varying float al;void main(){c=b;al=a.w;gl_PointSize=a.z;gl_Position=vec4(a.xy,0.,1.);}`;
+// the particles: 0 a soft spark, 1 a star, 2 a rune, 3 a petal, 4 a bubble, 5 a drop (the fraction of the number is its turn)
+const PF = `precision mediump float;varying vec4 c;varying float al;float sg(vec2 p,vec2 a,vec2 b){vec2 q=b-a;return length(p-a-q*clamp(dot(p-a,q)/dot(q,q),0.,1.));}
+void main(){vec2 q=gl_PointCoord*2.-1.;float r=length(q),k=floor(c.w),f=fract(c.w),a=0.,w=0.,so=.55;
+if(k<.5){a=max(0.,1.-r);w=smoothstep(.3,0.,r);}
+else if(k<1.5){a=smoothstep(0.,.16,1.-sqrt(abs(q.x))-sqrt(abs(q.y)));w=a;a+=.5*max(0.,1.-r)*max(0.,1.-r);}
+else if(k<2.5){float g=f<.3?min(sg(q,vec2(0.,-.6),vec2(0.,.6)),min(sg(q,vec2(0.,.6),vec2(.45,.12)),sg(q,vec2(0.,-.6),vec2(.45,-.12)))):min(sg(q,vec2(0.,-.6),vec2(0.,.6)),sg(q,vec2(-.4,-.2),vec2(.4,.2)));a=smoothstep(.17,.06,g);w=a*.6;a+=.35*max(0.,1.-r);}
+else if(k<3.5){float s=sin(f*6.283),o=cos(f*6.283);vec2 z=vec2(o*q.x-s*q.y,s*q.x+o*q.y);float l=length(vec2(z.x/(.30+.18*z.y),z.y/.8));a=smoothstep(1.,.8,l);w=.45*smoothstep(.9,.1,l);so=1.;}
+else if(k<4.5){a=smoothstep(.95,.8,r)*(.12+.88*smoothstep(.5,.8,r));w=smoothstep(.32,.1,length(q-vec2(-.35,-.4)));a=max(a,w);}
+else{a=smoothstep(.85,.6,length(vec2(q.x/(.16+.13*(q.y+1.)),q.y)));w=.4*smoothstep(.3,0.,length(q-vec2(-.05,.35)));so=1.;}
+a=clamp(a,0.,1.)*al;gl_FragColor=vec4(mix(c.rgb,vec3(1.),w)*a,a*so);}`;
+const RM = matchMedia("(prefers-reduced-motion:reduce)"), SOFT = /[?&]vfx=1/.test(location.search), STRONG = DEV_GFX === "high";
+const LV = "b8_vfl"; let lv = 0; if (Date.now() - store.get(LV, 0) < 7 * 864e5) lv = 2;   // this phone got slower from the frames: they stay still for a week, then it is tried again
+let gl = null, glc = null, st = 0, tries = 0, pr, pq, u, q0, ba, fr, bp, hold = null;
+const hex = s => [1, 3, 5].map(i => parseInt(s.substr(i, 2), 16) / 255), rnd = s => { s = Math.sin(s * 127.1) * 43758.5453; return s - Math.floor(s); };
+const low = () => { try { return (profile.set && profile.set.gfx) === "low"; } catch (e) { return false; } };
+const off = () => st < 0 || lv > 1 || RM.matches || low() || !!(navigator.deviceMemory && navigator.deviceMemory < 2);
+// ---- the drawing surface: made (and its shaders compiled in the background) when the first VIP frame comes into sight
+function start() {
+glc = document.createElement("canvas"); glc.width = glc.height = 2; const o = {alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power", failIfMajorPerformanceCaveat: !SOFT};
+gl = glc.getContext("webgl", o); if (gl && !SOFT) { let r = ""; try { const x = gl.getExtension("WEBGL_debug_renderer_info"); r = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch (e) {} if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(r)) gl = null; }
+if (!gl) { st = -1; return; }   // (no real GPU: the pictures stand still)
+const G = gl; glc.addEventListener("webglcontextlost", () => { if (gl !== G) return; gl = null; TX.clear(); sleepAll(); st = ++tries < 4 ? 0 : -1; });   // (Android takes the GPU away from an app in the background: the pictures are back at once, the next look starts again)
+const mk = (ty, s) => { const x = gl.createShader(ty); gl.shaderSource(x, s); gl.compileShader(x); return x; }, link = (v, f, at) => { const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, v)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, f)); at.forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p); return p; };
+fr = gl.getExtension("KHR_parallel_shader_compile"); pr = link(VS, FS, ["a"]); pq = link(PV, PF, ["a", "b"]); st = 1; q0 = performance.now();
+}
+function ready() {
+if (gl.isContextLost()) return;
+if (fr && performance.now() - q0 < 4000 && !(gl.getProgramParameter(pr, fr.COMPLETION_STATUS_KHR) && gl.getProgramParameter(pq, fr.COMPLETION_STATUS_KHR))) return;
+if (!gl.getProgramParameter(pr, gl.LINK_STATUS) || !gl.getProgramParameter(pq, gl.LINK_STATUS)) { st = -1; return; }
+u = {}; for (const k of ["T", "N", "t", "lb", "no", "ec", "key", "gc", "am", "nt", "cr", "rg", "A", "B"]) u[k] = gl.getUniformLocation(pr, k);
+ba = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ba); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); bp = gl.createBuffer();
+// the noise the fire is made of: a 128 px tile, three octaves
+const n = 128, g = new Uint8Array(n * n), la = [16, 32, 64].map((m, o) => { const a = new Float32Array(m * m); for (let i = 0; i < a.length; i++) a[i] = rnd(i * 1.37 + o * 911 + 3); return a; }), sm = x => x * x * (3 - 2 * x);
+for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let s = 0; [16, 32, 64].forEach((m, o) => { const fx = x * m / n, fy = y * m / n, ix = fx | 0, iy = fy | 0, a = sm(fx - ix), b = sm(fy - iy), L = la[o], X = (ix + 1) % m, Y = (iy + 1) % m; s += [.6, .3, .1][o] * ((L[iy * m + ix] * (1 - a) + L[iy * m + X] * a) * (1 - b) + (L[Y * m + ix] * (1 - a) + L[Y * m + X] * a) * b); }); g[y * n + x] = s * 255; }
+gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, n, n, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, g); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.activeTexture(gl.TEXTURE0);
+gl.useProgram(pr); gl.uniform1i(u.T, 0); gl.uniform1i(u.N, 1); gl.uniform4f(u.rg, RX, RY, RW, RH); st = 2;
+}
+const TX = new Map();   // id -> texture; the 24 used last are kept
+function tex(id, may) {
+let o = TX.get(id); if (o) { TX.delete(id); TX.set(id, o); return o; } if (!may) return null;
+const f = byId[id] || (byId[id] = FRAMES.find(x => x.id === id)), im = f && frameImg(f); if (!im || !im.complete || !im.naturalWidth) return null;
+o = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, o); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+TX.set(id, o); if (TX.size > 24) { const k = TX.keys().next().value; gl.deleteTexture(TX.get(k)); TX.delete(k); } return o;
+}
+const byId = {}, A8 = new Float32Array(32), B8 = new Float32Array(32), PB = new Float32Array(8 * 16 * 18); let pn = 0;
+const PT = {ember: [14, 0, "#ff7a20"], wisp: [12, 0, "#9a70ff"], fly: [12, 0, "#80ff40"], snow: [14, 0, "#bfe6ff"], star: [9, 1, "#ffffff"], rune: [12, 2, "#c050ff"], petal: [8, 3, "#ff5ab0"], bub: [10, 4, "#80e0ff"], drop: [9, 5, "#ff2020"]};
+function dots(f, t, cx, cy, cw, ch, AW, AH) {   // this frame's particles: into the one buffer that is drawn at the end
+const [N, ty, dc] = PT[f.p] || PT.star, col = f._c || (f._c = hex(f.c || dc)), px1 = cw / RW, P = f.p;
+for (let i = 0; i < N && pn < 16 * 18; i++) {
+const L = 1.8 + rnd(i + 3) * 1.8, tt = t + rnd(i) * L * 3, q = (tt % L) / L, cyc = Math.floor(tt / L), r = k => rnd(i * 7.3 + cyc * 3.1 + k); let x, y, s = .012 + r(1) * .012, a = Math.sin(q * Math.PI), tn = 0;
+const side = r(2) < .5 ? .25 + r(3) * .12 : .64 + r(3) * .12;
+if (P === "ember" || P === "wisp" || P === "rune") { x = side + Math.sin(q * 6 + i) * .014; y = .70 - q * (.30 + r(4) * .28); s *= P === "wisp" ? 1.9 : P === "rune" ? 1.6 : 1.3 - q * .5; tn = i % 2 ? .1 : .6; if (P === "rune" && i % 3 === 0) tn = -1; }
+else if (P === "snow") { x = .24 + r(3) * .54 + Math.sin(q * 5 + i) * .016; y = .14 + q * .56; if (x > .37 && x < .64 && y > .31 && y < .68) a = 0; s *= 1.05; }
+else if (P === "petal") { x = side + Math.sin(q * 5 + i) * .022; y = .17 + r(4) * .10 + q * .48; s *= 1.15; tn = (rnd(i) + q * .8) % 1 * .99; }
+else if (P === "bub") { x = side + Math.sin(q * 9 + i) * .008; y = .71 - q * (.22 + r(4) * .32); s *= .75; a = Math.min(1, q * 6, (1 - q) * 9) * .85; }
+else if (P === "drop") { x = side; y = .30 + r(4) * .12 + q * q * .34; s *= 1.15; a = Math.min(1, q * 6, (1 - q) * 6); }
+else if (P === "fly") { x = side + Math.sin(t * 1.3 + i * 2) * .03; y = .22 + r(4) * .46 + Math.cos(t * 1.1 + i) * .02; a *= .6 + .4 * Math.sin(t * 7 + i * 3); s *= 1.5; }
+else { x = side; y = .22 + r(4) * .47; s *= .85 + .75 * a; }
+if (a < .03) continue; const S = Math.max(2, 2 * s * px1), X = cx + (x - RX) / RW * cw, Y = cy + (y - RY) / RH * ch; if (X < cx + S / 2 || X > cx + cw - S / 2 || Y < cy + S / 2 || Y > cy + ch - S / 2) continue;
+PB.set([X / AW * 2 - 1, 1 - Y / AH * 2, S, a, col[0], col[1], col[2], tn < 0 ? 0 : ty + tn], pn++ * 8); }
+}
+function one(f, id, t, cx, cy, cw, ch, AH) {   // one frame into its cell of the atlas
+let n = 0; for (const o of f.o) { A8.set(o.slice(0, 4), n * 4); B8.set(o.slice(4), n * 4); n++; }
+if (f.e) { const [ex, ey, er, hw, hh, go = er * .34] = f.e, q = t % 5.2, lk = q < 1.2 ? 0 : q < 2.2 ? -1 : q < 3.4 ? 1 : 0, pv = q < 2.2 ? 0 : q < 3.4 ? -1 : 1, e = Math.min(1, Math.max(0, q - (q < 1.2 ? 0 : q < 2.2 ? 1.2 : q < 3.4 ? 2.2 : 3.4)) / .16);
+A8.set([ex, ey, er, 5 + hh], n * 4); B8.set([(pv + (lk - pv) * e) * go, 0, Math.min(1, Math.abs(q - 4.35) / .15), hw], n * 4); n++; }
+const T = t % 628.3185, c = f.x || [0, 1, 2, 2]; gl.viewport(cx, AH - cy - ch, cw, ch); gl.uniform1f(u.t, T); gl.uniform1f(u.no, n); gl.uniform1f(u.lb, Math.log2(cw / RW / 448)); gl.uniform1f(u.ec, f.top === undefined ? 1 : f.top); gl.uniform3fv(u.key, f.k); gl.uniform3fv(u.gc, f._g || (f._g = hex(f.g))); gl.uniform3fv(u.am, f.a);
+gl.uniform4f(u.nt, t * 1.9 % 16, t * 2.7 % 16, t * 2.2 % 16, t * 1.4 % 16); gl.uniform4fv(u.cr, c); gl.uniform4fv(u.A, A8); gl.uniform4fv(u.B, B8); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+function extras(x, f, t, cw) {   // bats and lightning, on the frame's own canvas
+const flash = f.l && f.l.some((l, i) => (t + i * .9) % 1.9 < .26); if (!f.b && !flash) return;
+const k = cw / RW; x.save(); x.setTransform(k, 0, 0, k, -RX * k, -RY * k); x.lineJoin = "round";
+if (f.b) for (let i = 0; i < 3; i++) { const L = 5.5 + i * 1.3, q = ((t + i * 2.1) % L) / L, bx = .24 + q * .52, by = .27 - Math.sin(q * Math.PI) * .10 + i * .012 + Math.sin(t * 5 + i) * .006, s = .022 * (1 - i * .15), w = Math.sin(t * 17 + i * 2) * .8; x.globalAlpha = Math.max(0, Math.min(1, q * 8, (1 - q) * 8)); x.fillStyle = "#0c0204"; x.strokeStyle = "#ff5040"; x.lineWidth = .0016;
+x.beginPath(); x.moveTo(bx, by - s * .3); x.quadraticCurveTo(bx + s * .7, by - s * (.4 + w), bx + s * 1.5, by - s * w * .9); x.quadraticCurveTo(bx + s * .9, by + s * (.1 - w * .3), bx + s * .4, by + s * .25); x.lineTo(bx, by + s * .5); x.lineTo(bx - s * .4, by + s * .25); x.quadraticCurveTo(bx - s * .9, by + s * (.1 - w * .3), bx - s * 1.5, by - s * w * .9); x.quadraticCurveTo(bx - s * .7, by - s * (.4 + w), bx, by - s * .3); x.fill(); x.stroke(); }
+if (flash) { x.globalCompositeOperation = "lighter"; f.l.forEach((l, i) => { const q = (t + i * .9) % 1.9; if (q >= .26) return; const sd = Math.floor(t * 22) + i * 50, al = 1 - q / .3; for (const [w, c, m] of [[.016, f.g, .6], [.005, "#fff", 1]]) { x.globalAlpha = al * m; x.strokeStyle = c; x.lineWidth = w; x.beginPath(); for (let j = 0; j <= 7; j++) { const e = j / 7, z = j % 7 ? (rnd(sd + j * 3) - .5) * .06 : 0; x.lineTo(l[0] + (l[2] - l[0]) * e + z, l[1] + (l[3] - l[1]) * e); } x.stroke(); } }); }
+x.restore();
+}
+// ---- which frames: every <span class="avx ... avv" data-vf="id"> of the page (avHTML marks them), those really in sight are drawn
+const seen = new Map(), pool = [], hud = new Map(); let on = [], raf = 0, next = 0, idle = 0, scr = 0, js = 0;
+const io = typeof IntersectionObserver === "function" ? new IntersectionObserver(l => { for (const e of l) { const s = seen.get(e.target); if (s) s.vis = e.isIntersecting && e.intersectionRatio > .15; } }, {threshold: [0, .2]}) : null;
+document.addEventListener("scroll", () => { scr = performance.now(); }, {capture: true, passive: true});
+function still(s) { if (!s.cv) return; s.cv.remove(); s.im.style.visibility = ""; if (pool.length < 16) pool.push(s.cv); s.cv = null; }   // back to the plain picture
+function sleepAll() { for (const s of seen.values()) still(s); on = []; for (const h of hud.values()) h.ok = false; }
+const live = document.getElementsByClassName("avv");
+// a player's card of a board game is made again at a capture or a tap: its new frame takes the living picture over before the screen is painted, so nothing blinks
+const mo = new MutationObserver(l => { for (const r of l) for (const n of r.addedNodes) { const el = n.nodeType !== 1 ? null : n.classList.contains("avv") ? n : n.querySelector(".avv"), im = el && !seen.has(el) && el.querySelector(".avfr"); if (!im) continue;
+for (const [o, s] of seen) if (s.cv && !o.isConnected && s.id === el.dataset.vf) { if (io) { io.unobserve(o); io.observe(el); } seen.delete(o); s.el = el; s.im = im; seen.set(el, s); im.after(s.cv); im.style.visibility = "hidden"; break; } } });
+function scan() {
+if (document.hidden) return; const now = performance.now();
+for (const [el, s] of seen) if (!el.isConnected) { still(s); if (io) io.unobserve(el); seen.delete(el); }
+if (!io || off()) { if (on.length) sleepAll(); return; }
+for (let i = 0; i < live.length; i++) { const el = live[i]; if (seen.has(el)) continue; const im = el.querySelector(".avfr"); if (!im || !D[el.dataset.vf]) continue; seen.set(el, {el, im, id: el.dataset.vf, vis: false, cv: null, ph: rnd(i + 7) * 9}); io.observe(el); const b = el.closest(".sh-pl,.ld-av"); if (b && !b.__vf) { b.__vf = 1; mo.observe(b, {childList: true, subtree: true}); } }
+const l = []; if (now - scr > 140) for (const s of seen.values()) if (s.vis && l.length < 16 && top(s)) l.push(s); else still(s); else l.push(...on.filter(s => s.el.isConnected));
+on = l; if (on.length || fresh(now)) { idle = 0; wake(); } else if (gl && st === 2 && ++idle === 60) { glc.width = glc.height = 2; for (const o of TX.values()) gl.deleteTexture(o); TX.clear(); pool.length = 0; hud.clear(); }   // (20 s without a frame in sight: the memory goes back)
+}
+function top(s) {   // is the avatar really in sight (not under a window, a match or a board game's screen)?
+const r = s.el.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2; s.w = Math.max(r.width, r.height); if (!(r.width > 12) || x < 0 || y < 0 || x > innerWidth || y > innerHeight) return false;
+const h = document.elementFromPoint(x, y); if (!h) return false; const box = s.el.closest("#modal,.screen,.sh-screen") || document.body; return h === s.el || s.el.contains(h) || (box !== document.body ? box.contains(h) : h.contains(s.el) || !!s.el.parentNode && s.el.parentNode.contains(h));
+}
+const fresh = now => { for (const h of hud.values()) if (now - h.at < 300) return true; return false; };
+const wake = () => { if (!raf) { raf = requestAnimationFrame(tick); G0 = 0; } };
+// ---- the guard: if the page runs slower than ~52 pictures a second, the frames hold for half a second; if that makes the page faster, they are the reason: fewer pictures a second, then none
+let G0 = 0, Gn = 0, Gs = 0, Gl = 0, Gb = 0, Gq = 0;
+function guard(now) {
+const dt = now - Gl; Gl = now; if (!G0) { G0 = now; Gn = Gs = 0; return true; } if (now < Gq || dt > 200 || now - scr < 400 || now - G0 < 900) { if (dt > 200) { G0 = 0; Gb = 0; } return !Gb; }
+Gn++; Gs += dt; if (Gb) { if (Gn < 36) return false; const m = Gs / Gn; if (Gb > m * 1.13) down(); else Gq = now + 30000; Gb = Gn = Gs = 0; return true; }
+if (Gn >= 60) { const m = Gs / Gn; if (m > 19.2) Gb = m; Gn = Gs = 0; } return !Gb;
+}
+function down() { lv++; js = 0; if (lv > 1) { store.set(LV, Date.now()); sleepAll(); } }
+function tick(now) {
+raf = 0; const wantHud = fresh(now); if (st < 0 || (!on.length && !wantHud)) return; raf = requestAnimationFrame(tick);
+if (!st) { start(); return; } if (st === 1) { ready(); return; }
+if (hold === null) { if (!guard(now)) return; if (now < next - 2 || now - scr < 140) return; }
+const J0 = performance.now(), L = []; let may = 1, big = 0;
+for (const s of on) if (s.el.isConnected && s.vis) L.push(s); if (wantHud) for (const h of hud.values()) if (now - h.at < 300) L.push(h);
+if (!L.length) return; next = now + 1000 / (lv ? 10 : L.length < 4 ? (on.length ? 24 : STRONG ? 20 : 12) : STRONG ? 20 : 16);
+const R0 = []; for (const s of L) { const had = TX.has(s.id), o = tex(s.id, may > 0); if (!had && o) may--; if (o) R0.push([s, o]); }   // (one new picture a tick: opening the shop does not stutter)
+if (!R0.length) return; big = R0.length < 3 && R0.some(([s]) => s.w * devicePixelRatio > 200) ? 1.5 : 1;
+const n = R0.length, co = n < 2 ? 1 : n < 5 ? 2 : n < 10 ? 3 : 4, ro = Math.ceil(n / co), cw = CW * big, ch = CH * big, AW = cw * co, AH = ch * ro; if (glc.width !== AW || glc.height !== AH) { glc.width = AW; glc.height = AH; }
+gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, ba); gl.enableVertexAttribArray(0); gl.disableVertexAttribArray(1); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.disable(gl.BLEND); pn = 0;
+const t0 = hold === null ? now / 1000 : hold; R0.forEach(([s, o], i) => { const f = D[s.id], cx = i % co * cw, cy = (i / co | 0) * ch, t = t0 + (hold === null ? s.ph : 0); gl.bindTexture(gl.TEXTURE_2D, o); one(f, s.id, t, cx, cy, cw, ch, AH); dots(f, t, cx, cy, cw, ch, AW, AH); });
+if (pn) { gl.viewport(0, 0, AW, AH); gl.useProgram(pq); gl.bindBuffer(gl.ARRAY_BUFFER, bp); gl.bufferData(gl.ARRAY_BUFFER, PB.subarray(0, pn * 8), gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.POINTS, 0, pn); }
+R0.forEach(([s], i) => { let c = s.cv; if (!c) { c = s.cv = s.hud ? document.createElement("canvas") : pool.pop() || document.createElement("canvas"); c.className = "avfc"; } if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
+const x = c.getContext("2d"); x.globalCompositeOperation = "copy"; x.drawImage(glc, i % co * cw, (i / co | 0) * ch, cw, ch, 0, 0, cw, ch); x.globalCompositeOperation = "source-over"; extras(x, D[s.id], t0 + (hold === null ? s.ph : 0), cw);
+if (s.hud) s.ok = true; else if (c.parentNode !== s.el) { s.im.after(c); s.im.style.visibility = "hidden"; } });
+stat.n++; stat.f += n; const J = performance.now() - J0; stat.ms += J; if (hold === null && may > 0 && !SOFT) { js += (J - js) * .06; if (js > 9) down(); }
+}
+const stat = {n: 0, f: 0, ms: 0}; setInterval(scan, 330);
+return {D, stat, scan, get on() { return on.length; }, get lv() { return lv; }, set lv(v) { lv = v; }, get st() { return st; }, get gl() { return gl; }, set hold(t) { hold = t; }, R: [RX, RY, RW, RH],
+// the match: the canvas of player i's frame, or null (then the plain picture is drawn)
+hud(id, i, moving) { if (!D[id] || off()) return null; const k = i + id; let h = hud.get(k); if (!h) { if (hud.size > 7) hud.clear(); hud.set(k, h = {id, hud: true, at: 0, ok: false, cv: null, w: 0, ph: i * 3.7}); } if (!moving || STRONG) { h.at = performance.now(); if (!raf) wake(); } return h.ok ? h.cv : null; }};
+})();
 const frameIdx = id => FRAMES.findIndex(f => f.id === id);
 // frame art from the collector sheet (40 frames, ranked by quality): premium, scary shop, plain and pass frames use it
 {
@@ -18906,7 +19156,7 @@ function shClose() {
 }
 function shPlayerCard(i) {   // i: 0 White's, 1 Black's
   const p = SHU.pl[i] || {}, G = SHU.G, cnt = shCount(G.b), n = i === 0 ? cnt.w : cnt.b;
-  return `<div class="sh-av">${avHTML(p.avatar | 0, p.frame | 0, 44)}</div><div class="sh-nm"><b>${esc(pname(p.name || "") || "")}${eloBadge(p.elo)}</b><small><i class="sh-dot ${i === 0 ? "w" : "b"}"></i> ${shNm(i === 0 ? 1 : -1)} · ${n}${cnt[i === 0 ? "wk" : "bk"] ? ` · ♛${cnt[i === 0 ? "wk" : "bk"]}` : ""}</small></div>`;
+  return `<div class="sh-av">${avHTML(p.avatar | 0, p.frame | 0, 44, true)}</div><div class="sh-nm"><b>${esc(pname(p.name || "") || "")}${eloBadge(p.elo)}</b><small><i class="sh-dot ${i === 0 ? "w" : "b"}"></i> ${shNm(i === 0 ? 1 : -1)} · ${n}${cnt[i === 0 ? "wk" : "bk"] ? ` · ♛${cnt[i === 0 ? "wk" : "bk"]}` : ""}</small></div>`;
 }
 function shRender() {
   const ov = $("shScr"); if (!ov || !SHU.G) return;
@@ -20094,7 +20344,7 @@ function mcClose() {
 }
 function mcPlayerCard(i) {   // i: 0 White's, 1 Black's
   const p = MCU.pl[i] || {}, G = MCU.G, got = (i === 0 ? G.taken.w : G.taken.b).slice().sort((a, b) => b - a);   // (the pieces this side has taken, the biggest first)
-  return `<div class="sh-av">${avHTML(p.avatar | 0, p.frame | 0, 44)}</div><div class="sh-nm"><b>${esc(pname(p.name || "") || "")}${eloBadge(p.elo)}</b><small><i class="sh-dot ${i === 0 ? "w" : "b"}"></i> ${shNm(i === 0 ? 1 : -1)}</small><span class="mc-cap">${got.map(t => mcSvg(t, i !== 0)).join("")}</span></div>`;
+  return `<div class="sh-av">${avHTML(p.avatar | 0, p.frame | 0, 44, true)}</div><div class="sh-nm"><b>${esc(pname(p.name || "") || "")}${eloBadge(p.elo)}</b><small><i class="sh-dot ${i === 0 ? "w" : "b"}"></i> ${shNm(i === 0 ? 1 : -1)}</small><span class="mc-cap">${got.map(t => mcSvg(t, i !== 0)).join("")}</span></div>`;
 }
 function mcRender() {
   const ov = $("mcScr"); if (!ov || !MCU.G) return;
@@ -21664,7 +21914,7 @@ function ldUI() {   // the cards, the dice, the side keys, the info
     const key = [s, p.name, p.avatar, p.frame, p.cc, G.out[s], LDU.net && LDU.net.bot ? LDU.net.bot[s] : 0, p.away, LDU.ava, ldSoc(), LANG].join("|");
     if (el.dataset.key !== key) {
       el.dataset.key = key; el.dataset.s = s; el.style.setProperty("--c", col[1]); el.style.setProperty("--cl", col[0]); el.style.setProperty("--cd", col[2]);
-      el.querySelector(".ld-av").innerHTML = avHTML(p.avatar | 0, p.frame | 0, LDU.ava || 50) + `<span class="ld-ring"></span>`;
+      el.querySelector(".ld-av").innerHTML = avHTML(p.avatar | 0, p.frame | 0, LDU.ava || 50, true) + `<span class="ld-ring"></span>`;
       { const nb = el.querySelector(".ld-nm b"), t = p.cc ? countryName(p.cc) || ldName(s) : ldName(s), n = [...t].length; nb.textContent = t; nb.classList.toggle("lg", n > 11 && n <= 16); nb.classList.toggle("xl", n > 16); }   // (the owner, Dec 11: the country beside the flag, the name beside the gift key; a long country name in smaller letters)
       el.querySelector(".ld-fl").innerHTML = p.cc ? flagHTML(p.cc, Math.round(Math.min(22, 10 + (LDU.ava || 50) * 0.1))) : "";
       el.querySelector(".ld-st").dataset.t = G.out[s] ? T("Chiqib ketdi") : p.away ? T("aloqa uzildi") : (LDU.net && LDU.net.bot && LDU.net.bot[s]) || p.bot ? "🤖 " + T("Bot") : p.sub || T(col[3]);
