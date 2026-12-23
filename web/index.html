@@ -13146,7 +13146,8 @@ setTimeout(() => end({ok: false, why: "net"}), 9000);
 function rbDiag() {   // the Android app's own notes of why it was closed (they stay on this phone; the player can copy or send them)
   const P = rbApp(); if (!P) return;
   Promise.resolve(P.diag()).then(r => {
-    const txt = `app ${window.__APP_VER || "?"} · page ${PAGE_VER || "?"}\n` + [].concat(r && r.exits || []).join("\n") + (r && r.last ? "\n\n" + r.last : "");
+    let gx = ""; try { gx = `cues ${CLV.st}/${CLV.lv} ${CLV.stat.s} ${CLV.err} · frames ${VFX.st}/${VFX.lv} ${VFX.stat.n} ${VFX.err}\ngpu ${CLV.gpu || "-"} · graphics ${(profile.set && profile.set.gfx) || "auto"} · ${navigator.deviceMemory || "?"} GB · reduce motion ${matchMedia("(prefers-reduced-motion:reduce)").matches ? "on" : "off"}\n`; } catch (e) {}   // (the living cues and frames: 2 = they run, 0 = waiting for the GPU, -1 = off, and why)
+    const txt = `app ${window.__APP_VER || "?"} · page ${PAGE_VER || "?"}\n` + gx + [].concat(r && r.exits || []).join("\n") + (r && r.last ? "\n\n" + r.last : "");
     openModal({icon: "🩺", title: "App log", text: "", extra: `<pre style="max-height:210px;overflow:auto;text-align:left;white-space:pre-wrap;word-break:break-word;font:12px/1.35 monospace;margin:0">${esc(txt)}</pre>`,
       buttons: [{label: "📤", cls: "green", fn: () => { try { navigator.share({title: "Royal Billiard 8", text: txt.slice(0, 3500)}); } catch (e) {} }}, {label: T("Yopish"), cls: "gray", fn: () => {}}]});
   }).catch(() => {});
@@ -15938,9 +15939,24 @@ for (const id in FRIMG2) if (!/^PLAIN_/.test(id)) FRIMG[id] = FRIMG2[id];   // (
 FRAMES.forEach(f => { if (FRIMG[f.id]) { if (!/^fp_/.test(f.id)) f.prem = true; f.fimg = true; } });   // the 8 ordinary paid frames stay in the normal frame list (they have no gem / USD price, so a Premium card would read "NaN / undefined")
 FRAMES.forEach(f => { if (f.id && (FRIMG2[f.id] || FRIMGV[f.id])) { f.fimg = true; f.fj = true; } });   // fj: illustrated square frames (avatar shows through a square opening, frame ~2.3x the avatar)
 
+// ---- the small hidden WebGL canvas of the living cues (CLV) and the living frames (VFX). The owner, Dec 23, with two pictures of the Android app: "their animation does not work": the first question for a GPU was the only one, and one "no" switched both off
+// for the whole visit. Now the browser is asked for a fast GPU, then without that condition (its name decides: a processor that only plays a GPU is not used), and a "no" is not the last word: liveWait() asks again later.
+function liveGL(soft) {   // {c, gl, r} (r: the GPU's name), or {why, soft}: soft = a processor plays the GPU, asking again is useless
+  let why = ""; for (const strict of soft ? [false] : [true, false]) {
+    const c = document.createElement("canvas"); c.width = c.height = 2; let m = "", gl = null; c.addEventListener("webglcontextcreationerror", e => { m = e.statusMessage || ""; });
+    try { gl = c.getContext("webgl", {alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power", failIfMajorPerformanceCaveat: strict}); } catch (e) { m = String(e); }
+    if (!gl) { why = "no webgl " + m; continue; }
+    let r = ""; try { const x = gl.getExtension("WEBGL_debug_renderer_info"); r = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch (e) {}
+    if (soft || !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(r)) return {c, gl, r};
+    try { gl.getExtension("WEBGL_lose_context").loseContext(); } catch (e) {} return {soft: true, why: r};
+  }
+  return {why};
+}
+const liveWait = n => [2500, 8000, 20000, 60000][n] || 0;   // ms until the GPU is asked for again after the n-th "no"; 0: given up until the player comes back to the game (visibilitychange)
+
 // ===== The premium and VIP cues come alive (the owner, Dec 23): the creature in the cue moves, its own fire / mist / gems flow, its own things fly in front of it =====
 // The lion turns its head and roars, balls and moons turn, eyes look and blink, wings beat (w); bats, sharks, dragons, crowns ... fly round every cue (f); the power gathers at the tip while the cue is pulled back, and its own burst comes out of the cue ball (hit, fx).
-// One hidden WebGL canvas (as VFX) paints the cue at most 33 times a second, only as big as it is on the screen; the still picture (drawCueStick) is always the fallback: without a real GPU, with "reduce motion", in Settings -> Graphics -> Low, or on a phone that gets slower from it (guard()).
+// One hidden WebGL canvas (as VFX) paints the cue at most 33 times a second, only as big as it is on the screen; the still picture (drawCueStick) is always the fallback: without a real GPU, in Settings -> Graphics -> Low, or on a phone that gets slower from it (guard()).
 // D: the 136 cues. Places are in the picture's own units: 0 = the butt, 2320 = the tip, y from the axis (down is +). README, "Living cues".
 const CLV = (() => {
 // ---- what lives in each cue. Places are pixels of the 2320 px picture, y from the cue's axis (down = +); they were read off the pictures with a ruler
@@ -16249,16 +16265,15 @@ const BS = `precision highp float;varying vec2 v;uniform sampler2D N;uniform flo
 void main(){vec2 p=v;p.y+=(K<1.5?.24:.12)*a*a;float r=length(p),e=1.-pow(1.-min(1.,a*1.7),3.);vec2 w=vec2(ns(p*.16+vec2(sd,a*.18)),ns(p*.16+vec2(.5+sd,-a*.15)))-.5,z=p+w*.55;
 float n2=ns(z*.24+vec2(sd,a*.22)),n3=ns(z*.55+vec2(sd*2.,a*.5)),n1=ns(p*(.34-.2*a)+vec2(sd*3.,-a*.3)),m=n1*.36+n2*.38+n3*.26,R=.13+.72*e,d=smoothstep(R,R-.42,r+(m-.5)*.95)*smoothstep(-.02,.30,m-(-.30+1.12*smoothstep(.12,1.,a)))*smoothstep(1.,.84,r),h=clamp(d*(1.25-a*1.05)-(r/R)*.32+(m-.5)*(K<1.5?.75:1.7),0.,1.);
 vec3 c=mix(gc*.28,gc,smoothstep(0.,.42,h));c=mix(c,lc,smoothstep(.45,.85,h));c=mix(c,vec3(1.),smoothstep(.85,1.,h)*(K<1.5?1.:.5));d*=K<1.5?1.:.72;gl_FragColor=vec4(c*d,d*(K<1.5?.75:.8));}`;
-const SOFT = /[?&]vfx=1/.test(location.search), RM = matchMedia("(prefers-reduced-motion:reduce)"), STRONG = DEV_GFX === "high";
+const SOFT = /[?&]vfx=1/.test(location.search), STRONG = DEV_GFX === "high";   // (the phone's "remove animations" does not stop the cues: many players set it to make the phone faster, battery savers do it by themselves, and nobody knew why the cues stood still. The game's own switch is Settings -> Graphics -> Low)
 let lv = 0;   // how lightly the cues are painted: 0 all of it, 1 fewer pictures a second, 2 fewer still, smaller, with one kind of creature. Never off (the owner, Dec 23: "they worked at first, after a while they stopped"), and not kept: every start tries it all again
-let gl = null, glc = null, st = 0, tries = 0, again = 0, born = 0, ld = 0, pr, pb, u, ub, q0, fr, hold = null;
+let gl = null, glc = null, st = 0, tries = 0, again = 0, born = 0, no = 0, soft = false, gpu = "", ld = 0, pr, pb, u, ub, q0, fr, hold = null;
 const hex = s => [1, 3, 5].map(i => parseInt(s.substr(i, 2), 16) / 255), fra = x => x - Math.floor(x), rnd = i => fra(Math.sin(i * 127.1 + 311.7) * 43758.5453), clp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, ss = (a, b, x) => { x = clp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 const lowGfx = () => { try { return liteFx || (profile.set && profile.set.gfx) === "low"; } catch (e) { return false; } };
-const off = () => st < 0 || RM.matches || lowGfx() || !!(navigator.deviceMemory && navigator.deviceMemory < 2);
+const off = () => st < 0 || lowGfx() || !!(navigator.deviceMemory && navigator.deviceMemory < 2);
 function start() {
-  glc = document.createElement("canvas"); glc.width = glc.height = 2; gl = glc.getContext("webgl", {alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power", failIfMajorPerformanceCaveat: !SOFT});
-  if (gl && !SOFT) { let r = ""; try { const x = gl.getExtension("WEBGL_debug_renderer_info"); r = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch (e) {} if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(r)) gl = null; }
-  if (!gl) { if (born) again = performance.now() + 20000; else st = -1; return; }   // (no real GPU: the pictures stand still; it had one before: the browser holds it back for a while, asked again later)
+  const o = liveGL(SOFT); gl = o.gl || null; if (gl) { glc = o.c; gpu = o.r; }
+  if (!gl) { err = o.why; soft = !!o.soft; const w = soft ? 0 : born ? 20000 : liveWait(no++); if (w) again = performance.now() + w; else st = -1; return; }   // (a processor plays the GPU: the pictures stand still; it had one before: the browser holds it back for a while; a "no" at the start: asked again a few times)
   const G = gl; glc.addEventListener("webglcontextlost", () => { if (gl !== G) return; const t = performance.now(); gl = null; TX.clear(); SL.clear(); st = 0; wg = null; if (t - born > 60000) tries = 0; again = t + Math.min(30000, 250 << Math.min(7, tries++)); });   // (Android takes the GPU away from an app in the background: the still pictures are back at once, the next look starts again, however often it happens; lost again and again within a minute: a longer and longer wait, at most half a minute)
   const mk = (ty, s) => { const x = gl.createShader(ty); gl.shaderSource(x, s); gl.compileShader(x); return x; }, link = f => { const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, VS)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, f)); gl.bindAttribLocation(p, 0, "a"); gl.linkProgram(p); return p; };
   fr = gl.getExtension("KHR_parallel_shader_compile"); pr = link(FS); pb = link(BS); st = 1; q0 = ld = born = performance.now();
@@ -16266,7 +16281,7 @@ function start() {
 function ready() {
   if (gl.isContextLost()) return;
   if (fr && performance.now() - q0 < 4000 && !(gl.getProgramParameter(pr, fr.COMPLETION_STATUS_KHR) && gl.getProgramParameter(pb, fr.COMPLETION_STATUS_KHR))) return;
-  if (!gl.getProgramParameter(pr, gl.LINK_STATUS) || !gl.getProgramParameter(pb, gl.LINK_STATUS)) { if (gl.isContextLost()) return; err = gl.getShaderInfoLog(gl.getAttachedShaders(pr)[1]) + "|" + gl.getShaderInfoLog(gl.getAttachedShaders(pb)[1]); st = -1; return; }
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS) || !gl.getProgramParameter(pb, gl.LINK_STATUS)) { if (gl.isContextLost()) return; err = "shader " + gl.getShaderInfoLog(gl.getAttachedShaders(pr)[1]) + "|" + gl.getShaderInfoLog(gl.getAttachedShaders(pb)[1]); gl = null; const w = liveWait(no++); if (w) { st = 0; again = performance.now() + w; } else st = -1; return; }
   u = {}; ub = {}; for (const k of ["T", "N", "G", "t", "q", "lb", "vy", "nw", "ne", "no", "key", "gc", "lc", "ex", "am", "A", "B", "E", "EC", "O", "rg"]) u[k] = gl.getUniformLocation(pr, k); for (const k of ["N", "a", "K", "sd", "gc", "lc", "rg"]) ub[k] = gl.getUniformLocation(pb, k);
   qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   const n = 128, f = new Float32Array(n * n), la = [16, 32, 64].map((m, o) => { const a = new Float32Array(m * m); for (let i = 0; i < a.length; i++) a[i] = rnd(i * 1.37 + o * 911 + 3); return a; }), sm = x => x * x * (3 - 2 * x);   // the noise of the fire and the mist: a 128 px tile, three octaves
@@ -16479,8 +16494,8 @@ const wake = () => { if (!raf) raf = requestAnimationFrame(tick); };
 function live(c, paint) { if (!io) return; LI.set(c, {c, paint, vis: false, born: performance.now(), seen: false}); io.observe(c); }   // paint(): paints the canvas again (cueCanvas)
 function tick(now) {
   raf = 0; const l = []; for (const [c, s] of LI) { if (!c.isConnected) { if (s.seen || now - s.born > 8000) { io.unobserve(c); LI.delete(c); } continue; } s.seen = true; if (s.vis) l.push(s); }
-  if (!l.length) return; raf = requestAnimationFrame(tick); if (document.hidden || bgmOn() || off() || now - scr < 130 || now - lt < GAP[lv]) return; if (Gb) { used = now; return; } lt = now;
-  const n = Math.min(l.length, hold === null ? 4 : 99); for (let i = 0; i < n; i++) { const s = l[(turn + i) % l.length]; try { s.paint(); } catch (e) { console.error("cue", e); LI.delete(s.c); } } turn = (turn + n) % 9240;
+  if (!l.length) return; raf = requestAnimationFrame(tick); if (document.hidden || bgmOn() || off() || now - scr < 130 || now - lt < (!st && now < again ? 500 : GAP[lv])) return; if (Gb) { used = now; return; } lt = now;
+  const n = Math.min(l.length, hold === null ? 4 : 99); for (let i = 0; i < n; i++) { const s = l[(turn + i) % l.length]; try { s.paint(); } catch (e) { console.error("cue", e); err = "paint " + e; if ((s.bad = (s.bad | 0) + 1) > 4) LI.delete(s.c); } } turn = (turn + n) % 9240;
 }
 // ---- the hit: the cue's own things burst out at the cue ball and are gone in under a second (small: the balls stay in sight)
 const HI = []; let hc = null;
@@ -16515,7 +16530,8 @@ function card(cd, host) {
   live(c, () => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.translate(a[1] * W, a[2] * H); g.scale(-1, 1); draw(g, L, cd, a[3] * (L * cd.artC / 1160) / 17, {s: "l", V: 185}); }); host.appendChild(c); return c;
 }
 const can = cd => { if (!D[cd.id] || off()) return false; if (!st && performance.now() > again) start(); return st >= 0; };   // is this a living cue on this device? (the first question looks for a real GPU)
-return {D, F, draw, live, card, hit, fx, stat, HI, can, get lv() { return lv; }, set lv(v) { lv = v; up = v ? performance.now() + wait : 0; }, set wait(ms) { wait = ms; if (lv) up = performance.now() + ms; }, get st() { return st; }, get err() { return err; }, get gl() { return gl; }, set hold(t) { hold = t; }, get hold() { return hold; }, get list() { return LI.size; }, SP, TX, SL};
+document.addEventListener("visibilitychange", () => { if (!document.hidden && st < 0 && !soft) { st = 0; no = 0; again = performance.now() + 800; } });   // (back in the game: a phone that had no GPU to give is asked again)
+return {D, F, get gpu() { return gpu; }, draw, live, card, hit, fx, stat, HI, can, get lv() { return lv; }, set lv(v) { lv = v; up = v ? performance.now() + wait : 0; }, set wait(ms) { wait = ms; if (lv) up = performance.now() + ms; }, get st() { return st; }, get err() { return err; }, get gl() { return gl; }, set hold(t) { hold = t; }, get hold() { return hold; }, get list() { return LI.size; }, SP, TX, SL};
 })();
 
 // ===== The VIP frames come alive (the owner, Dec 23): fire burns, eyes glow and blink, wings flap, ghosts float =====
@@ -16646,17 +16662,16 @@ else if(k<3.5){float s=sin(f*6.283),o=cos(f*6.283);vec2 z=vec2(o*q.x-s*q.y,s*q.x
 else if(k<4.5){a=smoothstep(.95,.8,r)*(.12+.88*smoothstep(.5,.8,r));w=smoothstep(.32,.1,length(q-vec2(-.35,-.4)));a=max(a,w);}
 else{a=smoothstep(.85,.6,length(vec2(q.x/(.16+.13*(q.y+1.)),q.y)));w=.4*smoothstep(.3,0.,length(q-vec2(-.05,.35)));so=1.;}
 a=clamp(a,0.,1.)*al;gl_FragColor=vec4(mix(c.rgb,vec3(1.),w)*a,a*so);}`;
-const RM = matchMedia("(prefers-reduced-motion:reduce)"), SOFT = /[?&]vfx=1/.test(location.search), STRONG = DEV_GFX === "high";
+const SOFT = /[?&]vfx=1/.test(location.search), STRONG = DEV_GFX === "high";
 let lv = 0;   // how lightly the frames are painted: 0 all of it, 1 fewer pictures a second, 2 fewer still and smaller. Never off and not kept (the owner, Dec 23: "the frame, too", after the cues had stopped)
-let gl = null, glc = null, st = 0, tries = 0, again = 0, born = 0, ld = 0, pr, pq, u, q0, ba, fr, bp, hold = null;
+let gl = null, glc = null, st = 0, tries = 0, again = 0, born = 0, no = 0, soft = false, err = "", ld = 0, pr, pq, u, q0, ba, fr, bp, hold = null;
 const hex = s => [1, 3, 5].map(i => parseInt(s.substr(i, 2), 16) / 255), rnd = s => { s = Math.sin(s * 127.1) * 43758.5453; return s - Math.floor(s); };
 const low = () => { try { return (profile.set && profile.set.gfx) === "low"; } catch (e) { return false; } };
-const off = () => st < 0 || RM.matches || low() || !!(navigator.deviceMemory && navigator.deviceMemory < 2);
+const off = () => st < 0 || low() || !!(navigator.deviceMemory && navigator.deviceMemory < 2);
 // ---- the drawing surface: made (and its shaders compiled in the background) when the first VIP frame comes into sight
 function start() {
-glc = document.createElement("canvas"); glc.width = glc.height = 2; const o = {alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power", failIfMajorPerformanceCaveat: !SOFT};
-gl = glc.getContext("webgl", o); if (gl && !SOFT) { let r = ""; try { const x = gl.getExtension("WEBGL_debug_renderer_info"); r = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch (e) {} if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(r)) gl = null; }
-if (!gl) { if (born) again = performance.now() + 20000; else st = -1; return; }   // (no real GPU: the pictures stand still)
+const o = liveGL(SOFT); gl = o.gl || null; if (gl) glc = o.c;
+if (!gl) { err = o.why; soft = !!o.soft; const w = soft ? 0 : born ? 20000 : liveWait(no++); if (w) again = performance.now() + w; else st = -1; return; }   // (as CLV's start())
 const G = gl; glc.addEventListener("webglcontextlost", () => { if (gl !== G) return; const t = performance.now(); gl = null; TX.clear(); sleepAll(); st = 0; if (t - born > 60000) tries = 0; again = t + Math.min(30000, 250 << Math.min(7, tries++)); });   // (Android takes the GPU away from an app in the background: the pictures are back at once, the next look starts again, however often it happens; lost again and again within a minute: a longer wait, at most half a minute)
 const mk = (ty, s) => { const x = gl.createShader(ty); gl.shaderSource(x, s); gl.compileShader(x); return x; }, link = (v, f, at) => { const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, v)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, f)); at.forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p); return p; };
 fr = gl.getExtension("KHR_parallel_shader_compile"); pr = link(VS, FS, ["a"]); pq = link(PV, PF, ["a", "b"]); st = 1; q0 = ld = born = performance.now();
@@ -16664,7 +16679,7 @@ fr = gl.getExtension("KHR_parallel_shader_compile"); pr = link(VS, FS, ["a"]); p
 function ready() {
 if (gl.isContextLost()) return;
 if (fr && performance.now() - q0 < 4000 && !(gl.getProgramParameter(pr, fr.COMPLETION_STATUS_KHR) && gl.getProgramParameter(pq, fr.COMPLETION_STATUS_KHR))) return;
-if (!gl.getProgramParameter(pr, gl.LINK_STATUS) || !gl.getProgramParameter(pq, gl.LINK_STATUS)) { if (!gl.isContextLost()) st = -1; return; }
+if (!gl.getProgramParameter(pr, gl.LINK_STATUS) || !gl.getProgramParameter(pq, gl.LINK_STATUS)) { if (gl.isContextLost()) return; err = "shader " + gl.getShaderInfoLog(gl.getAttachedShaders(pr)[1]) + "|" + gl.getShaderInfoLog(gl.getAttachedShaders(pq)[1]); gl = null; const w = liveWait(no++); if (w) { st = 0; again = performance.now() + w; } else st = -1; return; }
 u = {}; for (const k of ["T", "N", "t", "lb", "no", "ec", "key", "gc", "am", "nt", "cr", "rg", "A", "B"]) u[k] = gl.getUniformLocation(pr, k);
 ba = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ba); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); bp = gl.createBuffer();
 // the noise the fire is made of: a 128 px tile, three octaves
@@ -16766,7 +16781,8 @@ if (s.hud) s.ok = true; else if (c.parentNode !== s.el) { s.im.after(c); s.im.st
 stat.n++; stat.f += n; const J = performance.now() - J0; stat.ms += J; if (hold === null && may > 0 && !SOFT) { js += (J - js) * .06; if (js > 9) down(); }
 }
 const stat = {n: 0, f: 0, ms: 0}; setInterval(scan, 330);
-return {D, stat, scan, get on() { return on.length; }, get lv() { return lv; }, set lv(v) { lv = v; up = v ? performance.now() + wait : 0; }, set wait(ms) { wait = ms; if (lv) up = performance.now() + ms; }, get st() { return st; }, get gl() { return gl; }, set hold(t) { hold = t; }, R: [RX, RY, RW, RH],
+document.addEventListener("visibilitychange", () => { if (!document.hidden && st < 0 && !soft) { st = 0; no = 0; again = performance.now() + 800; } });
+return {D, stat, scan, get err() { return err; }, get on() { return on.length; }, get lv() { return lv; }, set lv(v) { lv = v; up = v ? performance.now() + wait : 0; }, set wait(ms) { wait = ms; if (lv) up = performance.now() + ms; }, get st() { return st; }, get gl() { return gl; }, set hold(t) { hold = t; }, R: [RX, RY, RW, RH],
 // the match: the canvas of player i's frame, or null (then the plain picture is drawn)
 hud(id, i, moving) { if (!D[id] || off()) return null; const k = i + id; let h = hud.get(k); if (!h) { if (hud.size > 7) hud.clear(); hud.set(k, h = {id, hud: true, at: 0, ok: false, cv: null, w: 0, ph: i * 3.7}); } if (!moving || STRONG) { h.at = performance.now(); if (!raf) wake(); } return h.ok ? h.cv : null; }};
 })();
@@ -21636,7 +21652,7 @@ const tcCanAd = () => !!(Y8.sdk && Y8.adsReady);
 const tcPortal = () => ON_PORTAL || typeof PG_BUILD !== "undefined";   // (the portals - Y8, Playgama - do not take betting-like features: there are no stakes, no chips, no wallet key; a stake room met by a code is left)
 function tcSet(n, hold) {
   if (!Number.isFinite(n)) return; TCX.n = n | 0; if (Number.isFinite(hold)) TCX.hold = hold | 0;
-  for (const e of document.querySelectorAll("[data-tcn]")) e.textContent = fmt(TCX.n);
+  for (const e of document.querySelectorAll("[data-tcn]")) if (e.textContent !== fmt(TCX.n)) e.textContent = fmt(TCX.n);
   if ($("tcW")) tcWalletPaint(); try { tcDecorate(); } catch (e) {}
 }
 async function tcLoad(force) {   // the wallet from the server (not more often than every 10 s unless asked)
@@ -21677,13 +21693,15 @@ function tcChipsHTML(game) {
 }
 function tcDecorate() {   // after the room window is drawn: the chips (no room yet) or the stake banner (a room with a stake)
   const ov = $("brRoom"); if (!ov || !ov.classList.contains("on")) return; const body = ov.querySelector(".tn-body"); if (!body) return;
-  for (const e of body.querySelectorAll(".tcs,.tcb")) e.remove();
-  const R = BR.R;
+  const R = BR.R, was = body.querySelectorAll(".tcs,.tcb"), keep = h => was.length === 1 && was[0]._h === h, put = h => { const e = body.querySelector(".tcs,.tcb"); if (e) e._h = h; };   // (the same chips are left alone: made again on every news from the server they flickered)
+  const h = tcPortal() ? "" : !R ? tcChipsHTML(ov.querySelector(".ldo-st,.ldo-bn") ? "ludo" : BR.want || "shashka") : R.stake ? `<div class="tcb">🎲 ${esc(R.game === "mafia" ? TT("Tikish: fuqaro {0} 🎲 · mafiya {1} 🎲", fmt(R.stake), fmt(R.stake * 3)) : TT("Tikish: {0} 🎲 · g'olib {1} 🎲 oladi", fmt(R.stake), fmt(R.game === "ludo" ? ldPrize(R.stake, R.max) : tcPrize(R.stake))))}</div>` : "";
+  if (h && keep(h)) { if (!R && (!TCX.ok || Date.now() - TCX.at > 10000)) tcLoad(); return; }
+  for (const e of was) e.remove();
   if (R && R.stake && tcPortal()) { try { shLeaveOnline(); brClose(); } catch (e) {} toast("🎲", T("Tikishli xonalar bu yerda mavjud emas"), ""); return; }
   if (tcPortal()) return;
   const slot = body.querySelector(".ldo-st,.ldo-bn"), at = h => { if (slot) { slot.innerHTML = h; ldoLayout(); } };   // (Ludo's window has its own place for both)
-  if (!R) { const act = body.querySelector(".tn-act"); if (slot) at(tcChipsHTML("ludo")); else if (act && body.querySelector('[data-a="create"]')) { act.insertAdjacentHTML("beforebegin", tcChipsHTML(BR.want || "shashka")); } if (!TCX.ok || Date.now() - TCX.at > 10000) tcLoad(); }
-  else if (R.stake) (h => slot ? at(h) : body.insertAdjacentHTML("afterbegin", h))(`<div class="tcb">🎲 ${esc(R.game === "mafia" ? TT("Tikish: fuqaro {0} 🎲 · mafiya {1} 🎲", fmt(R.stake), fmt(R.stake * 3)) : TT("Tikish: {0} 🎲 · g'olib {1} 🎲 oladi", fmt(R.stake), fmt(R.game === "ludo" ? ldPrize(R.stake, R.max) : tcPrize(R.stake))))}</div>`);
+  if (!R) { const act = body.querySelector(".tn-act"); if (slot) at(h); else if (act && body.querySelector('[data-a="create"]')) act.insertAdjacentHTML("beforebegin", h); put(h); if (!TCX.ok || Date.now() - TCX.at > 10000) tcLoad(); }
+  else if (R.stake) { if (slot) at(h); else body.insertAdjacentHTML("afterbegin", h); put(h); }
 }
 { const r0 = brRender; brRender = function () { r0.apply(this, arguments); try { tcDecorate(); } catch (e) { console.error("stake ui", e); } }; }
 { const s0 = Net.send; Net.send = function (m) { if (m && m.t === "bcreate" && m.stake === undefined && !BR.soloPending) { const p = tcPickFor(String(m.game || "shashka")); if (p) m.stake = p; } return s0.apply(this, arguments); }; }   // (the room the phone opens carries the chosen stake; a Mafia room against bots never does)
@@ -21694,13 +21712,16 @@ function tcWalletHTML(need) {
   const buy = tcCanBuy(), ad = tcCanAd(), L = (TCX.log || []).slice(-8).reverse();
   return `<div class="tcw"><div class="tcw-top"><b>🎲 <span data-tcn>${fmt(TCX.n)}</span></b>${TCX.hold ? `<small>${esc(TT("Tikilgan: {0}", fmt(TCX.hold)))}</small>` : ""}</div>
   ${need ? `<div class="tcw-need">${esc(TT("Kerak: {0} 🎲", fmt(need)))}</div>` : ""}
-  <button class="btn green tcw-b" data-tcw="ad"${ad ? "" : " disabled"}>📺 ${esc(T("Reklama ko'rib +1 🎲"))}</button>
+  <button class="btn green tcw-b" data-tcw="ad"${ad ? "" : " disabled data-off"}>📺 ${esc(T("Reklama ko'rib +1 🎲"))}</button>
   <small class="tcw-s">${esc(ad ? TT("Bugun yana {0} ta reklama", fmt(TCX.ads.left | 0)) : T("Reklama bu yerda mavjud emas"))}</small>
-  ${buy ? `<div class="tcw-pk">${(TCX.buy.skus || []).filter(k => !tcPlay() || playPrice[k.id]).map(k => `<button class="btn orange" data-tcw="buy" data-sku="${esc(k.id)}"${k.tc > TCX.buy.left ? " disabled" : ""}>${tcPlay() ? esc(playPrice[k.id]) : "$" + k.usd}<br><b>${fmt(k.tc)} 🎲</b></button>`).join("")}</div><small class="tcw-s">${esc(TT("Bugun yana {0} 🎲 sotib olish mumkin", fmt(TCX.buy.left | 0)))}</small>` : ""}
+  ${buy ? `<div class="tcw-pk">${(TCX.buy.skus || []).filter(k => !tcPlay() || playPrice[k.id]).map(k => `<button class="btn orange" data-tcw="buy" data-sku="${esc(k.id)}"${k.tc > TCX.buy.left ? " disabled data-off" : ""}><span>${tcPlay() ? esc(playPrice[k.id]) : "$" + k.usd}</span><b>${fmt(k.tc)} 🎲</b></button>`).join("")}</div><small class="tcw-s">${esc(TT("Bugun yana {0} 🎲 sotib olish mumkin", fmt(TCX.buy.left | 0)))}</small>` : ""}
   <p class="tcw-note">⚠️ ${esc(T("Stol tangasi — o'yin ichidagi virtual tanga. Uni pulga almashtirib bo'lmaydi va boshqa o'yinchiga o'tkazib bo'lmaydi."))}</p>
   ${L.length ? `<div class="tcw-log">${L.slice(0, 5).map(x => { const k = TC_LOG[x.k] || ["•", ""]; return `<span class="${x.d > 0 ? "w" : x.d < 0 ? "l" : ""}">${k[0]} ${x.d > 0 ? "+" : ""}${fmt(x.d)}</span>`; }).join("")}</div>` : ""}</div>`;
 }
-function tcWalletPaint(need) { const el = $("tcW"); if (el) el.innerHTML = tcWalletHTML(need === undefined ? el.dataset.need | 0 : need); if (el && need !== undefined) el.dataset.need = need | 0; }
+function tcWalletPaint(need) {   // (after a purchase the wallet is read every 3 s for a minute: what is the same stays as it is. Made again each time, the prices jumped from the fitted size to the full one and back, and the whole window with them: the owner, Dec 23, "the payment part flickers while it stands still")
+  const el = $("tcW"); if (!el) return; if (need !== undefined) el.dataset.need = need | 0;
+  const h = tcWalletHTML(el.dataset.need | 0); if (el._h !== h) { el._h = h; el.innerHTML = h; } else for (const b of el.querySelectorAll("button[data-tcw]")) b.disabled = b.hasAttribute("data-off");
+}
 function tcWallet(need) {   // the wallet window (need: the coins a stake asked for, shown when they are missing)
   openModal({icon: "", title: T("Stol tangalari"), text: "", glam: true, extra: `<div id="tcW" data-need="${need | 0}"></div>`, buttons: [{label: T("Yopish"), cls: "gray", fn: () => {}}]});
   tcWalletPaint(need | 0); tcLoad(true); if (tcPlay()) { const p = playLoadPrices(); if (p) p.then(() => tcWalletPaint()).catch(() => {}); }
@@ -21935,7 +21956,7 @@ setInterval(() => {
 .tcw{text-align:center;color:#fff}.tcw-top{font:900 26px system-ui;color:#ffe27a}.tcw-top small{display:block;font:600 12px system-ui;color:#c9d6f5}
 .tcw-need{margin:4px 0;padding:4px 8px;border-radius:8px;background:#5a1d1d;color:#ffb3b3;font-weight:800}
 .tcw-b{margin:8px auto 2px;display:block}.tcw-s{display:block;font-size:12px;color:#c9d6f5;margin:2px 0 6px}
-.tcw-pk{display:flex;gap:8px;justify-content:center;margin:6px 0 2px}.tcw-pk .btn{min-width:78px;padding:6px 8px;line-height:1.25}
+.tcw-pk{display:flex;gap:8px;justify-content:center;margin:6px 0 2px}.tcw-pk .btn{flex:1 1 0;min-width:78px;max-width:150px;padding:7px 6px;line-height:1.25;letter-spacing:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.tcw-pk .btn span{font-size:12.5px;white-space:nowrap;max-width:100%}.tcw-pk .btn b{font-size:15px;white-space:nowrap}
 .tcw-log{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;margin:6px 0 0;font-size:13px;color:#c9d6f5}.tcw-log .w{color:#7dff9a}.tcw-log .l{color:#ff8a8a}
 .tcw-note{margin:8px 0 0;font-size:11px;line-height:1.35;color:#ffcf8a}
 .tcres{text-align:center;font:900 28px system-ui;margin:2px 0 6px;color:#c9d6f5}.tcres.w{color:#7dff9a}.tcres.l{color:#ff8a8a}
