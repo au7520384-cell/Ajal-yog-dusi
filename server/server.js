@@ -103,13 +103,13 @@ const CONTACT_EMAIL = process.env.CONTACT_EMAIL || "";
 function legalPage(res, which) {
   const contact = CONTACT_EMAIL ? `<a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>` : "the developer through the game (Settings)";
   const css = `body{font:16px/1.55 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:18px;color:#1b2236;background:#fff}h1{font-size:26px}h2{font-size:19px;margin-top:26px}a{color:#1553b3}.u{color:#555;font-size:14px}`;
-  const privacy = `<h1>Privacy Policy — Royal Billiard 8</h1><p class="u">Last updated: November 2026</p>
+  const privacy = `<h1>Privacy Policy — Royal Billiard 8</h1><p class="u">Last updated: December 2026</p>
 <p>Royal Billiard 8 ("the game") is an online pool game. This page explains what information the game uses and why. By playing you agree to it.</p>
 <h2>What we collect</h2><ul>
 <li><b>Account:</b> a random player ID and secret token created on your device. If you sign in with Google, Facebook or Telegram, we receive the provider's user ID, your first name and, for Google and Telegram, the link to your profile picture. The picture is shown to other players as your avatar only if you choose it (Avatars: My photo); you can go back to any game avatar, or remove the photo, at any time. We never receive your password.</li>
 <li><b>Profile and progress:</b> the name and avatar you choose, country, level, coins, items, friends, club, match results and leaderboard scores.</li>
 <li><b>Messages:</b> chat phrases and messages you send during matches or while spectating are relayed to the other people in that match. We do not keep a permanent chat history; the most recent spectator messages stay in memory only while the match is live.</li>
-<li><b>Voice chat:</b> audio goes directly between players (WebRTC). If a direct connection is not possible it is relayed through a third-party TURN relay service. We do not record or store audio.</li>
+<li><b>Voice chat:</b> audio goes directly between players (WebRTC). If a direct connection is not possible it is relayed through a third-party TURN relay service. We do not record or store audio. The microphone is off until you switch it on, and you can switch it, or all incoming voices, off at any time. In the Y8 version voice chat is for players aged 16 and over (the game asks once and keeps the answer only on your device), and you can mute, block or report a single player: press the speaker button. We store whom you blocked, until you unblock them or delete your account, and for 90 days who reported whom, when and for what reason, to stop abuse; players whom several others report lose voice chat for a time.</li>
 <li><b>Payments:</b> if purchases are enabled they are processed by our payment provider (Stripe or Paddle). We never see or store your card number; we only keep a record of what you bought.</li>
 <li><b>On your device:</b> the game stores settings and a copy of your progress in your browser's local storage.</li></ul>
 <h2>How we use it</h2><p>To run the game: log you in, save progress, show leaderboards, friends, clubs and live matches, match you with opponents, deliver purchases, and prevent cheating and abuse.</p>
@@ -1466,6 +1466,7 @@ const routes = {
       if (x.frIn) x.frIn = x.frIn.filter(r => r.id !== u.id);
       if (x.frOut) x.frOut = x.frOut.filter(id => id !== u.id);
       if (x.gifted) delete x.gifted[u.id];
+      if (x.vb) x.vb = x.vb.filter(id => id !== u.id);
       if (x.referrals) x.referrals = x.referrals.filter(id => id !== u.id);
       if (x.referredBy === u.id) x.referredBy = null;
     }
@@ -1473,6 +1474,7 @@ const routes = {
     for (let i = WORLD.length - 1; i >= 0; i--) if (WORLD[i].uid === u.id) WORLD.splice(i, 1);   // the world chat: his lines, his lobby posts and the reports about / by him go too
     for (const [k, w] of worldPosts) if (w.uid === u.id) worldPosts.delete(k);
     if (db.meta.wreports) db.meta.wreports = db.meta.wreports.filter(x => x.uid !== u.id && x.by !== u.id);
+    if (db.meta.vreports) db.meta.vreports = db.meta.vreports.filter(x => x.uid !== u.id && x.by !== u.id);
     const c = u.club && db.clubs[u.club];
     if (c) { c.members = c.members.filter(id => id !== u.id); if (!c.members.length) delete db.clubs[c.id]; else if (c.owner === u.id) c.owner = c.members[0]; }
     for (const pu of Object.values(db.purchases || {})) if (pu.user === u.id) pu.user = null;
@@ -2266,7 +2268,7 @@ const server = http.createServer(async (req, res) => {
     const key = `${req.method} ${url.pathname}`, fn = routes[key];
     if (fn) {
       let u = null;
-      if (!["GET /api/health", "GET /api/skus", "GET /api/online", "GET /api/editions", "GET /api/news", "GET /admin/news", "POST /api/news/post", "POST /api/news/delete", "POST /api/register", "POST /api/recover", "GET /api/auth/config", "POST /api/auth/login", "GET /auth/done", "POST /api/auth/begin", "POST /api/auth/stash", "POST /api/auth/claim", "GET /api/adsgram/reward", "GET /api/src/stats", "POST /api/adstat", "GET /api/adstat", "GET /admin/ads", "GET /admin/world", "GET /api/world/admin", "GET /api/tc/admin", "POST /api/world/mute", "POST /api/p2p/notify", "POST /api/p2p/confirm", "GET /api/p2p/pending"].includes(key)) {
+      if (!["GET /api/health", "GET /api/skus", "GET /api/online", "GET /api/editions", "GET /api/news", "GET /admin/news", "POST /api/news/post", "POST /api/news/delete", "POST /api/register", "POST /api/recover", "GET /api/auth/config", "POST /api/auth/login", "GET /auth/done", "POST /api/auth/begin", "POST /api/auth/stash", "POST /api/auth/claim", "GET /api/adsgram/reward", "GET /api/src/stats", "POST /api/adstat", "GET /api/adstat", "GET /admin/ads", "GET /admin/world", "GET /api/world/admin", "GET /api/tc/admin", "POST /api/world/mute", "POST /api/voice/ban", "POST /api/p2p/notify", "POST /api/p2p/confirm", "GET /api/p2p/pending"].includes(key)) {
         u = auth(req); if (!u) return send(res, 401, {error: "unauthorized"});
       }
       const out = await fn(req, u);
@@ -2856,8 +2858,8 @@ function teamMessage(ws, m, u) {
     if (!bucket(ws, "tvoice", 240, 100)) return;
     const k = String(m.k || ""); if (!LVOICE_KINDS.has(k)) return;
     const d = m.d && typeof m.d === "object" && JSON.stringify(m.d).length < 16000 ? m.d : null, out = {t: "bvoice", from: ws.uid, k, d, re: m.re ? 1 : 0, team: 1};
-    if (m.to) { const j = r.uids.indexOf(String(m.to).slice(0, 40)); if (j >= 0 && j !== seat && tLive(r, j)) wsSend(r.seats[j], out); }
-    else for (let i = 0; i < 4; i++) if (i !== seat && tLive(r, i)) wsSend(r.seats[i], out);
+    if (m.to) { const j = r.uids.indexOf(String(m.to).slice(0, 40)); if (j >= 0 && j !== seat && tLive(r, j) && vPass(ws, r.seats[j], k)) wsSend(r.seats[j], out); }
+    else for (let i = 0; i < 4; i++) if (i !== seat && tLive(r, i) && vPass(ws, r.seats[i], k)) wsSend(r.seats[i], out);
     return;
   }
   if (r.state !== "run" || !TEAM_RELAY.has(m.t)) return;
@@ -3002,9 +3004,9 @@ function castMessage(ws, m) {
   const me = castPlay(ws);
   if (me) {   // a player: "who" = which watchers listen (asked when its page comes back or starts the match); offer / ice / bye go to one watcher
     const L = me.x.casts; if (!L || !L.size) return;
-    if (k === "who") { for (const [cid, w] of L) if (w.readyState === 1) wsSend(ws, {t: "cast", k: "hello", from: cid, room: me.id, re: 1}); return; }
+    if (k === "who") { for (const [cid, w] of L) if (w.readyState === 1 && vPass(w, ws, k)) wsSend(ws, {t: "cast", k: "hello", from: cid, room: me.id, re: 1}); return; }
     if (k !== "offer" && k !== "ice" && k !== "bye") return;
-    const w = L.get(String(m.to || "").slice(0, 16)); if (w) wsSend(w, {t: "cast", k, from: me.seat, room: me.id, d});
+    const w = L.get(String(m.to || "").slice(0, 16)); if (w && vPass(ws, w, k, 1)) wsSend(w, {t: "cast", k, from: me.seat, room: me.id, d});
     return;
   }
   const c = castWatch(ws); if (!c) return;
@@ -3013,13 +3015,89 @@ function castMessage(ws, m) {
     const L = c.x.casts = c.x.casts || new Map();
     if (!ws.cast) { if (L.size >= CAST_MAX) return wsSend(ws, {t: "cast", k: "full", room: c.id}); ws.cid = ws.cid || "L" + (++castSeq).toString(36); L.set(ws.cid, ws); ws.cast = {x: c.x}; }
     const out = {t: "cast", k: "hello", from: ws.cid, room: c.id};
-    for (const p of c.ps) if (p) wsSend(p, out);
+    for (const p of c.ps) if (p && vPass(ws, p, k)) wsSend(p, out);
     return;
   }
   if (!ws.cast || ws.cast.x !== c.x) return;
   if (k === "bye") return castDrop(ws);
   if (k !== "answer" && k !== "ice") return;
-  const p = c.ps[int(m.to, 15)]; if (p) wsSend(p, {t: "cast", k, from: ws.cid, room: c.id, d});
+  const p = c.ps[int(m.to, 15)]; if (p && vPass(ws, p, k, 2)) wsSend(p, {t: "cast", k, from: ws.cid, room: c.id, d});
+}
+// ---- VOICE SAFETY (Dec 24, the owner's "qil"; Y8 asked before it allows the microphone: can one player be muted, blocked, reported?). The sound goes phone to phone, but every call is set up through this server:
+// what is not passed on is not heard. So a block works both ways, on every platform, and an old page cannot go round it.
+//  - block: `u.vb` = the players whose voice I never want (at most VBLOCK_MAX); no voice signal passes between the two in any room (match, lobby, board room, 2v2, watching), a running call gets a "bye"
+//  - report: kept for VREP_KEEP; it also blocks. VREP_N different players within VREP_MS, who really had a voice call with that player (VMET: an offer / answer went between them), switch his voice off for VBAN_MS (`u.vban`)
+//  - muting one player is the page's own business (tools/y8_voice.py): nothing is sent. The page of the Y8 package has the window for all of it.
+const VBLOCK_MAX = 300, VREP_N = 3, VREP_MS = 24 * 3600e3, VBAN_MS = +process.env.VBAN_MS || 24 * 3600e3, VREP_KEEP = 90 * 864e5, VMET_MS = 3 * 3600e3, VREP_WHY = new Set(["insult", "sexual", "hate", "personal", "other"]);
+const VMET = new Map();   // "a b" -> when a last had a call in which b can be heard
+const vBanned = u => !!u && +u.vban > Date.now();
+const vBlocks = (a, b) => !!(a && Array.isArray(a.vb) && a.vb.includes(b));
+function vMet(a, b) { const k = a + " " + b, now = Date.now(); VMET.delete(k); VMET.set(k, now); if (VMET.size > 4000) for (const [x, t] of VMET) { if (now - t < VMET_MS && VMET.size <= 20000) break; VMET.delete(x); } }
+function vPass(ws, to, k, way = 0) {   // may this voice signal go from one socket to the other? (way: 0 both can talk · 1 only `ws` talks, `to` listens · 2 the other way round: a watcher never talks, so nobody has "met" him)
+  if (!to || !to.uid || !ws.uid) return false;
+  if (k === "bye") return true;
+  const a = db.users[ws.uid], b = db.users[to.uid];
+  if (vBanned(a)) { if (k !== "ice" && Date.now() - (ws.vbanAt || 0) > 60e3) { ws.vbanAt = Date.now(); wsSend(ws, {t: "vban", until: a.vban}); } return false; }
+  if (vBanned(b) || vBlocks(a, to.uid) || vBlocks(b, ws.uid)) return false;
+  if (k === "offer" || k === "answer") { if (way !== 1) vMet(ws.uid, to.uid); if (way !== 2) vMet(to.uid, ws.uid); }
+  return true;
+}
+function vRooms(ws) {   // everybody whose voice this socket may hear now: uid -> {ws, vs (the opponent of a 1 vs 1 match) / seat (a player I watch), bye: the message that ends the call between us at the OTHER side, mine: at mine}
+  const out = new Map(), add = (uid, w, x) => { if (uid && uid !== ws.uid && db.users[uid]) out.set(uid, {...(out.get(uid) || {byes: []}), ...x, w: w || null, byes: [...((out.get(uid) || {}).byes || []), ...(x.byes || [])]}); };
+  const R = ws.room; if (R && !R.over && R.p[ws.seat] === ws) { const o = R.p[1 - ws.seat]; if (o) add(o.uid, o, {vs: 1, byes: [[o, {t: "rtc", k: "bye", d: null, from: ws.seat, room: R.id}], [ws, {t: "rtc", k: "bye", d: null, from: 1 - ws.seat, room: R.id}]]}); }
+  const mesh = (w, t, x) => add(w.uid, w, {byes: [[w, {t, from: ws.uid, k: "bye", d: null, re: 0, ...x}], [ws, {t, from: w.uid, k: "bye", d: null, re: 0, ...x}]]});
+  const L = ws.lobby && lobbies.get(ws.lobby); if (L && L.players.includes(ws)) for (const w of L.players) if (w !== ws) mesh(w, "lvoice");
+  const T = ws.troom && trooms.get(ws.troom); if (T && T.seats.includes(ws)) for (let i = 0; i < 4; i++) if (tHere(T, i) && T.seats[i] && T.seats[i] !== ws) mesh(T.seats[i], "bvoice", {team: 1});
+  const B = ws.broom && brooms.get(ws.broom); if (B && B.seats.includes(ws)) for (const i of bPresent(B)) if (B.seats[i] && B.seats[i] !== ws && !String(B.uids[i] || "").startsWith("bot:")) mesh(B.seats[i], "bvoice");
+  const c = castWatch(ws); if (c) c.ps.forEach((w, i) => { if (w) add(w.uid, w, {seat: i, byes: ws.cast ? [[w, {t: "cast", k: "bye", from: ws.cid, room: c.id}], [ws, {t: "cast", k: "bye", from: i, room: c.id}]] : []}); });
+  const me = castPlay(ws), subs = me && me.x.casts; if (subs) for (const [cid, w] of subs) if (w && w.uid && w.uid !== ws.uid) { const r = {w, byes: [[ws, {t: "cast", k: "bye", from: cid, room: me.id}], [w, {t: "cast", k: "bye", from: me.seat, room: me.id}]]}; const o = out.get(w.uid); if (o) o.byes.push(...r.byes); else out.set(w.uid, {...r, hid: 1}); }   // (hid: a listener; it does not talk, so it is not in the player's list)
+  return out;
+}
+function vCut(ws, uid) {   // the calls between this socket and that player end now (uid: everybody's when it is not given)
+  if (!ws || ws.readyState !== 1) return;
+  for (const [id, x] of vRooms(ws)) if (!uid || id === uid) for (const [w, m] of x.byes) wsSend(w, m);
+}
+const vCard = (u, id) => { const x = db.users[id]; return {uid: id, name: x.name, avatar: x.avatar | 0, frame: x.frame | 0, country: x.country || "", b: vBlocks(u, id) ? 1 : 0}; };
+function vSetBlock(u, id, on) {
+  u.vb = (Array.isArray(u.vb) ? u.vb : []).filter(x => x !== id && db.users[x]); if (on) u.vb.push(id); if (u.vb.length > VBLOCK_MAX) u.vb.splice(0, u.vb.length - VBLOCK_MAX); if (!u.vb.length) delete u.vb;
+  markDirty(); if (on) vCut(clients.get(u.id), id);
+}
+Object.assign(routes, {
+  "GET /api/voice/room"(req, u) {   // the players whose voice I may hear now (the page of a 1 vs 1 match does not know the opponent's id), the ones I talked with in the last hours (a report after the match) and my block list
+    const ws = clients.get(u.id), ps = [], recent = [], me = u.id + " ";
+    if (ws && ws.readyState === 1) for (const [id, x] of vRooms(ws)) if (!x.hid) ps.push({...vCard(u, id), vs: x.vs, seat: x.seat});
+    for (const [k, t] of VMET) if (k.startsWith(me) && Date.now() - t < VMET_MS) { const id = k.slice(me.length); if (db.users[id] && !vBlocks(u, id) && !ps.some(p => p.uid === id)) recent.push(vCard(u, id)); }
+    return {ps, recent: recent.reverse().slice(0, 8), blocked: (u.vb || []).filter(id => db.users[id]).map(id => vCard(u, id)).reverse(), ban: vBanned(u) ? u.vban : 0};
+  },
+  async "POST /api/voice/block"(req, u) {   // {uid, on}
+    const b = await jsonBody(req), id = String(b.uid || "").slice(0, 40);
+    if (id === u.id || (b.on && !db.users[id])) return [404, {error: "none"}];
+    if (!ubucket(u.id, "vblock", 20, 3000)) return [429, {error: "slow"}];
+    vSetBlock(u, id, !!b.on); return {ok: true};
+  },
+  async "POST /api/voice/report"(req, u) {   // {uid, why}: kept for the owner's page, blocks the player for me; see VREP_N above
+    const b = await jsonBody(req), id = String(b.uid || "").slice(0, 40), t = db.users[id], why = VREP_WHY.has(b.why) ? b.why : "other", now = Date.now();
+    if (!t || id === u.id) return [404, {error: "none"}];
+    if (!ubucket(u.id, "vrep", 6, 20e3)) return [429, {error: "slow"}];
+    const rs = db.meta.vreports = (db.meta.vreports || []).filter(x => now - x.at < VREP_KEEP);
+    const met = now - (VMET.get(u.id + " " + id) || 0) < VMET_MS ? 1 : 0;   // (only somebody who had a call with him counts: a stranger cannot switch a voice off)
+    if (!rs.some(x => x.uid === id && x.by === u.id && now - x.at < VREP_MS && x.met >= met)) { rs.push({at: now, uid: id, name: t.name, why, by: u.id, met}); if (rs.length > 500) rs.shift(); }
+    vSetBlock(u, id, true);
+    const who = new Set(rs.filter(x => x.uid === id && x.met && now - x.at < VREP_MS && x.at > (+t.vban || 0)).map(x => x.by));   // (after a ban the count starts again)
+    if (who.size >= VREP_N && !vBanned(t)) vBan(t, VBAN_MS, `${who.size} reports`);
+    return {ok: true};
+  },
+  async "POST /api/voice/ban"(req) {   // the owner's page: {key, uid, mins}: mins 0 = the voice is allowed again
+    const b = await jsonBody(req), k = req.headers["x-admin-key"] || b.key || "";
+    if (!ADMIN_KEY || !safeEq(String(k), ADMIN_KEY)) return [403, {error: "forbidden"}];
+    const t = db.users[String(b.uid || "")]; if (!t) return [404, {error: "none"}];
+    const mins = int(b.mins, 60 * 24 * 365); if (mins) vBan(t, mins * 60e3, "the owner"); else { t.vban = Date.now(); markDirty(); }
+    return {ok: true};
+  },
+});
+function vBan(t, ms, why) {
+  t.vban = Date.now() + ms; markDirty(); console.log(`voice: ${t.id} off for ${Math.round(ms / 60e3)} minutes (${why})`);
+  const w = clients.get(t.id); if (w && w.readyState === 1) { vCut(w); w.vbanAt = Date.now(); wsSend(w, {t: "vban", until: t.vban}); }
 }
 const bMatchMsg = r => ({t: "bmatch", room: r.id, code: r.code, game: r.game, ack: 1, first: r.first, stake: r.stake | 0, to: r.to | 0, mode: r.mode || undefined, tl: r.tdl ? Math.max(0, r.tdl - Date.now()) : 0, tlm: r.stake && r.max === 2 ? BROOM_TURN : 0, seats: bPub(r).seats});
 function bGiveBack(r) { if (!r.stake || !r.id) return; for (const uid of new Set([...r.uids, ...Object.keys(r.held || {})])) { const u = uid && db.users[uid]; if (u && u.tcHold && u.tcHold[r.id]) tcSettle(u, r.id, u.tcHold[r.id], "refund", r.game); } }   // (a match that is gone for any reason other than its result: nobody loses a coin)
@@ -3482,7 +3560,7 @@ function boardMessage(ws, m, u) {
     if (!bucket(ws, "bvoice", 240, 100)) return;
     const k = String(m.k || ""); if (!LVOICE_KINDS.has(k)) return;
     const d = m.d && typeof m.d === "object" && JSON.stringify(m.d).length < 16000 ? m.d : null, out = {t: "bvoice", from: ws.uid, k, d, re: m.re ? 1 : 0};
-    if (m.to) { const j = r.uids.indexOf(String(m.to).slice(0, 40)); if (j >= 0 && j !== seat && bLive(r, j)) wsSend(r.seats[j], out); } else bToAll(r, out, seat);
+    if (m.to) { const j = r.uids.indexOf(String(m.to).slice(0, 40)); if (j >= 0 && j !== seat && bLive(r, j) && vPass(ws, r.seats[j], k)) wsSend(r.seats[j], out); } else for (let i = 0; i < r.max; i++) if (i !== seat && bLive(r, i) && vPass(ws, r.seats[i], k)) wsSend(r.seats[i], out);
     return;
   }
   if (m.t === "brematch") {   // both seats want another match: it starts at once (the colours swap)
@@ -3705,10 +3783,10 @@ wss.on("connection", (ws, req) => {
       const k = String(m.k || "");
       if (!LVOICE_KINDS.has(k)) return;
       const d = m.d && typeof m.d === "object" && JSON.stringify(m.d).length < 16000 ? m.d : null;
-      if (k === "hello" && !(d && d.q)) ws.lvOn = true; else if (k === "bye") ws.lvOn = false;   // counted in the open lobbies list
+      if (k === "hello" && !(d && d.q)) ws.lvOn = !vBanned(u); else if (k === "bye") ws.lvOn = false;   // counted in the open lobbies list
       const out = {t: "lvoice", from: ws.uid, k, d, re: m.re ? 1 : 0};
-      if (m.to) { const tp = L.players.find(p => p.uid === String(m.to).slice(0, 40)); if (tp && tp !== ws) wsSend(tp, out); }   // to one member
-      else for (const p of L.players) if (p !== ws) wsSend(p, out);                                                            // to everybody else
+      if (m.to) { const tp = L.players.find(p => p.uid === String(m.to).slice(0, 40)); if (tp && tp !== ws && vPass(ws, tp, k)) wsSend(tp, out); }   // to one member
+      else for (const p of L.players) if (p !== ws && vPass(ws, p, k)) wsSend(p, out);                                         // to everybody else
     } else if (m.t === "resume") {   // the phone lost its connection in a match and has a new one: it takes its seat back and gets the shots / positions it missed
       if (!bucket(ws, "resume", 8, 10000)) return;
       const id = String(m.room || "").slice(0, 40), room = rooms.get(id);
@@ -3726,7 +3804,7 @@ wss.on("connection", (ws, req) => {
         m.msg = cleanChat(String(m.msg || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 40)); if (!m.msg) return;
       } else if (m.t === "rtc") {
         if (!bucket(ws, "rtc", 60, 500)) return;
-        m = {t: "rtc", k: String(m.k || "").slice(0, 12), d: m.d && typeof m.d === "object" ? m.d : null};
+        m = {t: "rtc", k: String(m.k || "").slice(0, 12), d: m.d && typeof m.d === "object" ? m.d : null}; if (!vPass(ws, other, m.k)) return;   // (blocked, or his voice is switched off: see "VOICE SAFETY")
       } else if (m.t === "hi") {
         if (!bucket(ws, "hi", 6, 2000)) return;
         m = {t: "hi", re: m.re ? 1 : 0};
@@ -3952,7 +4030,7 @@ Object.assign(routes, {
     const k = req.headers["x-admin-key"] || new URL(req.url, "http://x").searchParams.get("key") || "";
     if (!ADMIN_KEY || !safeEq(String(k), ADMIN_KEY)) return [403, {error: "forbidden"}];
     worldPrune();
-    return {msgs: WORLD.slice(-100).reverse().map(m => ({...worldPub(m), muted: !!(db.users[m.uid] && muted(db.users[m.uid]))})), lobbies: worldLobbies(), reports: (db.meta.wreports || []).slice(-60).reverse()};
+    return {msgs: WORLD.slice(-100).reverse().map(m => ({...worldPub(m), muted: !!(db.users[m.uid] && muted(db.users[m.uid]))})), lobbies: worldLobbies(), reports: (db.meta.wreports || []).slice(-60).reverse(), voice: (db.meta.vreports || []).slice(-60).reverse().map(x => ({...x, off: vBanned(db.users[x.uid])}))};
   },
   async "POST /api/world/mute"(req) {   // {key, uid, mins}: mins 0 = unmute
     const b = await jsonBody(req), k = req.headers["x-admin-key"] || b.key || "";
@@ -3960,7 +4038,7 @@ Object.assign(routes, {
     const t = db.users[String(b.uid || "")]; if (!t) return [404, {error: "none"}];
     t.wmute = int(b.mins, 60 * 24 * 365) ? Date.now() + int(b.mins, 60 * 24 * 365) * 60e3 : 0; markDirty(); return {ok: true};
   },
-  "GET /admin/world": () => [200, {__html: `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Dunyo chati</title><style>body{font:15px system-ui;background:#0b1226;color:#e8eef7;max-width:820px;margin:16px auto;padding:0 12px}input,button{box-sizing:border-box;margin:4px 0;padding:9px;border-radius:10px;border:1px solid #3b4a74;background:#141d38;color:#fff;font:inherit}button{background:#1f9d4a;border:0;font-weight:700}table{border-collapse:collapse;width:100%;margin:6px 0 16px}td,th{border-bottom:1px solid #26335a;padding:5px 6px;text-align:left;vertical-align:top}small{opacity:.7}.x{background:#b3261e}</style><h2>Dunyo chati</h2><small>Oxirgi xabarlar va shikoyatlar. "Jim qilish" o'yinchini belgilangan vaqtga yozishdan to'xtatadi.</small><br><input id=k type=password placeholder="Admin kalit (ADMIN_KEY)"> <button onclick=go()>Ko'rsatish</button><div id=o></div><script>const H=s=>String(s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));async function go(){const r=await fetch('/api/world/admin',{headers:{'x-admin-key':k.value}});if(!r.ok){o.textContent='Xato: '+r.status;return}const j=await r.json();let h='<h3>Xabarlar</h3><table><tr><th>vaqt</th><th>kim</th><th>matn</th><th></th></tr>';for(const m of j.msgs)h+='<tr><td>'+new Date(m.at).toLocaleTimeString()+'</td><td>'+H(m.name)+'<br><small>'+H(m.uid)+(m.muted?' · jim':'')+'</small></td><td>'+(m.kind==='text'?H(m.text):'['+m.kind+']')+'</td><td><button class=x onclick="mute(\\''+H(m.uid)+'\\',1440)">Jim 1 kun</button><button onclick="mute(\\''+H(m.uid)+'\\',0)">Ochish</button></td></tr>';h+='</table><h3>Shikoyatlar</h3><table><tr><th>vaqt</th><th>kim haqida</th><th>matn</th></tr>';for(const x of j.reports)h+='<tr><td>'+new Date(x.at).toLocaleString()+'</td><td>'+H(x.name)+'<br><small>'+H(x.uid)+'</small></td><td>'+H(x.text)+'</td></tr>';o.innerHTML=h+'</table>'}async function mute(uid,mins){await fetch('/api/world/mute',{method:'POST',headers:{'x-admin-key':k.value,'Content-Type':'application/json'},body:JSON.stringify({uid,mins})});go()}</script>`}],
+  "GET /admin/world": () => [200, {__html: `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Dunyo chati</title><style>body{font:15px system-ui;background:#0b1226;color:#e8eef7;max-width:820px;margin:16px auto;padding:0 12px}input,button{box-sizing:border-box;margin:4px 0;padding:9px;border-radius:10px;border:1px solid #3b4a74;background:#141d38;color:#fff;font:inherit}button{background:#1f9d4a;border:0;font-weight:700}table{border-collapse:collapse;width:100%;margin:6px 0 16px}td,th{border-bottom:1px solid #26335a;padding:5px 6px;text-align:left;vertical-align:top}small{opacity:.7}.x{background:#b3261e}</style><h2>Dunyo chati</h2><small>Oxirgi xabarlar va shikoyatlar. "Jim qilish" o'yinchini belgilangan vaqtga yozishdan to'xtatadi.</small><br><input id=k type=password placeholder="Admin kalit (ADMIN_KEY)"> <button onclick=go()>Ko'rsatish</button><div id=o></div><script>const H=s=>String(s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));async function go(){const r=await fetch('/api/world/admin',{headers:{'x-admin-key':k.value}});if(!r.ok){o.textContent='Xato: '+r.status;return}const j=await r.json();let h='<h3>Xabarlar</h3><table><tr><th>vaqt</th><th>kim</th><th>matn</th><th></th></tr>';for(const m of j.msgs)h+='<tr><td>'+new Date(m.at).toLocaleTimeString()+'</td><td>'+H(m.name)+'<br><small>'+H(m.uid)+(m.muted?' · jim':'')+'</small></td><td>'+(m.kind==='text'?H(m.text):'['+m.kind+']')+'</td><td><button class=x onclick="mute(\\''+H(m.uid)+'\\',1440)">Jim 1 kun</button><button onclick="mute(\\''+H(m.uid)+'\\',0)">Ochish</button></td></tr>';h+='</table><h3>Shikoyatlar</h3><table><tr><th>vaqt</th><th>kim haqida</th><th>matn</th></tr>';for(const x of j.reports)h+='<tr><td>'+new Date(x.at).toLocaleString()+'</td><td>'+H(x.name)+'<br><small>'+H(x.uid)+'</small></td><td>'+H(x.text)+'</td></tr>';h+='</table><h3>Ovozli chat shikoyatlari</h3><small>24 soatda 3 xil oʻyinchi shikoyat qilsa, ovozi oʻzi 1 kunga oʻchadi.</small><table><tr><th>vaqt</th><th>kim haqida</th><th>sabab</th><th></th></tr>';const W={insult:'haqorat',sexual:'uyatsiz gap',hate:'nafrat, tahdid',personal:'shaxsiy maʼlumot soʻradi',other:'boshqa'};for(const x of j.voice||[])h+='<tr><td>'+new Date(x.at).toLocaleString()+'</td><td>'+H(x.name)+'<br><small>'+H(x.uid)+(x.off?' · ovozi oʻchiq':'')+'</small></td><td>'+H(W[x.why]||x.why)+(x.met?'':' <small>(gaplashmagan)</small>')+'</td><td><button class=x onclick="voice(\\''+H(x.uid)+'\\',1440)">Ovozini 1 kunga oʻchirish</button><button onclick="voice(\\''+H(x.uid)+'\\',0)">Ochish</button></td></tr>';o.innerHTML=h+'</table>'}async function voice(uid,mins){await fetch('/api/voice/ban',{method:'POST',headers:{'x-admin-key':k.value,'Content-Type':'application/json'},body:JSON.stringify({uid,mins})});go()}async function mute(uid,mins){await fetch('/api/world/mute',{method:'POST',headers:{'x-admin-key':k.value,'Content-Type':'application/json'},body:JSON.stringify({uid,mins})});go()}</script>`}],
 });
 
 createStore.loadWithRetry(store).then(loaded => {

@@ -9,9 +9,10 @@ Y8's written rules (docs.y8.com, "Game requirements" / "Iframe game hosting", re
   - "remove test controls": the row "Sound test" is gone;
   - "complete, finished game": nothing says "Soon": the VIP packs (sold for money only, so nobody can get them on Y8) are not offered there, the 💎 window tells how premium things are opened on Y8 (the ads key of the shop),
     and the season pass, which costs 💎 only since Dec 22 (12), is opened with the same "watch N ads" rule as every other thing that has a dollar price (💎 700 = $14).
+  - voice chat (Dec 24): the age question (16+), mute / block / report for each player: tools/y8_voice.py.
 Every replacement checks how many times its text is in the page: a change of index.html that moves one of them stops the build with the name of the place."""
 import re, sys, os
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import portal_pause
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import portal_pause, y8_voice
 
 Y8_PAGE = "https://www.y8.com/games/billiard_8"   # our game's page on Y8
 
@@ -57,6 +58,7 @@ PRIVACY = [
     ("What we keep", "A random player ID, the name and country you choose, your avatar, coins, items, results, friends and club. If you log in with your Y8 account, also your Y8 nickname; the progress is then saved in your Y8 account too. No e-mail, phone number or address is asked."),
     ("Where", "On our game server, and in this browser's storage so that the game remembers you."),
     ("Online play", "Other players see your name, avatar, country, level and results. Messages you write in a chat are seen by the players there. Voice goes directly between the players and is not recorded."),
+    ("Voice chat", f"Voice chat is for players aged {y8_voice.AGE} and over: the game asks once and keeps the answer only in this browser. The microphone is off until you switch it on. The speaker button opens the list of the players you can hear: you can mute, block or report each of them. Our server keeps whom you blocked until you unblock them or delete your account, and for 90 days who reported whom, when and for what reason. A player whom several others report loses voice chat for a day."),
     ("Ads", "Ads are shown by Y8 and its partners (such as Google). They may use cookies as Y8's own privacy policy describes."),
     ("Delete it", "Settings, \"Delete my account\" removes your profile, friends, club and results from our server for good."),
 ]
@@ -160,6 +162,12 @@ function y8Settings() {
     const b = d.querySelector("button"); if (b) b.onclick = () => { try { Snd.click(); Y8.sdk.login(); } catch (e) {} };
     at.parentNode.insertBefore(d, at);
   }
+  if (at) {   // the voice chat's window: after a match a player can still be reported or blocked, or unblocked
+    const d = document.createElement("div"); d.className = "setrow"; d.id = "setVoice";
+    d.innerHTML = `<b>${esc(y8vT("ttl"))}</b><button class="btn blue" style="padding:6px 14px">${esc(y8vT("mute"))} · ${esc(y8vT("block"))} · ${esc(y8vT("rep"))}</button>`;
+    d.querySelector("button").onclick = () => { try { Snd.click(); } catch (e) {} y8vOpen(); };
+    at.parentNode.insertBefore(d, at);
+  }
   const p = $("setPriv"); if (p) p.onclick = y8Privacy;
 }
 function y8Privacy() {
@@ -199,6 +207,7 @@ def patch(html):
     sub("master.gain.value = profile.muted ? 0 : level();", "master.gain.value = (profile.muted || window.__B8_MUTE) ? 0 : level();")
     sub("setMuted(m) { if (master) master.gain.setTargetAtTime(m ? 0 : level(), ac.currentTime, 0.02); },", "setMuted(m) { if (master) master.gain.setTargetAtTime(m || window.__B8_MUTE ? 0 : level(), ac.currentTime, 0.02); },")
     sub("audioEl.muted = MicHub.spkOff();", "audioEl.muted = MicHub.spkOff() || !!window.__B8_MUTE;", 2)
+    y8_voice.apply(sub)   # (after the line above: the same places)
     # -- links: nothing leads out of Y8
     sub("(/^https?:/.test(location.protocol) && !ON_PORTAL ? pubOrigin() + location.pathname : (Net.base || CONFIG.server) + \"/\")", js_str(Y8_PAGE), 5)
     sub("TG_LINK = c.tgLink || \"\";", "TG_LINK = \"\";")
@@ -228,9 +237,9 @@ def patch(html):
     # -- the code and the styles of the above
     js = Y8_JS.replace("@@PAUSE@@", portal_pause.PAUSE_JS).replace("@@SCROLL@@", SCROLL_JS).replace("@@ADSTXT@@", json.dumps(ADS_TXT, ensure_ascii=True)).replace("@@PRIVACY@@", json.dumps(PRIVACY, ensure_ascii=True))
     if "</script" in js or "@@" in js: raise SystemExit("tools/y8_page.py: a broken piece of script")
-    sub("function y8LoadCloud() {", js + "function y8LoadCloud() {")
+    sub("function y8LoadCloud() {", js + y8_voice.script() + "function y8LoadCloud() {")
     if html.count("</head>") < 1: raise SystemExit("tools/y8_page.py: no </head>")
-    return html.replace("</head>", CSS + "</head>", 1)
+    return html.replace("</head>", CSS + y8_voice.CSS + "</head>", 1)
 
 
 def patch_hall(html):
