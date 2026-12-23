@@ -1699,3 +1699,10 @@ The owner: *"VIP ochkoni ham ol"* (= take the VIP points too).
 - **Not changed:** the past seasons' rewards (`passPastModal()`) still take 💎 or 💵.
 - **Where it reaches:** the website / Telegram at once; the Android app with 1.7.6, Y8 and Playgama with their next build (the page is inside them).
 - Checks: `node tools/test_economy.js` (one button, 💎 700; 699 💎 + 5 000 💵 = nothing taken; 703 💎 = opened, 💵 untouched).
+
+### Dec 23: the season pass shows every prize's number whole
+
+- **The owner:** some prizes' numbers were cut at the bottom ("x1" under the jigsaw). Cause: `.ptier .qty` has `overflow:hidden`, so as a flex item it had no minimum height and was squeezed when the 124 px cell was full; in the premium row, behind "Take", it was gone completely. A long name lost its end ("Sakura gar..." without "2/4").
+- **Now:** `flex:none`; a name longer than about 7 letters (`.qty.ln`; a Chinese / Japanese / Korean letter counts 1.75) is smaller and takes two lines; in a tier with the button or the tick the picture is 78% of its size, so the number has its own line. The cells' size and the prizes are the same.
+- Checks: all 400 tiers x 2 rows, locked / ready / taken, all 16 languages, phone and desktop widths (headless Chromium, not a real phone); `node tools/test_economy.js` keeps a shorter version of it.
+- **Where it reaches:** the website / Telegram at once; the Android app with 1.7.6, Y8 and Playgama with their next build.

@@ -155,6 +155,17 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     ok(ps.btns.join() === "passBuy:700" && ps.cash === 0 && ps.gem === 1, "the season pass has ONE button: 💎 700, no 💵", ps);
     ok(ps.poor.join() === "false,5000,699,6", "699 💎 + 5 000 💵: the pass stays closed, nothing is taken, the diamond store opens", ps);
     ok(ps.rich.join() === "true,5000,3,0,0", "703 💎: the pass opens, 700 💎 are taken, the 💵 stay, the premium row is unlocked", ps);
+    // the number / name under a prize is never cut, squeezed to nothing or behind the "Take" button (the owner, Dec 23): locked, ready and taken tiers, a long two-line name ("Sakura garden 2/4") too
+    const pq = await p.evaluate(async () => {
+      const s = passState(), keep = JSON.stringify([s.pts, s.ptsSeen, s.prem, s.got]), out = { n: 0, two: 0, bad: [] };
+      for (const st of ["lock", "ready", "got"]) {
+        s.pts = s.ptsSeen = st === "lock" ? 0 : PASS_TIERS * PASS_STEP; s.prem = st !== "lock"; s.got = {}; if (st === "got") for (let t = 1; t <= PASS_TIERS; t++) s.got[t + "p"] = s.got[t + "f"] = 1;
+        for (const t of [8, 23, 40, 100]) { go("passScr"); buildPass(126 * t); await new Promise(r => setTimeout(r, 120));
+          document.querySelectorAll("#passBody .ptier:not(.fcell)").forEach(c => { const q = c.querySelector(".qty"), b = c.querySelector("button"), end = q.offsetTop + q.offsetHeight; out.n++; if (q.classList.contains("ln")) out.two++;
+            if (q.offsetHeight < 14 || q.scrollHeight - q.clientHeight > 1 || q.scrollWidth - q.clientWidth > 1 || end > c.clientHeight + 1 || (b && b.offsetTop < end - 3)) out.bad.push(st + " " + q.textContent); }); } }
+      [s.pts, s.ptsSeen, s.prem, s.got] = JSON.parse(keep); go("home"); return out;
+    });
+    ok(pq.n > 300 && pq.two > 0 && pq.bad.length === 0, "the season pass: every prize's number is whole (locked, ready, taken)", pq);
     ok(await p.evaluate(() => { profile.cash = 25; profile.gems = 0; profile.sboxes = 0; return typeof openSurpriseBox === "function"; }), "(the surprise box page loads)");
     // ---- 7) the source
     const src = fs.readFileSync(path.join(ROOT, "index.html"), "utf8").split("\n"), up = [];

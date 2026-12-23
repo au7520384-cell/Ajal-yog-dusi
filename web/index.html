@@ -1281,10 +1281,12 @@ html.nosoc .chanonly{display:none!important}   /* the Telegram channel row and t
 .ptier.big::before{content:"👑";position:absolute;top:-12px;left:50%;transform:translateX(-50%);font-size:20px;filter:drop-shadow(0 2px 2px #000)}
 .ptier.ready{box-shadow:0 0 14px #5ae35acc,0 0 3px #fff}   /* steady glow: a pulsing box-shadow repainted the whole pass every frame */@keyframes pready{50%{box-shadow:0 0 22px #5ae35a,0 0 4px #fff}}
 .ptier .ptimg{width:92px;border-radius:6px;box-shadow:0 3px 8px #000a}.ptier .qty{max-width:108px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
-.ptier .qty{font-family:var(--fh);font-size:18px;color:#fff;text-shadow:0 2px 0 #0008}
+.ptier .qty{font-family:var(--fh);font-size:18px;color:#fff;text-shadow:0 2px 0 #0008,0 0 3px #000a;flex:none;line-height:1.2;position:relative;z-index:1}   /* flex:none: a flex item with overflow:hidden shrinks, and the number was cut (behind "Olish" it was gone) */
+.ptier .qty.ln{font-size:13px;line-height:1.15;max-width:84px;white-space:normal;text-overflow:clip;overflow-wrap:anywhere}   /* a long name takes two lines: its end ("2/4") stays in sight */
+.ptier .avx.avp{transform:scale(.8);margin:0}.ptier.ready,.ptier.got{gap:2px}.ptier.ready>:first-child,.ptier.got>:first-child{zoom:.78}.ptier.ready>.avp,.ptier.got>.avp{margin:-4px}.ptier.ready .qty.ln,.ptier.got .qty.ln{margin-top:-7px}   /* the button (or the tick) needs the room: a smaller picture, the number under it */
 .ptier.got{opacity:.55}
 .ptier.lock::after{content:"🔒";position:absolute;top:4px;right:6px;font-size:16px}
-.ptier button{padding:4px 10px;font-size:13px}
+.ptier button{padding:4px 10px;font-size:13px;white-space:nowrap}
 .pbar{background:#141a2c;border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:var(--fh);color:#8a95b0;position:relative;overflow:hidden}
 .pbar.done{background:linear-gradient(#5ae35a,#1aa51a);color:#fff}
 .pbar.half i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#5ae35a,#1aa51a)}
@@ -17238,7 +17240,7 @@ $("passTitle").textContent = `♞ ${T("Mavsum passi")}`;
 const cell = (t, prem) => {
 const r = passRew(t, prem), [ico, qty] = rewIcon(r), key = t + (prem ? "p" : "f"), got = p.got[key], open = tier >= t && (!prem || p.prem), big = t % 25 === 0;
 const art = passArt(r, ico);
-return `<div class="ptier ${prem ? "prem" : "free"} ${rewKind(r)}${big ? " big" : ""}${got ? " got" : ""}${open && !got ? " ready" : ""}${prem && !p.prem ? " lock" : ""}">${art}<div class="qty">${esc(String(qty))}</div>
+return `<div class="ptier ${prem ? "prem" : "free"} ${rewKind(r)}${big ? " big" : ""}${got ? " got" : ""}${open && !got ? " ready" : ""}${prem && !p.prem ? " lock" : ""}">${art}<div class="qty${[...String(qty)].reduce((a, c) => a + (c > "\u2e80" ? 1.75 : 1), 0) > 7 ? " ln" : ""}">${esc(String(qty))}</div>
 ${got ? "✅" : open ? `<button class="btn green" data-claim="${key}">${T("Olish")}</button>` : ""}</div>`;
 };
 const farCell = (t, prem) => `<div class="ptier ${prem ? "prem" : "free"} fcell" data-pc="${t}${prem ? "p" : "f"}"></div>`;   // an empty frame (the same colours and size)
