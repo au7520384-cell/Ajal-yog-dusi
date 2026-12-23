@@ -1716,7 +1716,7 @@ The owner: *"VIP ochkoni ham ol"* (= take the VIP points too).
   - one hidden WebGL canvas (an atlas) draws every frame that is in sight in one pass, 24 times a second for up to 3 frames, 16 for more (12 in a match, 20 on a strong phone); only the painted part of the picture; 16 frames at most;
   - not one tick when no VIP frame is in sight, while a list is being scrolled, under a window, or while the balls roll (the last picture stays; a strong phone goes on);
   - the plain picture stays in Settings -> Graphics -> Low, with "reduce motion", with less than 2 GB of memory, without a real GPU, and when the phone takes the GPU away;
-  - the guard: if the page is slower than ~52 pictures a second, the frames hold for half a second; if the page then gets faster they are the reason: 10 a second, then none for 7 days (`b8_vfl` in the game's `store`).
+  - the guard: if the page is slower than ~52 pictures a second, the frames hold for half a second; if the page then gets faster they are the reason and are painted more lightly, never switched off (changed the same day, see "Dec 23 (8)").
 - **Measured** (headless Chromium with a GPU that answers at once, so this is the page's own thread only; NOT a real phone): a shop full of 16 living frames 0.4 ms a tick, 2.4 ms with a CPU 6 times slower; a match with two living frames 0.1 - 0.2 ms, 12 times a second, and the same fps with and without them.
 - **Checks:** `node tools/test_vip_frames.js` (about 45 s). `?vfx=1` in the address lets it run on a computer without a GPU; `VFX.hold = seconds` stops the clock (recordings).
 - **Where it reaches:** the website / Telegram at once; the Android app with 1.7.6, Y8 and Playgama with their next build.
@@ -1802,6 +1802,7 @@ the animations were dead after 23 seconds, **for 7 days** (`b8_cvl`).
   - the GPU taken away: alive again however often it happens (a wait of 0.25 s, 0.5 s ... at most half a minute, when it happens again and again within a minute);
   - the hidden canvas only grows (`room()`): the cue, the power bar, the lists and the hit's cloud used to make it anew for every picture.
 - **The look is the same:** 69 pictures of 23 cues, old page against new at the same moment: 67 the same to the last bit, 2 differ by one unit of a colour.
-- **The VIP frames (`VFX`)** do not count loading, and the same trial did not stop them; not changed. Their guard still has its "7 days" and "4 times" rules for a phone that really is slow.
-- **Checks:** `node tools/test_live_cues.js` (now also part I: the old note, a slow phone in the shop, a page slow for another reason, a GPU that really is too weak, coming back; the GPU taken away five times). On the page before this it fails. Not on a real phone.
+- **The VIP frames (`VFX`)**, the same change (the owner, after the report: *"the frame, too"*). They did not count loading, and my first trial did not stop them, but that trial scrolled mostly past the VIP frames: with the VIP frames in sight, on a CPU 4x slower,
+  the page before this switched them off for 7 days (`b8_vfl`) after 47 seconds; now they go down to a lighter step and stay alive. Steps: 0 = everything, 1 = 10 pictures a second, 2 = 7 a second and a cell of 168 px instead of 224 (the part of the picture that is drawn has 159). The rest as for the cues.
+- **Checks:** `node tools/test_live_cues.js` (now also part I: the old note, a slow phone in the shop, a page slow for another reason, a GPU that really is too weak, coming back; the GPU taken away five times) and `node tools/test_vip_frames.js` (the same for the frames). On the pages before this they fail. Not on a real phone.
 - **Where it reaches:** the website / Telegram at once; the Android app with 1.7.6, Y8 and Playgama with their next build.

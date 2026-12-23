@@ -16586,31 +16586,31 @@ else if(k<4.5){a=smoothstep(.95,.8,r)*(.12+.88*smoothstep(.5,.8,r));w=smoothstep
 else{a=smoothstep(.85,.6,length(vec2(q.x/(.16+.13*(q.y+1.)),q.y)));w=.4*smoothstep(.3,0.,length(q-vec2(-.05,.35)));so=1.;}
 a=clamp(a,0.,1.)*al;gl_FragColor=vec4(mix(c.rgb,vec3(1.),w)*a,a*so);}`;
 const RM = matchMedia("(prefers-reduced-motion:reduce)"), SOFT = /[?&]vfx=1/.test(location.search), STRONG = DEV_GFX === "high";
-const LV = "b8_vfl"; let lv = 0; if (Date.now() - store.get(LV, 0) < 7 * 864e5) lv = 2;   // this phone got slower from the frames: they stay still for a week, then it is tried again
-let gl = null, glc = null, st = 0, tries = 0, pr, pq, u, q0, ba, fr, bp, hold = null;
+let lv = 0;   // how lightly the frames are painted: 0 all of it, 1 fewer pictures a second, 2 fewer still and smaller. Never off and not kept (the owner, Dec 23: "the frame, too", after the cues had stopped)
+let gl = null, glc = null, st = 0, tries = 0, again = 0, born = 0, ld = 0, pr, pq, u, q0, ba, fr, bp, hold = null;
 const hex = s => [1, 3, 5].map(i => parseInt(s.substr(i, 2), 16) / 255), rnd = s => { s = Math.sin(s * 127.1) * 43758.5453; return s - Math.floor(s); };
 const low = () => { try { return (profile.set && profile.set.gfx) === "low"; } catch (e) { return false; } };
-const off = () => st < 0 || lv > 1 || RM.matches || low() || !!(navigator.deviceMemory && navigator.deviceMemory < 2);
+const off = () => st < 0 || RM.matches || low() || !!(navigator.deviceMemory && navigator.deviceMemory < 2);
 // ---- the drawing surface: made (and its shaders compiled in the background) when the first VIP frame comes into sight
 function start() {
 glc = document.createElement("canvas"); glc.width = glc.height = 2; const o = {alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power", failIfMajorPerformanceCaveat: !SOFT};
 gl = glc.getContext("webgl", o); if (gl && !SOFT) { let r = ""; try { const x = gl.getExtension("WEBGL_debug_renderer_info"); r = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch (e) {} if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(r)) gl = null; }
-if (!gl) { st = -1; return; }   // (no real GPU: the pictures stand still)
-const G = gl; glc.addEventListener("webglcontextlost", () => { if (gl !== G) return; gl = null; TX.clear(); sleepAll(); st = ++tries < 4 ? 0 : -1; });   // (Android takes the GPU away from an app in the background: the pictures are back at once, the next look starts again)
+if (!gl) { if (born) again = performance.now() + 20000; else st = -1; return; }   // (no real GPU: the pictures stand still)
+const G = gl; glc.addEventListener("webglcontextlost", () => { if (gl !== G) return; const t = performance.now(); gl = null; TX.clear(); sleepAll(); st = 0; if (t - born > 60000) tries = 0; again = t + Math.min(30000, 250 << Math.min(7, tries++)); });   // (Android takes the GPU away from an app in the background: the pictures are back at once, the next look starts again, however often it happens; lost again and again within a minute: a longer wait, at most half a minute)
 const mk = (ty, s) => { const x = gl.createShader(ty); gl.shaderSource(x, s); gl.compileShader(x); return x; }, link = (v, f, at) => { const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, v)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, f)); at.forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p); return p; };
-fr = gl.getExtension("KHR_parallel_shader_compile"); pr = link(VS, FS, ["a"]); pq = link(PV, PF, ["a", "b"]); st = 1; q0 = performance.now();
+fr = gl.getExtension("KHR_parallel_shader_compile"); pr = link(VS, FS, ["a"]); pq = link(PV, PF, ["a", "b"]); st = 1; q0 = ld = born = performance.now();
 }
 function ready() {
 if (gl.isContextLost()) return;
 if (fr && performance.now() - q0 < 4000 && !(gl.getProgramParameter(pr, fr.COMPLETION_STATUS_KHR) && gl.getProgramParameter(pq, fr.COMPLETION_STATUS_KHR))) return;
-if (!gl.getProgramParameter(pr, gl.LINK_STATUS) || !gl.getProgramParameter(pq, gl.LINK_STATUS)) { st = -1; return; }
+if (!gl.getProgramParameter(pr, gl.LINK_STATUS) || !gl.getProgramParameter(pq, gl.LINK_STATUS)) { if (!gl.isContextLost()) st = -1; return; }
 u = {}; for (const k of ["T", "N", "t", "lb", "no", "ec", "key", "gc", "am", "nt", "cr", "rg", "A", "B"]) u[k] = gl.getUniformLocation(pr, k);
 ba = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ba); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); bp = gl.createBuffer();
 // the noise the fire is made of: a 128 px tile, three octaves
 const n = 128, g = new Uint8Array(n * n), la = [16, 32, 64].map((m, o) => { const a = new Float32Array(m * m); for (let i = 0; i < a.length; i++) a[i] = rnd(i * 1.37 + o * 911 + 3); return a; }), sm = x => x * x * (3 - 2 * x);
 for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let s = 0; [16, 32, 64].forEach((m, o) => { const fx = x * m / n, fy = y * m / n, ix = fx | 0, iy = fy | 0, a = sm(fx - ix), b = sm(fy - iy), L = la[o], X = (ix + 1) % m, Y = (iy + 1) % m; s += [.6, .3, .1][o] * ((L[iy * m + ix] * (1 - a) + L[iy * m + X] * a) * (1 - b) + (L[Y * m + ix] * (1 - a) + L[Y * m + X] * a) * b); }); g[y * n + x] = s * 255; }
 gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, n, n, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, g); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.activeTexture(gl.TEXTURE0);
-gl.useProgram(pr); gl.uniform1i(u.T, 0); gl.uniform1i(u.N, 1); gl.uniform4f(u.rg, RX, RY, RW, RH); st = 2;
+gl.useProgram(pr); gl.uniform1i(u.T, 0); gl.uniform1i(u.N, 1); gl.uniform4f(u.rg, RX, RY, RW, RH); st = 2; ld = performance.now();
 }
 const TX = new Map();   // id -> texture; the 24 used last are kept
 function tex(id, may) {
@@ -16618,7 +16618,7 @@ let o = TX.get(id); if (o) { TX.delete(id); TX.set(id, o); return o; } if (!may)
 const f = byId[id] || (byId[id] = FRAMES.find(x => x.id === id)), im = f && frameImg(f); if (!im || !im.complete || !im.naturalWidth) return null;
 o = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, o); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D);
 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-TX.set(id, o); if (TX.size > 24) { const k = TX.keys().next().value; gl.deleteTexture(TX.get(k)); TX.delete(k); } return o;
+TX.set(id, o); if (TX.size > 24) { const k = TX.keys().next().value; gl.deleteTexture(TX.get(k)); TX.delete(k); } ld = performance.now(); return o;
 }
 const byId = {}, A8 = new Float32Array(32), B8 = new Float32Array(32), PB = new Float32Array(8 * 16 * 18); let pn = 0;
 const PT = {ember: [14, 0, "#ff7a20"], wisp: [12, 0, "#9a70ff"], fly: [12, 0, "#80ff40"], snow: [14, 0, "#bfe6ff"], star: [9, 1, "#ffffff"], rune: [12, 2, "#c050ff"], petal: [8, 3, "#ff5ab0"], bub: [10, 4, "#80e0ff"], drop: [9, 5, "#ff2020"]};
@@ -16676,23 +16676,25 @@ const h = document.elementFromPoint(x, y); if (!h) return false; const box = s.e
 }
 const fresh = now => { for (const h of hud.values()) if (now - h.at < 300) return true; return false; };
 const wake = () => { if (!raf) { raf = requestAnimationFrame(tick); G0 = 0; } };
-// ---- the guard: if the page runs slower than ~52 pictures a second, the frames hold for half a second; if that makes the page faster, they are the reason: fewer pictures a second, then none
-let G0 = 0, Gn = 0, Gs = 0, Gl = 0, Gb = 0, Gq = 0;
+// ---- the guard (as CLV's): if the page runs slower than ~52 pictures a second, the frames hold for half a second; if the page is faster meanwhile, twice in a row, they are the reason and are painted more lightly (lv).
+// What only happens once (a new frame's picture, the shaders) is not counted. After two minutes the step above is tried again, then more and more rarely.
+let G0 = 0, Gn = 0, Gs = 0, Gl = 0, Gb = 0, Gc = 0, Gq = 0, up = 0, wait = 120000, tried = false;
 function guard(now) {
-const dt = now - Gl; Gl = now; if (!G0) { G0 = now; Gn = Gs = 0; return true; } if (now < Gq || dt > 200 || now - scr < 400 || now - G0 < 900) { if (dt > 200) { G0 = 0; Gb = 0; } return !Gb; }
-Gn++; Gs += dt; if (Gb) { if (Gn < 36) return false; const m = Gs / Gn; if (Gb > m * 1.13) down(); else Gq = now + 30000; Gb = Gn = Gs = 0; return true; }
-if (Gn >= 60) { const m = Gs / Gn; if (m > 19.2) Gb = m; Gn = Gs = 0; } return !Gb;
+if (lv && now > up) { lv--; tried = true; up = now + wait; Gn = Gs = Gb = Gc = js = 0; Gq = now + 1500; }
+const dt = now - Gl; Gl = now; if (!G0) { G0 = now; Gn = Gs = 0; return true; } if (now < Gq || dt > 200 || now - scr < 400 || now - ld < 300 || now - G0 < 900) { if (dt > 200) { G0 = 0; Gb = 0; } return !Gb; }
+Gn++; Gs += dt; if (Gb) { if (Gn < 36) return false; const m = Gs / Gn; if (Gb > m * 1.13) { Gq = now + 1000; if (++Gc > 1) down(); } else { Gc = 0; Gq = now + 30000; } Gb = Gn = Gs = 0; return true; }
+if (Gn >= 60) { const m = Gs / Gn; if (m > 19.2 && lv < 2) Gb = m; Gn = Gs = 0; } return !Gb;
 }
-function down() { lv++; js = 0; if (lv > 1) { store.set(LV, Date.now()); sleepAll(); } }
+function down() { js = Gc = 0; if (lv > 1) return; lv++; if (tried) { tried = false; wait = Math.min(wait * 3, 1.8e6); } up = performance.now() + wait; }
 function tick(now) {
 raf = 0; const wantHud = fresh(now); if (st < 0 || (!on.length && !wantHud)) return; raf = requestAnimationFrame(tick);
-if (!st) { start(); return; } if (st === 1) { ready(); return; }
+if (!st) { if (now > again) start(); return; } if (st === 1) { ready(); return; }
 if (hold === null) { if (!guard(now)) return; if (now < next - 2 || now - scr < 140) return; }
 const J0 = performance.now(), L = []; let may = 1, big = 0;
 for (const s of on) if (s.el.isConnected && s.vis) L.push(s); if (wantHud) for (const h of hud.values()) if (now - h.at < 300) L.push(h);
-if (!L.length) return; next = now + 1000 / (lv ? 10 : L.length < 4 ? (on.length ? 24 : STRONG ? 20 : 12) : STRONG ? 20 : 16);
+if (!L.length) return; next = now + 1000 / (lv > 1 ? 7 : lv ? 10 : L.length < 4 ? (on.length ? 24 : STRONG ? 20 : 12) : STRONG ? 20 : 16);
 const R0 = []; for (const s of L) { const had = TX.has(s.id), o = tex(s.id, may > 0); if (!had && o) may--; if (o) R0.push([s, o]); }   // (one new picture a tick: opening the shop does not stutter)
-if (!R0.length) return; big = R0.length < 3 && R0.some(([s]) => s.w * devicePixelRatio > 200) ? 1.5 : 1;
+if (!R0.length) return; big = lv > 1 ? .75 : R0.length < 3 && R0.some(([s]) => s.w * devicePixelRatio > 200) ? 1.5 : 1;
 const n = R0.length, co = n < 2 ? 1 : n < 5 ? 2 : n < 10 ? 3 : 4, ro = Math.ceil(n / co), cw = CW * big, ch = CH * big, AW = cw * co, AH = ch * ro; if (glc.width !== AW || glc.height !== AH) { glc.width = AW; glc.height = AH; }
 gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, ba); gl.enableVertexAttribArray(0); gl.disableVertexAttribArray(1); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.disable(gl.BLEND); pn = 0;
 const t0 = hold === null ? now / 1000 : hold; R0.forEach(([s, o], i) => { const f = D[s.id], cx = i % co * cw, cy = (i / co | 0) * ch, t = t0 + (hold === null ? s.ph : 0); gl.bindTexture(gl.TEXTURE_2D, o); one(f, s.id, t, cx, cy, cw, ch, AH); dots(f, t, cx, cy, cw, ch, AW, AH); });
@@ -16703,7 +16705,7 @@ if (s.hud) s.ok = true; else if (c.parentNode !== s.el) { s.im.after(c); s.im.st
 stat.n++; stat.f += n; const J = performance.now() - J0; stat.ms += J; if (hold === null && may > 0 && !SOFT) { js += (J - js) * .06; if (js > 9) down(); }
 }
 const stat = {n: 0, f: 0, ms: 0}; setInterval(scan, 330);
-return {D, stat, scan, get on() { return on.length; }, get lv() { return lv; }, set lv(v) { lv = v; }, get st() { return st; }, get gl() { return gl; }, set hold(t) { hold = t; }, R: [RX, RY, RW, RH],
+return {D, stat, scan, get on() { return on.length; }, get lv() { return lv; }, set lv(v) { lv = v; up = v ? performance.now() + wait : 0; }, set wait(ms) { wait = ms; if (lv) up = performance.now() + ms; }, get st() { return st; }, get gl() { return gl; }, set hold(t) { hold = t; }, R: [RX, RY, RW, RH],
 // the match: the canvas of player i's frame, or null (then the plain picture is drawn)
 hud(id, i, moving) { if (!D[id] || off()) return null; const k = i + id; let h = hud.get(k); if (!h) { if (hud.size > 7) hud.clear(); hud.set(k, h = {id, hud: true, at: 0, ok: false, cv: null, w: 0, ph: i * 3.7}); } if (!moving || STRONG) { h.at = performance.now(); if (!raf) wake(); } return h.ok ? h.cv : null; }};
 })();
