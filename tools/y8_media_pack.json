@@ -1,0 +1,15 @@
+{
+ "standard": [["l_emr_2_aim", 850, 226, 1540], ["e_olv_1_aim", 236, 226, 1540], ["tok_0_330", 850, 226, 1540], ["nine_e_kos_0_330", 850, 226, 1540], ["l_emr_0_330", 850, 226, 1540], ["e_olv_3_aim", 236, 226, 1540]],
+ "wide": ["e_olvw_2_aim", "l_emr_2_aim", "tok_0_330", "chess_2", "hockey_2", "ludo_1"],
+ "promo": [
+  {"name": "landscape-promo-1", "size": [1920, 1080], "bg": "hall", "t": "l_emr_2_aim", "tw": 1500, "per": 1500, "ty": 330, "tr": "rotateX(48deg)", "ly": 40, "lw": 900},
+  {"name": "landscape-promo-2", "size": [1920, 1080], "bg": "night", "t": "tok_0_330", "tw": 1500, "per": 1500, "ty": 330, "tr": "rotateX(48deg)", "ly": 40, "lw": 900, "glow": "#ff3a5a66"},
+  {"name": "landscape-promo-3", "size": [1920, 1080], "bg": "hall", "t": "e_olv_1_aim", "tw": 1500, "per": 1500, "ty": 330, "tr": "rotateX(48deg)", "ly": 40, "lw": 900, "glow": "#ff8a2c66"},
+  {"name": "portrait-promo-1", "size": [1080, 1920], "bg": "hall", "v": 1, "t": "l_emr_2_aim", "tw": 900, "per": 1700, "ty": 330, "tr": "rotateX(44deg)", "ly": 90, "lw": 960},
+  {"name": "portrait-promo-2", "size": [1080, 1920], "bg": "night", "v": 1, "t": "tok_0_330", "tw": 900, "per": 1700, "ty": 330, "tr": "rotateX(44deg)", "ly": 90, "lw": 960, "glow": "#ff3a5a66"},
+  {"name": "portrait-promo-3", "size": [1080, 1920], "bg": "hall", "v": 1, "t": "e_olv_1_aim", "tw": 900, "per": 1700, "ty": 330, "tr": "rotateX(44deg)", "ly": 90, "lw": 960, "glow": "#ff8a2c66"},
+  {"name": "card-promo-1", "size": [760, 570], "bg": "hall", "t": "l_emr_2_aim", "tw": 660, "per": 700, "ty": 190, "tr": "rotateX(44deg)", "ly": 26, "lw": 520},
+  {"name": "card-promo-2", "size": [760, 570], "bg": "night", "t": "tok_0_330", "tw": 660, "per": 700, "ty": 190, "tr": "rotateX(44deg)", "ly": 26, "lw": 520, "glow": "#ff3a5a66"},
+  {"name": "card-promo-3", "size": [760, 570], "bg": "hall", "t": "e_olv_1_aim", "tw": 660, "per": 700, "ty": 190, "tr": "rotateX(44deg)", "ly": 26, "lw": 520, "glow": "#ff8a2c66"}
+ ]
+}
