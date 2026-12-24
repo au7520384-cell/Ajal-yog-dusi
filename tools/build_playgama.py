@@ -73,8 +73,12 @@ else if (s === "failed") { if (!rewarded) { try { o.adDismissed && o.adDismissed
 }};
 guard = setTimeout(end, 120000);
 const fire = () => { try { call(); } catch (e) { end(); } };
-// Bridge refuses an interstitial that is asked BEFORE the game has said "game_ready" (state "failed", nothing shown; Bridge 2.4.3 AdvertisementModule.show): the entry ad is asked a moment after the logo goes and the game_ready message follows it by a few hundred ms, so it waits for that message (at most ~9 s: game_ready goes out within 7.4 s whatever happens)
-if (kind === "interstitial" && !Y8.gameReady) { let n = 0; const wait = () => { if (Y8.gameReady || ++n > 90) fire(); else setTimeout(wait, 100); }; wait(); } else fire();
+// Bridge refuses an interstitial that is asked BEFORE "game_ready" has gone out (state "failed", nothing shown; InterstitialModule.show). The message goes out only when Bridge has finished its own loading screen, seconds after the game SENT it
+// (Bridge 2.5.3: sendMessage resolves then), so the entry ad waits for that (at most 20 s). A player who meanwhile went from the menu into a match gets no entry ad: never an ad in the middle of play
+if (kind === "interstitial" && !Y8.gameReady) {
+const playing = () => mode !== "menu" || SHU.on || MCU.on || HK.on || LDU.on || MFX.on, was = playing();
+let n = 0; const wait = () => { if (!Y8.gameReady && ++n <= 200) return setTimeout(wait, 100); if (!was && playing()) return end(); fire(); }; wait();
+} else fire();
 });
 },
 saveData: bye, loadData: bye, trackCustomEvent: bye,
@@ -96,8 +100,9 @@ applyAudio();
 try { P.on(EV.AUDIO_STATE_CHANGED, en => { audioOn = en !== false; applyAudio(); }); } catch (e) {}
 try { P.on(EV.PAUSE_STATE_CHANGED, p => { paused = !!p; if (paused) { try { input.charging = false; input.drag = null; input.power = 0; } catch (e) {} } b8Pause(paused, () => { paused = false; applyAudio(); }); applyAudio(); }); } catch (e) {}
 // the first playable frame: the logo splash is gone and the game accepts input
-let sent = false; Y8.gameReady = false;   // (Y8.gameReady turns true right after the message went out: an interstitial asked earlier waits for it, see showAd)
-const ready = () => { if (sent) return; sent = true; try { const r = P.sendMessage("game_ready"); if (r && r.catch) r.catch(() => {}); } catch (e) {} Y8.gameReady = true; setTimeout(pgAchSync, 2000); };
+let sent = false; Y8.gameReady = false;   // (Y8.gameReady turns true when the message has really gone out - Bridge's promise resolves then: an interstitial asked earlier waits for it, see showAd)
+const went = () => { Y8.gameReady = true; };
+const ready = () => { if (sent) return; sent = true; try { const r = P.sendMessage("game_ready"); if (r && r.then) r.then(went, went); else went(); } catch (e) { went(); } setTimeout(pgAchSync, 2000); };
 const t0 = Date.now(), iv = setInterval(() => { if (!document.getElementById("boot") || Date.now() - t0 > 7000) { clearInterval(iv); setTimeout(ready, 400); } }, 250);
 }
 @@PAUSE@@// Achievements (Playgama's Bridge docs: declare them in the config - id / name / description, see tools/pg_achievements.json - and unlock each one ONCE, when it is earned; Bridge keeps them for the platform; they are not asked back, the game's own window shows them).

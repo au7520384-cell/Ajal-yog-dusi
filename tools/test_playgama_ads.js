@@ -4,7 +4,8 @@
 // `initialInterstitialDelay` seconds of game_ready FAILS (the SDK's default is 30 s; our playgama-bridge-config.json says 0), one asked within `minimumDelayBetweenInterstitial` s of the last
 // closed ad FAILS - a failed ad shows nothing. This was the owner's "Playgamada kirganda reklama qo'ymayapti": the entry ad was asked ~1 s after the logo and Bridge refused it.
 //  - a returning player: ONE interstitial really shown when the game opens (placement game_start), asked only after game_ready, even where the platform has no rewarded video
-//  - the gate: an interstitial asked before game_ready is held back until the message went out
+//  - the gate: an interstitial asked before game_ready is held back until the message went out (the mock sends it 2.5 s after the call, as the real Bridge does: the owner, Dec 24, "no ad when I entered");
+//    a player who is already in a match by then gets no entry ad
 //  - with the config WITHOUT initialInterstitialDelay (the old build) Bridge refuses the entry ad ("initial-delay"): the reason, kept as a check of the mock itself
 //  - a brand new player: the same one entry ad (the sandbox plays are mostly new players)
 //  - a player who bought "no ads": no ad at all
@@ -22,7 +23,9 @@ const MOCK = (store, silent, ad) => `(function () {
   window.__ads = []; window.__lsTouched = 0; window.__skew = function (ms) { skew += ms; };   // __skew: "a minute later" for the mock's clock
   window.bridge = {EVENT_NAME: EV, initialize: function () { return Promise.resolve(); },
     storage: {get: function (ks) { return Promise.resolve(ks.map(function (k) { return k in S ? S[k] : null; })); }, set: function () { return Promise.resolve(); }, delete: function () { return Promise.resolve(); }},
-    platform: {language: "en", isAudioEnabled: true, on: on, sendMessage: function (m) { if (m === "game_ready" && readyAt === null) readyAt = now(); window.__ads.push("msg:" + m); return Promise.resolve(); }},
+    platform: {language: "en", isAudioEnabled: true, on: on, sendMessage: function (m) {
+      if (m !== "game_ready") { window.__ads.push("msg:" + m); return Promise.resolve(); }
+      return new Promise(function (done) { setTimeout(function () { if (readyAt === null) readyAt = now(); window.__ads.push("msg:game_ready"); done(); }, 2500); }); }},   // (the real Bridge: the message goes out seconds after the call - its own loading screen ends first - and only then are ads taken)
     advertisement: {isInterstitialSupported: true, isRewardedSupported: false, on: on,
       showInterstitial: function (p) {
         window.__ads.push("req:" + p);
@@ -63,7 +66,7 @@ const MIME = {".html": "text/html", ".js": "text/javascript", ".json": "applicat
   ok(cfg.advertisement.initialInterstitialDelay === 0, "the config sets initialInterstitialDelay to 0 (Bridge's default would refuse every interstitial for the first 30 s)", cfg.advertisement);
   try {
     // 1. a returning player: one entry ad really shown (Bridge did not refuse it), asked after game_ready, although rewarded video is not supported on this platform
-    let p = await open({ billiard8v2: JSON.stringify(OLD) }, "returning"); await sleep(4000);
+    let p = await open({ billiard8v2: JSON.stringify(OLD) }, "returning"); await sleep(6000);
     let a = await ads(p), lg = await log(p); ok(a.length === 1 && a[0] === "int:game_start", "a returning player gets exactly one interstitial when the game opens (game_start), and Bridge did not refuse it", lg);
     ok(lg.indexOf("msg:game_ready") >= 0 && lg.indexOf("msg:game_ready") < lg.indexOf("req:game_start"), "the entry ad is asked only after game_ready went out", lg);
     ok(!lg.some(x => x.startsWith("fail:")), "Bridge refused nothing", lg);
@@ -74,6 +77,11 @@ const MIME = {".html": "text/html", ".js": "text/javascript", ".json": "applicat
     await p.evaluate(() => { Y8.gameReady = true; }); await sleep(400); lg = await log(p);
     ok(lg.indexOf("req:between_matches") >= 0, "...and goes out as soon as the game has said game_ready", lg);
     await sleep(600);
+    // 1c. the player left the menu for a match while the ad was still waiting: no ad in the middle of play
+    await p.evaluate(() => { window.__skew(120000); window.__ads.length = 0; Y8.gameReady = false; Y8.busy = false; Y8.sdk.showAd({ type: "start", name: "game-start", adBreakDone() {} }); mode = "game"; });
+    await sleep(300); await p.evaluate(() => { Y8.gameReady = true; }); await sleep(600); lg = await log(p);
+    ok(!lg.some(x => x.startsWith("req:")), "no entry ad once the player is already in a match", lg);
+    await p.evaluate(() => { mode = "menu"; }); await sleep(200);
     // 2. the end of a match asks for an interstitial (placement between_matches); the mock's clock is a minute and more later (Bridge keeps 60 s between two ads)
     await p.evaluate(() => { window.__skew(120000); window.__ads.length = 0; Y8.lastBreak = 0; Y8.busy = false; return new Promise(r => y8Break(r)); }); await sleep(600);
     a = await ads(p); ok(a.length === 1 && a[0] === "int:between_matches", "the end of a match asks for an interstitial (between_matches)", await log(p));
@@ -92,16 +100,16 @@ const MIME = {".html": "text/html", ".js": "text/javascript", ".json": "applicat
     const dt = Date.now() - t0; ok(dt < 3000 && await p.evaluate(() => document.getElementById("withFrScr").classList.contains("on")), "when Bridge shows no ad the lobby screen opens within about 1.5 s (" + dt + " ms)", dt);
     await p.context().close();
     // 3. a brand new player (the Playgama sandbox plays are mostly new players): the same one entry ad, and the game still starts on the practice table
-    p = await open({}, "new"); await sleep(4000); a = await ads(p);
+    p = await open({}, "new"); await sleep(6000); a = await ads(p);
     ok(a.length === 1 && a[0] === "int:game_start", "a brand new player gets the same one interstitial when the game opens", await log(p));
     ok(await p.evaluate(() => mode === "game" && !Y8.busy), "the new player's game goes on after the ad (the practice table)"); await p.context().close();
     // 3c. the reason of the owner's "no ad when I open Playgama": the config WITHOUT initialInterstitialDelay (the old build) - Bridge's own 30 s rule refuses the entry ad (this checks the mock, and says why)
     const noKey = { ...cfg.advertisement }; delete noKey.initialInterstitialDelay;
-    p = await open({ billiard8v2: JSON.stringify(OLD) }, "old-config", false, noKey); await sleep(4000); lg = await log(p);
+    p = await open({ billiard8v2: JSON.stringify(OLD) }, "old-config", false, noKey); await sleep(6000); lg = await log(p);
     ok(lg.includes("req:game_start") && lg.includes("fail:initial-delay") && !lg.includes("int:game_start"), "without initialInterstitialDelay Bridge refuses the entry ad (the old build: no ad)", lg);
     ok(await p.evaluate(() => mode === "game" || !!document.getElementById("home")), "(and the game goes on without it)"); await p.context().close();
     // 4. a player who bought "no ads": nothing
-    p = await open({ billiard8v2: JSON.stringify({ ...OLD, adfree: true }) }, "adfree"); await sleep(4000); a = await ads(p);
+    p = await open({ billiard8v2: JSON.stringify({ ...OLD, adfree: true }) }, "adfree"); await sleep(6000); a = await ads(p);
     await p.evaluate(() => { Y8.lastBreak = 0; return new Promise(r => y8Break(r)); }); await sleep(600); a = await ads(p);
     ok(a.length === 0, "an ad-free player gets no ad at all", a); await p.context().close();
     ok(errs.length === 0, "no page errors", errs.slice(0, 4));
