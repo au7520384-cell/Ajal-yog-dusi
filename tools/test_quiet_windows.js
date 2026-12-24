@@ -42,7 +42,8 @@ async function rooms(b) {
       const st = await p.evaluate(() => ({ brw: document.documentElement.classList.contains("brw"), bgm: document.documentElement.classList.contains("bgm"), menu: getComputedStyle(document.getElementById("mini")).visibility, shade: getComputedStyle(document.getElementById("shade")).display })), mv = await behind(p), hv = await heavy(p);
       ok(st.brw && !st.bgm && st.menu === "visible" && st.shade !== "none", g + ": the menu stays in sight behind the window", st);
       ok(mv.length === 0, g + ": nothing moves behind the window", mv); ok(hv.length === 0, g + ": no animation of the window repaints it", hv);
-      const l = await layers(p), pt = await painted(p, 2300), secs = await p.evaluate(() => document.querySelector("#brRoom .br-st").textContent);
+      const l = await layers(p); let pt = await painted(p, 2300); if (pt.behind.length) pt = await painted(p, 2300);   // (the last picture of the opening may still be on its way: what is painted every second is there the second time too)
+      const secs = await p.evaluate(() => document.querySelector("#brRoom .br-st").textContent);
       ok(l.screens < 11 && !l.big.some(x => +x.split("x")[0] > W * 1.5), g + ": the layers take less than 11 screens, none is much wider than the screen", l);
       ok(/^0:\d\d$/.test(secs) && pt.clock > 0 && !pt.behind.length && pt.window <= 9, g + ": a second of the clock paints the clock (and at most a corner of the window), nothing behind it", { pt, secs });
       const lines = await p.evaluate(() => { const o = [], el = document.querySelector("#brRoom b.br-st"); if (!el) return null; const was = el.textContent; for (const t of ["0:00", "0:11", "0:48", "9:59"]) { (typeof clkPut !== "undefined" ? clkPut : (e, t) => { e.textContent = t; })(el, t); const r = document.createRange(); r.selectNodeContents(el.parentNode); o.push(Math.round(r.getBoundingClientRect().left * 10)); } el.firstChild.data = was; return o; });
