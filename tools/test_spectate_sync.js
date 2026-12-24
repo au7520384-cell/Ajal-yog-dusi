@@ -66,7 +66,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     await tries("frozen page", async () => {
       for (let k = 0; k < 2; k++) { const p = await turnOf(); await shoot(p); await sleep(300); await settle([A, B, W]); if (!(await live())) return "ended"; }
       await evs();
-      const F = await turnOf(), O = F === A ? B : A, fName = await W.evaluate(i => pname(game.players[i].name), F === A ? 0 : 1);
+      const F = await turnOf(), O = F === A ? B : A, fName = await W.evaluate(i => pname(game.players[i].name), await F.evaluate(() => game.net.seat));   // (whoever asked for the match first sits in seat 0: not always A)
       for (const p of [F, O]) await p.evaluate(() => { game.turnLimit = 4; game.turnStart = performance.now(); });   // (a short clock: the frozen page's own time-out fires as soon as it wakes up, the other phone takes the turn after 4 + 8 s)
       const cdp = await F.context().newCDPSession(F); await cdp.send("Debugger.enable"); await cdp.send("Debugger.pause"); F._frozen = true;
       let took = false; for (let i = 0; i < 80 && !took; i++) { const o = await snap(O); took = o.cur === 0 && !o.moving; if (!took) await sleep(400); }

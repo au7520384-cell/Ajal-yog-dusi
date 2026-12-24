@@ -3921,6 +3921,13 @@ if ((profile.avatar | 0) < 20) profile.avatar = PV + (profile.avatar | 0) * 3 % 
 const ownsAvatar = i => isPhotoAv(i) ? !!(Net.pic && Net.pic.id === i) : avPrice(i).v === 0 || profile.avs.includes(i);
 let cloudSaveHook = null;
 const save = () => { profile.savedAt = Date.now(); store.set("billiard8v2", profile); if (cloudSaveHook) cloudSaveHook(); if (typeof cloudQueue === "function") cloudQueue(); };
+// While the balls roll only the balls may take the phone's time (the owner, Dec 24: "the balls freeze"). What a break or a potted ball writes down - the whole profile into the phone's memory, the numbers of the menu's top bar -
+// waits until they stand; when the game is left or hidden meanwhile it is written at once.
+let saveDue = 0, navDue = false;
+const rolling = () => !document.hidden && mode === "game" && !!game && !!game.moving;
+function saveNow() { clearTimeout(saveDue); saveDue = 0; save(); if (navDue) { navDue = false; updateNav(); } }
+function saveSoon(nav) { if (nav) navDue = true; if (!saveDue) saveDue = setTimeout(function go() { if (rolling()) saveDue = setTimeout(go, 300); else saveNow(); }, 300); }
+for (const ev of ["visibilitychange", "pagehide"]) addEventListener(ev, () => { if (saveDue && (ev === "pagehide" || document.hidden)) saveNow(); }, true);
 const LV_MAX = 999;   // the highest level (the owner, Dec 18: "999 gacha"): at 999 the XP bar is full and shows MAX, no more level-ups
 if ((profile.level | 0) > LV_MAX) profile.level = LV_MAX; if ((profile.level | 0) < 1) profile.level = 1;
 const xpNeed = l => 400 + (l - 1) * 320;   // XP for the next level (was 100 + (l - 1) * 80: the owner, Nov 17: "levels rise much too fast, they must rise slowly"): about 4 times slower; the levels players already have stay, only their progress bar is longer now
@@ -3953,7 +3960,7 @@ function breakResult(ms) {
     got[i] = today(); P.coins += t.coins; P.cash = (P.cash || 0) + (t.cash || 0);
     setTimeout(() => { toast(t.world ? "🌍" : "💥", t.name, `${kmh(t.ms)} km/h${t.coins ? " · +" + fmtS(t.coins) + " 🪙" : ""}${t.cash ? " +" + t.cash + " 💵" : ""}`); if (t.world) { burst(); Snd.win(); } else Snd.coin(4); }, 1400 + i * 300);
   });
-  save(); updateNav();
+  saveSoon(true);
 }
 function breakModal() {
   const best = +profile.bestBreak || 0, got = profile.brkTier || {};
@@ -4671,8 +4678,75 @@ function jawHit(G, b, nx, ny, hv) {   // rubber jaw: same contact model as a cus
 if (b.z < -0.3 * R) { if (contact3(b, nx, ny, 0, 0.45, 0.3)) onRail(G, b, hv); return; }
 if (cushion(G, b, nx, ny)) { onRail(G, b, hv); if (hv > 12 && !(b.z > 0)) { b.vz = Math.min(4, 1.5 + (hv - 12) * 0.2); b.z = 0.01; } }
 }
+// The way of every ball of the table on the screen through its last step: x, y, z at the start and after each of the 8 parts of the step (27 numbers a ball). frame() draws a picture that falls between two steps from it, so a ball is seen
+// where it really is at that moment - at the cushion when it turns there, at the other ball when they touch - and not on the straight line between two steps, which cuts those corners off.
+const WAY = new Float32Array(32 * 27); let wayOf = null;   // wayOf: the balls it belongs to (null: nothing has moved)
+function wayPut(balls, i) { for (let j = 0, o = i * 3; j < balls.length && j < 32; j++, o += 27) { const b = balls[j]; WAY[o] = b.x; WAY[o + 1] = b.y; WAY[o + 2] = b.z || 0; } }
+// A step is made in 8 parts, and a hit used to be noticed only at the end of a part: at 4 m/s the balls had already sunk 4 units into each other by then, and the ball that was hit left up to 6 degrees beside the line it should take (more at a break).
+// Now the part is wound back to the very moment of the touch - the root of |d - w t| = 2 R, where d is the way from ball to ball and w their speed against each other - the balls take their new speeds there and run the rest of the part with them;
+// the earliest hit of the table comes first, whatever the order of the balls. The same for the cushions and the jaws of the pockets. (Dec 24, the owner: "make sure that everything works by the laws of physics and mathematics"; tools/test_pool_physics.js)
+// G.pv says which of the two is played: 1 = the old way, bit for bit. Two phones of an online match must reckon alike, and a phone with an older version knows only the old way (physOf).
+const HIT_AT = new Float64Array(128), HIT_TV = new Float64Array(32);   // where each ball was and how it ran after its own part of the way; for how long back its way is one straight line
+function hitAt(b, i, tv) { const o = i * 4; HIT_AT[o] = b.x; HIT_AT[o + 1] = b.y; HIT_AT[o + 2] = b.vx; HIT_AT[o + 3] = b.vy; HIT_TV[i] = tv; }
+function wayBent(balls, b, w) { const i = balls.indexOf(b); if (i >= 0 && i < 32) hitAt(b, i, w); }   // a cushion or a jaw turned the ball w ago
+function touchBalls(G, a, b, nx, ny, rel) {   // two balls touch at the normal n (from a to b), closing at the speed rel
+collideBalls(a, b, nx, ny);
+if (rel > 26 && !(a.z > 0) && !(b.z > 0)) { const rd = seededRandom((G.simSeed || 1) ^ Math.imul((a.n | 0) + 1, 73856093) ^ Math.imul((b.n | 0) + 1, 19349663)); if (rd() < 0.25) { const t = rd() < 0.5 ? a : b; if (t.n !== 0) { t.vz = Math.min(9, (rel - 22) * 0.24); t.z = 0.01; } } }   // a hard break can pop a ball off the cloth. The roll depends on the match seed, the shot number and the two balls - NOT on Math.random: each phone used to roll its own, so the balls ended up in different places after a break and snapped to the shooter's positions
+if (rel > 14 && !G.demo) dustPuff(G, a.x + nx * R, a.y + ny * R, Math.min(4, (rel / 12) | 0), 0.7);
+onHit(G, a, b, rel, a.x + nx * R, a.y + ny * R);
+}
+function ballHits(G, balls) {   // every hit of this part of the step, in the order in which they happened
+const n = Math.min(32, balls.length); let vm = 0, sunk = false;
+for (let i = 0, o = 0; i < n; i++, o += 4) {
+const b = balls[i]; if (b.out) continue; const v = b.vx * b.vx + b.vy * b.vy; if (v > vm) vm = v;
+if (b.vx !== HIT_AT[o + 2] || b.vy !== HIT_AT[o + 3] || Math.abs(b.x - HIT_AT[o]) + Math.abs(b.y - HIT_AT[o + 1]) > 0.5) HIT_TV[i] = 0;   // (the rim or the back of a pocket pushed it: its way is not wound back)
+}
+const far = (2 * R + 3 * Math.sqrt(vm) / 8) ** 2;
+for (let k = 0; k < 96; k++) {
+let T = -1, I = 0, J = 0; sunk = false;
+for (let i = 0; i < n; i++) {
+const a = balls[i]; if (a.out) continue;
+for (let j = i + 1; j < n; j++) {
+const b = balls[j]; if (b.out) continue;
+const dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy; if (d2 > far) continue;
+const dz = (a.z || 0) - (b.z || 0), C = d2 - 4 * R * R + dz * dz; if (d2 <= C) continue;   // (one flies over the other)
+if (C < -1e-9) sunk = true;
+const wx = b.vx - a.vx, wy = b.vy - a.vy, A = wx * wx + wy * wy; if (A < 1e-12) continue;
+const B = dx * wx + dy * wy; if (C >= 0 && B <= 0) continue;   // (they have not met yet)
+const D = B * B - A * C; if (D <= 0) continue;   // (they pass each other)
+const m = HIT_TV[i] < HIT_TV[j] ? HIT_TV[i] : HIT_TV[j]; let t = (B + Math.sqrt(D)) / A;
+if (t > m) { if (m * A <= B) continue; t = m; }   // (they already touched where their straight way begins, for example a ball that lies close behind another: the hit is passed on there)
+if (t > T) { T = t; I = i; J = j; }
+}
+}
+if (T < 0) break;
+const a = balls[I], b = balls[J];
+a.x -= a.vx * T; a.y -= a.vy * T; b.x -= b.vx * T; b.y -= b.vy * T;
+const dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy) || 1, nx = dx / d, ny = dy / d, rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+if (rel > 0) touchBalls(G, a, b, nx, ny, rel);
+a.x += a.vx * T; a.y += a.vy * T; b.x += b.vx * T; b.y += b.vy * T;
+const w = rel > 0 ? T : 0; hitAt(a, I, w); hitAt(b, J, w);
+}
+if (sunk) ballsApart(G, balls);
+}
+function ballsApart(G, balls) {   // what still lies inside each other is pushed apart (the old way of all hits)
+for (let i = 0; i < balls.length; i++) {
+const a = balls[i]; if (a.out) continue;
+for (let j = i + 1; j < balls.length; j++) {
+const b = balls[j]; if (b.out) continue;
+const dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy;
+const dzz = (a.z || 0) - (b.z || 0), req2 = 4 * R * R - dzz * dzz;
+if (req2 <= 0 || d2 >= req2 || d2 === 0) continue;
+const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, ov = (Math.sqrt(req2) - d) / 2;
+a.x -= nx * ov; a.y -= ny * ov; b.x += nx * ov; b.y += ny * ov;
+const rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+if (rel > 0) touchBalls(G, a, b, nx, ny, rel);
+}
+}
+}
 function physicsFrame(G) {
-const balls = G.balls, pockets = G.pockets, SUB = 8, E = 0.95, RE = 0.78;
+const balls = G.balls, pockets = G.pockets, SUB = 8, seen = G === game, exact = G.pv !== 1;
+if (seen) { wayOf = balls; wayPut(balls, 0); }
 for (let s = 0; s < SUB; s++) {
 for (const b of balls) if (!b.out) {
 b.x += b.vx / SUB; b.y += b.vy / SUB;
@@ -4684,6 +4758,7 @@ if (!hp && b.z <= fz) { const v = -b.vz; b.z = fz; b.vz = v > 3 ? v * 0.42 : 0; 
 } else clothStep(b, 1 / SUB);
 if (cap && b.z <= fz + 0.02) { const nx = b.x < 0 ? 1 : b.x > FW ? -1 : 0, ny = b.y < 0 ? 1 : b.y > FH ? -1 : 0; b.vx += nx * 0.8 / SUB; b.vy += ny * 0.8 / SUB; }   // the cap slopes slightly towards the cloth: a ball that lands on it usually rolls back in
 }
+if (exact) for (let i = 0; i < balls.length && i < 32; i++) hitAt(balls[i], i, 1 / SUB);
 if (pockets) for (const b of balls) {
 if (b.out) continue;
 const hp = holeAt(pockets, b, R);
@@ -4710,9 +4785,12 @@ if (b.out) continue;
 for (const t of JAW_TIPS) {
 const dx = b.x - t[0], dy = b.y - t[1], d2 = dx * dx + dy * dy, m = R + t[2];
 if (d2 < m * m && d2 > 0.0001) {
-const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, vn = b.vx * nx + b.vy * ny;
+const d = Math.sqrt(d2); let nx = dx / d, ny = dy / d, w = 0;
+if (exact) { const A = b.vx * b.vx + b.vy * b.vy, B = dx * b.vx + dy * b.vy, q = A > 0 ? (B + Math.sqrt(B * B - A * (d2 - m * m))) / A : 0; if (q > 0 && q <= 1 / SUB) { w = q; nx = (dx - b.vx * q) / m; ny = (dy - b.vy * q) / m; } }   // (w: how long ago it touched)
+const vn = b.vx * nx + b.vy * ny;
 b.x = t[0] + nx * m; b.y = t[1] + ny * m;
 if (vn < 0) jawHit(G, b, nx, ny, -vn);
+if (w) { b.x += b.vx * w; b.y += b.vy * w; wayBent(balls, b, w); }
 }
 }
 }
@@ -4722,49 +4800,35 @@ for (const f of JAW_FACES) {
 const ex = f[2] - f[0], ey = f[3] - f[1], L2 = ex * ex + ey * ey; let t = ((b.x - f[0]) * ex + (b.y - f[1]) * ey) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t;
 const px = f[0] + ex * t, py = f[1] + ey * t, dx = b.x - px, dy = b.y - py, d2 = dx * dx + dy * dy;
 if (d2 < R * R && d2 > 0.0001) {
-const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, vn = b.vx * nx + b.vy * ny;
+const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, vn = b.vx * nx + b.vy * ny, w = exact && vn < 0 && R - d <= -vn / SUB ? (d - R) / vn : 0;   // (w: how long ago it touched)
 b.x = px + nx * R; b.y = py + ny * R;
+if (w) { const vt = b.vy * nx - b.vx * ny; b.x += ny * vt * w; b.y -= nx * vt * w; }
 if (vn < 0) jawHit(G, b, nx, ny, -vn);
+if (w) { b.x += b.vx * w; b.y += b.vy * w; wayBent(balls, b, w); }
 }
 }
 }
 for (const b of balls) {
 if (b.out) continue;
 if (!(b.z > 16.9) && edgeDist(b) < R + 6 && (b.x < R || b.x > FW - R) && (!pockets || (b.y >= CORNER_MOUTH + CF && b.y <= FH - CORNER_MOUTH - CF))) {
-const left = b.x < R, hit = Math.abs(b.vx); b.x = left ? R : FW - R; if (cushion(G, b, left ? 1 : -1, 0)) onRail(G, b, hit);
+const left = b.x < R, hit = Math.abs(b.vx), w = exact && b.vx ? (b.x - (left ? R : FW - R)) / b.vx : 0, back = w > 0 && w <= 1 / SUB; b.x = left ? R : FW - R; if (back) b.y -= b.vy * w; if (cushion(G, b, left ? 1 : -1, 0)) onRail(G, b, hit); if (back) { b.x += b.vx * w; b.y += b.vy * w; wayBent(balls, b, w); }
 }
 if (!(b.z > 16.9) && edgeDist(b) < R + 6 && (b.y < R || b.y > FH - R) && (!pockets || (b.x >= CORNER_MOUTH + CF && b.x <= FW / 2 - MID_MOUTH - MF) || (b.x >= FW / 2 + MID_MOUTH + MF && b.x <= FW - CORNER_MOUTH - CF))) {
-const top = b.y < R, hit = Math.abs(b.vy); b.y = top ? R : FH - R; if (cushion(G, b, 0, top ? 1 : -1)) onRail(G, b, hit);
+const top = b.y < R, hit = Math.abs(b.vy), w = exact && b.vy ? (b.y - (top ? R : FH - R)) / b.vy : 0, back = w > 0 && w <= 1 / SUB; b.y = top ? R : FH - R; if (back) b.x -= b.vx * w; if (cushion(G, b, 0, top ? 1 : -1)) onRail(G, b, hit); if (back) { b.x += b.vx * w; b.y += b.vy * w; wayBent(balls, b, w); }
 }
 }
-for (let i = 0; i < balls.length; i++) {
-const a = balls[i]; if (a.out) continue;
-for (let j = i + 1; j < balls.length; j++) {
-const b = balls[j]; if (b.out) continue;
-const dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy;
-const dzz = (a.z || 0) - (b.z || 0), req2 = 4 * R * R - dzz * dzz;
-if (req2 <= 0 || d2 >= req2 || d2 === 0) continue;
-const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, ov = (Math.sqrt(req2) - d) / 2;
-a.x -= nx * ov; a.y -= ny * ov; b.x += nx * ov; b.y += ny * ov;
-const rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
-if (rel > 0) {
-collideBalls(a, b, nx, ny);
-if (rel > 26 && !(a.z > 0) && !(b.z > 0)) { const rd = seededRandom((G.simSeed || 1) ^ Math.imul((a.n | 0) + 1, 73856093) ^ Math.imul((b.n | 0) + 1, 19349663)); if (rd() < 0.25) { const t = rd() < 0.5 ? a : b; if (t.n !== 0) { t.vz = Math.min(9, (rel - 22) * 0.24); t.z = 0.01; } } }   // a hard break can pop a ball off the cloth. The roll depends on the match seed, the shot number and the two balls - NOT on Math.random: each phone used to roll its own, so the balls ended up in different places after a break and snapped to the shooter's positions
-if (rel > 14 && !G.demo) dustPuff(G, a.x + nx * R, a.y + ny * R, Math.min(4, (rel / 12) | 0), 0.7);
-onHit(G, a, b, rel, a.x + nx * R, a.y + ny * R);
-}
-}
-}
+if (exact) ballHits(G, balls); else ballsApart(G, balls);
+if (seen) wayPut(balls, s + 1);
 }
 for (const b of balls) if (!b.out) spinBall(b);
 }
+const dropScale = z => Math.max(0.7, 1 + z * 0.0125);   // how big a ball is drawn that is z units under the cloth (falling into a pocket: a little smaller, it goes away from the eye)
 function onPot(G, b, p) {
 if (G.shot) G.shot.potted.push(b.n);
-const copy = {n: b.n, p: b.p.slice(), q: b.q.slice()};
-G.sinking.push({b: copy, x: b.x, y: b.y, px: p.x + p.dx, py: p.y + p.dy, t: 0});
+const copy = {n: b.n, p: b.p.slice(), q: b.q.slice(), _sp: b._sp}, z = Math.min(0, b.z || 0); b._sp = null;   // (its picture goes with it: nothing is painted anew at that moment)
+G.sinking.push({b: copy, x: b.x, y: b.y - z * 0.4, px: p.x + p.dx, py: p.y + p.dy, t: 0, s: dropScale(z)});   // (it goes on from the place and the size at which its fall left it: one movement)
 if (b.n !== 0 && !G.tray.some(q => q.b.n === b.n)) G.tray.push({b: {n: b.n, p: b.p.slice(), q: b.q.slice()}, s: 0, vy: 3, delay: 16});
-G.flashes.push({x: p.x + p.dx, y: p.y + p.dy, t: 0});
-if (!G.demo && b.n) try { const tf = tblFx(G.tbl); if (tf) { spawnFx(G, tf[0], p.x + p.dx, p.y + p.dy, 0.55); Snd.tableFx(tf[1], 0.3); } } catch (e) { console.error("pocket fx", e); }   // a premium / elite / VIP table: the pocket bursts in the table's own look (not for the cue ball: a foul)
+// (no light at the pocket, on any table: the owner, Dec 24. The ring of light and the burst of a premium / VIP table are gone, the sound of the drop stays)
 if (!G.demo) { Snd.pocket(p.x + p.dx, p.y + p.dy, Math.hypot(b.vx || 0, b.vy || 0)); vib(30); if (b.n && isHuman(G.cur) && !G.players[G.cur].remote && G.type !== "watch") mission("pot"); if (!(G.net && G.net.spec)) profile.potted = (profile.potted | 0) + 1; }
 }
 function onHit(G, a, b, rel, x, y) {
@@ -4855,7 +4919,7 @@ return {country: String(profile.country || "").toUpperCase().slice(0, 2), club: 
 function baseGame(type, city, players) {
 const G = {
 type, city, players, cur: 0, groups: [null, null], balls: rack(), pockets: POCKETS, ballInHand: true, isBreak: true,
-venue: (type !== "lucky" && city && city.name) ? {} : null, moving: false, over: false, angle: 0, spin: {x: 0, y: 0}, elev: 0, spinOpen: false, shot: null, sinking: [], tray: [], flashes: [], sparks: [],
+venue: (type !== "lucky" && city && city.name) ? {} : null, moving: false, over: false, angle: 0, spin: {x: 0, y: 0}, elev: 0, spinOpen: false, shot: null, sinking: [], tray: [], sparks: [],
 banner: null, pill: null, bubbles: [null, null], turnStart: performance.now(), aiTask: null, aiWait: null, strike: null, shake: 0,
 demo: false, skill: city.skill, aiPull: 0, oppHadPot: false, pot: 0,
 };
@@ -4970,7 +5034,7 @@ const localOf = s => s === game.net.seat ? 0 : 1;
 function sendState() {
 const G = game; if (!G || !G.net || G.net.spec) return;
 const groups = []; groups[seatOf(0)] = G.groups[0]; groups[seatOf(1)] = G.groups[1];
-Net.send({t: "state", balls: G.balls.map(b => [b.x, b.y, b.out ? 1 : 0]), turn: seatOf(G.cur), groups, bih: G.ballInHand, brk: G.isBreak, no: G.shotNo | 0, tk: G.tk | 0});   // (no: the table comes after this many shots; tk: my take-over's first shot, see turnClash)
+Net.send({t: "state", balls: G.balls.map(b => [b.x, b.y, b.out ? 1 : 0]), turn: seatOf(G.cur), groups, bih: G.ballInHand, brk: G.isBreak, no: G.shotNo | 0, tk: G.tk | 0, pv: 2});   // (no: the table comes after this many shots; tk: my take-over's first shot, see turnClash)
 }
 function applyState(m) {
 const G = game; if (!G || !G.net) return;
@@ -5029,6 +5093,15 @@ if (G.type === "watch" || G.type === "pvp") setPill(TT("{0} navbati", pname(pl.n
 else { setPill(pl.isAI || pl.remote ? `${pname(pl.name)} …` : T("Sizning navbatingiz"), 1400); if (!pl.isAI && !pl.remote && !G.demo) Snd.turn(); }
 }
 }
+// Which reckoning of the hits my shot is played with (see ballHits): the exact one (2) when every phone of the match knows it, the old one (1) in a match with an older version, which knows no other. A phone that knows the exact one says so with
+// `pv: 2` in its messages (aim, state, and a "place" at the start of a match: the server passes that one on and an older version does not know it), and the shot itself carries the reckoning its shooter used: every phone plays it with the same.
+function physOf(G) {
+const N = G && G.net, T = G && G.tnet;
+if (G && G.isBreak) return 1;   // the break keeps the old way: 15 balls that lie against each other are hit all at once, which "one hit after the other" does not describe better, and the balls fall on it as often as the players know it (with the exact one half as often: 20 % of the strong breaks instead of 40 %)
+if (N) return N.pv === 2 ? 2 : 1;
+return T ? (T.seats.every((s, i) => !s || s.gone || i === T.seat || (T.pv && T.pv[i])) ? 2 : 1) : 2;
+}
+function pvSeen(m) { const G = game, N = G && G.net; if (m.pv === 2 && N && !N.spec && (!m.room || !N.room || m.room === N.room)) N.pv = 2; }
 function requestShot(power, remote) {
 const G = game; if (!G || power < 0.03) return;
 G.strike = {t: 0, power, remote}; G.spinOpen = false;
@@ -5041,6 +5114,7 @@ cue.wx = kk * (cy * Jz - cz * cue.vy); cue.wy = kk * (cz * cue.vx - cx * Jz); cu
 }
 function doShoot(power, remote) {
 const G = game, cue = G.balls[0], pl = curP(), cd = cueDef(stickOf(G, pl));
+G.pv = remote ? (remote.pv === 2 ? 2 : 1) : physOf(G);
 if (G.afk) G.afk[G.cur] = 0;   // he shot: he is not away
 if (remote) {   // opponent's shot, reproduced with the exact numbers they used
 cue.x = remote.x; cue.y = remote.y; cue.vx = remote.vx; cue.vy = remote.vy; cue.dir = remote.dir;
@@ -5059,7 +5133,7 @@ if (offS > 0.88 && power > 0.55 && !pl.isAI) { dev += (G.spin.x >= 0 ? 1 : -1) *
 if (dev) { const c = Math.cos(dev), sn = Math.sin(dev), vx = cue.vx; cue.vx = vx * c - cue.vy * sn; cue.vy = vx * sn + cue.vy * c; }
 applyStrike(cue, G.spin.x, G.spin.y, k, el);
 G.lastLocal = (G.shotNo | 0) + 1;   // (the number of the last shot I played myself: turnClash)
-if (G.net && G.cur === 0) Net.send({t: "shot", power, x: cue.x, y: cue.y, vx: cue.vx, vy: cue.vy, dir: cue.dir, w: [cue.wx, cue.wy, cue.wz], vz0: cue.vz0, a: G.angle, e: +el.toFixed(2), tk: G.tk | 0, no: (G.shotNo | 0) + 1});
+if (G.net && G.cur === 0) Net.send({t: "shot", power, x: cue.x, y: cue.y, vx: cue.vx, vy: cue.vy, dir: cue.dir, w: [cue.wx, cue.wy, cue.wz], vz0: cue.vz0, a: G.angle, e: +el.toFixed(2), tk: G.tk | 0, no: (G.shotNo | 0) + 1, pv: G.pv});
 }
 cue.followDone = false; if (cue.vz0) { cue.vz = cue.vz0; cue.z = 0.01; } else { cue.vz = 0; cue.z = 0; }
 G.shotBy = G.cur;
@@ -5075,7 +5149,7 @@ G.shot = {firstHit: null, potted: [], ownBefore: g ? remaining(g) : -1, rails: 0
 G.moving = true; G.ballInHand = false; input.power = 0; G.aiPull = 0;
 if (G.isBreak) G.shake = 10 * power;
 if (!G.demo) { Snd.cue(power, cue.x, cue.y, remote ? 0 : Math.hypot(G.spin.x, G.spin.y)); if (!remote) vib(12 + power * 25 | 0); dustPuff(G, cue.x, cue.y, 3 + (power * 5 | 0), 0.8); }
-try { const cf = !G.demo && cueFx(cueDef(stickOf(G, curP()))); if (cf) { if (!CLV.hit(cueDef(stickOf(G, curP())), cue.x, cue.y, Math.atan2(cue.vy, cue.vx), power)) spawnFx(G, cf[0], G.balls[0].x, G.balls[0].y, 0.35 + power * 0.55); Snd.tableFx(cf[1], 0.35 + power * 0.4); } } catch (e) { console.error("cue fx", e); }   // premium / VIP cues (cueFx): on both phones of an online match, the shot runs here for the remote player too
+try { const cf = !G.demo && cueFx(cueDef(stickOf(G, curP()))); if (cf && !CLV.hit(cueDef(stickOf(G, curP())), cue.x, cue.y, Math.atan2(cue.vy, cue.vx), power)) spawnFx(G, cf[0], G.balls[0].x, G.balls[0].y, 0.35 + power * 0.55); } catch (e) { console.error("cue fx", e); }   // premium / VIP cues (cueFx): on both phones of an online match, the shot runs here for the remote player too. A picture only: every cue makes the ordinary sound of a hit, Snd.cue above (the owner, Dec 24)
 }
 function freeSpot(x, y) {
 const ok = (x, y) => game.balls.every(b => b.out || b.n === 0 || (b.x - x) ** 2 + (b.y - y) ** 2 > (2 * R + 1) ** 2);
@@ -5296,7 +5370,7 @@ return best;
 function simShot(angle, power, spx, spy) {   // the AI tries a shot (with draw / follow) in the real physics engine on a copy of the table
 const G = game, balls = G.balls.map(b => ({...b, p: b.p.slice(), q: b.q.slice()})), cue = balls[0], sp = Math.max(0.6, power * 56) * (G.isBreak ? 1.0 : 1), ang = angle - (spx || 0) * 0.7 * 0.03;
 cue.vx = Math.cos(ang) * sp; cue.vy = Math.sin(ang) * sp; cue.z = cue.vz = 0; applyStrike(cue, spx || 0, spy || 0, 0.7, 0);
-const g = {balls, pockets: G.pockets, demo: true, shot: {firstHit: null, potted: [], rails: 0}, sinking: [], tray: [], flashes: [], sparks: [], type: G.type};
+const g = {balls, pockets: G.pockets, demo: true, shot: {firstHit: null, potted: [], rails: 0}, sinking: [], tray: [], sparks: [], type: G.type, pv: physOf(G)};
 for (let f = 0; f < 700; f++) { physicsFrame(g); if (!anyMoving(balls)) break; }
 return {s: g.shot, balls};
 }
@@ -6064,66 +6138,73 @@ let c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = 
 const lv = [c.getContext("2d").getImageData(0, 0, c.width, c.height)];
 while (c.width > 160) { const d = document.createElement("canvas"); d.width = c.width >> 1; d.height = c.height >> 1; const dg = d.getContext("2d"); dg.imageSmoothingQuality = "high"; dg.drawImage(c, 0, 0, d.width, d.height); lv.push(dg.getImageData(0, 0, d.width, d.height)); c = d; }
 ballTexData[n] = lv; }; im.src = BALLTEX[n]; }
-const SPR = (() => { try { return (navigator.deviceMemory || 4) >= 6 && (navigator.hardwareConcurrency || 4) >= 8 ? 96 : 72; } catch (e) { return 72; } })(), sprGrids = {};   // the biggest picture of a rolling ball: a strong device paints balls up to 96 px (4K screens), others up to 72 px (the picture is made on the CPU: the cost grows with its area)
-const sprGridFor = n => sprGrids[n] || (sprGrids[n] = (() => {
-const g = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = (i + .5) / n * 2 - 1, y = (j + .5) / n * 2 - 1, r2 = x * x + y * y; g.push(r2 <= 1 ? [x, y, Math.sqrt(1 - r2)] : null); }
-return g;
-})());
+// The picture of a ball as it lies now: for every pixel of it the point of the ball that is seen there is looked up in the ball's own picture and lit. The shadow, the shading, the highlights and the rim never change, so they are painted once per
+// screen size (ballFx) and turned into two numbers a pixel (how much of the ball's colour shows, how much light is added): a rolling ball costs one run over its ~2500 pixels and one putImageData, and is then two drawImage calls (shadow, ball).
+// (Dec 24: the angles come from tables, the light is put on in the same run, the cue ball is made the same way: about 6 times faster than before, when it took a third of the page's time while the balls rolled)
+const ATN = new Float32Array(2050), ASN = new Float32Array(4098);   // atan in turns for 0 .. 1; asin as the place in the picture's height for -1 .. 1
+for (let i = 0; i < 2050; i++) ATN[i] = Math.atan(i / 2048) / (2 * Math.PI);
+for (let i = 0; i < 4098; i++) ASN[i] = 0.5 - Math.asin(Math.min(1, i / 2048 - 1)) / Math.PI;
 let sprFrame = 0, sprBudget = 99;   // per drawn frame only a few rolling balls get a freshly turned picture (the others keep the last one for a frame or two): 15 balls after a break no longer stall a phone
-const sprSize = () => Math.max(24, Math.min(SPR, 8 * Math.ceil(2 * R * scale * dpr / 8)));   // the picture is only as big as the ball is on screen
-function ballSprite(b) {
-const TL = ballTexData[b.n]; if (!TL) return null;
-const SZ = sprSize();
-let T = TL[0]; for (let k = TL.length - 1; k >= 0; k--) if (TL[k].width >= 1.5 * Math.PI * SZ) { T = TL[k]; break; }   // the smallest copy that still has 1.5 texels per drawn pixel
-let e = b._sp;
-if (e && e.sz === SZ && Math.abs(e.p0 - b.p[0]) + Math.abs(e.p1 - b.p[1]) + Math.abs(e.p2 - b.p[2]) + Math.abs(e.q0 - b.q[0]) + Math.abs(e.q1 - b.q[1]) + Math.abs(e.q2 - b.q[2]) < 0.05) return e.cv;   // re-render the sprite only after ~3° of rolling (was 0.7°): rolling balls redraw far less often
-if (e && e.sz === SZ && sprBudget <= 0 && sprFrame - e.fr < 3) return e.cv;   // this frame's share is used up: the last picture does for a frame or two (never more than 3)
-sprBudget--;
-if (!e || e.sz !== SZ) { const cv = document.createElement("canvas"); cv.width = cv.height = SZ; e = b._sp = {cv, id: cv.getContext("2d").createImageData(SZ, SZ), sz: SZ, fr: 0, ver: 0}; b._cmp = null; }
-const grid = sprGridFor(SZ);
-const [p0, p1, p2] = b.p, [q0, q1, q2] = b.q, x0 = p1 * q2 - p2 * q1, x1 = p2 * q0 - p0 * q2, x2 = p0 * q1 - p1 * q0;
-const d = e.id.data, W = T.width, H = T.height, td = T.data;
-for (let k = 0; k < grid.length; k++) {
-const N = grid[k], o = k * 4;
-if (!N) { d[o + 3] = 0; continue; }
-const mx = N[0] * x0 + N[1] * x1 + N[2] * x2, my = N[0] * p0 + N[1] * p1 + N[2] * p2, mz = N[0] * q0 + N[1] * q1 + N[2] * q2;
-let u = (Math.atan2(my, mx) / Math.PI + 1) * 0.5 * W - 0.5, v = (0.5 - Math.asin(mz > 1 ? 1 : mz < -1 ? -1 : mz) / Math.PI) * H - 0.5;
-if (v < 0) v = 0; else if (v > H - 1.001) v = H - 1.001;
-const iu = Math.floor(u), fu = u - iu, iv = Math.floor(v), fv = v - iv, u0 = ((iu % W) + W) % W, u1 = (u0 + 1) % W;
-const a = (iv * W + u0) * 4, bb = (iv * W + u1) * 4, c = ((iv + 1) * W + u0) * 4, dd = ((iv + 1) * W + u1) * 4;
-for (let ch = 0; ch < 3; ch++) d[o + ch] = (td[a + ch] * (1 - fu) + td[bb + ch] * fu) * (1 - fv) + (td[c + ch] * (1 - fu) + td[dd + ch] * fu) * fv;
-d[o + 3] = 255;
-}
-e.cv.getContext("2d").putImageData(e.id, 0, 0);
-e.p0 = p0; e.p1 = p1; e.p2 = p2; e.q0 = q0; e.q1 = q1; e.q2 = q2; e.fr = sprFrame; e.ver++;
-return e.cv;
-}
-// The ball's lighting (soft shadow, shading, highlights, rim) never changes: it is painted once per screen size into two small pictures, and each
-// ball is then 2 drawImage calls per frame (shadow + "turned picture with the lighting on it", which is rebuilt only when the sprite turned).
 let ballFxC = null;
 function ballFx() {
 const k = scale * dpr;
 if (ballFxC && ballFxC.k === k) return ballFxC;
 const L = 2 * R + 2, N = Math.max(8, Math.ceil(L * k)), SH = Math.max(8, Math.ceil(4 * R * k)), saved = ctx;
-const mk = (n, f) => { const c = document.createElement("canvas"); c.width = c.height = n; ctx = c.getContext("2d"); ctx.setTransform(n / f, 0, 0, n / f, n / 2, n / 2); return c; };
-let sh, ov;
+const mk = (n, f) => { const c = document.createElement("canvas"); c.width = c.height = n; ctx = c.getContext("2d"); ctx.setTransform(n / f, 0, 0, n / f, n / 2, n / 2); return c; }, grab = c => c.getContext("2d").getImageData(0, 0, N, N).data;
+let sh, ov, cov, white;
 try {
 sh = mk(SH, 4 * R); ballShadow(0, 0, R);
-ov = mk(N, L); ctx.save(); ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.clip(); ballShade(0, 0, R); ctx.restore(); ballRim(0, 0, R);
+ov = grab((() => { const c = mk(N, L); ctx.save(); ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.clip(); ballShade(0, 0, R); ctx.restore(); ballRim(0, 0, R); return c; })());   // the light
+cov = grab((() => { const c = mk(N, L); ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.clip(); ctx.fillStyle = "#fff"; ctx.fillRect(-R - 1, -R - 1, L, L); return c; })());   // how much of each pixel the ball covers
+white = grab((() => { const c = mk(N, L), bg = ctx.createRadialGradient(-R * 0.32, -R * 0.38, R * 0.05, -R * 0.05, -R * 0.05, R * 1.15); bg.addColorStop(0, shade("#f6f3ea", 46)); bg.addColorStop(0.42, "#f6f3ea"); bg.addColorStop(1, shade("#f6f3ea", -62)); ctx.fillStyle = bg; ctx.fillRect(-R - 1, -R - 1, L, L); return c; })());   // the cue ball's ivory
 } finally { ctx = saved; }
-return ballFxC = {k, sh, ov, L, N};
+const at = [], m = N / L; for (let i = 0; i < N * N; i++) if (ov[4 * i + 3] || cov[4 * i + 3]) at.push(i);
+const n = at.length, F = {k, sh, L, N, n, at: Int32Array.from(at), D: new Float32Array(3 * n), D0: new Float32Array(3 * n), mul: new Int32Array(n), aRB: new Int32Array(n), aGA: new Int32Array(n), wRB: new Int32Array(n), wG: new Int32Array(n)};   // (mul: 0 .. 256; aRB, aGA: the light's blue + red and green + the pixel's alpha, in the places they have in a 32-bit pixel)
+at.forEach((i, j) => {
+const x = (i % N + 0.5 - N / 2) / m, y = ((i / N | 0) + 0.5 - N / 2) / m, put = (D, r) => { let a = x / r, b = y / r; const q = a * a + b * b; if (q > 1) { const l = Math.sqrt(q); a /= l; b /= l; } D[3 * j] = a; D[3 * j + 1] = b; D[3 * j + 2] = Math.sqrt(Math.max(0, 1 - q)); };   // which way the ball looks there
+put(F.D, R + 0.5); put(F.D0, R);
+const o = 4 * i, oa = ov[o + 3] / 255, c = cov[o + 3] / 255, A = c * (1 - oa) + oa, M = c * (1 - oa) / A, lt = h => Math.min(Math.round(ov[o + h] * oa / A), Math.floor(255.5 - 255 * M)), al = Math.round(A * 255);
+F.mul[j] = Math.round(M * 256); F.aRB[j] = lt(2) << 16 | lt(0); F.aGA[j] = al << 24 | lt(1) << 8; F.wRB[j] = white[o + 2] << 16 | white[o]; F.wG[j] = white[o + 1];
+});
+return ballFxC = F;
 }
-function ballCmp(b, spr) {   // the sprite with the lighting on it, ready to be copied
-const F = ballFx(), e = b._sp; let c = b._cmp;
-if (!c || c.k !== F.k || c.ver !== e.ver) {
-if (!c) c = b._cmp = {cv: document.createElement("canvas")};
-const g = c.cv.getContext("2d"), m = F.N / F.L;
-if (c.cv.width !== F.N) c.cv.width = c.cv.height = F.N; else { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, F.N, F.N); }
-c.k = F.k; c.ver = e.ver; g.setTransform(m, 0, 0, m, F.N / 2, F.N / 2);
-g.save(); g.beginPath(); g.arc(0, 0, R, 0, 7); g.clip(); g.imageSmoothingEnabled = true; g.drawImage(spr, -R - 0.5, -R - 0.5, 2 * R + 1, 2 * R + 1); g.restore();
-g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(F.ov, 0, 0);
+function ballPic(b) {
+const cue = b.n === 0, TL = cue ? null : ballTexData[b.n]; if (!cue && !TL) return null;
+const F = ballFx(), [p0, p1, p2] = b.p, [q0, q1, q2] = b.q; let e = b._sp;
+if (e && e.k === F.k) {
+if (Math.abs(e.p0 - p0) + Math.abs(e.p1 - p1) + Math.abs(e.p2 - p2) + Math.abs(e.q0 - q0) + Math.abs(e.q1 - q1) + Math.abs(e.q2 - q2) < 0.05) return e.cv;   // turned anew only after ~3° of rolling
+if (sprBudget <= 0 && sprFrame - e.fr < 3) return e.cv;   // this frame's share is used up: the last picture does for a frame or two (never more than 3)
+} else { const cv = e ? e.cv : document.createElement("canvas"); cv.width = cv.height = F.N; const g = cv.getContext("2d"), id = g.createImageData(F.N, F.N); e = b._sp = {cv, g, id, px: new Uint32Array(id.data.buffer), k: F.k}; }
+sprBudget--;
+if (cue) cuePixels(e.px, F, p0, p1, p2);
+else {
+let T = TL[0]; for (let k = TL.length - 1; k >= 0; k--) if (TL[k].width >= 1.5 * Math.PI * 2 * R * F.k) { T = TL[k]; break; }   // the smallest copy that still has 1.5 texels per drawn pixel
+ballPixels(e.px, F, T.px || (T.px = new Uint32Array(T.data.buffer)), T.width, T.height, p0, p1, p2, q0, q1, q2);
 }
-return c.cv;
+e.g.putImageData(e.id, 0, 0);
+e.p0 = p0; e.p1 = p1; e.p2 = p2; e.q0 = q0; e.q1 = q1; e.q2 = q2; e.fr = sprFrame;
+return e.cv;
+}
+// (the two runs over the pixels see nothing but arrays and numbers: whatever else the page does, the phone never has to compile them anew in the middle of a shot)
+function cuePixels(d, F, p0, p1, p2) {   // ivory with two red dots
+const {n, at, mul, aRB, aGA, wRB, wG} = F, D = F.D0, ca = Math.cos(0.17), z = R * F.k / Math.sin(0.17) * 256;
+for (let j = 0, i = 0; j < n; j++, i += 3) {
+let c = (Math.abs(D[i] * p0 + D[i + 1] * p1 + D[i + 2] * p2) - ca) * z * (0.4 + 0.6 * D[i + 2]) + 128 | 0, rb = wRB[j], g = wG[j]; const m = mul[j];   // c: 0 .. 256 of the dot's red (#e11d1d)
+if (c > 0) { if (c > 256) c = 256; rb = Math.imul(rb, 256 - c) + Math.imul(0x1d00e1, c) >>> 8 & 0xff00ff; g = g * (256 - c) + 29 * c >> 8; }
+d[at[j]] = (Math.imul(rb, m) >>> 8 & 0xff00ff) + aRB[j] | (g * m & 0xff00) + aGA[j];
+}
+}
+function ballPixels(d, F, td, W, H, p0, p1, p2, q0, q1, q2) {
+const {n, at, mul, aRB, aGA, D} = F, vm = H - 1.001, W1 = W - 1, x0 = p1 * q2 - p2 * q1, x1 = p2 * q0 - p0 * q2, x2 = p0 * q1 - p1 * q0;
+for (let j = 0, i = 0; j < n; j++, i += 3) {
+const X = D[i], Y = D[i + 1], Z = D[i + 2], mx = X * x0 + Y * x1 + Z * x2, my = X * p0 + Y * p1 + Z * p2, mz = X * q0 + Y * q1 + Z * q2, ax = mx < 0 ? -mx : mx, ay = my < 0 ? -my : my;
+let t = ax > ay ? ATN[ay / ax * 2048 + 0.5 | 0] : ay > 0 ? 0.25 - ATN[ax / ay * 2048 + 0.5 | 0] : 0; if (mx < 0) t = 0.5 - t; if (my < 0) t = -t;   // the angle round the ball in turns, -0.5 .. 0.5
+let u = (t + 0.5) * W - 0.5, v = ASN[(mz + 1) * 2048 + 0.5 | 0] * H - 0.5; if (u < 0) u += W; if (v < 0) v = 0; else if (v > vm) v = vm;
+let U = u * 256 | 0; const V = v * 256 | 0, fu = U & 255, fv = V & 255; U >>= 8; if (U > W1) U = 0; const a = (V >> 8) * W + U, c = U === W1 ? a - W1 : a + 1;
+const w1 = fu * fv >> 8, w2 = fu - w1, w3 = fv - w1, w0 = 256 - fu - w3, c0 = td[a], c1 = td[c + W], c2 = td[c], c3 = td[a + W], m = mul[j];   // four texels, weights of 1 / 256; blue and red go together
+const rb = Math.imul(c0 & 0xff00ff, w0) + Math.imul(c2 & 0xff00ff, w2) + Math.imul(c3 & 0xff00ff, w3) + Math.imul(c1 & 0xff00ff, w1) >>> 8 & 0xff00ff, g = (c0 >> 8 & 255) * w0 + (c2 >> 8 & 255) * w2 + (c3 >> 8 & 255) * w3 + (c1 >> 8 & 255) * w1 >> 8;
+d[at[j]] = (Math.imul(rb, m) >>> 8 & 0xff00ff) + aRB[j] | (g * m & 0xff00) + aGA[j];
+}
 }
 function ballShadow(x, y, r) {
 let shg = ctx.createRadialGradient(x + r * 0.35, y + r * 0.5, r * 0.1, x + r * 0.35, y + r * 0.5, r * 1.45);
@@ -6135,12 +6216,12 @@ ctx.fillStyle = shg; ctx.beginPath(); ctx.arc(x + r * 0.12, y + r * 0.18, r * 1.
 }
 function drawBall(b, x, y, sc = 1, alpha = 1) {
 const r = R * sc, n = b.n, p = b.p, gold = n === "gold";
-const spr = !gold && n > 0 && b.p && b.q ? ballSprite(b) : null;
-if (spr) {   // textured ball: lighting comes from the cached pictures
-const cmp = ballCmp(b, spr), F = ballFxC, a0 = ctx.globalAlpha;
+const pic = !gold && !b.plain && b.p && b.q ? ballPic(b) : null;
+if (pic) {
+const F = ballFxC, a0 = ctx.globalAlpha;
 if (alpha !== 1) ctx.globalAlpha = a0 * alpha;
 ctx.drawImage(F.sh, x - 2 * r, y - 2 * r, 4 * r, 4 * r);
-ctx.drawImage(cmp, x - F.L * sc / 2, y - F.L * sc / 2, F.L * sc, F.L * sc);
+ctx.drawImage(pic, x - F.L * sc / 2, y - F.L * sc / 2, F.L * sc, F.L * sc);
 if (alpha !== 1) ctx.globalAlpha = a0;
 return;
 }
@@ -6148,11 +6229,10 @@ const base = gold ? "#f5b800" : n === 0 ? "#f6f3ea" : colorOf(n);
 ctx.save(); ctx.globalAlpha = alpha;
 ballShadow(x, y, r);
 ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.save(); ctx.clip();
-if (spr) { ctx.imageSmoothingEnabled = true; ctx.drawImage(spr, x - r - 0.5, y - r - 0.5, 2 * r + 1, 2 * r + 1); }
-else { const bg = ctx.createRadialGradient(x - r * 0.32, y - r * 0.38, r * 0.05, x - r * 0.05, y - r * 0.05, r * 1.15);
+{ const bg = ctx.createRadialGradient(x - r * 0.32, y - r * 0.38, r * 0.05, x - r * 0.05, y - r * 0.05, r * 1.15);
 bg.addColorStop(0, shade(base, n === 8 ? 40 : 46)); bg.addColorStop(0.42, base); bg.addColorStop(1, shade(base, n === 8 ? -10 : -62));
 ctx.fillStyle = bg; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); }
-if (!spr && !gold && n > 8) {
+if (!gold && n > 8) {   // (the ball's own picture is not loaded yet)
 const q = b.q || [0, 1, 0];
 ctx.fillStyle = "#f7f4ec";
 capPath(q, 0.93, r, x, y); ctx.fill();
@@ -6161,7 +6241,7 @@ capPath([-q[0], -q[1], -q[2]], 0.93, r, x, y); ctx.fill();
 if (gold) {
 if (p[2] > -0.4) { ctx.fillStyle = "#fff4b8"; capPath(p, 0.5, r, x, y); ctx.fill(); }
 if (p[2] > 0.3) { ctx.fillStyle = "#c98a00"; ctx.font = `${r * 0.8}px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("★", x + p[0] * r, y + p[1] * r); }
-} else if (n > 0 && !spr) {
+} else if (n > 0) {
 if (p[2] > -0.35) {
 ctx.fillStyle = "#fbfaf5"; capPath(p, 0.61, r, x, y); ctx.fill();
 ctx.strokeStyle = "rgba(0,0,0,.16)"; ctx.lineWidth = Math.max(0.5, r * 0.04); ctx.stroke();
@@ -6665,7 +6745,7 @@ an_8: [[["ring", 1, ["#ff3ab0"]], ["petal", 16, ["#ff3ab0", "#ffb8e8", "#ffd6f2"
 an_9: [[["ring", 1, ["#ff7414"]], ["flame", 12, ["#fff2a4"]], ["ember", 24, ["#ff7414", "#ffd24d", "#ff5a14"]]], "fire"],
 };
 const cueFxC = {}, tblFxC = {};
-function tblFx(id) {   // [burst recipe, sound] of a premium / elite / VIP table (its pockets burst when a ball drops, Dec 17 (3)), null for the plain and city tables
+function tblFx(id) {   // [burst recipe, sound] of a premium / elite / VIP table, null for the plain and city tables: the sound opens a match on it (its pockets burst from Dec 17 to Dec 24: no more light there)
 if (!id) return null;
 if (id in tblFxC) return tblFxC[id];
 const t = tableById(id); let r = null;
@@ -6714,12 +6794,13 @@ p.max = p.life; fx.push(p);
 function drawFx(G) {                              // called inside the table's coordinate system
 if (!G.fx || !G.fx.length) return;
 const L = [];
+const q = G === game ? FXS : 1;   // (as fast on a 120 Hz screen as on a 60 Hz one)
 for (const p of G.fx) {
-if (p.delay > 0) { p.delay--; L.push(p); continue; }
-if (--p.life <= 0) continue;
-p.x += p.vx; p.y += p.vy; p.z += p.vz; p.vz -= p.g; p.rot += p.vr; p.ph += 0.18;
-if (p.type === "petal" || p.type === "feather" || p.type === "flake") { p.vx *= 0.985; p.vy *= 0.985; if (p.vz < -0.9) p.vz = -0.9; p.x += Math.sin(p.ph * 0.5) * 0.4; }
-if (p.type === "dust") { p.ang += p.av; p.r += 0.35; p.x = p.cx + Math.cos(p.ang) * p.r; p.y = p.cy + Math.sin(p.ang) * p.r * 0.8; }
+if (p.delay > 0) { p.delay -= q; L.push(p); continue; }
+if ((p.life -= q) <= 0) continue;
+p.x += p.vx * q; p.y += p.vy * q; p.z += p.vz * q; p.vz -= p.g * q; p.rot += p.vr * q; p.ph += 0.18 * q;
+if (p.type === "petal" || p.type === "feather" || p.type === "flake") { const w = Math.pow(0.985, q); p.vx *= w; p.vy *= w; if (p.vz < -0.9) p.vz = -0.9; p.x += Math.sin(p.ph * 0.5) * 0.4 * q; }
+if (p.type === "dust") { p.ang += p.av * q; p.r += 0.35 * q; p.x = p.cx + Math.cos(p.ang) * p.r; p.y = p.cy + Math.sin(p.ang) * p.r * 0.8; }
 if (p.z < 0) { if (p.g > 0 && Math.abs(p.vz) > 1.2 && p.type !== "drop") { p.z = 0; p.vz *= -0.35; p.vx *= 0.6; p.vy *= 0.6; p.vr *= 0.5; } else { p.z = 0; p.vz = 0; p.vx *= 0.8; p.vy *= 0.8; p.vr *= 0.8; } }
 L.push(p);
 }
@@ -7065,6 +7146,7 @@ const loop = ts => {
 if (!cv2.isConnected) return; if (cv2.offsetWidth) seen = true; else if (seen) return void setTimeout(() => requestAnimationFrame(loop), 300);   // (the window is closed)
 if ((odd = !odd)) return requestAnimationFrame(loop);
 const lv = CLV.can(c); let q = 0;   // a living cue shows its whole shot: at rest, pulled back, the hit
+if (lv) CLV.prep(c);
 if (ts - last > (lv ? 3200 : 1500)) { const go = last || !lv; last = ts; const cf = cueFx(c); if (go && !(lv && CLV.hit(c, 0, 0, Math.PI, 0.9, 1))) spawnFx(fake, cf ? cf[0] : c.fx, 0, 0, 0.9); }
 if (lv) { const p = (ts - last - 1900) / 1200; q = p <= 0 ? 0 : p < 1 ? p * p * (3 - 2 * p) : 0; }
 const bg = g2.createRadialGradient(cv2.width / 2, cv2.height / 2, 10, cv2.width / 2, cv2.height / 2, cv2.width * 0.6);
@@ -7110,23 +7192,9 @@ if (!cv2) return;
 const look = {id: t.id, name: "", felt: t.felt, rail: t.rail, trim: t.trim, pat: t.pat, gem: t.gem};
 const k = cv2.width / (FW + 2 * RAIL + 40), x0 = FX - RAIL - 20, y0 = FY - RAIL - 20 - ((cv2.height / k) - (FH + 2 * RAIL + 40)) / 2;
 const off = document.createElement("canvas"); off.width = cv2.width; off.height = cv2.height;
-const g2 = cv2.getContext("2d"), fake = {fx: []};
-let saved = ctx; ctx = off.getContext("2d"); ctx.setTransform(k, 0, 0, k, -x0 * k, -y0 * k);
+const saved = ctx; ctx = off.getContext("2d"); ctx.setTransform(k, 0, 0, k, -x0 * k, -y0 * k);
 try { paintTable(look); } finally { ctx = saved; }
-let last = 0, odd = false;
-const loop = ts => {
-if (!cv2.isConnected) return;
-if ((odd = !odd)) return requestAnimationFrame(loop);
-if (ts - last > 1300) { last = ts; const pk = POCKETS[Math.random() * 6 | 0]; spawnFx(fake, t.id, Math.random() < 0.4 ? FW / 2 : pk.x + pk.dx, Math.random() < 0.4 ? FH / 2 : pk.y + pk.dy, 1.2); }
-const sv = ctx; ctx = g2;
-try {
-ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(off, 0, 0);
-ctx.setTransform(k, 0, 0, k, -x0 * k, -y0 * k); drawLuxFx(look);
-ctx.translate(FX, FY); drawFx(fake);
-} finally { ctx = sv; }
-requestAnimationFrame(loop);
-};
-requestAnimationFrame(loop);
+cv2.getContext("2d").drawImage(off, 0, 0);   // (the bursts at its pockets are gone here too, like on the table itself: Dec 24)
 }
 function tableBadge(id, no) {
 const t = id && EXTRA_TABLES.find(x => x.id === id); if (!t || !(t.tier || t.vip)) return "";
@@ -9711,6 +9779,41 @@ paint(); if (cd.art && !cueArtEl(cd) && cd._ae) cd._ae._p.then(paint);   // art 
 if (lv) CLV.live(c, paint);
 return c;
 }
+// The bars round the table while the balls roll (Dec 24). Nothing on them changes then but a potted ball, a sticker and a living frame, yet they were painted anew in every picture: 11 blurred shadows, 60 strokes, 14 texts,
+// more work for a phone than the table and all the balls. Now each part of them is painted into a picture of its own (by the same code, on the same pixels) from the moment of the hit, and that picture is shown until the balls stand.
+// A part whose key has changed is painted anew (one part a picture; the others that need it are painted straight on the screen, as they always were); `every`: the parts with something that glitters are painted anew every 0.1 s. At rest everything is painted live.
+const HUDS = new Map(); let hudOwn = null, hudLeft = 0, HUDP = 0, hudLive = null;   // HUDP: a panel with a LIVING frame is painted in two halves, 1 = what lies under the frame, 2 = what lies over it; the frame between them (hudLive: where it is) is drawn from its newest picture every time
+const hudBox = (x0, y0, x1, y1, m) => { const X = Math.max(0, Math.floor(x0 * m + offX * dpr)), Y = Math.max(0, Math.floor(y0 * m + offY * dpr)); return [X, Y, Math.min(cv.width, Math.ceil(x1 * m + offX * dpr)) - X, Math.min(cv.height, Math.ceil(y1 * m + offY * dpr)) - Y]; };
+const HUDN = new Map();   // the parts seen at rest that have no picture yet (warmUp makes their canvases before the first hit)
+function hudPart(G, id, x0, y0, x1, y1, every, key, paint, alive) {
+const m = scale * dpr;
+if (!(G.moving || G.strike) || G.demo || mode !== "game") { const L = HUDS.get(id); if (!G.demo && (!L || L.m !== m)) HUDN.set(id, [x0, y0, x1, y1, alive ? 2 : 1]); return paint(); }
+const [X, Y, w, h] = hudBox(x0, y0, x1, y1, m);
+if (!(w > 0 && h > 0)) return;
+if (hudOwn !== G) { hudOwn = G; for (const L of HUDS.values()) L.k = null; }
+let L = HUDS.get(id); const now = performance.now(), k = [key, m, offX, offY, X, Y, w, h].join("|");
+if (!L || L.k !== k || now - L.at > every) {
+if (hudLeft > 0) {
+hudLeft--; if (!L) HUDS.set(id, L = {cv: [], live: null, k: null, at: 0}); L.m = m;
+const saved = ctx, into = i => {
+let c = L.cv[i]; if (!c) c = L.cv[i] = document.createElement("canvas");
+ctx = c.getContext("2d"); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h); }
+ctx.setTransform(m, 0, 0, m, offX * dpr - X, offY * dpr - Y); ctx.save();
+};
+try {
+hudLive = null; into(0); if (alive) HUDP = 1; paint(); ctx.restore();
+if (alive && hudLive) { HUDP = 2; into(1); paint(); ctx.restore(); } else if (alive) { HUDP = 0; into(0); paint(); ctx.restore(); }
+L.live = hudLive; L.k = k; L.at = now;
+} catch (e) { HUDS.delete(id); ctx = saved; HUDP = 0; hudLive = null; return paint(); }
+ctx = saved; HUDP = 0; hudLive = null;
+} else if (!L || L.k !== k) return paint();
+}
+const F = L.live, im = F && VFX.hud(F[0], F[1], G.moving); if (F && !im) return paint();
+ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(L.cv[0], X, Y);
+if (F) { ctx.restore(); ctx.save(); try { ctx.imageSmoothingQuality = "medium"; } catch (e) {} ctx.drawImage(im, F[2], F[3], F[4], F[5]); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(L.cv[1], X, Y); }
+ctx.restore();
+}
+const hudOut = G => { let k = 0; for (const b of G.balls) if (b.out) k |= 1 << (b.n & 31); return k; };   // which balls are potted
 function drawAvatar(x, y, s, pl, active, frac) {
 ctx.save(); try { ctx.imageSmoothingQuality = "medium"; } catch (e) {}   // the HD pictures are 2-4 times bigger than they are drawn: shrink them with mip-maps (clean), not by skipping texels (rough)
 if (active) { ctx.shadowColor = "#3fe052"; ctx.shadowBlur = 22; }
@@ -9724,11 +9827,16 @@ ctx.fillStyle = fg; rr(x - 6, y - 6, s + 12, s + 12, 15); ctx.fill();
 } else { ctx.fillStyle = "#1a2238"; rr(x - 4, y - 4, s + 8, s + 8, 14); ctx.fill(); }
 ctx.shadowBlur = 0;
 ctx.save(); if (fr.fj && FRHULL[fr.id]) { ctx.beginPath(); FRHULL[fr.id].forEach(([u, v], k) => k ? ctx.lineTo(x + u * s, y + v * s) : ctx.moveTo(x + u * s, y + v * s)); ctx.closePath(); ctx.clip(); } else if (fr.fj) { rr(x, y, s, s, s * 0.09); ctx.clip(); } else if (fr.fimg) { ctx.beginPath(); ctx.ellipse(x + s / 2, y + s / 2, s * 0.35, s * 0.43, 0, 0, 7); ctx.clip(); } else { rr(x, y, s, s, 10); ctx.clip(); }
-ctx.drawImage(avDrawable(pl.avatar), x, y, s, s);
+if (HUDP !== 2) ctx.drawImage(avDrawable(pl.avatar), x, y, s, s);
 if (fr.prem || fr.fj) {
 ctx.restore(); ctx.save();
 const o = s * 0.195; if (active) { ctx.shadowColor = "#3fe052"; ctx.shadowBlur = 18; }
-if (fr.fj) { const z = 2.72 * s, lv = fr.vip && mode === "game" && game && !game.demo ? VFX.hud(fr.id, x | 0, game.moving) : null, im = lv ? null : frameImg(fr); if (lv) ctx.drawImage(lv, x - 0.86 * s + VFX.R[0] * z, y - 0.86 * s + VFX.R[1] * z, VFX.R[2] * z, VFX.R[3] * z); else if (im && im.complete && im.naturalWidth) ctx.drawImage(im, x - 0.86 * s, y - 0.86 * s, z, z); } else if (fr.fimg) { const im = frameImg(fr); if (im && im.complete && im.naturalWidth) ctx.drawImage(im, x - 0.115 * s, y - 0.236 * s, 1.23 * s, 1.4 * s); } else ctx.drawImage(frameArt(fr), x - o, y - o, s + 2 * o, s + 2 * o); ctx.shadowBlur = 0;
+if (fr.fj) { const z = 2.72 * s, lv = fr.vip && mode === "game" && game && !game.demo ? VFX.hud(fr.id, x | 0, game.moving) : null, im = lv ? null : frameImg(fr); if (lv) { const X = x - 0.86 * s + VFX.R[0] * z, Y = y - 0.86 * s + VFX.R[1] * z, w = VFX.R[2] * z, h = VFX.R[3] * z;
+if (HUDP === 1) {   // (hudPart: only the green glow of the player who shoots, the picture that casts it lies outside)
+if (active) { ctx.shadowOffsetX = 8000; ctx.translate(-8000 / (scale * dpr), 0); ctx.drawImage(lv, X, Y, w, h); }
+hudLive = [fr.id, x | 0, X, Y - 9, w, h]; ctx.restore(); ctx.restore(); return;
+}
+if (HUDP !== 2) ctx.drawImage(lv, X, Y, w, h); } else if (im && im.complete && im.naturalWidth) ctx.drawImage(im, x - 0.86 * s, y - 0.86 * s, z, z); } else if (fr.fimg) { const im = frameImg(fr); if (im && im.complete && im.naturalWidth) ctx.drawImage(im, x - 0.115 * s, y - 0.236 * s, 1.23 * s, 1.4 * s); } else ctx.drawImage(frameArt(fr), x - o, y - o, s + 2 * o, s + 2 * o); ctx.shadowBlur = 0;
 const t = performance.now() / 1000; ctx.globalCompositeOperation = "lighter";
 for (let k = 0; k < 4; k++) { const a = Math.pow(Math.max(0, Math.sin(t * (1.7 + k * 0.5) + k * 1.9)), 10); if (a < 0.05) continue;
 const px = x - o * 0.4 + (k % 2) * (s + o * 0.8), py = y - o * 0.4 + (k >> 1) * (s + o * 0.8), r = 7 * a; ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.beginPath();
@@ -9757,7 +9865,7 @@ const pl = G.players[i], active = G.cur === i && !G.over, s = 70;   // the shoot
 const ax = side < 0 ? W / 2 - 66 - s : W / 2 + 66, ay = 12;
 let frac = active ? 1 : undefined;
 if (active && !G.moving && !pl.isAI && (timed() || G.type === "spec") && G.turnLimit) frac = clamp(1 - (performance.now() - G.turnStart) / (G.turnLimit * 1000), 0, 1);
-drawAvatar(ax, ay, s, pl, active, frac);
+drawAvatar(ax, ay, s, pl, active, frac); if (HUDP === 1) return;
 if (G.city && G.city.id && IMG["rg_" + G.city.id] && (G.type === "ai" || G.type === "tour")) {
 const mine = !pl.isAI && !pl.remote, c = G.city;
 const on = mine ? ringOf(c) : !!pl.ring, lbl = mine ? (on ? "✓" : `${cityTro(c)}/${trophyOf(c)[2]}`) : "";
@@ -9809,7 +9917,9 @@ if (cleared) { if (k === 0) n = 8; }
 else if (g) { const b = G.balls.find(q => q.n === nums[k]); if (b && !b.out) n = nums[k]; }
 if (n !== null) drawBall(iconBall(n), sx, sy, 0.92);
 }
-const bb = G.bubbles[i];
+}
+function drawBubble(G, i, side) {   // a sticker or a speech bubble beside a player's picture (it moves: always painted live, over the panel)
+const s = 70, ax = side < 0 ? W / 2 - 66 - s : W / 2 + 66, ay = 12, bb = G.bubbles[i];
 if (bb && performance.now() < bb.until && stkEl(bb.text)) {   // an illustrated sticker: it pops in with a bounce and fades out, no speech bubble
 const t = performance.now() - (bb.t0 || bb.until - 2600), k = Math.min(1, t / 260), pop = 1 + 0.25 * Math.sin(Math.min(1, t / 260) * Math.PI) * (1 - k * 0.2), fade = Math.min(1, (bb.until - performance.now()) / 400), im = stkEl(bb.text);
 if (im.complete) { const mv = STK_VOX[bb.text] ? stkMove(bb.text, performance.now() - (bb.t0 || bb.until - 2600)) : null;   // (a voiced sticker: it shakes / jumps with the loudness of its sound, rings of sound go out of the loud ones)
@@ -9848,6 +9958,7 @@ ctx.restore();
 function drawHUD(G) {
 if (G.type === "lucky") return drawLuckyHUD();
 const cx = W / 2;
+hudPart(G, "mid", cx - 80, -10, cx + 80, 116, 1000, [G.pot, G.viewers, G.type].join(), () => {
 ctx.save(); ctx.translate(0, -9);   // the player bar sits a little higher so it never touches the table rail
 const bg = ctx.createLinearGradient(0, 10, 0, 92);
 bg.addColorStop(0, "#26314f"); bg.addColorStop(1, "#10172a");
@@ -9864,15 +9975,17 @@ ctx.fillText(G.type === "pvp" ? "VS" : G.type === "watch" || G.type === "spec" ?
 if (G.type === "spec") { ctx.fillStyle = "#cfe0ff"; ctx.font = `18px ${FONT}`; ctx.fillText("👁 " + (G.viewers | 0), cx, 68); }
 }
 ctx.restore();
-ctx.save(); ctx.translate(0, -9);
-drawPanel(G, 0, -1);
-if (G.type !== "practice") drawPanel(G, 1, 1);
-if (giftsOn(G)) drawGiftBtn(G);
-else if (G.type === "practice") {   // the count of potted balls sits where the 2nd player's panel would be: in practice there is none. In every other match without gifts (two on a phone, a 2v2 team, watching, the end of a match) that place is the 2nd player's AVATAR and the count was drawn over it (the owner, Nov 28: a screenshot of a 2v2 match, an arrow at "Tushirilgan: 3 / 15" lying on the avatar)
+});
+hudPanel(G, 0, -1);
+if (G.type !== "practice") hudPanel(G, 1, 1);
+if (giftsOn(G)) giftBtns(G).forEach((b, i) => hudPart(G, "gift" + i, b.x - 32, b.y - 32, b.x + 32, b.y + 32, 100, "", () => { ctx.save(); ctx.translate(0, -9); drawGiftBtn1(b); ctx.restore(); }));
+else if (G.type === "practice") hudPart(G, "count", cx + 60, 10, cx + 400, 70, 1000, hudOut(G), () => {
+ctx.save(); ctx.translate(0, -9);   // the count of potted balls sits where the 2nd player's panel would be: in practice there is none. In every other match without gifts (two on a phone, a 2v2 team, watching, the end of a match) that place is the 2nd player's AVATAR and the count was drawn over it (the owner, Nov 28: a screenshot of a 2v2 match, an arrow at "Tushirilgan: 3 / 15" lying on the avatar)
 ctx.save(); ctx.fillStyle = "#a7b2cc"; ctx.font = `20px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
 ctx.fillText(`${T("Tushirilgan")}: ${G.balls.filter(b => b.out && b.n).length} / ${G.rule === "nine" ? 9 : 15}`, cx + 70, 48); ctx.restore();
-}
 ctx.restore();
+});
+hudPart(G, "spin", SPIN_BTN.x - 60, -10, W + 30, CUE_BTN.y + 50, 1000, [G.spin.x, G.spin.y, G.type, hudImg("ball").complete, hudImg("cue").complete].join(), () => {
 const sb = SPIN_BTN;
 {   // the cue ball (where the cue hits it): the owner's mockup picture (gold ring, black ring, ivory ball with its gloss); the red spin dot is drawn on it where the cue hits
 const bi = hudImg("ball"), D = 2 * (sb.r + 9);
@@ -9885,6 +9998,13 @@ if (G.type !== "watch") {   // the cue key: the mockup picture (two cues on a bl
 const b = CUE_BTN, ki = hudImg("cue"), kw = 2 * b.r + 20, kh = kw * ki.naturalHeight / Math.max(1, ki.naturalWidth);
 if (ki.complete && ki.naturalWidth) { ctx.save(); ctx.shadowColor = "rgba(0,0,0,.55)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3; ctx.drawImage(ki, b.x - kw / 2, b.y - kh / 2, kw, kh); ctx.restore(); }
 }
+});
+}
+function hudPanel(G, i, side) {
+const pl = G.players[i], bb = G.bubbles[i], all = () => { ctx.save(); ctx.translate(0, -9); drawPanel(G, i, side); ctx.restore(); }; if (!pl) return all();
+const fr = FRAMES[pl.frame | 0] || FRAMES[0], alive = !!(fr.fj && fr.vip && (G.moving || G.strike) && mode === "game" && !G.demo && VFX.hud(fr.id, (side < 0 ? W / 2 - 66 - 70 : W / 2 + 66) | 0, G.moving));
+hudPart(G, "p" + i, side < 0 ? 165 : W / 2 - 10, -80, side < 0 ? W / 2 + 10 : W - 165, 150, fr.prem || fr.fj || pl.tbl || G.strike ? 100 : 1000, [G.cur, G.cur === i && G.moving, G.over, G.groups[i], hudOut(G), pl.name, pl.avatar, pl.frame, pl.level, pl.elo, pl.tbl, pl.isAI, alive].join(), all, alive);
+if (bb) { ctx.save(); ctx.translate(0, -9); drawBubble(G, i, side); ctx.restore(); }
 }
 function drawLuckyHUD() {
 ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -9898,7 +10018,8 @@ ctx.fillStyle = "#0d1426cc"; rr(W - 250, 26, 200, 40, 10); ctx.fill();
 drawCoin(W - 228, 46, 12); ctx.fillStyle = "#ffe27a"; ctx.fillText(fmt(profile.coins), W - 64, 47);
 ctx.restore();
 }
-function drawControls(G, show) {
+function drawControls(G, show) { hudPart(G, "ctl", -45, 150, 150, 632, 1000, [show, input.power, G.angle, G.moving, opt("fine"), (barCue(G) || {}).id || barCue(G)].join(), () => paintControls(G, show)); }
+function paintControls(G, show) {
 const {x, y, w, h} = POWER_BAR, power = input.power;
 ctx.save();
 ctx.fillStyle = "#0b1020"; rr(x - 7, y - 32, w + 14, h + 48, 16); ctx.fill();
@@ -9950,6 +10071,11 @@ return {cx, dir, mx, y0, ye, L1, len: L1 + ye - y0};
 const trayPos = (g, s) => s < g.L1 ? [g.mx + g.dir * s, g.y0] : [g.cx, g.y0 + s - g.L1];
 function trayPath(g) { ctx.beginPath(); ctx.moveTo(g.mx, g.y0); ctx.arcTo(g.cx, g.y0, g.cx, g.y0 + 36, 36); ctx.lineTo(g.cx, g.ye); }
 function drawTray(G) {
+const g = trayGeo(), n = G.tray.length;
+if (g.dir < 0 || G.shake > 0.3 || G.tray.some((q, i) => q.delay <= 0 && q.s < g.len - R - 3 - i * (2 * R * 1.15 + 1))) return paintTray(G);   // (a ball rolls in it)
+hudPart(G, "tray", g.mx - 2, 150, W + 12, 668, 1000, [n, G.tray.filter(q => q.delay <= 0).length, g.mx, n && G.tray[0].b.n].join(), () => paintTray(G));
+}
+function paintTray(G) {
 const g = trayGeo(), W = 36;
 ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
 ctx.beginPath(); if (g.dir > 0) ctx.rect(g.mx, 0, W + 200, H); else ctx.rect(-200, 0, g.mx + 200, H); ctx.clip();   // the tube starts flush at the rail edge
@@ -10007,6 +10133,15 @@ ctx.fillText(T("◀ ▶ Yon — bortga tekkanda burilib qaytadi"), s.x, s.y + s.
 ctx.fillStyle = "#ffe27a"; ctx.fillText(T("Tayyor bo'lsa doiradan tashqariga bosing"), s.x, s.y + s.r + 88);
 ctx.restore();
 }
+const bnrK = () => Math.min(3, scale * dpr * 1.25), bnrs = [];   // bnrs: the words of the break, painted before it (warmUp): their banner comes 0.35 s after the hit, when all the balls run
+function bannerWords(text, color, kk) {
+const oc = document.createElement("canvas"), g = oc.getContext("2d"); oc.width = Math.ceil(1100 * kk); oc.height = Math.ceil(200 * kk); g.setTransform(kk, 0, 0, kk, oc.width / 2, oc.height / 2);
+g.font = `64px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+g.lineWidth = 12; g.strokeStyle = "rgba(0,0,0,.75)"; g.strokeText(text, 0, 0, FW - 40);
+const l = g.createLinearGradient(0, -30, 0, 30); l.addColorStop(0, "#fff"); l.addColorStop(1, color);
+g.fillStyle = l; g.shadowColor = color; g.shadowBlur = 24 * kk; g.fillText(text, 0, 0, FW - 40);
+return {cv: oc, key: text + "|" + color + "|" + kk.toFixed(2)};
+}
 function drawBanner(G) {
 const b = G.banner; if (!b) return;
 const t = performance.now() - b.t0; if (t > b.dur) { G.banner = null; return; }
@@ -10014,21 +10149,14 @@ const k = Math.min(1, t / 260);
 const sc = t < 260 ? 0.3 + 0.9 * (1 - Math.pow(1 - k, 3)) - 0.2 * Math.sin(k * Math.PI) : 1 + (t - 260) / b.dur * 0.06;
 const a = t > b.dur - 300 ? (b.dur - t) / 300 : 1;
 // the lettering (with its glow) is painted once into a picture and then only scaled / faded: a 24 px glow on 64 px text every frame was heavy on phones
-const kk = Math.min(3, scale * dpr * 1.25), key = b.text + "|" + b.color + "|" + (b.sub || "") + "|" + kk.toFixed(2), BW = 1100, BH = 200;
+const kk = bnrK(), key = b.text + "|" + b.color + "|" + (b.sub || "") + "|" + kk.toFixed(2), BW = 1100, BH = 200;
 if (!b._pic || b._pic.key !== key) {
-const oc = document.createElement("canvas"); oc.width = Math.ceil(BW * kk); oc.height = Math.ceil(BH * kk);
-const saved = ctx; ctx = oc.getContext("2d"); ctx.setTransform(kk, 0, 0, kk, oc.width / 2, oc.height / 2);
-try {
-ctx.font = `64px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
-ctx.lineWidth = 12; ctx.strokeStyle = "rgba(0,0,0,.75)"; ctx.strokeText(b.text, 0, 0, FW - 40);
-const g = ctx.createLinearGradient(0, -30, 0, 30); g.addColorStop(0, "#fff"); g.addColorStop(1, b.color);
-ctx.fillStyle = g; ctx.shadowColor = b.color; ctx.shadowBlur = 24 * kk; ctx.fillText(b.text, 0, 0, FW - 40);
+const w = bnrs.find(q => q.key === b.text + "|" + b.color + "|" + kk.toFixed(2)) || bannerWords(b.text, b.color, kk); bnrs.length = 0;
 if (b.sub) {
-ctx.shadowBlur = 0; ctx.font = `24px ${FONT}`; ctx.lineWidth = 6; ctx.strokeText(b.sub, 0, 52, FW - 60);
-ctx.fillStyle = "#fff"; ctx.fillText(b.sub, 0, 52, FW - 60);
+const g = w.cv.getContext("2d"); g.shadowBlur = 0; g.font = `24px ${FONT}`; g.lineWidth = 6; g.strokeText(b.sub, 0, 52, FW - 60);
+g.fillStyle = "#fff"; g.fillText(b.sub, 0, 52, FW - 60);
 }
-} finally { ctx = saved; }
-b._pic = {cv: oc, key};
+b._pic = {cv: w.cv, key};
 }
 ctx.save(); ctx.globalAlpha = a; ctx.translate(FX + FW / 2, FY + FH / 2 - 20); ctx.scale(sc, sc);
 ctx.drawImage(b._pic.cv, -BW / 2, -BH / 2, BW, BH);
@@ -10132,7 +10260,7 @@ else G.cueTo = null;
 }
 if (G.net && !G.net.spec && G.cur === 0 && performance.now() - G.net.lastAim > 90) {
 const c = G.balls[0], el = +(G.elev || 0).toFixed(2), sx = +((G.spin || {}).x || 0).toFixed(2), sy = +((G.spin || {}).y || 0).toFixed(2), key = `${G.angle.toFixed(3)}|${c.x | 0}|${c.y | 0}|${input.power.toFixed(2)}|${el}|${sx}|${sy}`;
-if (key !== G.net.sentA) { G.net.sentA = key; G.net.lastAim = performance.now(); Net.send({t: "aim", a: G.angle, x: c.x, y: c.y, p: input.power, e: el, sx, sy}); }   // (e: how high the butt is raised, sx / sy: where the cue hits the ball - the opponent sees the same cue)
+if (key !== G.net.sentA) { G.net.sentA = key; G.net.lastAim = performance.now(); Net.send({t: "aim", a: G.angle, x: c.x, y: c.y, p: input.power, e: el, sx, sy, pv: 2}); }   // (e: how high the butt is raised, sx / sy: where the cue hits the ball - the opponent sees the same cue)
 }
 tutMaybeStart();
 if (introOn(G)) {
@@ -10158,8 +10286,40 @@ updateTray(G);
 G.shake *= 0.85;
 }
 let FXS = 1;   // how many 1/60 s steps passed since the previous draw: animations inside render() advance by this, so 90/120 fps never speeds them up
+// What the next hit of a living cue needs is made ready while the balls stand, one small thing a picture (CLV.prep), the shooter's cue first; then the hit is drawn three times UNDER the picture of the table, where nobody sees it:
+// the GPU has met every one of its pictures before the balls run (Dec 24: the first hit of a match held the balls for 50-75 ms)
+function hitReady(G) {
+try {
+const seen = G.rdy || (G.rdy = {});
+for (const pl of [curP(), ...G.players]) {
+const cd = pl && cueDef(stickOf(G, pl)); if (!cd || seen[cd.id] === 3) continue;
+if (CLV.prep(cd)) return;
+if (CLV.warm(ctx, cd, FX + FW / 2, FY + FH / 2, seen[cd.id] | 0)) { seen[cd.id] = (seen[cd.id] | 0) + 1; return; }
+}
+warmUp(G);
+} catch (e) { console.error("hit ready", e); }
+}
+// What runs for the first time runs slowly (the phone compiles the game's code while it is used), and the first hit of a match met all of it at once: a whole rack that rolls and turns, the canvases of the bars, the words of the break.
+// So a rack of its own, which nobody sees or hears, is broken in small steps while the balls stand, its balls are drawn under the picture of the table, and the rest is made ready too, one thing a picture (about 1.5 s in all).
+const WRM = {of: null, n: 0, t: null};
+function warmUp(G) {
+const w = WRM, x = FX + FW / 2, y = FY + FH / 2;
+if (w.of !== G) { const balls = rack(7), c = balls[0]; for (const b of balls) drawBall(b, x, y); c.vx = 78; c.vy = 2; c.dir = [1, 0]; c.vz0 = 0; c.followDone = false; for (const b of balls) b.ox = b.oy = 0;   // (their fields come in the same order as those of the real balls: the code compiled for them fits both)
+w.of = G; w.n = 0; w.t = {balls, pockets: G.pockets, demo: true, shot: {firstHit: null, potted: [], rails: 0}, sinking: [], tray: [], sparks: [], type: G.type, simSeed: 7}; }
+if (w.t) {
+const T0 = w.t, i = w.n++; physicsFrame(T0); if (i > 11) physicsFrame(T0);
+for (let j = 0; j < 4; j++) { const b = T0.balls[(4 * i + j) % T0.balls.length]; if (!b.out) drawBall(b, x + 40 * j, y); }
+if (i >= 55) w.t = null; return;
+}
+for (const [id, q] of HUDN) {
+HUDN.delete(id); const m = scale * dpr, [, , W0, H0] = hudBox(q[0], q[1], q[2], q[3], m); if (!(W0 > 0 && H0 > 0)) continue;
+const L = {cv: [], live: null, k: null, at: 0, m}; for (let i = 0; i < q[4]; i++) { const c = L.cv[i] = document.createElement("canvas"); c.width = W0; c.height = H0; c.getContext("2d").fillRect(0, 0, 1, 1); ctx.drawImage(c, x, y, 9, 9); }
+HUDS.set(id, L); return;
+}
+if (w.n < 100 && G.isBreak && G.type !== "practice") { const p = bannerWords(T("BREAK ZARBASI"), ["#ffe27a", "#8dff9a"][w.n & 1], bnrK()); ctx.drawImage(p.cv, x, y, 110, 20); if (w.n & 1) w.n = 100; else w.n++; bnrs.push(p); }
+}
 function render() {
-sprFrame++; sprBudget = 5;
+sprFrame++; sprBudget = 8; hudLeft = 1;
 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 ctx.clearRect(0, 0, cv.width, cv.height);
 ctx.setTransform(scale * dpr, 0, 0, scale * dpr, offX * dpr, offY * dpr);
@@ -10169,21 +10329,17 @@ if (!G) { drawConfetti(); return; }
 ctx.save();
 const hideHud = introCamera(G);
 if (G.shake > 0.3) ctx.translate(rnd(-G.shake, G.shake), rnd(-G.shake, G.shake));
+if (!G.moving && !G.strike && !G.demo && !G.over && !input.charging) hitReady(G);
 drawTable(tableLook(G.city)); drawLuxFx(tableLook(G.city));
 if (G.type === "lucky") drawLuckyTarget(G);
 ctx.save(); ctx.translate(FX, FY);
-G.flashes = G.flashes.filter(f => f.t < 24);
-for (const f of G.flashes) {
-f.t += FXS; ctx.strokeStyle = `rgba(255,230,140,${1 - f.t / 24})`; ctx.lineWidth = 4;
-ctx.beginPath(); ctx.arc(f.x, f.y, 20 + f.t * 1.6, 0, 7); ctx.stroke();
-}
 G.sinking = G.sinking.filter(s => s.t < 14);
-for (const s of G.sinking) { s.t += FXS; const k = Math.min(1, s.t / 14); drawBall(s.b, s.x + (s.px - s.x) * k * (2 - k), s.y + (s.py - s.y) * k * (2 - k), 1 - k * k * 0.55, 1 - k * k * 0.9); }
+for (const s of G.sinking) { s.t += FXS; const k = Math.min(1, s.t / 14), e = k * (2 - k), z = s.s || 1; drawBall(s.b, s.x + (s.px - s.x) * e, s.y + (s.py - s.y) * e, z - (z - 0.45) * e, 1 - k * k * 0.9); }
 for (const b of G.balls) if (!b.out) {
 if (b.z > 0) {
 ctx.save(); ctx.fillStyle = `rgba(0,0,0,${Math.max(0.12, 0.4 - b.z * 0.015)})`; ctx.beginPath(); ctx.ellipse(b.x + 2, b.y + 4, R * (1 - b.z * 0.01), R * 0.8 * (1 - b.z * 0.01), 0, 0, 7); ctx.fill(); ctx.restore();
 drawBall(b, b.x, b.y - b.z * 1.1, 1 + b.z * 0.014);
-} else if (b.z < 0) drawBall(b, b.x, b.y - b.z * 0.4, Math.max(0.4, 1 + b.z * 0.03), Math.max(0.1, 1 + b.z * 0.07));
+} else if (b.z < 0) drawBall(b, b.x, b.y - b.z * 0.4, dropScale(b.z));   // (it used to fade out while it fell and then to appear again, whole, in the pocket: the light at the pocket hid that)
 else drawBall(b, b.x, b.y);
 }
 G.sparks = G.sparks.filter(s => (s.life -= FXS) > 0);
@@ -10207,7 +10363,7 @@ if (G.ballInHand && !G.strike && !G.demo && (human || curP().remote || (G.net &&
 const noGuide = opt("guideOff") && (G.type === "practice" || G.type === "pvp");
 if (human && !G.strike && !G.ballInHand && !G.over && G.type !== "pvp" && G.type !== "watch") drawMyBalls(G);
 if (!noGuide && ((human && !G.strike) || (G.aiTask && !G.demo && !G.aiTask.carry) || (curP().remote && !G.strike && !(G.ballInHand && performance.now() < (G.handUntil || 0))))) drawGuide(G);
-const pull = G.strike ? G.strike.power * Math.max(0, 1 - G.strike.t / 4) : human ? input.power : G.aiPull;
+const pull = G.strike ? G.strike.power * Math.max(0, 1 - (G.strike.t + drawAl) / 4) : human ? input.power : G.aiPull;
 if (!(G.aiTask && G.aiTask.carry) && !(!human && G.ballInHand && performance.now() < (G.handUntil || 0))) drawCue(G, pull);   // no cue while the ball is being carried
 }
 ctx.restore();
@@ -10231,8 +10387,25 @@ let frameErr = 0;
 // Fixed-step loop: the physics always advances 60 steps per second (so the game speed never depends on the screen), while drawing follows the
 // chosen frame rate (Settings → Graphics: Auto / 60 / 90 / 120). Between two physics steps the balls are drawn at an interpolated position, so 90/120 fps look smooth.
 const STEP_MS = 1000 / 60;
-let lastNow = 0, accum = 0, nextDraw = 0, lastDraw = 0;
+let lastNow = 0, accum = 0, lastDraw = 0, drawAl = 0;   // drawAl: how far the picture being drawn lies between the last two steps (0 .. 1)
 const fpsTarget = () => { let v = "90"; try { v = (profile.set && profile.set.fps) || "90"; } catch (e) {} return v === "auto" ? 1000 : (+v || 90); };
+// Dec 24 (the owner: "the balls freeze, they do not run lightly"; measured with tools/test_smooth_balls.js). A picture used to be drawn when "1 / 90 s" had passed: on a 120 Hz phone that gave the uneven beat 16.7 / 8.3 / 8.3 ms, and the pictures
+// drawn right after a step showed the balls AHEAD of the next ones, so they stepped back up to 14 px, 15 times a second. Now a picture is drawn every n-th refresh of the screen (n whole: an even beat on every screen) and always lies between the last two steps.
+// RFR.p: one refresh of this screen in ms, the lower quarter of the last 48 intervals (a screen may change its rate while the game runs).
+const RFR = {p: STEP_MS, a: new Float32Array(48), s: new Float32Array(48), k: 0, n: 0, late: 0, seen: 0, half: null, halves: 0};
+function seeRefresh(dt) {
+if (!(dt > 2 && dt < 60)) return;
+const F = RFR, G = game; F.a[F.k] = dt; F.k = (F.k + 1) % 48; if (F.n < 48) F.n++;
+if (F.k % 8 === 0) { const s = F.s.subarray(0, F.n); s.set(F.a.subarray(0, F.n)); s.sort(); F.p = s[F.n >> 2]; }
+// a fast screen (more than 105 Hz) whose phone misses every sixth refresh or more while the balls roll: an even 60 (72) pictures a second for the rest of this match look better than an uneven 90. The second time: until the game is closed. The sharpness of the picture is never touched.
+if (F.p < 9.5 && mode === "game" && G && G.moving && !drawHalf(G)) { F.seen++; if (dt > 1.5 * F.p) F.late++; if (F.seen >= 90) { if (F.late > 14) { F.half = G; F.halves++; } F.seen = F.late = 0; } }
+}
+const drawHalf = G => RFR.halves > 1 || (RFR.half !== null && RFR.half === G);
+function drawEvery() {   // how many refreshes one picture stays. Settings -> Graphics gives the least rate; while nothing moves on the table 60 a second are enough (a cool phone does not slow down)
+const G = game, live = !!G && (G.moving || !!G.strike || !!input.drag || input.charging || G.sinking.length > 0); let iv = 1000 / fpsTarget();
+if (!live || (mode === "game" && drawHalf(G))) iv = Math.max(iv, STEP_MS);
+return Math.max(1, Math.floor(iv / RFR.p * 1.2));
+}
 // A demo match plays behind the menus (game.demo). Every screen listed here hides the canvas completely (tools/test_table_scroll.js checks that with a magenta canvas), so the demo is neither simulated nor drawn while one is open:
 // on the turned page the finger's swipe is handled by the page's own JS (see "A phone held upright"), and the demo's physics + drawing took 3/4 of every frame of the shop on a 4x slower phone, so the list could only move a few times a second.
 const DEMO_COVER = new Set(["shop", "cities", "tourScr", "mini", "freeScr", "roadScr", "liveScr", "withFrScr", "lbScr", "friendsScr", "profileScr", "settingsScr", "clubsScr", "passScr", "openScr", "rewards", "eventsScr", "leader", "eloScr", "inbox", "wheelScr"]);
@@ -10248,7 +10421,7 @@ return !!h && h.classList.contains("on") && !!im && im.complete && im.naturalWid
 }
 function frame(now) {
 if (!(now > 0)) now = performance.now();
-let dt = now - lastNow; lastNow = now; adaptRes(dt);
+let dt = now - lastNow; lastNow = now; adaptRes(dt); seeRefresh(dt);
 if (mode === "menu" && bgmOn()) { accum = 0; requestAnimationFrame(frame); return; }   // (a board game's screen lies over the page: the demo match is neither simulated nor drawn)
 if (mode === "menu" && game && game.demo && demoHidden()) { accum = 0; requestAnimationFrame(frame); return; }
 if (LDFW.still && LDFW.still === fwStill()) { accum = 0; requestAnimationFrame(frame); return; }   // (the fireworks behind the result: the dim, blurred demo match under them stands still, so the phone has its strength for the show)
@@ -10257,24 +10430,22 @@ if (!(dt > 0) || dt > 250) dt = STEP_MS;   // first frame / returning from anoth
 accum += dt;
 let n = 0;
 while (accum >= STEP_MS - 0.25 && n < 4) {
-const Gp = game; if (Gp && Gp.balls) for (const b of Gp.balls) { b.px = b.x; b.py = b.y; if (b.ox || b.oy) { b.ox *= 0.8; b.oy *= 0.8; if (Math.abs(b.ox) < 0.15 && Math.abs(b.oy) < 0.15) b.ox = b.oy = 0; } }
+const Gp = game; wayOf = null; if (Gp && Gp.balls) for (const b of Gp.balls) { if (b.ox || b.oy) { b.ox *= 0.8; b.oy *= 0.8; if (Math.abs(b.ox) < 0.15 && Math.abs(b.oy) < 0.15) b.ox = b.oy = 0; } }
 try { update(); watchdog(); } catch (e) { onFrameError(e); }
 accum -= STEP_MS; n++;
 }
 if (n >= 4) accum = 0;   // the device cannot keep up: drop the backlog instead of spiralling
-const iv = 1000 / fpsTarget();
-if (now >= nextDraw - 1.5) {
-nextDraw = now - nextDraw > iv * 2 ? now + iv : nextDraw + iv;
+const every = drawEvery();
+if (every === 1 || now - lastDraw >= (every - 0.5) * RFR.p) {
 FXS = Math.min(3, Math.max(0, (now - lastDraw) / STEP_MS)); lastDraw = now;
-const G1 = game, al = Math.min(1, Math.max(0, accum / STEP_MS)), swapped = [];
-if (G1 && G1.balls && G1.moving && al > 0.02) for (const b of G1.balls) {
-if (b.out || b.px === undefined) continue;
-const dx = b.x - b.px, dy = b.y - b.py;
-if (dx * dx + dy * dy < 1600) { swapped.push(b, b.x, b.y); b.x = b.px + dx * al; b.y = b.py + dy * al; }
+const G1 = game, al = drawAl = Math.min(1, Math.max(0, accum / STEP_MS)), swapped = [];
+if (G1 && G1.balls && G1.moving && wayOf === G1.balls) for (let j = 0, q = al * 8, i = Math.min(7, q | 0), f = q - i, o = i * 3; j < G1.balls.length && j < 32; j++, o += 27) {
+const b = G1.balls[j]; if (b.out) continue;
+swapped.push(b, b.x, b.y, b.z); b.x = WAY[o] + (WAY[o + 3] - WAY[o]) * f; b.y = WAY[o + 1] + (WAY[o + 4] - WAY[o + 1]) * f; b.z = WAY[o + 2] + (WAY[o + 5] - WAY[o + 2]) * f;
 }
-if (G1 && G1.balls) for (const b of G1.balls) if (b.ox || b.oy) { swapped.push(b, b.x, b.y); b.x += b.ox; b.y += b.oy; }   // (the glide after a correction from the opponent)
+if (G1 && G1.balls) for (const b of G1.balls) if (b.ox || b.oy) { swapped.push(b, b.x, b.y, b.z); b.x += b.ox; b.y += b.oy; }   // (the glide after a correction from the opponent)
 try { if (game && game.aiGen) aiStep(game); render(); } catch (e) { onFrameError(e); try { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; } catch (_) {} }
-for (let i = swapped.length - 3; i >= 0; i -= 3) { swapped[i].x = swapped[i + 1]; swapped[i].y = swapped[i + 2]; }
+for (let i = swapped.length - 4; i >= 0; i -= 4) { swapped[i].x = swapped[i + 1]; swapped[i].y = swapped[i + 2]; swapped[i].z = swapped[i + 3]; }
 LDFW.still = fwStill();   // (this picture may stand from now on: the confetti is out of it)
 }
 if (PERF) { const d = performance.now() - pj0; perfJ.s += d; perfJ.n++; if (d > perfJ.m) perfJ.m = d; }
@@ -11598,7 +11769,7 @@ function sbProgress(k, n) {
   const a = profile.sbAct; if (!a || a.n >= 4) return;
   const st = SB_STAGES[a.n]; if (st.k !== k) return;
   a.c += n; if (a.c >= st.n) { a.n++; a.c = 0; toast("🔓", T(st.d), a.n >= 4 ? T("Quti ochishga tayyor!") : `${a.n}/4 ${T("qulf ochildi")}`); }
-  save();
+  if (rolling()) saveSoon(); else save();
 }
 function sbSVG(n) {
   const ready = n >= 4, latch = j => { const x = 38 + j * 48, open = j < n; return `<g transform="translate(${x},${open ? 92 : 98})"><rect x="-13" y="0" width="26" height="22" rx="4" fill="${open ? "#3fd060" : "#c8283a"}" stroke="#000" stroke-opacity=".5"/><path d="M-7 0 V-8 a7 7 0 0 1 14 0 V0" fill="none" stroke="${open ? "#9affb0" : "#d8d8e0"}" stroke-width="3.4" transform="${open ? "translate(6,-7) rotate(28)" : ""}"/><circle cx="0" cy="11" r="3" fill="#000" fill-opacity=".55"/></g>`; };
@@ -12588,9 +12759,12 @@ return !live ? true : !!(m.room && G.net.room && m.room !== G.net.room);
 function netReplay(G) {   // called when a match of this phone starts: the messages that came before it
 if (!G || !G.net || G.net.spec || !G.net.room) { earlyNet.length = 0; return; }
 G.replayQ = earlyNet.filter(m => m.room === G.net.room); earlyNet.length = 0;
+try { Net.send({t: "place", pv: 2}); } catch (e) {}   // (this phone knows the exact reckoning of the hits: physOf)
 }
+Net.on("place", m => { const G = game; if (m.pv !== 2 || !G || !G.net || G.net.spec || (m.room && G.net.room && m.room !== G.net.room)) return; pvSeen(m); if (!m.re) { try { Net.send({t: "place", pv: 2, re: 1}); } catch (e) {} } });
 Net.on("aim", m => {   // (a watcher: the turn follows the aims only when the other seat keeps aiming - one or two stray aims of a phone that has just come back from the background, still on its old table, used to hand it the turn and carry the cue ball away)
 if (netGate(m)) return;
+pvSeen(m);
 const G = game; if (G && G.net) G.net.lastRx = performance.now();
 if (G && G.net && G.net.spec) { const fs = m.from === 1 ? 1 : 0; G.aimOther = G.cur !== fs ? (G.aimOther | 0) + 1 : 0; if (!G.moving && !G.strike && G.cur !== fs && G.aimOther >= 6) { G.aimOther = 0; G.cur = fs; nextTurn(); } if (G.cur === m.from && !G.moving) { G.angle = +m.a || 0; G.aiPull = clamp(+m.p || 0, 0, 1); G.elev = clamp(+m.e || 0, 0, 1); G.spin = {x: clamp(+m.sx || 0, -1, 1), y: clamp(+m.sy || 0, -1, 1)}; if (G.ballInHand) { const t = {x: clamp(+m.x, R, FW - R), y: clamp(+m.y, R, FH - R)}; if (Math.hypot(t.x - G.balls[0].x, t.y - G.balls[0].y) > 1.5) G.handUntil = performance.now() + 260; G.cueTo = t; } } return; }
 if (!G || !G.net || G.cur !== 1 || G.moving) return;
@@ -12599,6 +12773,7 @@ if (G.ballInHand) { const t = {x: clamp(+m.x, R, FW - R), y: clamp(+m.y, R, FH -
 });
 Net.on("shot", m => {
 if (netGate(m)) return;
+pvSeen(m);
 const G = game; if (G && G.net && G.net.spec) { specShot(G, m); return; }
 if (!G || !G.net || G.over) return;
 G.net.lastRx = performance.now();
@@ -12656,7 +12831,7 @@ else { (G.specQ = G.specQ || []).push(m); if (G.specQ.length > 6) G.specQ.shift(
 }
 G.cur = m.from === 1 ? 1 : 0; G.angle = +m.a || G.angle; if (m.e != null) G.elev = clamp(+m.e || 0, 0, 1);
 if (m.no > 0) G.shotNo = (m.no | 0) - 1;   // (doShoot counts it up again: this shot's dice are the same as on the players' phones, also for a watcher who came in late)
-requestShot(clamp(+m.power || 0.05, 0.03, 1), {x: +m.x, y: +m.y, vx: +m.vx, vy: +m.vy, dir: m.dir, w: m.w, follow: +m.follow || 0, side: +m.side || 0, mass: +m.mass || 0, vz0: +m.vz0 || 0});
+requestShot(clamp(+m.power || 0.05, 0.03, 1), {x: +m.x, y: +m.y, vx: +m.vx, vy: +m.vy, dir: m.dir, w: m.w, follow: +m.follow || 0, side: +m.side || 0, mass: +m.mass || 0, vz0: +m.vz0 || 0, pv: m.pv});
 }
 // the opponent's shot. It is never dropped: if this phone is still busy with the previous shot it waits until the balls stop, and if the two phones disagree
 // about whose turn it is, the shooter wins (he is the one holding the cue) - otherwise the game froze for good ("it never becomes my turn").
@@ -12665,10 +12840,11 @@ const G = game; if (!G || !G.net || G.over) return;
 if (G.moving || G.strike) { G.pendingShot = m; return; }
 if (G.cur !== 1) { G.cur = 1; G.turnStart = performance.now(); }
 G.angle = +m.a || G.angle; if (m.e != null) G.elev = clamp(+m.e || 0, 0, 1);
-requestShot(clamp(+m.power || 0.05, 0.03, 1), {x: +m.x, y: +m.y, vx: +m.vx, vy: +m.vy, dir: m.dir, w: m.w, follow: +m.follow || 0, side: +m.side || 0, mass: +m.mass || 0, vz0: +m.vz0 || 0});
+requestShot(clamp(+m.power || 0.05, 0.03, 1), {x: +m.x, y: +m.y, vx: +m.vx, vy: +m.vy, dir: m.dir, w: m.w, follow: +m.follow || 0, side: +m.side || 0, mass: +m.mass || 0, vz0: +m.vz0 || 0, pv: m.pv});
 }
 Net.on("state", m => {
 if (netGate(m)) return;
+pvSeen(m);
 const G = game; if (!G || !G.net) return;
 G.net.lastRx = performance.now();
 if (turnClash(G, m, "state")) return;
@@ -16403,11 +16579,11 @@ function body(cd, d, o, t, q, sc, Vy, w) {   // the living picture of the cue: s
 }
 const stat = {n: 0, ms: 0, s: 0};
 // ---- the things that fly: small pictures made once ("creature", colour, beat), kept while they are in use
-const SP = new Map(), SR = 34, SB = 104; let made = 0, madeAt = 0, SC = null;
+const SP = new Map(), SR = 34, SB = 104; let made = 0, madeAt = 0, SC = null, tight = false;   // tight: the balls roll, nothing new is made (fx)
 const rainbow = i => `hsl(${i * 47 % 360},95%,64%)`, hslHex = i => { const h = i * 47 % 360 / 60, x = 1 - Math.abs(h % 2 - 1), a = [[1, x, 0], [x, 1, 0], [0, 1, x], [0, x, 1], [x, 0, 1], [1, 0, x]][h | 0]; return "#" + a.map(v => Math.round((.28 + v * .72) * 255).toString(16).padStart(2, "0")).join(""); };
 function spr(ty, c, l, beat, dk) {   // dk: a dark edge (in front of flames)
   const F0 = F[ty], n = F0[0], j = n > 1 ? Math.floor(fra(beat) * n) : 0, base = ty + c + l + (dk ? "_" : ""), k = base + j; let s = SP.get(k); if (s) { SP.delete(k); SP.set(k, s); return s; }
-  const now = performance.now(); if (now - madeAt > 12) { madeAt = now; made = 0; } if (made++ > 3 && hold === null) { for (let i = 0; i < n; i++) if ((s = SP.get(base + i))) return s; return null; }   // (at most 4 new small pictures a tick)
+  const now = performance.now(); if (now - madeAt > 12) { madeAt = now; made = 0; } if ((tight || made++ > 3) && hold === null) { for (let i = 0; i < n; i++) if ((s = SP.get(base + i))) return s; return null; }   // (at most 4 new small pictures a tick)
   if (!SC) { SC = document.createElement("canvas"); SC.width = SC.height = SB; } const t = SC.getContext("2d"); t.setTransform(1, 0, 0, 1, 0, 0); t.clearRect(0, 0, SB, SB); t.setTransform(SR, 0, 0, SR, SB / 2, SB / 2); G2 = t; F0[1](j / n, c, l, mix(c, "#000000", .82));   // the creature alone, then its glow round the whole of it
   s = document.createElement("canvas"); s.width = s.height = SB; const g = s.getContext("2d"); if (dk) { g.shadowColor = "#180400"; g.shadowBlur = 9; g.drawImage(SC, 0, 0); g.drawImage(SC, 0, 0); g.shadowColor = c; g.shadowBlur = 3; g.drawImage(SC, 0, 0); } else { g.shadowColor = c; g.shadowBlur = 11; g.drawImage(SC, 0, 0); g.drawImage(SC, 0, 0); }
   ld = performance.now(); SP.set(k, s); if (SP.size > 420) SP.delete(SP.keys().next().value); return s;
@@ -16500,12 +16676,26 @@ function tick(now) {
   const n = Math.min(l.length, hold === null ? 4 : 99); for (let i = 0; i < n; i++) { const s = l[(turn + i) % l.length]; try { s.paint(); } catch (e) { console.error("cue", e); err = "paint " + e; if ((s.bad = (s.bad | 0) + 1) > 4) LI.delete(s.c); } } turn = (turn + n) % 9240;
 }
 // ---- the hit: the cue's own things burst out at the cue ball and are gone in under a second (small: the balls stay in sight)
-const HI = []; let hc = null;
+const HI = [];
+// Everything a hit shows is made ready while the balls stand (Dec 24, the owner: "the balls freeze when they are hit"): the beats of its creatures, the glow, the spirit and the pictures of its cloud. They used to be made in the very pictures in which the balls run away
+// from the cue - shaders, blurs, new canvases - and the phone stood still for 50-75 ms. prep(cue) makes ONE small thing a call and says true as long as there was something to do; the hit then only copies ready pictures.
+const NC = 24, CS = 224, RDY = new Map();   // NC: the cloud's life of 0.8 s in 24 pictures, 6 x 4 on one sheet; RDY: the 4 cues made ready last
+const flyOf = d => d._h || (d._h = (() => { const fl = (d.f || []).filter(z => z[0] !== "ember" && z[0] !== "arc" && z[0] !== "wave" && z[0] !== "link"), l = []; for (let j = 0; j < (fl.length ? 7 : 0); j++) { const z = fl[j % 3 && fl.length > 1 ? j % 2 : 0], rb = z[4] === "rainbow"; l.push([z[0], rb ? hslHex(j * 1.6 + 1) : z[4] || d.g, rb ? "#ffffff" : z[5] || d.l, (6 + z[3] * .20)]); } return l; })());   // the seven that burst out: [creature, colour, light, size]
+const puff = a => .13 + .72 * (1 - Math.pow(1 - Math.min(1, a * 1.7), 3));   // how big the cloud is at its age (R in the shader BS): between two of its pictures it goes on growing
+function prep(cd) {
+  const d = cd && D[cd.id]; if (!d || off() || st !== 2 || !gl) return false; let r = RDY.get(cd.id);
+  if (!r) { r = {n: 0, c: null, k: 0, l: null}; const l = r.l = [() => { glow(d.g); glow("#ffffff"); ghost(cd, d); }], seen = new Set(); flyOf(d).forEach(([ty, c, li], j) => { const n = F[ty][0], add = i => { const k = ty + c + li + i; if (!seen.has(k)) { seen.add(k); l.push(() => spr(ty, c, li, (i + .5) / n)); } }; if (BEAT[ty]) for (let i = 0; i < n; i++) add(i); else add(n > 1 ? Math.floor(fra(j * .3) * n) : 0); }); RDY.set(cd.id, r); if (RDY.size > 4) RDY.delete(RDY.keys().next().value); }
+  if (r.k < r.l.length) { r.l[r.k++](); ld = performance.now(); return true; }
+  if (d.b && pb && r.n < NC) { if (!r.c) { r.c = document.createElement("canvas"); r.c.width = 6 * CS; r.c.height = 4 * CS; } const g = r.c.getContext("2d"), x = r.n % 6 * CS, y = (r.n / 6 | 0) * CS; cloud(d, (r.n + .5) / NC, .37); g.clearRect(x, y, CS, CS); g.drawImage(glc, 0, glc.height - CS, CS, CS, x, y, CS, CS); r.n++; ld = performance.now(); return true; }
+  return false;
+}
+function warm(g, cd, x, y, i) {   // the whole hit once more, under the picture of the table (render): the GPU has met every picture and every way of drawing before the first real one
+  const d = cd && D[cd.id], r = d && RDY.get(cd.id), a = [.06, .22, .5][i]; if (!r || a === undefined || r.k < r.l.length || (d.b && pb && r.n < NC)) return false; burst(g, {cd, d, to: 0, x, y, dir: 0, pw: .5, n: .3}, a); return true;
+}
 function hit(cd, x, y, dir, pw, to = 0) {   // to: 1 = the "Watch" window's, not the table's; false: not shown (the caller lets the old sparks fly)
-  const d = D[cd.id]; if (!d || off() || st !== 2 || !gl) return false; HI.push({cd, d, to, x, y, dir, pw: clp(pw), at: hold === null ? performance.now() / 1000 : hold, n: rnd(x + y)}); if (HI.length > 3) HI.shift(); return true; }
-function cloud(d, a, sd) {
-  room(224, 224); gl.viewport(0, 0, 224, 224); gl.disable(gl.BLEND); gl.useProgram(pb); gl.uniform1i(ub.N, 1); gl.uniform4f(ub.rg, -1, -1, 2, 2); gl.uniform1f(ub.ag, a); gl.uniform1f(ub.K, d.b); gl.uniform1f(ub.sd, sd); const c = ink(d); gl.uniform3fv(ub.gc, c.g); gl.uniform3fv(ub.lc, c.l); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-  if (!hc) { hc = document.createElement("canvas"); hc.width = hc.height = 224; } const g = hc.getContext("2d"); g.globalCompositeOperation = "copy"; g.drawImage(glc, 0, glc.height - 224, 224, 224, 0, 0, 224, 224); return hc;
+  const d = D[cd.id]; if (!d || off() || st !== 2 || !gl) return false; HI.push({cd, d, to, x, y, dir, pw: clp(pw), at: hold === null ? performance.now() / 1000 : hold, n: rnd(x + y)}); if (HI.length > 3) HI.shift(); if (hold !== null) while (prep(cd)); return true; }
+function cloud(d, a, sd) {   // one picture of the cloud, in the lower left corner of the hidden canvas
+  room(CS, CS); gl.viewport(0, 0, CS, CS); gl.disable(gl.BLEND); gl.useProgram(pb); gl.uniform1i(ub.N, 1); gl.uniform4f(ub.rg, -1, -1, 2, 2); gl.uniform1f(ub.ag, a); gl.uniform1f(ub.K, d.b); gl.uniform1f(ub.sd, sd); const c = ink(d); gl.uniform3fv(ub.gc, c.g); gl.uniform3fv(ub.lc, c.l); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
 function ghost(cd, d) {   // the creature of the picture alone, its edge fading away
   if (d._s) return d._s; const im = cueArtEl(cd); if (!im || !d.s) return null; const [x, y, rx, ry] = d.s, k = im.naturalWidth / LEN, W = 220, H = Math.round(W * ry / rx), c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"); g.drawImage(im, (x - rx) * k, im.naturalHeight / 2 + (y - ry) * k, 2 * rx * k, 2 * ry * k, 0, 0, W, H);
@@ -16513,17 +16703,18 @@ function ghost(cd, d) {   // the creature of the picture alone, its edge fading 
 }
 function fx(g, to = 0) {
   if (!HI.length) return; const T = hold === null ? performance.now() / 1000 : hold; if (st !== 2 || !gl) { HI.length = 0; return; }
-  for (let i = HI.length - 1; i >= 0; i--) {
-    const e = HI[i], d = e.d, a = T - e.at, K = .62 + .5 * e.pw; if (a > 1.05 || a < 0) { HI.splice(i, 1); continue; } if (e.to !== to) continue; g.save(); g.translate(e.x, e.y); const f = 1 - Math.pow(1 - Math.min(1, a / .45), 3);   // (the cloud and its glow lie OVER the cloth: added to a green cloth, a red one turned pale green)
+  for (let i = HI.length - 1; i >= 0; i--) { const e = HI[i], a = T - e.at; if (a > 1.05 || a < 0) { HI.splice(i, 1); continue; } if (e.to === to) { tight = !to; try { burst(g, e, a); } finally { tight = false; } } }
+}
+function burst(g, e, a) {   // one hit at the age a (s): e = {cd, d, x, y, dir, pw, n}
+    const d = e.d, K = .62 + .5 * e.pw, R = RDY.get(e.cd.id); g.save(); g.translate(e.x, e.y); const f = 1 - Math.pow(1 - Math.min(1, a / .45), 3);   // (the cloud and its glow lie OVER the cloth: added to a green cloth, a red one turned pale green)
     blob(g, 0, 0, 62 * K, d.g, Math.max(0, 1 - a / .42) * .8); g.globalCompositeOperation = "lighter"; blob(g, 0, 0, 62 * K, d.g, Math.max(0, 1 - a / .42) * .35); if (a < .16) blob(g, 0, 0, 34 * K, "#ffffff", 1 - a / .16);
     if (a < .42) { g.globalAlpha = (1 - a / .42) * .85; g.strokeStyle = d.l; g.lineWidth = 3.4 * (1 - a / .42) + .6; g.beginPath(); g.arc(0, 0, 10 + 52 * f * K, 0, TAU); g.stroke(); }
-    const ca = a / .8; if (d.b && pb && ca < 1) { const Z = 82 * K; g.globalCompositeOperation = "source-over"; g.globalAlpha = .92; g.drawImage(cloud(d, ca, e.n), -Z, -Z, 2 * Z, 2 * Z); }
-    g.globalCompositeOperation = "source-over"; const fl = (d.f || []).filter(z => z[0] !== "ember" && z[0] !== "arc" && z[0] !== "wave" && z[0] !== "link"), M = fl.length ? 7 : 0;
-    for (let j = 0; j < M; j++) { const z = fl[j % 3 && fl.length > 1 ? j % 2 : 0], p = a / (.72 + .3 * rnd(j + 4)); if (p > 1) continue; const an = e.dir + (j - (M - 1) / 2) * .62 + (rnd(j + e.n * 9) - .5) * .4, v = (62 + 52 * rnd(j + 60)) * K, o = 1 - Math.pow(1 - p, 1.9), up = UP.has(z[0]), c = z[4] === "rainbow" ? hslHex(j * 1.6 + 1) : z[4] || d.g; put(g, z[0], c, z[4] === "rainbow" ? "#ffffff" : z[5] || d.l, a * (BEAT[z[0]] || 0) * 1.6 + j * .3, Math.cos(an) * v * o, Math.sin(an) * v * o - 10 * p, (6 + z[3] * .20) * (.7 + .5 * o), up ? Math.sin(j) * .2 : an, ss(0, .08, p) * ss(1, .6, p) * .95); }
+    const ca = a / .8; if (R && R.n && ca < 1) { const q = Math.min(R.n - 1, ca * NC | 0), s = CS * puff((q + .5) / NC) / puff(ca), o = (CS - Math.min(CS, s)) / 2, w = Math.min(CS, s), Z = 82 * K * Math.max(1, CS / s); g.globalCompositeOperation = "source-over"; g.globalAlpha = .92; if (e.n > .5) g.scale(-1, 1); g.drawImage(R.c, q % 6 * CS + o, (q / 6 | 0) * CS + o, w, w, -Z, -Z, 2 * Z, 2 * Z); if (e.n > .5) g.scale(-1, 1); }   // (mirrored every other time)
+    g.globalCompositeOperation = "source-over"; const M = flyOf(d).length;
+    for (let j = 0; j < M; j++) { const z = d._h[j], p = a / (.72 + .3 * rnd(j + 4)); if (p > 1) continue; const an = e.dir + (j - (M - 1) / 2) * .62 + (rnd(j + e.n * 9) - .5) * .4, v = (62 + 52 * rnd(j + 60)) * K, o = 1 - Math.pow(1 - p, 1.9); put(g, z[0], z[1], z[2], a * (BEAT[z[0]] || 0) * 1.6 + j * .3, Math.cos(an) * v * o, Math.sin(an) * v * o - 10 * p, z[3] * (.7 + .5 * o), UP.has(z[0]) ? Math.sin(j) * .2 : an, ss(0, .08, p) * ss(1, .6, p) * .95); }
     if ((d.f || []).some(z => z[0] === "ember") || !d.b) { g.globalCompositeOperation = "lighter"; for (let j = 0; j < 16; j++) { const p = a / (.4 + .5 * rnd(j + 90)); if (p > 1) continue; const an = rnd(j + e.n) * TAU, v = (40 + 60 * rnd(j + 30)) * K * (1 - Math.pow(1 - p, 2.2)); blob(g, Math.cos(an) * v, Math.sin(an) * v - 16 * p * p, 5.4, d.g, (1 - p) * .9); blob(g, Math.cos(an) * v, Math.sin(an) * v - 16 * p * p, 2.1, "#ffffff", 1 - p); } }
     const s = d.s && ghost(e.cd, d); if (s && a < .95) { const p = a / .95, w = d.s[2] * 2 * (.20 + .24 * ss(0, .6, p)) * (.85 + .3 * e.pw), left = Math.cos(e.dir) < 0, r = Math.cos(e.dir) * (left ? -1 : 1) > .3 ? Math.atan2(Math.sin(e.dir), Math.abs(Math.cos(e.dir))) * (left ? -1 : 1) : 0; g.globalCompositeOperation = "source-over"; g.globalAlpha = ss(0, .10, p) * ss(1, .45, p) * .92; const X = Math.cos(e.dir) * 46 * ss(0, .8, p), Y = Math.sin(e.dir) * 46 * ss(0, .8, p) - 6 * p; g.translate(X, Y); g.rotate(r); if (left) g.scale(-1, 1); g.drawImage(s, -w / 2, -w / 2 * s.height / s.width, w, w * s.height / s.width); g.globalCompositeOperation = "lighter"; g.globalAlpha *= .42 * ss(1, .2, p) + .1; g.drawImage(s, -w / 2, -w / 2 * s.height / s.width, w, w * s.height / s.width); }
     g.restore();
-  }
 }
 // ---- the 13 cues with the owner's card pictures (PCARD_ART): the living cue lies exactly over the cue painted in the card. [its butt, its tip, its axis: shares of the card's picture; how much thicker the card's cue is than CUE_ART4's; the card's height / width]
 const CA = {olov: [.0116, .9766, .6727, 1.549, 133 / 862], ajdar: [.0139, .9754, .6633, 1.497, 130 / 862], galaktika: [.015, .9769, .6668, 1.534, 129 / 862], afsona: [.0139, .9767, .6737, 1.571, 130 / 862], s4: [.0138, .9758, .6746, 1.497, 126 / 862], s9: [.0138, .9757, .6628, 1.492, 125 / 862], s14: [.015, .9767, .6478, 1.596, 123 / 862], s19: [.0172, .9714, .7021, 1.358, 139 / 922], s24: [.0172, .9843, .6768, 1.519, 135 / 922], s29: [.0172, .9832, .6684, 1.412, 136 / 922], s34: [.0171, .9844, .6685, 1.531, 137 / 922], s39: [.0172, .9834, .6816, 1.383, 138 / 922], s44: [.0172, .9834, .6571, 1.516, 142 / 922]};
@@ -16533,7 +16724,7 @@ function card(cd, host) {
 }
 const can = cd => { if (!D[cd.id] || off()) return false; if (!st && performance.now() > again) start(); return st >= 0; };   // is this a living cue on this device? (the first question looks for a real GPU)
 document.addEventListener("visibilitychange", () => { if (!document.hidden && st < 0 && !soft) { st = 0; no = 0; again = performance.now() + 800; } });   // (back in the game: a phone that had no GPU to give is asked again)
-return {D, F, get gpu() { return gpu; }, draw, live, card, hit, fx, stat, HI, can, get lv() { return lv; }, set lv(v) { lv = v; up = v ? performance.now() + wait : 0; }, set wait(ms) { wait = ms; if (lv) up = performance.now() + ms; }, get st() { return st; }, get err() { return err; }, get gl() { return gl; }, set hold(t) { hold = t; }, get hold() { return hold; }, get list() { return LI.size; }, SP, TX, SL};
+return {D, F, get gpu() { return gpu; }, draw, live, card, hit, fx, prep, warm, RDY, stat, HI, can, get lv() { return lv; }, set lv(v) { lv = v; up = v ? performance.now() + wait : 0; }, set wait(ms) { wait = ms; if (lv) up = performance.now() + ms; }, get st() { return st; }, get err() { return err; }, get gl() { return gl; }, set hold(t) { hold = t; }, get hold() { return hold; }, get list() { return LI.size; }, SP, TX, SL};
 })();
 
 // ===== The VIP frames come alive (the owner, Dec 23): fire burns, eyes glow and blink, wings flap, ghosts float =====
@@ -18059,7 +18250,7 @@ const d = MISSIONS[m.i]; if (d.k !== k || m.done) continue;
 m.c = Math.min(d.n, m.c + n); changed = true;
 if (m.c >= d.n) { m.done = true; toast("✅", T(d.d), T("Missiyalar ›")); updatePassDot(); }
 }
-if (changed) save();
+if (changed) { if (rolling()) saveSoon(); else save(); }
 }
 function passPoints(n) {
 const p = passState(), before = Math.floor(p.pts / PASS_STEP);
@@ -18660,7 +18851,7 @@ const TR_SET = [   // the five of a day: easy -> hard
 function trSim(L, ang, pw) {   // does this aim pot the target (and keep the cue ball on the table)? the real physics, spin 0
   const balls = trickBalls(L), cue = balls[0], sp = Math.max(0.6, pw * 56);
   cue.vx = Math.cos(ang) * sp; cue.vy = Math.sin(ang) * sp; cue.z = cue.vz = 0; applyStrike(cue, 0, 0, 0.7, 0);
-  const g = {balls, pockets: POCKETS, demo: true, shot: {firstHit: null, potted: [], rails: 0}, sinking: [], tray: [], flashes: [], sparks: [], type: "ai"};
+  const g = {balls, pockets: POCKETS, demo: true, shot: {firstHit: null, potted: [], rails: 0}, sinking: [], tray: [], sparks: [], type: "ai"};
   for (let f = 0; f < 900; f++) { physicsFrame(g); if (!anyMoving(balls)) break; }
   const s = g.shot, off = s.off || [];
   return s.potted.includes(L.target) && !s.potted.includes(0) && !off.includes(0) && !off.includes(L.target);
@@ -18752,7 +18943,7 @@ function trickBegin(spec, L) {
 }
 function trickReset(G) {
   const L = G.trick.layout;
-  G.balls = trickBalls(L); G.sinking = []; G.tray = []; G.fall = []; G.flashes = []; G.shot = null; G.moving = false; G.over = false; G.reset = false; G.strike = null; G.rec = null;
+  G.balls = trickBalls(L); G.sinking = []; G.tray = []; G.fall = []; G.shot = null; G.moving = false; G.over = false; G.reset = false; G.strike = null; G.rec = null;
   const T0 = G.balls[1]; G.angle = Math.atan2(T0.y - G.balls[0].y, T0.x - G.balls[0].x); G.spin = {x: 0, y: 0}; G.elev = 0;
   nextTurn(true);
 }
@@ -18965,7 +19156,6 @@ function proRepPaint(R, fpos, prog) {
     g.save(); g.translate(FX, FY);
     if (R.trail.length > 1) { g.lineWidth = 3; g.lineJoin = "round"; g.strokeStyle = "rgba(255,255,255,.32)"; g.beginPath(); R.trail.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); }
     const a = F.f[pos], a1 = F.f[nx], O = proRepOrient(F), o0 = O[pos], o1 = O[nx];
-    for (const p of R.pots) { const age = fpos - p.k; if (age < 26) { g.strokeStyle = `rgba(255,230,140,${1 - age / 26})`; g.lineWidth = 4; g.beginPath(); g.arc(p.x, p.y, 20 + age * 1.5, 0, 7); g.stroke(); } }
     const sb = sprBudget; sprBudget = 99;   // (the game's per-frame share of re-turned ball pictures is for the table behind: every ball of the window may turn)
     try {
       for (let i = nb - 1; i >= 0; i--) {   // the game's own textured balls, turned as they were (the cue ball is index 0: painted last, on top)
@@ -19318,24 +19508,25 @@ function tnIn(m) {   // a message of the match: queued (shots and tables are pla
   const G = game;
   if (!G || !G.tnet || G.tnet.room !== m.room) { if (m.room && TN.early.length < 60) TN.early.push(m); return false; }
   if (G.over) return false;
-  G.tnet.lastRx = performance.now(); G.tnet.q.push(m); if (G.tnet.q.length > 40) G.tnet.q.shift(); return true;
+  tnPv(G, m); G.tnet.lastRx = performance.now(); G.tnet.q.push(m); if (G.tnet.q.length > 40) G.tnet.q.shift(); return true;
 }
+function tnPv(G, m) { if (m.pv === 2 && m.from >= 0) (G.tnet.pv = G.tnet.pv || [])[m.from | 0] = true; }   // this seat's phone knows the exact reckoning of the hits (physOf)
 function tnSendShot(G, power, by) {
   const c = G.balls[0];
-  Net.send({t: "tshot", by, no: G.shotNo | 0, power, x: c.x, y: c.y, vx: c.vx, vy: c.vy, dir: c.dir, w: [c.wx, c.wy, c.wz], vz0: c.vz0 || 0, a: G.angle, e: +(G.elev || 0).toFixed(2)});
+  Net.send({t: "tshot", by, no: G.shotNo | 0, power, x: c.x, y: c.y, vx: c.vx, vy: c.vy, dir: c.dir, w: [c.wx, c.wy, c.wz], vz0: c.vz0 || 0, a: G.angle, e: +(G.elev || 0).toFixed(2), pv: G.pv});
 }
 function tnSendState(G) {
   const gs = [tnGs(G, 0), tnGs(G, 1)], groups = [], mi = [];
   for (const ls of [0, 1]) { groups[gs[ls]] = G.groups[ls]; mi[gs[ls]] = G.mi[ls] & 1; }
   G.tstNo = G.shotNo | 0; G.tstBy = G.tby | 0;
-  Net.send({t: "tstate", no: G.shotNo | 0, by: G.tby | 0, turn: gs[G.cur], mi, groups, balls: G.balls.map(b => [b.x, b.y, b.out ? 1 : 0]), bih: G.ballInHand, brk: G.isBreak, over: G.over ? 1 : 0, win: G.over ? gs[G.winnerSide | 0] : undefined});
+  Net.send({t: "tstate", no: G.shotNo | 0, by: G.tby | 0, turn: gs[G.cur], mi, groups, balls: G.balls.map(b => [b.x, b.y, b.out ? 1 : 0]), bih: G.ballInHand, brk: G.isBreak, over: G.over ? 1 : 0, win: G.over ? gs[G.winnerSide | 0] : undefined, pv: 2});
 }
 function tnPlayShot(G, m) {   // somebody's shot (a human far away, or a bot of the driver's phone), reproduced from his own numbers
   const by = clamp(m.by | 0, 0, 3), ls = tnLs(G, by >> 1);
   G.cur = ls; G.mi[ls] = by & 1; G.lastSide = ls; G.tby = by; tnSync(G); tnStopAI(G);   // (the one holding the cue is right, whatever this phone thought)
   G.turnStart = performance.now(); G.angle = +m.a || G.angle; if (m.e != null) G.elev = clamp(+m.e || 0, 0, 1);
   G.shotNo = (m.no | 0) - 1;   // (doShoot counts it up again: this shot's dice are the same on every phone)
-  requestShot(clamp(+m.power || 0.05, 0.03, 1), {x: +m.x, y: +m.y, vx: +m.vx, vy: +m.vy, dir: m.dir, w: m.w, vz0: +m.vz0 || 0});
+  requestShot(clamp(+m.power || 0.05, 0.03, 1), {x: +m.x, y: +m.y, vx: +m.vx, vy: +m.vy, dir: m.dir, w: m.w, vz0: +m.vz0 || 0, pv: m.pv});
 }
 function tnEnd(G, winner) { Net.send({t: "tend", room: G.tnet.room, winner: tnGs(G, winner) === 1 ? 1 : 0}); }   // (my phone's own end of the match: the server takes the first report, the others follow)
 function tnApplyState(G, m) {   // the table after a shot as its shooter has it
@@ -19373,7 +19564,7 @@ function tnTick(G) {   // every frame, after update(): the queue, a table somebo
   if (N.owe) { N.owe = false; tnSendState(G); }
   if (canControl() && performance.now() - N.aimAt > 90) {
     const c = G.balls[0], el = +(G.elev || 0).toFixed(2), sx = +((G.spin || {}).x || 0).toFixed(2), sy = +((G.spin || {}).y || 0).toFixed(2), key = `${G.angle.toFixed(3)}|${c.x | 0}|${c.y | 0}|${input.power.toFixed(2)}|${el}|${sx}|${sy}`;
-    if (key !== N.aimKey) { N.aimKey = key; N.aimAt = performance.now(); Net.send({t: "taim", a: G.angle, x: c.x, y: c.y, p: input.power, e: el, sx, sy}); }
+    if (key !== N.aimKey) { N.aimKey = key; N.aimAt = performance.now(); Net.send({t: "taim", a: G.angle, x: c.x, y: c.y, p: input.power, e: el, sx, sy, pv: 2}); }
   }
 }
 function tnRoster(G, m) {   // the room's news in a running match: who is away, who is gone (a bot plays the seat), who drives the bots
@@ -19408,6 +19599,7 @@ Net.on("tend", m => {
   G.tnet.q.push({t: "tend", winner: m.winner === 1 ? 1 : 0, room: G.tnet.room});   // (the match is over on the other phones: this one follows when its balls have stopped)
 });
 Net.on("taim", m => {
+  if (game && game.tnet && m.room === game.tnet.room) tnPv(game, m);
   const G = game; if (!G || !G.tnet || G.over || G.moving || G.strike || m.room !== G.tnet.room || !curP().remote || (m.from | 0) !== tnShooter(G)) return;
   G.tnet.lastRx = performance.now();
   G.angle = +m.a || 0; G.aiPull = clamp(+m.p || 0, 0, 1); G.elev = clamp(+m.e || 0, 0, 1); G.spin = {x: clamp(+m.sx || 0, -1, 1), y: clamp(+m.sy || 0, -1, 1)};

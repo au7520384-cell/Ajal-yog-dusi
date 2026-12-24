@@ -50,7 +50,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
   await p.evaluate(() => { document.getElementById("modal").classList.remove("on"); proReplay({ frames: __recs[0], rec: { name: "Azizjon" }, why: "test" }, { onClose: () => {} }); });
   await sleep(600);
   const r2 = await p.evaluate(async () => {
-    const R = PRO.rep, F = R.F, vers0 = R.bo.map(b => b._sp ? b._sp.ver : 0);
+    const R = PRO.rep, F = R.F, sig = b => { const e = b._sp; return e ? [e.p0, e.p1, e.p2, e.q0, e.q1, e.q2].join() : ""; }, vers0 = R.bo.map(sig);   // (the orientation each picture was painted for)
     // the orientation painted matches the recording (at the frame being shown)
     const N = F.f.length; let worst = 0;
     const orig = proRepPaint; let seen = null; proRepPaint = function (R_, fp) { const r = orig.apply(this, arguments); seen = {fp, p: R_.bo.map(b => b.p.slice())}; return r; };
@@ -58,7 +58,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     const k = Math.floor(seen.fp), t = seen.fp - k, k1 = Math.min(N - 1, k + 1), O = F.o;
     for (let i = 0; i < F.nums.length; i++) { if (F.f[k][2 * i] < -9000) continue; const e = [0, 1, 2].map(m => O[k][6 * i + m] + (O[k1][6 * i + m] - O[k][6 * i + m]) * t), l = Math.hypot(...e); worst = Math.max(worst, Math.hypot(e[0] / l - seen.p[i][0], e[1] / l - seen.p[i][1], e[2] / l - seen.p[i][2])); }
     await new Promise(r => setTimeout(r, 500));
-    const vers1 = R.bo.map(b => b._sp ? b._sp.ver : 0), turned = vers1.filter((v, i) => v > vers0[i]).length;
+    const turned = R.bo.map(sig).filter((v, i) => v && v !== vers0[i]).length;
     return {worst, turned, textured: R.bo.filter(b => b.n > 0 && b._sp).length, fixedIcon: R.bo.every(b => b.p[2] === 1)};
   });
   ok(r2.worst < 0.02, "the window's balls have the recorded orientation of the frame shown", r2);
