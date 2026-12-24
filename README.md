@@ -1927,3 +1927,24 @@ The owner asked for four things: the balls must not freeze when they are hit and
 - **Compared with 1.7.8 (44):** the same 2852 files, none added or gone. Different: the game's page ("Dec 24 (5)"), the version in the manifest, the signature's files, `classes2.dex` with its profile (same size). `jar verified`, the same upload key.
 - **Tests:** on the page taken out of this very bundle `test_smooth_balls` 21/0 and `test_pool_physics` 26/0; on the commit `test_android_icons` 144/0, `test_notify_icons` 49/0, `test_notify` 39/0, `test_games_app` 21/0, `test_login_app` 28/0, `test_age_app` 21/0, `test_age_plugin.sh` 16, `server/test_play.js` 72/0, `test_android_hd` 10/0, `test_account_delete` 11/0, `test_ads_app` 78/0 (alone).
 - This bundle lay on GitHub's storage host `...sa2` (allowed by the owner).
+
+## Dec 24 (7): the online windows flickered and the Mafia screen lost its cards on the phone (the owner: "Shashka shaxmat mafiya hokkey ludo oyinlarida onlayn oynashda ... biroz uchab tursa ekran pirpirayapti mafiya oyinida 2 rasmda korganingdeng shu ahvol" = "in checkers, chess, mafia, hockey, Ludo, when playing online, the screen flickers after a while; in Mafia it is as in picture 2")
+- **The pictures (1.7.9, the owner's phone, 2799 x 1260):** 1: the hockey room window, 35 s into the search; 2: Mafia by day with only the background, no cards, clock or log, one avatar cut straight across. A straight cut and missing parts are what a page looks like when some of its tiles are not painted in time.
+- **Measured** at the phone's size (933 x 420 CSS px, 3 pixels per CSS pixel: one full-screen layer = 13.5 MB), with the browser's own list of layers and its paint tasks:
+
+| | before | now |
+|---|---|---|
+| hockey room window (checkers, chess, Mafia the same) | 157 MB; behind it the rays, 18 sparks and 9 dots of the menu moved | 105 MB, nothing moves behind it |
+| Ludo room window | 181 MB | 127 MB |
+| Mafia, night / day / vote | 231 / 398 / 317 MB, the whole menu alive under it | 102 / 246 / 129 MB, the menu hidden |
+| a second of the search clock | the **whole menu** and the whole window painted again | the clock and one tile of the window |
+
+- **Why the clock painted the menu:** `textContent = "0:35"` puts a new text node in; the `body:has(...)` rules make the browser work out the style of the whole page then, and the menu behind the window was painted again, every second. `clkPut()` writes into the text node that is already there: nothing behind is touched.
+- **What was done:**
+  - `html.brw` (new) while a room's window is open (`#brRoom`, `#tnRoom`): the menu stays in sight behind it as a still picture, the ray layer (1866 x 840) is gone. `html.bgm` (the menu is hidden) used to be on only for checkers and the flat chess; now also for the 3D chess, Mafia, hockey and Ludo (`BGM_SCR`, `BRW_SCR`, `bgmWatch()` in each screen's ensure function). When the window is closed everything moves again.
+  - The clocks of both room windows have a small layer of their own and a fixed width: the line "Looking for an opponent... 0:35" used to move 1 - 3 px every second, because the digits of the font are not equally wide.
+  - Mafia: the scene that is not on show is hidden after the crossfade (and the mist and lights under a verdict's picture); the time bar moves by `transform` and the glow of the avatars and of the role by `opacity` (they were `width` and `box-shadow`: the whole layer painted in every frame); the shade is a background, not a layer; a vote writes only what changed (all the avatars used to be made again at each move of a bot).
+- **The look is the same** (old and new screenshots compared: room window, night, vote).
+- **Not checked:** a real phone. The browser here has no graphics chip, so the flicker itself cannot be seen here; what was measured is its load. How much picture memory Android's WebView allows was not verified either.
+- **Test:** `node tools/test_quiet_windows.js` (58 checks, about 1 minute): on the page before this change about 40 of its checks fail. Run again after the change, all clean: `test_mafia_ui` 34, `test_mafia_art` 40, `test_board_online` 33, `test_board_live` 59, `test_arcade_online` 48, `test_ludo_ui` 69, `test_ludo_keys` 22, `test_shashka_ui` 50, `test_shashka_bg` 27, `test_magic_ui` 44, `test_wizard_chess` 62, `test_hockey` 30, `test_stake_ui` 36, `test_team_online` 37, `test_team_search_ui` 39, `test_world_board` 31, `test_world_team` 35, `test_room_search` 17, `test_code_join` 24, `test_lobby_room` 37, `test_gboard_ui` 55, `test_modal_look` 76, `test_mini_fit` 31, `test_live_cues` 65, `test_spectate_sync` 11, `test_y8_build` 32, `test_portal_html` 58; the Playgama package builds. `test_html_lang` 22/1: the one is `server/page.sha1`, held back on purpose until January 1 ("Dec 24 (5)").
+

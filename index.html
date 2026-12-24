@@ -115,11 +115,16 @@ padding:66px 14px 14px;overflow:auto;touch-action:pan-x pan-y}
 .screen.on{display:flex}
 .tapfx{position:fixed;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;pointer-events:none;z-index:9999;border:2px solid #ffe27a;box-shadow:0 0 12px #ffd76a,inset 0 0 10px #fff6;background:radial-gradient(circle,#fff8,#ffd76a33 55%,transparent 70%);animation:tapfx .5s ease-out forwards}
 @keyframes tapfx{0%{transform:scale(.4);opacity:1}100%{transform:scale(4.2);opacity:0;border-width:.5px}}
-/* html.bgm = a board game's own screen (shashka / Magic Chess) lies over the whole page: the menu under it is hidden and its animations are paused, so the phone draws nothing that nobody sees
+/* html.bgm = a game's own full screen (shashka, Magic Chess, the 3D chess, Mafia, the air hockey, Ludo: BGM_SCR) lies over the whole page: the menu under it is hidden and its animations are paused, so the phone draws nothing that nobody sees
    (Nov 28, the owner's phone blinked and showed the menu on a tap: behind the board the cue canvas drew ~1200 times a second, 28 animations ran and every tap added a ring that was drawn under the board) */
 html.bgm #shade{display:none}
+html.bgm #c{visibility:hidden}
 html.bgm #nav,html.bgm .screen:not(#modal){visibility:hidden}
 html.bgm #nav *,html.bgm .screen:not(#modal) *{animation-play-state:paused!important}
+/* html.brw = an online room's window (#brRoom / #tnRoom) is open over the menu: the menu stays in sight, dimmed, but as a still picture. Its rays (a layer of 4 screens), its sparks and dots drew behind the window for as long
+   as it was open (Dec 24 (7): the owner's phone flickered when the window stood open) */
+html.brw #shade::before,html.brw #shade .spark,html.brw .dot{animation:none}
+html.brw #nav *,html.brw .screen:not(#modal) *{animation-play-state:paused!important}
 .screen.on{animation:none}   /* the owner: a tap opens the menu AT ONCE. The 0.24 s fade from transparent made every menu start empty, and its end (the big layer is painted again) showed 1-2 dark frames on his phone */
 @keyframes scrIn{from{opacity:0}to{opacity:1}}
 button:active:not(:disabled){filter:brightness(1.15)}
@@ -13580,7 +13585,7 @@ toMenu(G.type === "lucky" ? "mini" : G.type === "trick" || G.pro ? "proScr" : G.
 ]});
 };
 function toggleMute() { profile.muted = !profile.muted; save(); Snd.setMuted(profile.muted); updateNav(); }
-function bgmOn() { return document.documentElement.classList.contains("bgm"); }   // a board game's screen (shashka / Magic Chess) is on: see html.bgm in the CSS
+function bgmOn() { const c = document.documentElement.classList; return c.contains("bgm") || c.contains("brw"); }   // a game's full screen or a room's window lies over the menu: see html.bgm / html.brw in the CSS
 document.addEventListener("pointerdown", e => {   // press feedback: a golden ring blooms where the finger lands
 if (!e.target.closest || !e.target.closest("button,.rw.now,.pchip2,.mchip,.card,.mgc,[data-go]") || mode !== "menu") return;
 if (bgmOn() || e.target.closest("#modal,#toasts")) return;   // (the ring is z-index 9999: under a board game's screen and under a pop-up it is never seen, and every tap made the phone build a layer for it)
@@ -19681,7 +19686,7 @@ async function tnShare() {
 function tnEnsure() {
   let ov = $("tnRoom"); if (ov) return ov;
   ov = document.createElement("div"); ov.id = "tnRoom"; ov.innerHTML = `<div class="tn-box"><div class="tn-head"><b></b><button class="tn-x" data-a="close">✕</button></div><div class="tn-body"></div></div>`;
-  document.body.appendChild(ov);
+  document.body.appendChild(ov); bgmWatch(ov);
   ov.addEventListener("click", e => {
     const b = e.target.closest("[data-a]"); if (!b) return; Snd.click(); const a = b.dataset.a;
     if (a === "close") { if (TN.R) tnLeave(); else tnClose(); }
@@ -19718,7 +19723,8 @@ function tnSearch() {   // Start with free seats: other players are looked for (
 const tnMmss = t => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
 const tnClock = () => tnMmss(TN.sAt ? Math.max(0, Math.floor((Date.now() - TN.sAt) / 1000)) : 0);   // how long the room searches
 const tnGoClock = () => { const R = TN.R, g = R && R.gather ? R.gather : 30000; return tnMmss(TN.sAt ? Math.max(0, Math.ceil((TN.sAt + g - Date.now()) / 1000)) : 0); };   // 2 - 3 people: when the match starts with the bots
-setInterval(() => { if (!TN.sAt) return; for (const e of document.querySelectorAll("#tnRoom .tn-st")) e.textContent = tnClock(); for (const e of document.querySelectorAll("#tnRoom .tn-go")) e.textContent = tnGoClock(); }, 1000);
+const clkPut = (e, t) => { const n = e.firstChild; if (n && n.nodeType === 3 && !n.nextSibling) { if (n.data !== t) n.data = t; } else e.textContent = t; };   // a clock writes into the text it already has: a new text node (textContent) made the browser work out the style of the whole page again (the body:has rules) and paint the menu behind the window every second
+setInterval(() => { if (!TN.sAt) return; for (const e of document.querySelectorAll("#tnRoom .tn-st")) clkPut(e, tnClock()); for (const e of document.querySelectorAll("#tnRoom .tn-go")) clkPut(e, tnGoClock()); }, 1000);
 function tnInvite(code, tries = 0) {   // an invite link was opened: the room window, once the player is signed in and in the menu with no window in the way
   code = tnNorm(code); if (code.length < 4) return;
   if (!Net.acct || mode !== "menu" || $("modal").classList.contains("on")) { if (tries < 40) setTimeout(() => tnInvite(code, tries + 1), 1000); return; }
@@ -19786,14 +19792,14 @@ function tnRender() {
 :is(#tnRoom,#brRoom) .tn-seat.away{opacity:.55}
 :is(#tnRoom,#brRoom) .tn-seat.free{border-style:dashed;border-color:#fff5;background:#0a1230;cursor:pointer}
 :is(#tnRoom,#brRoom) .tn-plus{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#fff2;font-size:26px;flex:none}
-#brRoom .tn-seat.br-seek{border-color:#ffd45a;background:#2a2410}#brRoom .br-spin{font-size:22px;animation:brSeek 1.6s ease-in-out infinite}#brRoom .br-st{font-variant-numeric:tabular-nums}#brRoom .br-row{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
+#brRoom .tn-seat.br-seek{border-color:#ffd45a;background:#2a2410}#brRoom .br-spin{font-size:22px;animation:brSeek 1.6s ease-in-out infinite}#brRoom .br-st{font-variant-numeric:tabular-nums;will-change:transform}#brRoom b.br-st{display:inline-block;min-width:2.4em;text-align:start}#brRoom .br-row{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
 @keyframes brSeek{0%,100%{transform:translateX(-5px) rotate(-12deg)}50%{transform:translateX(5px) rotate(12deg)}}
 :is(#tnRoom,#brRoom) .tn-nm{min-width:0;display:flex;flex-direction:column}
 :is(#tnRoom,#brRoom) .tn-nm b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 :is(#tnRoom,#brRoom) .tn-nm small{color:#9fb3e8;font-size:12px}
 :is(#tnRoom,#brRoom) .tn-foot{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:8px}
 html.mh460 :is(#tnRoom,#brRoom) .tn-box{padding:6px 10px 8px}html.mh460 :is(#tnRoom,#brRoom) .tn-seat{min-height:46px;margin-top:3px;padding:3px 6px}html.mh460 :is(#tnRoom,#brRoom) .tn-codev{font-size:26px}html.mh460 :is(#tnRoom,#brRoom) .tn-hint{margin:2px 0 4px}html.mh460 :is(#tnRoom,#brRoom) .tn-or{margin:3px 0}
-#tnRoom .tn-seat.tn-seek{border-color:#ffd45a;background:#2a2410}#tnRoom .tn-spin{font-size:22px;animation:brSeek 1.6s ease-in-out infinite}#tnRoom .tn-st,#tnRoom .tn-go{font-variant-numeric:tabular-nums}
+#tnRoom .tn-seat.tn-seek{border-color:#ffd45a;background:#2a2410}#tnRoom .tn-spin{font-size:22px;animation:brSeek 1.6s ease-in-out infinite}#tnRoom .tn-st,#tnRoom .tn-go{font-variant-numeric:tabular-nums;will-change:transform}#tnRoom b:is(.tn-st,.tn-go){display:inline-block;min-width:2.4em;text-align:start}
 #tnRoom .tn-row{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
 #tnRoom .tn-hrow{display:flex;align-items:center;justify-content:center;gap:12px;margin:6px 0 2px}#tnRoom .tn-hrow .tn-hint{margin:0;flex:0 1 auto}#tnRoom .tn-vc{display:flex;gap:8px;flex:none}
 #tnRoom .sh-b{width:46px;height:46px;border-radius:50%;border:2px solid #fff3;background:linear-gradient(#2a3d7a,#101c46);color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 3px 0 #0008;cursor:pointer}
@@ -19959,8 +19965,9 @@ const shCell = i => { const r = i >> 3, c = i & 7; return SHU.flip ? [7 - r, 7 -
 const shMy = () => SHU.mode === "local" ? SHU.G.side : SHU.my;
 const shTurnMine = () => { const G = SHU.G; return !!G && !G.over && !SHU.busy && !(SHU.net && SHU.net.spec) && (SHU.mode === "local" || (G.side === SHU.my && !(SHU.mode === "online" && SHU.net && SHU.net.wait))); };
 const SH_CROWN = '<svg viewBox="0 0 24 24"><path d="M3 18.5l1.6-10 4.6 4.2L12 5.5l2.8 7.2 4.6-4.2 1.6 10z" fill="#ffe27a" stroke="#8a5a10" stroke-width="1.2" stroke-linejoin="round"/><rect x="3" y="18.5" width="18" height="2.4" rx="1" fill="#ffcf3d" stroke="#8a5a10" stroke-width="1"/></svg>';
-function bgmWatch(ov) {   // html.bgm (see the page's CSS) follows the screen of a board game: on while #shScr or #mcScr is on, whoever turns it on or off (the menu under it is hidden and still, the demo / cue canvases rest)
-  const sync = () => document.documentElement.classList.toggle("bgm", !!document.querySelector("#shScr.on, #mcScr.on"));
+const BGM_SCR = "#shScr.on,#mcScr.on,#wzScr.on,#mfScr.on,#hkScr.on,#ldScr.on", BRW_SCR = "#brRoom.on,#tnRoom.on";
+function bgmWatch(ov) {   // html.bgm and html.brw (see the page's CSS) follow the full screens of the games and the windows of the online rooms, whoever turns them on or off: the menu under them is hidden (bgm) or a still picture (brw), the demo / cue canvases rest
+  const sync = () => { const c = document.documentElement.classList; c.toggle("bgm", !!document.querySelector(BGM_SCR)); c.toggle("brw", !!document.querySelector(BRW_SCR)); };
   new MutationObserver(sync).observe(ov, {attributes: true, attributeFilter: ["class"]}); sync();
 }
 function shEnsure() {
@@ -20292,7 +20299,7 @@ function brInviteBox(code0, game0) {   // (code0 / game0: another room's - the 2
   });
 }
 const brClock = () => { const t = BR.sAt ? Math.max(0, Math.floor((Date.now() - BR.sAt) / 1000)) : 0; return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
-setInterval(() => { if (!BR.sAt) return; for (const e of document.querySelectorAll("#brRoom .br-st")) e.textContent = brClock(); }, 1000);   // (the searching clock of the room window)
+setInterval(() => { if (!BR.sAt) return; for (const e of document.querySelectorAll("#brRoom .br-st")) clkPut(e, brClock()); }, 1000);   // (the searching clock of the room window)
 
 // ---- the match over the wire (for every board game: BGS[game] says how)
 const brGame = () => Object.values(BGS).find(g => g.U.on && g.U.mode === "online" && g.U.net) || null;   // the board game that is on screen in an online match
@@ -20611,7 +20618,7 @@ function bgSpecFinish(U, over, WHY, close) {   // the end of a match I watch (sh
 function brEnsure() {
   let ov = $("brRoom"); if (ov) return ov;
   ov = document.createElement("div"); ov.id = "brRoom"; ov.innerHTML = `<div class="tn-box"><div class="tn-head"><b></b><button class="tn-x" data-a="close">✕</button></div><div class="tn-body"></div></div>`;
-  document.body.appendChild(ov);
+  document.body.appendChild(ov); bgmWatch(ov);
   ov.addEventListener("click", e => {
     const b = e.target.closest("[data-a]"); if (!b) return; try { Snd.click(); } catch (x) {} const a = b.dataset.a;
     if (a === "close") { if (BR.R) shLeaveOnline(); brClose(); }
@@ -21434,7 +21441,7 @@ function wzEnsure() {
   let ov = $("wzScr"); if (ov) return ov;
   ov = document.createElement("div"); ov.id = "wzScr";
   ov.innerHTML = `<iframe id="wzFrame" title='Wizard Chess' allow="autoplay; fullscreen"></iframe><div class="wz-btns"><button class="sh-b" data-a="mic" title="" style="display:none"></button><button class="sh-b" data-a="spk" title="" style="display:none"></button><button class="sh-b" data-a="draw" title="" style="display:none">🤝</button><button class="sh-b" data-a="resign" title="" style="display:none">🏳</button><button class="sh-b red" data-a="exit" title="">✕</button></div>`;
-  document.body.appendChild(ov);
+  document.body.appendChild(ov); bgmWatch(ov);
   ov.addEventListener("click", e => {
     const b = e.target.closest("[data-a]"); if (!b) return; try { Snd.click(); } catch (x) {}
     const a = b.dataset.a;
@@ -21569,12 +21576,12 @@ const mfNow = () => Date.now() + MFX.off;
 function mfEnsure() {
   let ov = $("mfScr"); if (ov) return ov;
   ov = document.createElement("div"); ov.id = "mfScr";
-  ov.innerHTML = `<div class="mf-bg n">${mfbScene("night")}</div><div class="mf-bg d" id="mfBgD">${mfbScene("day")}</div><div class="mf-shade"></div>
+  ov.innerHTML = `<div class="mf-bg n">${mfbScene("night")}</div><div class="mf-bg d" id="mfBgD">${mfbScene("day")}</div>
     <div class="mf-wrap"><div class="mf-left"><div class="mf-seats" id="mfSeats"></div><div class="mf-core"><b class="mf-msg" id="mfMsg"></b></div></div>
     <div class="mf-right"><div class="mf-ph"><span class="mf-ic" id="mfIc"></span><b id="mfTt"></b><i class="mf-bar"><u id="mfBar"></u></i></div>
       <div class="mf-role" id="mfRole"></div><div class="mf-log" id="mfLog"></div>
       <div class="mf-btns"><button class="sh-b" data-a="mic" title="" style="display:none"></button><button class="sh-b" data-a="spk" title="" style="display:none"></button><button class="btn green mf-go" data-a="go" style="display:none"></button><button class="sh-b red" data-a="exit" title="">✕</button></div></div></div><div class="mf-ov" id="mfOv"></div>`;
-  document.body.appendChild(ov);
+  document.body.appendChild(ov); bgmWatch(ov);
   try { for (const k of ["night", "day", "shot"]) { const im = new Image(); im.src = MFA_BG[k]; if (im.decode) im.decode().catch(() => {}); } Snd.mfWarm(); } catch (e) {}   // (so the first shot / night does not stall on decoding)
   ov.addEventListener("click", e => {
     const t = e.target.closest(".mf-p"); if (t) { try { Snd.click(); } catch (x) {} return mfPick(+t.dataset.i); }
@@ -21623,7 +21630,7 @@ function mfSfx(v) {   // the sounds of the game (the owner, Nov 25: shashka has 
     else if (ph === "over") { const mine = v.you >= 0 && ((v.winner === "mafia") === (v.role === "mafia")), r = MFX.room; later(() => { if (mine) { Snd.win(); ldFwStart(() => MFX.on && MFX.room === r); } else if (MFX.spec) Snd.bell(); else Snd.lose(); }, 300); }   // (a watcher: the bell of the end)   // (my side won: the fireworks show, Dec 11 (6))
   } catch (e) {}
 }
-function mfTick() { const v = MFX.v, bar = $("mfBar"); if (!v || !bar) return; const left = Math.max(0, v.until - mfNow()); bar.style.width = (v.phase === "over" ? 0 : Math.min(100, left / MFX.total * 100)) + "%"; const t = $("mfTt"); if (t && v.phase !== "over") { t.dataset.s = Math.ceil(left / 1000); const sec = Math.ceil(left / 1000); t.dataset.low = sec <= 5 ? "1" : "0"; if (sec <= 5 && sec > 0 && (v.phase === "day" || v.phase === "vote") && MFX.tk !== MFX.key + sec) { MFX.tk = MFX.key + sec; try { Snd.wheelTick(); } catch (e) {} } } }
+function mfTick() { const v = MFX.v, bar = $("mfBar"); if (!v || !bar) return; const left = Math.max(0, v.until - mfNow()); bar.style.transform = `scaleX(${(v.phase === "over" ? 0 : Math.min(1, left / MFX.total)).toFixed(4)})`; const t = $("mfTt"); if (t && v.phase !== "over") { const sec = Math.ceil(left / 1000), low = sec <= 5 ? "1" : "0"; if (t.dataset.s !== String(sec)) t.dataset.s = sec; if (t.dataset.low !== low) t.dataset.low = low; if (sec <= 5 && sec > 0 && (v.phase === "day" || v.phase === "vote") && MFX.tk !== MFX.key + sec) { MFX.tk = MFX.key + sec; try { Snd.wheelTick(); } catch (e) {} } } }
 function mfTarget(i) {   // may I name seat i now?
   const v = MFX.v; if (!v || v.you < 0 || !v.alive[v.you] || !v.alive[i] || i === v.you || v.phase === "over") return false;
   if (v.phase === "vote") return true;
@@ -21646,26 +21653,28 @@ function mfGo() {   // day: ready to vote; vote: abstain; over: another match
   if (v.phase === "day") { Net.send({t: "mact", k: "ready"}); v.ready = true; } else if (v.phase === "vote") { Net.send({t: "mact", k: "vote", to: -1}); v.pick = -1; }
   mfRender();
 }
+const mfPut = (e, h) => { if (e._h !== h) { e._h = h; e.innerHTML = h; } }, mfCls = (e, c) => { if (e.className !== c) e.className = c; };   // only what differs is written: a vote comes with every move of a bot, and all the avatars used to be made again each time
 function mfRender() {
   const ov = $("mfScr"), v = MFX.v; if (!ov || !MFX.on) return;
-  if (!v) { $("mfSeats").innerHTML = ""; $("mfMsg").textContent = T("Rollar tarqatilmoqda"); ov.className = "on reveal"; return; }
+  if (!v) { $("mfSeats").innerHTML = ""; mfPut($("mfMsg"), esc(T("Rollar tarqatilmoqda"))); mfCls(ov, "on reveal"); return; }
   const me = v.you, ph = v.phase, meAlive = me >= 0 && v.alive[me], found = new Map((v.found || []).map(f => [f.seat, f.mafia])), cnt = {};
   for (const to of Object.values(v.votes || {})) if (to >= 0) cnt[to] = (cnt[to] || 0) + 1;
-  ov.className = "on " + ph;
-  $("mfIc").innerHTML = MF_IC[ph === "reveal" ? "night" : ph === "vote" ? "day" : ph] || MF_PH[ph][0]; $("mfTt").textContent = T(MF_PH[ph][1]) + (ph === "night" || ph === "day" ? " " + v.day : "");
-  let h = ""; const n = v.n;
+  mfCls(ov, "on " + ph + (ph === "over" && v.winner === "mafia" ? " mw" : ""));
+  mfPut($("mfIc"), MF_IC[ph === "reveal" ? "night" : ph === "vote" ? "day" : ph] || MF_PH[ph][0]); mfPut($("mfTt"), esc(T(MF_PH[ph][1]) + (ph === "night" || ph === "day" ? " " + v.day : "")));
+  const n = v.n, box = $("mfSeats"); if (box.children.length !== n) box.innerHTML = '<div class="mf-p"><div class="mf-av"></div><b></b><small></small></div>'.repeat(n);
   for (let i = 0; i < n; i++) {
     const s = MFX.seats[i] || {}, dead = !v.alive[i], role = v.dead[i] || (v.roles ? v.roles[i] : i === me ? v.role : (v.mates || []).includes(i) ? "mafia" : ""), tg = mfTarget(i);
     const pick = ph === "night" ? (v.pick === i) : (ph === "vote" && v.pick === i), partner = ph === "night" && v.partner && Object.values(v.partner).includes(i);
     const badge = (found.has(i) ? (found.get(i) ? "🔪" : "✅") : "") + (partner ? "🎯" : "") + (cnt[i] ? ` 🗳️${cnt[i]}` : "") + (v.bot && v.bot[i] && !dead ? " 🤖" : "");
     const ang = Math.PI / 2 + (i - Math.max(me, 0)) * 2 * Math.PI / n, px = 50 + 40 * Math.cos(ang), py = 46 + 34 * Math.sin(ang);
-    h += `<div class="mf-p${dead ? " dead" : ""}${i === me ? " me" : ""}${pick ? " pick" : ""}${tg ? " tg" : ""}${role ? " r-" + role : ""}" data-i="${i}" style="left:${px.toFixed(1)}%;top:${py.toFixed(1)}%"><div class="mf-av">${avHTML(s.avatar | 0, 0, 44)}${dead ? MF_X : ""}${role ? mfMini(role) : ""}</div><b>${esc(pname(s.name || "") || "")}</b><small>${badge || eloBadge(s.elo) || "&nbsp;"}</small></div>`;
+    const e = box.children[i], at = `left:${px.toFixed(1)}%;top:${py.toFixed(1)}%`; if (e._at !== at) { e._at = at; e.dataset.i = i; e.style.cssText = at; }
+    mfCls(e, `mf-p${dead ? " dead" : ""}${i === me ? " me" : ""}${pick ? " pick" : ""}${tg ? " tg" : ""}${role ? " r-" + role : ""}`);
+    mfPut(e.children[0], `${avHTML(s.avatar | 0, 0, 44)}${dead ? MF_X : ""}${role ? mfMini(role) : ""}`); mfPut(e.children[1], esc(pname(s.name || "") || "")); mfPut(e.children[2], `${badge || eloBadge(s.elo) || "&nbsp;"}`);
   }
-  $("mfSeats").innerHTML = h; ov.classList.toggle("mw", ph === "over" && v.winner === "mafia");
   // my role
   const R = me >= 0 ? MF_ROLE[v.role] : null, mates = (v.mates || []).map(mfName).join(", ");
   $("mfRole").style.display = R ? "" : "none";   // (a watcher has no role: no empty box)
-  const rsig = R ? v.role + "|" + mates : ""; if ($("mfRole").dataset.sig !== rsig) { $("mfRole").dataset.sig = rsig; $("mfRole").innerHTML = R ? `<span class="mf-ri" style="--c:${MFA.col[v.role]}">${mfaFace(v.role)}</span><div><small>${T("Sizning rolingiz")}</small><b>${T(R[1])}</b><em>${T(R[2])}</em>${mates ? `<small>${T("Sheriklaringiz")}: ${esc(mates)}</small>` : ""}</div>` : ""; }
+  const rsig = R ? v.role + "|" + mates : ""; if ($("mfRole").dataset.sig !== rsig) { $("mfRole").dataset.sig = rsig; $("mfRole").innerHTML = R ? `<span class="mf-rw" style="--c:${MFA.col[v.role]}"><span class="mf-ri">${mfaFace(v.role)}</span></span><div><small>${T("Sizning rolingiz")}</small><b>${T(R[1])}</b><em>${T(R[2])}</em>${mates ? `<small>${T("Sheriklaringiz")}: ${esc(mates)}</small>` : ""}</div>` : ""; }
   // what to do now
   let msg = "";
   if (ph === "reveal") msg = T("Rollar tarqatilmoqda");
@@ -21674,11 +21683,11 @@ function mfRender() {
   else if (ph === "night") msg = v.role === "mafia" ? T("Kimni o'ldirasiz?") : v.role === "doctor" ? T("Kimni saqlaysiz?") : v.role === "sheriff" ? T("Kimni tekshirasiz?") : T("Shahar uxlayapti…");
   else if (ph === "day") msg = T("Muhokama qiling va mafiyani toping");
   else if (ph === "vote") msg = T("Kimni chiqarib yuborasiz?");
-  $("mfMsg").textContent = msg;
+  mfPut($("mfMsg"), esc(msg));
   // the log
   const L = v.log.slice(-4).reverse().map(e => e.k === "died" ? TT("{0} o'ldirildi", mfName(e.seat)) + " · " + MF_ROLE[e.role][0] : e.k === "none" ? T("Tunda hech kim o'lmadi") : e.k === "out" ? TT("{0} chiqarib yuborildi", mfName(e.seat)) + " · " + MF_ROLE[e.role][0] : e.k === "tie" ? T("Ovozlar teng: hech kim chiqmadi") : "").filter(Boolean);
   for (const f of (v.found || []).slice(-2).reverse()) L.unshift("🕵️ " + TT(f.mafia ? "{0}: mafiya!" : "{0}: mafiya emas", mfName(f.seat)));
-  $("mfLog").innerHTML = L.map(x => `<div>${esc(x)}</div>`).join("");
+  mfPut($("mfLog"), L.map(x => `<div>${esc(x)}</div>`).join(""));
   // the key under the roles
   const go = ov.querySelector('[data-a="go"]'); go.style.display = (ph === "over" && !MFX.spec) || (meAlive && ((ph === "day" && !v.ready) || ph === "vote")) ? "" : "none"; go.textContent = ph === "over" ? T("Yana o'ynash") : ph === "day" ? T("Ovoz berishga o'tish") : T("Hech kimni");   // (the end: the key is "again" - the screen never just stands there)
   mfTick();
@@ -21759,14 +21768,15 @@ function mfArt() {   // the card's picture, painted in code: a night sky with a 
   const st = document.createElement("style");
   st.textContent = `#mfScr{position:fixed;inset:0;z-index:99983;display:none;zoom:var(--uiz,1);color:#fff;-webkit-user-select:none;user-select:none;background:#050722;overflow:hidden}
 #mfScr.on{display:block}
-#mfScr .mf-bg{position:absolute;inset:0;opacity:0;transition:opacity 1.4s ease}
-#mfScr .mf-bg.n{opacity:1}
-#mfScr.day .mf-bg.d,#mfScr.vote .mf-bg.d,#mfScr.over:not(.mw) .mf-bg.d{opacity:1}
+#mfScr .mf-bg{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity 1.4s ease,visibility 0s 1.4s}
+#mfScr .mf-bg.n{opacity:1;visibility:visible;transition:visibility 0s}
+#mfScr.day .mf-bg.d,#mfScr.vote .mf-bg.d,#mfScr.over:not(.mw) .mf-bg.d{opacity:1;visibility:visible;transition:opacity 1.4s ease,visibility 0s}
+#mfScr.day .mf-bg.n,#mfScr.vote .mf-bg.n,#mfScr.over:not(.mw) .mf-bg.n{visibility:hidden;transition:visibility 0s 1.4s}   /* (the scene that is not on show is out of the phone's picture memory once the other one has faded in) */
+#mfScr:has(>.mf-ov.on:is(.shot,.save,.out)) .mf-bg .mfb-st>:not(.mfb-pic){visibility:hidden}   /* (a verdict has a whole scene of its own over it: only the picture stays ready under it, not its mist and lights) */
 #mfScr .mf-bg.d *{animation-play-state:paused}#mfScr.day .mf-bg.d *,#mfScr.vote .mf-bg.d *,#mfScr.over:not(.mw) .mf-bg.d *{animation-play-state:running}#mfScr.day .mf-bg.n *,#mfScr.vote .mf-bg.n *,#mfScr.over:not(.mw) .mf-bg.n *{animation-play-state:paused}
 #mfScr .mf-bg.d.go .mfb-bloom{animation:mfbBloom 3.6s ease-out 1 both}
-#mfScr .mf-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#0000 0,#0000 50%,#03051290 100%)}
 body:has(#mfScr.on) #modal{z-index:99990}body:has(#mfScr.on) #toasts{z-index:99991}
-#mfScr .mf-wrap{position:relative;z-index:1;display:flex;gap:calc(2 * var(--u-vw,1vw));width:100%;height:100%;padding:calc(2 * var(--u-vh,1vh)) calc(2 * var(--u-vw,1vw));box-sizing:border-box}
+#mfScr .mf-wrap{position:relative;z-index:1;background:linear-gradient(90deg,#0000 0,#0000 50%,#03051290 100%);display:flex;gap:calc(2 * var(--u-vw,1vw));width:100%;height:100%;padding:calc(2 * var(--u-vh,1vh)) calc(2 * var(--u-vw,1vw));box-sizing:border-box}
 #mfScr .mf-left{position:relative;flex:1 1 0;min-width:0}
 #mfScr .mf-seats{position:absolute;inset:0}
 #mfScr .mf-core{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:calc(36 * var(--u-vh,1vh));height:calc(36 * var(--u-vh,1vh));min-width:96px;min-height:96px;max-width:200px;max-height:200px;border-radius:50%;background:radial-gradient(circle,#070b24e0 0,#070b24a8 62%,#070b2400 100%);display:flex;align-items:center;justify-content:center;text-align:center;padding:9%;box-sizing:border-box;pointer-events:none}
@@ -21777,9 +21787,9 @@ body:has(#mfScr.on) #modal{z-index:99990}body:has(#mfScr.on) #toasts{z-index:999
 #mfScr .mf-av{position:relative;width:calc(13.5 * var(--u-vh,1vh));height:calc(13.5 * var(--u-vh,1vh));min-width:46px;min-height:46px;max-width:66px;max-height:66px;border-radius:50%;background:#0b1236;border:3px solid #ffffff5c;box-shadow:0 4px 12px #000a;display:flex;align-items:center;justify-content:center}
 #mfScr .mf-av .avx{width:100%!important;height:100%!important;border:0!important;box-shadow:none!important;border-radius:50%;margin:0}#mfScr .mf-av .avx img{width:100%;height:100%;object-fit:cover}
 #mfScr .mf-p.me .mf-av{border-color:#8dff9a;box-shadow:0 0 14px #8dff9a88,0 4px 12px #000a}
-#mfScr .mf-p.tg{cursor:pointer}#mfScr .mf-p.tg .mf-av{border-color:#ffe27a;animation:mfPulse 1.4s ease-in-out infinite}
-#mfScr .mf-p.pick .mf-av{border-color:#ff5a6a;box-shadow:0 0 18px #ff5a6a,0 4px 12px #000a;animation:none}#mfScr .mf-p.pick .mf-av::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:2px dashed #ff8a96;animation:mfaSpin 6s linear infinite}
-@keyframes mfPulse{0%,100%{box-shadow:0 0 6px #ffe27a66,0 4px 12px #000a}50%{box-shadow:0 0 20px #ffe27acc,0 4px 12px #000a}}
+#mfScr .mf-p.tg{cursor:pointer}#mfScr .mf-p.tg .mf-av{border-color:#ffe27a;box-shadow:0 0 6px #ffe27a66,0 4px 12px #000a}#mfScr .mf-p.tg .mf-av::before{content:"";position:absolute;inset:-3px;border-radius:50%;pointer-events:none;box-shadow:0 0 20px #ffe27acc;animation:mfGlow 1.4s ease-in-out infinite}
+#mfScr .mf-p.pick .mf-av{border-color:#ff5a6a;box-shadow:0 0 18px #ff5a6a,0 4px 12px #000a}#mfScr .mf-p.pick .mf-av::before{display:none}#mfScr .mf-p.pick .mf-av::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:2px dashed #ff8a96;animation:mfaSpin 6s linear infinite}
+@keyframes mfGlow{0%,100%{opacity:0}50%{opacity:1}}   /* (the glow breathes by its opacity: a box-shadow that changes painted the whole screen again in every frame) */
 #mfScr .mf-p.dead .mf-av .avx{filter:grayscale(1) brightness(.5)}#mfScr .mf-p.dead b{opacity:.65}#mfScr .mf-p.dead .mf-av{border-color:#ff4a5e88}
 #mfScr .mf-x{position:absolute;inset:6%;width:88%;height:88%;pointer-events:none}
 .mf-mini{display:inline-block;vertical-align:middle;position:relative;width:26px;height:26px;border-radius:50%;overflow:hidden;border:2px solid var(--c,#fff);background:radial-gradient(circle at 50% 35%,#2b3a80,#0a0f2c);flex:none}.mf-mini .mfa-face{animation:none}
@@ -21792,9 +21802,9 @@ body:has(#mfScr.on) #modal{z-index:99990}body:has(#mfScr.on) #toasts{z-index:999
 #mfScr .mf-ph b::after{content:attr(data-s);margin-left:auto;display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0 4px;box-sizing:border-box;border-radius:50%;border:3px solid #ffd24a;color:#fff;font:700 15px system-ui}
 #mfScr .mf-ph b[data-low="1"]::after{border-color:#ff4a5e;color:#ffb0b8;animation:mfaBeat .7s ease-in-out infinite}
 @keyframes mfaBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
-#mfScr .mf-bar{display:block;width:100%;height:6px;border-radius:3px;background:#ffffff22;overflow:hidden}#mfScr .mf-bar u{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ffb02a,#ff5a3a);transition:width .25s linear}
+#mfScr .mf-bar{display:block;width:100%;height:6px;border-radius:3px;background:#ffffff22;overflow:hidden}#mfScr .mf-bar u{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ffb02a,#ff5a3a);transform-origin:0 0;transition:transform .25s linear;will-change:transform}
 #mfScr .mf-role{display:flex;align-items:center;gap:10px;padding:6px 10px;min-height:54px;border-color:#b9a0ff55;background:#1a0f40e0}
-#mfScr .mf-ri{flex:none;width:calc(15 * var(--u-vh,1vh));height:calc(15 * var(--u-vh,1vh));min-width:54px;min-height:54px;max-width:80px;max-height:80px;border-radius:50%;overflow:hidden;border:3px solid var(--c,#fff);box-shadow:0 0 16px var(--c,#fff);background:#0a0f2c;animation:mfRing 3.2s ease-in-out infinite}@keyframes mfRing{0%,100%{box-shadow:0 0 8px var(--c,#fff)}50%{box-shadow:0 0 22px var(--c,#fff)}}
+#mfScr .mf-ri{flex:none;width:calc(15 * var(--u-vh,1vh));height:calc(15 * var(--u-vh,1vh));min-width:54px;min-height:54px;max-width:80px;max-height:80px;border-radius:50%;overflow:hidden;border:3px solid var(--c,#fff);box-shadow:0 0 8px var(--c,#fff);background:#0a0f2c}#mfScr .mf-rw{flex:none;position:relative;display:flex;border-radius:50%}#mfScr .mf-rw::before{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;box-shadow:0 0 22px var(--c,#fff);animation:mfGlow 3.2s ease-in-out infinite}
 #mfScr .mf-role small{display:block;color:#cfc4ff;font-size:12px}#mfScr .mf-role b{display:block;font-size:17px;color:#ffe27a}#mfScr .mf-role em{display:block;font-style:normal;font-size:12px;color:#e8e0ff;line-height:1.25}
 #mfScr .mf-log{font-size:13px;color:#e8eeff;line-height:1.35;min-height:2em;text-shadow:0 1px 2px #000}#mfScr .mf-log div:first-child{color:#fff;font-weight:700}
 #mfScr .mf-btns{display:flex;gap:calc(1.2 * var(--u-vh,1vh));align-items:center;flex-wrap:wrap}
@@ -22381,7 +22391,7 @@ function hkEnsure() {
     <div class="hk-wrap" id="hkWrap"><i class="hk-m" data-m="0"></i><i class="hk-m" data-m="1"></i><i class="hk-m" data-m="2"></i><div class="hk-scrim"></div>
     <div class="hk-hud" id="hkHud"><div class="hk-sc"><span class="hk-l"><span class="hk-f"></span><b>0</b></span><i>:</i><span class="hk-r"><b>0</b><span class="hk-f"></span></span></div><div class="hk-t">AIR HOCKEY</div><div class="hk-v"></div></div>
     <div class="hk-ban" id="hkBan"></div><div class="hk-hint" id="hkHint"></div><button class="sh-b red hk-x" data-a="exit" title="">✕</button></div>`;
-  document.body.appendChild(ov);
+  document.body.appendChild(ov); bgmWatch(ov);
   const wrap = ov.querySelector("#hkWrap");
   if (!HKF.img) { const im = new Image(); im.onload = () => { try { hkBg(); } catch (e) {} }; im.src = HK_HALL; HKF.img = im; }
   try { const ro = new ResizeObserver(() => hkFit()); ro.observe(ov); ro.observe(wrap); } catch (e) {}   // (the shape of the screen changes: the phone is turned, Telegram's window is resized ...)
@@ -22726,7 +22736,7 @@ function ldEnsure() {
     <div class="ld-side ld-l"><button class="ld-b" data-a="x" aria-label="Exit">✕</button><button class="ld-b" data-a="snd"></button><button class="sh-b" data-a="spk"></button><button class="sh-b" data-a="mic"></button></div>
     <div class="ld-side ld-r"><div class="ld-info"></div></div>
     <div class="ld-ban" id="ldBan"></div><div class="ld-hint" id="ldHint"></div>`;
-  document.body.appendChild(ov);
+  document.body.appendChild(ov); bgmWatch(ov);
   ov.addEventListener("pointerdown", e => {
     const pan = ov.querySelector(".ld-pan"); if (pan) { if (pan.contains(e.target)) return; ldPanClose(); const k = e.target.closest("[data-a]"); if (!k || k.dataset.a === "chat" || k.dataset.a === "gift") return; }   // (a panel is open: a tap outside it only closes it)
     const b = e.target.closest("[data-a]"); if (b) { e.preventDefault(); try { Snd.click(); } catch (x) {} const a = b.dataset.a; if (a === "x") ldExitAsk(); else if (a === "snd") { try { toggleMute(); } catch (x) {} ldUI(); } else if (a === "mic" || a === "spk") shVoiceBtn(a); else if (a === "chat") ldChatOpen(); else if (a === "gift") ldGiftOpen(+b.closest(".ld-card").dataset.s); return; }
