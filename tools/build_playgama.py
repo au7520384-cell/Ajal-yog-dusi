@@ -5,6 +5,7 @@ No Google/Facebook login, no real-money shop, no legal links, no service worker.
 import sys, zipfile, os
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(root, "tools")); import portal_pause   # the real pause, shared with the Y8 build
+import portal_banner   # the home screen's banner, shared with the Y8 build
 src = open(os.path.join(root, "index.html"), encoding="utf-8").read()
 
 def sub(old, new, count=1):
@@ -93,6 +94,7 @@ Y8.adsReady = rewardedOk;   // the reward buttons show only where rewarded video
 Y8.startAds = "bridge";   // an interstitial request before a solo match too (Bridge decides whether one really shows)
 Y8.user = {nickname: ""};
 updateY8Ui();
+pgBanner(B);   // the home screen's banner (tools/portal_banner.py)
 // audio: start muted when the platform says so, follow its audio and pause events (tab switch, an ad opening)
 let audioOn = P.isAudioEnabled !== false, paused = false;
 const applyAudio = () => { window.__B8_MUTE = !audioOn || paused; try { Snd.setMuted(!!profile.muted); } catch (e) {} };   // __B8_MUTE: the platform's silence, kept apart from the player's own mute switch
@@ -105,7 +107,7 @@ const went = () => { Y8.gameReady = true; };
 const ready = () => { if (sent) return; sent = true; try { const r = P.sendMessage("game_ready"); if (r && r.then) r.then(went, went); else went(); } catch (e) { went(); } setTimeout(pgAchSync, 2000); };
 const t0 = Date.now(), iv = setInterval(() => { if (!document.getElementById("boot") || Date.now() - t0 > 7000) { clearInterval(iv); setTimeout(ready, 400); } }, 250);
 }
-@@PAUSE@@// Achievements (Playgama's Bridge docs: declare them in the config - id / name / description, see tools/pg_achievements.json - and unlock each one ONCE, when it is earned; Bridge keeps them for the platform; they are not asked back, the game's own window shows them).
+@@BANNER@@@@PAUSE@@// Achievements (Playgama's Bridge docs: declare them in the config - id / name / description, see tools/pg_achievements.json - and unlock each one ONCE, when it is earned; Bridge keeps them for the platform; they are not asked back, the game's own window shows them).
 // The 9 main ones go through the game's unlock() -> y8Achievement() -> awardAchievement (above); the 62 of the second set (profile.ach2, checkAch()) go through pgAch() (patched in); what a player earned BEFORE this build is sent once (profile.pgAchSync).
 function pgAch(id) { try { if (Y8.sdk && id) return Y8.sdk.awardAchievement({achievementKey: String(id)}); } catch (e) {} }
 function pgAchSync() {
@@ -150,7 +152,7 @@ function pgLeader() {
   }).catch(() => { if (alive()) { list.innerHTML = `<div class="muted" style="text-align:center;margin-bottom:10px">📡 ${T("Server bilan aloqa yo'q. Internetni tekshiring.")}</div>`; lbDecoFit(); } });
 }
 '''
-PG_JS = PG_JS.replace("@@PAUSE@@", portal_pause.PAUSE_JS)
+PG_JS = PG_JS.replace("@@BANNER@@", portal_banner.playgama_js()).replace("@@PAUSE@@", portal_pause.PAUSE_JS)
 sub("function y8LoadCloud() {", PG_JS + "function y8LoadCloud() {")
 # keep the player's own name; no Y8 nickname
 sub('String(Y8.user.nickname || "O\'yinchi"', 'String((!PG_BUILD && Y8.user.nickname) || "O\'yinchi"')
@@ -252,7 +254,7 @@ import json
 _ach = json.load(open(os.path.join(root, "tools", "pg_achievements.json"), encoding="utf-8"))
 assert all(k in [a["id"] for a in _ach] for k, _ in PG_ACH), "tools/pg_achievements.json lacks a main achievement"
 # "initialInterstitialDelay": 0 - Bridge's own default refuses EVERY interstitial in the first 30 s after game_ready (state "failed", no ad: the owner's "Playgamada kirganda reklama qo'ymayapti"), and the game's entry ad is asked right when it opens
-_cfg = {"advertisement": {"minimumDelayBetweenInterstitial": 60, "initialInterstitialDelay": 0, "interstitial": {"placements": [{"id": "between_matches"}, {"id": "game_start"}]}},
+_cfg = {"advertisement": {"minimumDelayBetweenInterstitial": 60, "initialInterstitialDelay": 0, "interstitial": {"placements": [{"id": "between_matches"}, {"id": "game_start"}]}, "advancedBanners": portal_banner.pg_config()},
         "leaderboards": [{"id": "main", "isMain": True}],
         "achievements": [dict({"id": a["id"], "name": a["name"], "description": a["description"]}, **({"y8": {"achievement": dict(PG_ACH)[a["id"]], "achievementkey": a["id"]}} if a["id"] in dict(PG_ACH) else {})) for a in _ach]}
 # Playgama's own leaderboard service (Bridge SaaS, wiki: Bridge SDK -> SaaS): the PUBLIC token of the game's card in the developer dashboard (Bridge SaaS section, at the top of the page; it is meant to sit in the game files).

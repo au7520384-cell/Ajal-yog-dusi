@@ -12,7 +12,7 @@ Y8's written rules (docs.y8.com, "Game requirements" / "Iframe game hosting", re
   - voice chat (Dec 24): the age question (16+), mute / block / report for each player: tools/y8_voice.py.
 Every replacement checks how many times its text is in the page: a change of index.html that moves one of them stops the build with the name of the place."""
 import re, sys, os
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import portal_pause, y8_voice
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import portal_pause, y8_voice, portal_banner
 
 Y8_PAGE = "https://www.y8.com/games/billiard_8"   # our game's page on Y8
 
@@ -135,7 +135,7 @@ addEventListener("keyup", e => { if (y8Held) e.stopImmediatePropagation(); }, tr
 @@SCROLL@@
 // Y8's frame does not hand on the browser's share sheet (allow='autoplay' only): navigator.share is there and refuses without a word, so "Invite" did nothing. Without it the game copies the text and says so.
 if (window.top !== window.self) for (const k of ["share", "canShare"]) try { Object.defineProperty(navigator, k, {value: undefined, configurable: true}); } catch (e) {}
-// ---- the 💎 window: 💎 are not sold on Y8, premium things open with ads
+@@BANNER@@// ---- the 💎 window: 💎 are not sold on Y8, premium things open with ads
 const Y8_ADS_TXT = @@ADSTXT@@;
 function y8Gems(short) {
   openModal({icon: "", title: short ? T("Olmos yetmaydi!") : "💎", text: Y8_ADS_TXT[LANG] || Y8_ADS_TXT.en, buttons: [{label: T("Bepul mukofotlar"), cls: "green", fn: () => { go("shop"); buildShop("free"); }}, {label: T("Yopish"), cls: "gray", fn: () => {}}]});
@@ -235,7 +235,7 @@ def patch(html):
     sub("<br><small><span class=\"gem\"></span> ${fmt(PASS_GEMS)}</small></button>", "<br><small>${y8PassTxt()}</small></button>")
     sub("if ((profile.gems || 0) < PASS_GEMS) return gemShort();", "return y8PassAd();")
     # -- the code and the styles of the above
-    js = Y8_JS.replace("@@PAUSE@@", portal_pause.PAUSE_JS).replace("@@SCROLL@@", SCROLL_JS).replace("@@ADSTXT@@", json.dumps(ADS_TXT, ensure_ascii=True)).replace("@@PRIVACY@@", json.dumps(PRIVACY, ensure_ascii=True))
+    js = Y8_JS.replace("@@BANNER@@", portal_banner.y8_js()).replace("@@PAUSE@@", portal_pause.PAUSE_JS).replace("@@SCROLL@@", SCROLL_JS).replace("@@ADSTXT@@", json.dumps(ADS_TXT, ensure_ascii=True)).replace("@@PRIVACY@@", json.dumps(PRIVACY, ensure_ascii=True))
     if "</script" in js or "@@" in js: raise SystemExit("tools/y8_page.py: a broken piece of script")
     sub("function y8LoadCloud() {", js + y8_voice.script() + "function y8LoadCloud() {")
     if html.count("</head>") < 1: raise SystemExit("tools/y8_page.py: no </head>")
