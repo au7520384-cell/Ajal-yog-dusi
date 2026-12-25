@@ -1,0 +1,15 @@
+/* What only the iPhone app needs (tools/build_ios.sh puts this file at the end of the page's <head>; the other builds never see it).
+   The camera hole (or the notch) and the round corners of an iPhone held sideways: iOS keeps ~44-62 px free at BOTH ends, although the camera is at one end only. html.ios-ins = this iPhone has them,
+   html.isl-r = the camera is at the right end now (ios/page/iphone.js). */
+html.ios #fsBtn,html.ios #gFs,html.ios .instcard{display:none!important}   /* an app is full screen already; "Install the app" is for the website */
+/* billiards: the table, the power bars and the ball rail fill the free part exactly, so the keys stand at the end WITHOUT the camera (they covered the spin ball and the cue key) */
+html.ios-ins #gameUi{right:8px}
+html.ios-ins.isl-r #gameUi{right:auto;left:8px;align-items:flex-start}
+html.ios-ins #zoomBox{left:14px;bottom:22px}
+html.ios-ins #lbChatG{left:calc(2px + 64px / var(--uiz,1))}
+html.ios-ins #specEye{left:66px}
+html.ios-ins body:has(#specUi.on) #liveFeed{left:106px}
+/* the first / last table card, the ratings' rows and the wheel's "Odds" key came under the camera or a round corner */
+html.ios-ins #cities .carousel{padding-left:max(16px,env(safe-area-inset-left))!important;padding-right:max(16px,env(safe-area-inset-right))!important}
+html.ios-ins #leader{padding-left:calc(env(safe-area-inset-left) - 4px)!important;padding-right:calc(env(safe-area-inset-right) - 4px)!important}
+html.ios-ins .lwodds{left:calc(env(safe-area-inset-left) / var(--uiz,1));bottom:20px}

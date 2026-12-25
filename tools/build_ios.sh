@@ -4,6 +4,7 @@
 # What is different on an iPhone: the page's address is capacitor://localhost (Apple does not let an app use http/https for its own files), so
 #   - the 3D chess page, refused on anything that is not http(s) (a file:// page), is allowed on capacitor: too
 #   - there is no service worker, so the HD picture pack (served by sw.js) does not run yet
+#   - ios/page/iphone.css and iphone.js are put in: the camera hole and the round corners of an iPhone, and one drawing fault of iOS
 # IOS_TEST=1: the page of the simulator test: tools/ios_selftest.js is put in and the server is IOS_SERVER (default http://localhost:8790, the repo's own server on the same Mac). Never ship that one.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -26,8 +27,9 @@ if av: inj += "<script>window.__APP_VER=" + json.dumps(av) + ";</script>"
 if os.environ.get("IOS_TEST"):
     s = s.replace("https://billiard8.onrender.com", os.environ.get("IOS_SERVER", "http://localhost:8790"))
     inj += "<script>" + open("tools/ios_selftest.js", encoding="utf-8").read().replace("</script", "<\\/script") + "</script>"
-if inj:
-    assert s.count("<head>") == 1; s = s.replace("<head>", "<head>" + inj)
+inj = "<script>" + open("ios/page/iphone.js", encoding="utf-8").read().replace("</script", "<\\/script") + "</script>" + inj
+assert s.count("<head>") == 1; s = s.replace("<head>", "<head>" + inj)
+h = s.index("</head>"); assert s.rfind("</style>", 0, h) > 0; s = s[:h] + "<style>" + open("ios/page/iphone.css", encoding="utf-8").read() + "</style>" + s[h:]
 open(f, "w", encoding="utf-8").write(s)
 print("ios/www ready", "(SIMULATOR TEST page)" if os.environ.get("IOS_TEST") else "")
 PY
