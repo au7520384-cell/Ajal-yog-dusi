@@ -23,7 +23,7 @@ def main(app, out):
     os.makedirs(out, exist_ok=True); tmp = tempfile.mkdtemp()
     srv = subprocess.Popen(["node", os.path.join(ROOT, "server", "server.js")], env={**os.environ, "PORT": "8790", "DATA_DIR": tmp}, stdout=open(os.path.join(out, "server.txt"), "w"), stderr=subprocess.STDOUT)
     (kk, dev) = pick(json.loads(sim("list", "devices", "available", "-j", cap=True).stdout)); print("simulator:", kk[3], "iOS %d.%d" % kk[:2], flush=True)
-    t1 = time.time(); step = lambda w: print("%s: %.0f s" % (w, time.time() - t1), flush=True)   # (GitHub's Intel Mac needs more than 7 minutes for the first start of a simulator)
+    t1 = time.time(); step = lambda w: print("%s: %.0f s" % (w, time.time() - t1), flush=True)   # (GitHub's Intel Mac: the first start of a simulator took 3 min 18 s, and a picture did not come in a minute)
     sim("boot", dev, check=False); step("boot asked"); sim("bootstatus", dev, "-b", timeout=1200, cap=True); step("booted"); sim("install", dev, app); step("installed")
     t0 = time.time(); pr = subprocess.Popen(["xcrun", "simctl", "launch", "--console-pty", "--terminate-running-process", dev, ID], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     q = queue.Queue(); con = open(os.path.join(out, "console.txt"), "w", encoding="utf-8"); res = open(os.path.join(out, "result.txt"), "w", encoding="utf-8")
@@ -31,7 +31,11 @@ def main(app, out):
         for b in pr.stdout: q.put(b.decode("utf-8", "replace").rstrip())
         q.put(None)
     threading.Thread(target=read, daemon=True).start(); n = 0; started = done = False
-    shot = lambda name: sim("io", dev, "screenshot", os.path.join(out, "%02d_%s.png" % (n, re.sub(r"\W", "_", name))), check=False, cap=True, timeout=60)
+    def shot(name):   # a picture that does not come (a very slow Mac) must not end the test
+        t = time.time()
+        try: r = sim("io", dev, "screenshot", os.path.join(out, "%02d_%s.png" % (n, re.sub(r"\W", "_", name))), check=False, cap=True, timeout=150); why = "" if not r.returncode else (r.stderr or "").strip()[-200:]
+        except subprocess.TimeoutExpired: why = "no picture in 150 s"
+        print("  picture %s: %.0f s %s" % (name, time.time() - t, why), flush=True)
     first = time.time() + 20
     while time.time() - t0 < LIMIT and not done:
         try: ln = q.get(timeout=1)
