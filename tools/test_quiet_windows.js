@@ -33,7 +33,7 @@ const page = async (b, port, errs) => {
 async function rooms(b) {
   const { srv, tmp } = await start(8871, {}), errs = [];
   try {
-    const p = await page(b, 8871, errs), menu = await layers(p);
+    const p = await page(b, 8871, errs); await until(() => p.evaluate(() => !document.querySelector(".toast")), 12000); const menu = await layers(p);   // (a passing message of the start, such as a new medal, has layers of its own: the portal packages show it here)
     ok((await behind(p)).length > 5, "the menu itself moves as always (rays, sparks, dots)", await behind(p));
     for (const g of ["shashka", "magic", "mafia", "hockey", "ludo"]) {
       await p.evaluate(g => shRoomOpen(g), g); await until(() => p.evaluate(() => !!document.querySelector('#brRoom [data-a="create"]')));
