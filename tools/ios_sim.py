@@ -5,7 +5,7 @@ Starts the repo's own server (port 8790, its own empty data folder), boots an iP
 import glob, json, os, queue, re, shutil, subprocess, sys, tempfile, threading, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); ID = "com.royalbilliard8.app"; LIMIT = 900
-sim = lambda *a, **k: subprocess.run(["xcrun", "simctl", *a], check=k.pop("check", True), text=True, capture_output=k.pop("cap", False), timeout=k.pop("timeout", 420), **k)
+sim = lambda *a, **k: subprocess.run(["xcrun", "simctl", *a], check=k.pop("check", True), text=True, capture_output=k.pop("cap", False), timeout=k.pop("timeout", 600), **k)
 
 
 def pick(js):   # the newest iOS, an ordinary big iPhone if there is one
@@ -23,7 +23,8 @@ def main(app, out):
     os.makedirs(out, exist_ok=True); tmp = tempfile.mkdtemp()
     srv = subprocess.Popen(["node", os.path.join(ROOT, "server", "server.js")], env={**os.environ, "PORT": "8790", "DATA_DIR": tmp}, stdout=open(os.path.join(out, "server.txt"), "w"), stderr=subprocess.STDOUT)
     (kk, dev) = pick(json.loads(sim("list", "devices", "available", "-j", cap=True).stdout)); print("simulator:", kk[3], "iOS %d.%d" % kk[:2], flush=True)
-    sim("boot", dev, check=False); sim("bootstatus", dev, "-b"); sim("install", dev, app)
+    t1 = time.time(); step = lambda w: print("%s: %.0f s" % (w, time.time() - t1), flush=True)   # (GitHub's Intel Mac needs more than 7 minutes for the first start of a simulator)
+    sim("boot", dev, check=False); step("boot asked"); sim("bootstatus", dev, "-b", timeout=1200, cap=True); step("booted"); sim("install", dev, app); step("installed")
     t0 = time.time(); pr = subprocess.Popen(["xcrun", "simctl", "launch", "--console-pty", "--terminate-running-process", dev, ID], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     q = queue.Queue(); con = open(os.path.join(out, "console.txt"), "w", encoding="utf-8"); res = open(os.path.join(out, "result.txt"), "w", encoding="utf-8")
     def read():
