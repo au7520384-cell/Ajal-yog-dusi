@@ -1961,3 +1961,15 @@ The owner asked for four things: the balls must not freeze when they are hit and
 - **Checked on these very packages** (headless Chromium and stand-ins, not a real phone, Playgama's page or Y8's page), no failure: `test_y8_build` 32, `test_y8_rules` 55, `test_y8_voice` 84, `test_portal_banner` 81, `test_portal_world` 197, `test_portal_wizard` 21, `test_playgama_ads` 23, `_pause` 26, `_leaderboard` 27, `_achievements` 17, `_saas` 29 (own build), and `test_quiet_windows` 58 on each package's page (a copy with the server address changed to the local test server).
 - `test_quiet_windows.js` now waits until the message of the start (a new medal) is gone before it counts the menu's layers: on the packages it was still on the screen, and the count after the window could not match.
 - **Playgama requirements still open**, the same as for v3.8: 4.1.12 (obscene-word filter), 1.2.5 (flags and the online server are outside the archive), 3.3.2 (many sounds are made in code); 1.7.3 (Firefox / Safari / iOS) not tried; 4.2.1 / 4.2.3 the menu music's rights are the owner's to answer.
+
+## The iPhone app (App Store)
+
+The owner, Dec 25: *"Biz app stiresga chiqarishni harakatini qilaylik unda oʻyinimizni"* ("Then let's work on getting our game onto the App Store"). First step: does the game run in an iPhone app at all?
+Nobody here has a Mac or an iPhone, so a Mac of GitHub builds the app and runs it in Apple's iPhone simulator (free for a public repository; no Apple account, no signing).
+
+- `ios/package.json`, `ios/capacitor.config.json`: the shell (Capacitor, WKWebView), the same id and name as the Android app (`com.royalbilliard8.app`, "Royal Billiard 8"). `ios/www/`, `ios/ios/`, `ios/node_modules/` are made by the build and not committed.
+- `bash tools/build_ios.sh` -> `ios/www/`: the same light build as the Android app's. The page's address in an iPhone app is `capacitor://localhost` (Apple reserves http / https), so the 3D chess page is allowed there, and there is no service worker (no HD pack yet).
+- `python3 tools/make_ios_icons.py` -> `ios/res/`: the icon (1024 x 1024) and the launch picture, from the same art as the Play icon. `python3 tools/ios_project.py` puts them into the fresh Xcode project (never Capacitor's own icon: CLAUDE.md,
+  section 5) and sets: landscape only, no status bar, the `royalbilliard8://` address, the texts for the microphone / camera / photos questions.
+- `.github/workflows/ios.yml` ("iPhone app (simulator test)", by hand only): builds the page with `IOS_TEST=1` (`tools/ios_selftest.js` opens the games one after another, measures and writes `RBTEST ...` lines; its server is the repo's own,
+  started on the same Mac, so nothing is written on the live one), builds the app, runs `tools/ios_sim.py` (the simulator, the pictures, the log) and keeps it all as the artifact `ios-simulator`.

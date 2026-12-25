@@ -1,0 +1,52 @@
+name: iPhone app (simulator test)
+
+# The iPhone version of the game, tried on a Mac of GitHub in the iPhone simulator: Actions tab -> "iPhone app (simulator test)" -> Run workflow. By hand only.
+# Needs no Apple account and no signing; makes nothing that can be put on a phone or sent to the App Store. The pictures and the log are at the bottom of the finished run (Artifacts -> ios-simulator).
+# README: "The iPhone app (App Store)".
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "version shown to players"
+        default: "1.0.0"
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      IOS_TEST: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Game files (light build, the simulator test's page)
+        env:
+          APP_VER: ${{ inputs.version_name }} (iPhone test)
+        run: bash tools/build_ios.sh
+      - name: Capacitor + Xcode project
+        env:
+          VER: ${{ inputs.version_name }}
+        run: |
+          xcodebuild -version
+          (cd ios && npm install --no-audit --no-fund && npx cap add ios --packagemanager SPM)
+          python3 tools/ios_project.py "$VER" 1
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build | tee "$RUNNER_TEMP/xcodebuild.txt" | grep -E "error|warning: |BUILD|Resolved" | cut -c1-300
+      - name: Run it and take pictures
+        run: |
+          (cd server && npm install --omit=dev --no-audit --no-fund)
+          python3 tools/ios_sim.py "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app" "$RUNNER_TEMP/out"
+      - if: always()
+        run: mkdir -p "$RUNNER_TEMP/out" && cp "$RUNNER_TEMP/xcodebuild.txt" "$RUNNER_TEMP/out/" || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator
+          path: ${{ runner.temp }}/out
+          retention-days: 14

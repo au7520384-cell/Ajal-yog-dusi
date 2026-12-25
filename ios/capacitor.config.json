@@ -1,0 +1,21 @@
+{
+  "appId": "com.royalbilliard8.app",
+  "appName": "Royal Billiard 8",
+  "webDir": "www",
+  "backgroundColor": "#0b1030",
+  "server": {
+    "allowNavigation": [
+      "billiard8.onrender.com"
+    ]
+  },
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "hidden": true,
+      "style": "DARK"
+    }
+  }
+}

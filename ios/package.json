@@ -1,0 +1,11 @@
+{
+  "name": "royal-billiard-8-ios",
+  "version": "1.0.0",
+  "private": true,
+  "description": "iPhone shell (Capacitor) of Royal Billiard 8: the light web build (www/) inside a WKWebView",
+  "dependencies": {
+    "@capacitor/cli": "^8.6.0",
+    "@capacitor/core": "^8.6.0",
+    "@capacitor/ios": "^8.6.0"
+  }
+}

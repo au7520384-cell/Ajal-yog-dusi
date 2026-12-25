@@ -21,10 +21,12 @@ The owner (Nov 16): *"never lang=uz - understood? never forget this."*
 Royal Billiard 8 = Y8 **game `288343`**, **app `6ad579a6abe0343702b12ba1`** (`CONFIG.y8GameId` / `y8AppId` in `index.html`).
 `282389` / `6a9dd9da38fed6db2f1f1339` are **Icy Tower's**: never put them back. Check an ID against README before changing it.
 
-## 3. Which builds the owner uses: ONLY Google Play, Y8, Playgama
+## 3. Which builds the owner uses: ONLY Google Play, Y8, Playgama (and, being prepared since Dec 25, the App Store)
 The owner (Dec 12): *"menga faqat Play Market'dagi, Y8'dagi, Playgama'dagilar kerak, qolganlari umuman kerak emas"* (= "I need only the ones on Play Market, Y8 and Playgama; the rest are not needed at all").
 Dec 22: *"shularni umuma o'chirib tasha iltimos"* (= "delete them completely"): the build code, tests and notes of the other portals are gone from the repo.
 - **In use:** the Android app (Google Play: `tools/build_android.sh` + the GitHub workflow), Y8 (`python3 tools/build_y8.py <out>`), Playgama (`INLINE_UNDER=6000 python3 tools/build_playgama.py <out>`; uploaded through the Playgama tools, the catalog update only on his explicit yes).
+- **App Store (iPhone), being prepared.** The owner, Dec 25: *"Biz app stiresga chiqarishni harakatini qilaylik unda oʻyinimizni"* (= "Then let's work on getting our game onto the App Store").
+  `tools/build_ios.sh`, `ios/`, `.github/workflows/ios.yml` (a simulator test, by hand only). README, "The iPhone app (App Store)".
 - **Never build, upload, send or offer** any other portal, and never bring their code, tests or notes back.
 - The Render server stays: it is the online part (rooms, ratings, accounts) of all three. `web/` is still rebuilt after a change of `index.html` (section 1): the server serves it.
 
