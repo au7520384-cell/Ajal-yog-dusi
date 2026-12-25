@@ -1973,3 +1973,11 @@ Nobody here has a Mac or an iPhone, so a Mac of GitHub builds the app and runs i
   section 5) and sets: landscape only, no status bar, the `royalbilliard8://` address, the texts for the microphone / camera / photos questions.
 - `.github/workflows/ios.yml` ("iPhone app (simulator test)", by hand only): builds the page with `IOS_TEST=1` (`tools/ios_selftest.js` opens the games one after another, measures and writes `RBTEST ...` lines; its server is the repo's own,
   started on the same Mac, so nothing is written on the live one), builds the app, runs `tools/ios_sim.py` (the simulator, the pictures, the log) and keeps it all as the artifact `ios-simulator`.
+- **`ios/page/iphone.css` and `iphone.js`: what only the iPhone needs**, put into the page by `tools/build_ios.sh` (the website, Android, Y8 and Playgama never get them):
+  - An iPhone held sideways keeps 44-62 px free at **both** ends, although the camera is at one end only. The table, the power bars and the ball rail fill the free part exactly, so the billiards keys (menu, chat, microphone, speaker) pushed in by
+    `env(safe-area-inset-right)` covered the spin ball and the cue key. They stand at the end **without** the camera now and change sides when the phone is turned round (`html.isl-r`). An iPhone without a camera hole (SE) keeps the page's own places (`html.ios-ins` is not set).
+  - The table cards, the ratings' rows and the wheel's "Odds" key keep clear of the camera and the round corners. The full screen keys and the "Install the app" card are hidden: they mean nothing in an app.
+  - iOS paints the glow of a canvas text that is filled with a **gradient** as a blurred block over it ("BREAK SHOT", "NICE!"). `iphone.js` paints the glow with one colour first and the gradient letters over it.
+    The same fault can be seen in Safari on the website, Y8 and Playgama, where nothing is changed yet.
+- **First full run (Dec 25, commit 783f8be, iPhone 17 Pro, iOS 26.5):** the game starts and billiards, the shop, checkers, Ludo, air hockey and the 3D chess open with **no error**; microphone, WebRTC, WebGL 2 and sound are there; the live server answers.
+  A simulator on a GitHub Mac draws without a graphics chip, so its speed says nothing about a real iPhone, and touch, sound and the camera hole must still be checked on one.
