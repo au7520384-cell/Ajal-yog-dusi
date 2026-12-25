@@ -9,13 +9,18 @@ on:
       version_name:
         description: "version shown to players"
         default: "1.0.0"
+      mac:
+        description: "which of GitHub's Macs (try the other one when none is free: a job that finds no Mac in 15 minutes is cancelled)"
+        type: choice
+        options: [macos-26, macos-26-intel]
+        default: macos-26
 
 permissions:
   contents: read
 
 jobs:
   simulator:
-    runs-on: macos-26
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 45
     env:
       IOS_TEST: "1"
@@ -37,7 +42,7 @@ jobs:
       - name: Build for the simulator
         run: |
           set -o pipefail
-          xcodebuild -project ios/ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build | tee "$RUNNER_TEMP/xcodebuild.txt" | grep -E "error|warning: |BUILD|Resolved" | cut -c1-300
+          xcodebuild -project ios/ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build | tee "$RUNNER_TEMP/xcodebuild.txt" | grep -E "error|warning: |BUILD|Resolved" | cut -c1-300
       - name: Run it and take pictures
         run: |
           (cd server && npm install --omit=dev --no-audit --no-fund)
