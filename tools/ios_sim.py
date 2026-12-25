@@ -2,9 +2,9 @@
 """Runs the simulator build of the iPhone app and takes its pictures (on a Mac; .github/workflows/ios.yml):   python3 tools/ios_sim.py <App.app> <out dir>
 Starts the repo's own server (port 8790, its own empty data folder), boots an iPhone simulator, installs and opens the app, follows the page's "RBTEST ..." lines (tools/ios_selftest.js), takes a picture after each
 "RBTEST shot <name>". Writes console.txt (everything the app said), result.txt (the RBTEST lines), NN_<name>.png. Exit code 1: the game did not start, or the app was closed before the end."""
-import glob, json, os, queue, re, shutil, subprocess, sys, tempfile, threading, time
+import glob, http.server, json, os, queue, re, shutil, subprocess, sys, tempfile, threading, time
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); ID = "com.royalbilliard8.app"; LIMIT = 900
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); ID = "com.royalbilliard8.app"; LIMIT = 1700
 sim = lambda *a, **k: subprocess.run(["xcrun", "simctl", *a], check=k.pop("check", True), text=True, capture_output=k.pop("cap", False), timeout=k.pop("timeout", 600), **k)
 
 
@@ -33,9 +33,13 @@ def main(app, out):
     threading.Thread(target=read, daemon=True).start(); n = 0; started = done = False
     def shot(name):   # a picture that does not come (a very slow Mac) must not end the test
         t = time.time()
-        try: r = sim("io", dev, "screenshot", os.path.join(out, "%02d_%s.png" % (n, re.sub(r"\W", "_", name))), check=False, cap=True, timeout=150); why = "" if not r.returncode else (r.stderr or "").strip()[-200:]
-        except subprocess.TimeoutExpired: why = "no picture in 150 s"
+        try: r = sim("io", dev, "screenshot", os.path.join(out, "%02d_%s.png" % (n, re.sub(r"\W", "_", name))), check=False, cap=True, timeout=100); why = "" if not r.returncode else (r.stderr or "").strip()[-200:]
+        except subprocess.TimeoutExpired: why = "no picture in 100 s"
         print("  picture %s: %.0f s %s" % (name, time.time() - t, why), flush=True)
+    class Done(http.server.BaseHTTPRequestHandler):   # the page asks how many of its pictures are done
+        def do_GET(self): b = str(pics).encode(); self.send_response(200); self.send_header("Access-Control-Allow-Origin", "*"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+        def log_message(self, *a): pass
+    pics = 0; ack = http.server.ThreadingHTTPServer(("127.0.0.1", 8792), Done); threading.Thread(target=ack.serve_forever, daemon=True).start()
     first = time.time() + 20
     while time.time() - t0 < LIMIT and not done:
         try: ln = q.get(timeout=1)
@@ -47,7 +51,7 @@ def main(app, out):
         if not m: continue
         print("%5.1f" % (time.time() - t0), m[1], m[2][:400], flush=True); res.write("%.1f %s %s\n" % (time.time() - t0, m[1], m[2])); res.flush()
         if m[1] == "start": started = '"ok":true' in m[2]
-        if m[1] == "shot": time.sleep(1.5); shot(m[2].strip().strip('"')); n += 1
+        if m[1] == "shot": time.sleep(1.5); shot(m[2].strip().strip('"')); n += 1; pics += 1
         if m[1] == "done": done = True
     if not done: shot("the_end")
     pr.terminate(); srv.terminate()

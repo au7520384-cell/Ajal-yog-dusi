@@ -21,7 +21,7 @@ permissions:
 jobs:
   simulator:
     runs-on: ${{ inputs.mac }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       IOS_TEST: "1"
     steps:

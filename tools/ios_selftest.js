@@ -8,7 +8,11 @@
   addEventListener("unhandledrejection", function (e) { bad("promise: " + (e.reason && (e.reason.message || e.reason))); });
   try { if (!localStorage.getItem("billiard8v2")) localStorage.setItem("billiard8v2", JSON.stringify({ name: "Alex", tutDone: true, games: 60, genderAsked: true, gender: "m", lang: "en", cash: 640, coins: 9e6, level: 24, xp: 300, wins: 90, country: "US" })); } catch (e) { bad(e); }
   var t0 = Date.now(), until = async function (f, ms) { for (var t = Date.now(); Date.now() - t < ms;) { try { if (f()) return true; } catch (e) {} await sleep(150); } return false; };
-  var shot = async function (n) { log("shot", n); await sleep(6000); };
+  /* the Mac takes a picture (it can need a minute on GitHub's machines): the page stays where it is until tools/ios_sim.py says how many pictures are done; without that answer (a browser) it goes on after 6 s */
+  var shots = 0, shot = async function (n) {
+    log("shot", n); shots++; var t = Date.now(), asked = false; await sleep(2500);
+    while (Date.now() - t < 130000) { try { var r = await fetch("http://localhost:8792/"); asked = true; if (+(await r.text()) >= shots) return; } catch (e) { if (!asked && Date.now() - t > 6000) return; } await sleep(1000); }
+  };
   var fps = function (ms) { return new Promise(function (r) { var n = 0, a = performance.now(), worst = 0, last = a, f = function (t) { n++; worst = Math.max(worst, t - last); last = t; if (t - a > ms) r({ fps: Math.round(n * 1000 / (t - a)), worst: Math.round(worst) }); else requestAnimationFrame(f); }; requestAnimationFrame(f); }); };
   var home = async function () { try { document.querySelectorAll(".modal.on,#modal.on").forEach(function (m) { m.classList.remove("on"); }); go("home"); } catch (e) { bad("home: " + e.message); } await sleep(1500); };
   var step = async function (name, open, ready, wait) {
