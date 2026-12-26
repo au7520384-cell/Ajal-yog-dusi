@@ -2018,6 +2018,27 @@ The owner, with a picture of step 20: *"Bu bolimda Жуткие рамкиlarni 
 - **The `🏆 Y8` key and the Y8 card are hidden in the phone app** (the owner, Dec 26: "it does nothing when pressed, remove it later"): `updateY8Ui()` and `buildProfile()` ask `igkApp()`. On Y8 itself they are as before.
 - **Test:** `tools/test_cp_frames.js` (new, 10 checks). Also run, no failure: `test_economy` 46, `test_games_app` 21, `test_lists_frames` 50, `test_portal_html` 58, `test_y8_build` 32, `test_ads_app` 78 (alone, about 6 minutes); `test_html_lang` 22 and the one expected failure (`server/page.sha1`). The first run found that `tools/build_playgama.py` replaces the very line of the Y8 card: its rule was changed with it.
 
+### Dec 26 (6): 60 living avatars in place of the 50 diamond ones
+
+The owner, with five pictures: *"Qara eski tashagan 50 ta avataringni orniga shu qolgan 3 chi 4 chi 5 chi avatarlarni qoyasan lekin bularni animatsali premyum darajada qilib qoyasan"* ("in place of the old 50 avatars put the ones of the 3rd, 4th and 5th picture,
+but animated, at a premium level"), *"Birjil bolgan avatarlarni olib tashaver"* ("just leave out the identical ones"), *"2 ta avatar orniga billiard toshni qoyib qoygan uniyam ob tasha"* ("two have a billiard ball instead, leave them out, too"). 74 pictures on the sheets - 12 look-alikes - 2 balls = **60**.
+
+- **Numbers 420-469 are the old 50 places: same price, new picture and name; who had bought one has the new one there.** 470-479 are new (💵 240-450 worth, sold for 💎). `GA_N` 80, `GA_NAMES`, `GA_G` (m / f / n), `GA_PRICE`, `isLiveAv(i)`.
+  An app that is not updated yet shows a player with 470-479 as one of the drawn avatars (`normAv`), nothing else happens.
+- **The dollar key of 470-479 waits for January (`AV_NO_USD`):** the server takes its prices from `server/prices.json`, and nothing in `server/` may change before about January 1 (the database's traffic, "Dec 24 (5)"). Until then they have the 💎 key only. This is about the website and Telegram: in the Android app avatars are sold for 💎 only anyway.
+  Then: `node tools/build_prices.js`, delete `AV_NO_USD` and its use in `buildShop`, turn the check round in `tools/test_live_avatars.js`. (On Y8, where the key means "watch ads", it is there already.)
+- **How they move** (module `VFX`, next to the VIP frames): one WebGL program (`AF`) paints the background, which flows / burns by itself, the character over it (the head turns, nods and breathes, hair and cloth sway, the eyes blink, what glows pulses, light runs over dark glasses, a jaw opens), and the
+  billiard ball with a wandering light; then sparks, snow, bubbles, hearts, coins, notes. What is where in each picture: `LAV` (one record each, thousandths), the outline / sway mask and the background without the character: `GAX` (512 x 256 each, 143 KB together).
+- **Where they live:** the shop, the home screen's card, the profile, VS and result windows, checkers / chess / hockey / Ludo / mafia cards, the panel of the match. Lists, chats and small pictures show the still one (`avHTML(..., live)`: 54 px and more).
+  Same rules as the frames: only what is in sight, at most 24 together with the frames, nothing while a list is scrolled, still while the balls roll (not on a strong phone), off with Graphics: Low, still without a real GPU. The canvas `.avlc` lies over the still `<img class="avl" data-av="...">`,
+  which stays under it, so nothing is empty while a picture loads. The program is made only when the first of them is seen; a GPU that refuses it leaves still avatars and living frames, with a note in the App log.
+- **Art:** `art/avatars_dec26/` (the owner's three sheets, the 512 px pictures, the masks, `data.json`, `order.json`); `python3 tools/make_live_avatars.py` puts it all into `index.html` (256 px) and `web/hd/` (512 px). `tools/avatars/*.py` are the notes of how the pictures were cut, sharpened, outlined and measured
+  (they ran in a scratch folder with the models of Real-ESRGAN, IS-Net and MediaPipe; a new avatar needs a line in `ann.py`).
+- **Checked** (headless Chrome with a software GPU, no real phone): `node tools/test_live_avatars.js` (33 checks: numbers, names, prices, pictures, the drawing against the still picture, shop, match panel, balls rolling), `node tools/test_cue_gpu.js` (all six programs compile, also as a phone's GPU reads them),
+  portal_html, html_lang (but for `page.sha1`, see "Dec 24 (5)"), economy, lists_frames, instant_menus, mafia_ui, board_avatars, cp_frames, live_cues, quiet_windows, hd, android_hd, photo_ui, games_app, y8_build, hd_diff (26 screens the same).
+  `tools/test_vip_frames.js`: 1 of 32 fails ("a slow phone, up and down the 82 frames"), on the page before this change, too: this computer draws WebGL without a GPU. `tools/test_avatars.js` (8) had grown to over 20 minutes here, on the old page, too: its 15 000 rows now go to a page without touch emulation, about a minute. smooth_balls 15, pool_physics 26, ads_app 78: all right.
+- Two look like characters of other companies (447 Jester: the Joker; 465 Zenith: Gojo). They have neutral names here; if a store or an owner of the rights complains, replace those two.
+
 ## The iPhone app (App Store)
 
 The owner, Dec 25: *"Biz app stiresga chiqarishni harakatini qilaylik unda oʻyinimizni"* ("Then let's work on getting our game onto the App Store"). First step: does the game run in an iPhone app at all?

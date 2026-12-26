@@ -90,6 +90,7 @@ Google Play told developers (Nov 2026) that from 2027 the stores of some US stat
 ## New since 1.7.11 (47), for the next AAB
 - The Y8 key of the ranking window and the Y8 card of the profile are hidden in the app (owner, Dec 26). Before: the AdMob shim sets `Y8.sdk`, so both showed and did nothing.
 - The Collection Power track gives no scary frame any more (README, "Dec 26 (5)").
+- 60 living avatars in place of the 50 diamond ones (README, "Dec 26 (6)"). In the app avatars are sold for 💎 only, as before, so Play Console needs no new product.
 
 ## Google Play Games Services (achievements + leaderboards), Nov 29
 The owner wanted a Play Games profile like 8 Ball Pool's. **Play Console side (done by the owner, Nov 29):** a Play Games Services project (Google Cloud project `Billiard8`, application id **677254207167**), one Android credential (OAuth client `Royal Billiard 8 Android`, package `com.royalbilliard8.app`, the SHA-1 of the **app signing key** `41:08:A2:90:00:FE:23:17:FA:ED:C5:45:5D:4C:48:19:E0:A2:4B:3A`, from Play Console -> "Защищено Google Play" -> "Управление функцией подписания приложений", NOT the upload key), **103 achievements** (the game's 9 base + 62 generated + 32 medals, 1450 points of 2000) imported from a ZIP, and **2 leaderboards** ("Coins Won", "Wins"). All of it is still a **draft** (Play Console shows "Черновик"); nothing is visible to players until the owner presses "Проверить и опубликовать" in Play Games Services.

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Every avatar, every frame, every kind of place:  node tools/test_avatars.js   (B8_ROOT=<repo copy>; ~1.5 minutes, one browser, no game server)
+// Every avatar, every frame, every kind of place:  node tools/test_avatars.js   (B8_ROOT=<repo copy>; ~2 minutes, one browser, no game server)
 // The owner (Nov 23): "however many avatars we have, fix the visuals of all of them". The weekly-results window had shown what goes wrong: an avatar with a premium frame (.avx.avp) carried a margin of 12 %
 // (floral frames 36 %) of its CONTAINER's width, so in a wide row it pushed the row to several times its height. Every place that puts avHTML() in a wide flex / grid / block had the same risk.
-//  1) the art: all 322 avatars (100 drawn, 12 zodiac, 76 portraits, 70 premium portraits, 64 horror) paint something, none is blank, none fails to load; the 128 frames all have their picture
+//  1) the art: all 332 avatars (100 drawn, 12 zodiac, 76 portraits, 80 premium portraits, 64 horror) paint something, none is blank, none fails to load; the 128 frames all have their picture
 //  2) the margin is bounded for EVERY frame in EVERY kind of container: a wide flex row, a wide block, a grid cell, and the real classes of the lists (chat line, spectators, world chat, lobby host, versus, cup ceremony, profile,
 //     friend rows): the margin is never more than 0.4 x the avatar's own size (a frame's own reserve: 12 %, floral 36 %) and the row is never more than 0.8 x the avatar's size higher than the same row without a frame, at 3 container widths x 3 sizes
 //  3) the leaderboard-like rows of the real screens (weekly results, ratings) keep one height whatever frame the player has
@@ -14,7 +14,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { "Content-Type": f.endsWith(".html") ? "text/html" : "application/octet-stream" }); fs.createReadStream(f).pipe(res); });
   await new Promise(r => srv.listen(0, r)); const port = srv.address().port, b = await chromium.launch(), errs = [];
-  const ctx = await b.newContext({ viewport: { width: 915, height: 412 }, locale: "en-US", deviceScaleFactor: 1, hasTouch: true, isMobile: true }), p = await ctx.newPage();
+  const open = async phone => { const ctx = await b.newContext({ viewport: { width: 915, height: 412 }, locale: "en-US", deviceScaleFactor: 1, hasTouch: phone, isMobile: phone }), p = await ctx.newPage();
   p.on("pageerror", e => errs.push(e.message.slice(0, 250)));
   await p.addInitScript(() => { localStorage.setItem("b8guest", "1"); localStorage.setItem("billiard8v2", JSON.stringify({ name: "Azizjon", tutDone: true, games: 30, lang: "en", coins: 100000, genderAsked: true, avatar: 3 })); });
   await p.route(u => !/localhost|127\.0\.0\.1/.test(String(u)), r => r.abort());
@@ -22,6 +22,9 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
   await p.waitForFunction(() => typeof profile !== "undefined" && document.getElementById("home") && !document.getElementById("boot"), null, { timeout: 120000 });
   await p.evaluate(() => { const e = document.getElementById("loginSplash"); if (e) e.remove(); document.getElementById("modal").classList.remove("on"); window.toast = () => {}; });
   await sleep(2500);
+  return p; };
+  // the 15 000 rows of part 2 go to a page without the phone (touch) emulation, the containers have fixed widths: with it every row takes 0.1 s here, and the test over 20 minutes
+  const [p, wide] = await Promise.all([open(true), open(false)]);
 
   // ------------------------------------------------------------------ 1) the art
   const art = await p.evaluate(async () => {
@@ -38,7 +41,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     }
     return out;
   });
-  ok(art.n === 322, "322 avatars in the five sets", art.n);
+  ok(art.n === 332, "332 avatars in the five sets", art.n);
   ok(art.throwsAv.length === 0 && art.broken.length === 0, "every avatar can be made (no exception, a picture of its own)", { throws: art.throwsAv.slice(0, 5), broken: art.broken.slice(0, 10) });
   ok(art.blank.length === 0 && art.flat.length === 0, "no avatar is blank or one flat colour", { blank: art.blank.slice(0, 10), flat: art.flat.slice(0, 10) });
   const frames = await p.evaluate(async () => {
@@ -64,10 +67,10 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       out.n++; const d = g.getImageData(0, 0, 150, 150).data; let k = 0; for (let j = 3; j < d.length; j += 36) if (d[j] > 40) k++; if (k < 60) out.empty.push([i, fr]); } } finally { ctx = saved; }
     out.frs = frs; return out;
   });
-  ok(hud.frs.length >= 4 && hud.n === 322 * hud.frs.length && hud.throws.length === 0 && hud.empty.length === 0, `the match HUD draws every avatar with each kind of frame (plain, premium, picture, floral: ${hud.n} pictures, none empty, no exception)`, { n: hud.n, throws: hud.throws.slice(0, 5), empty: hud.empty.slice(0, 8), frs: hud.frs });
+  ok(hud.frs.length >= 4 && hud.n === 332 * hud.frs.length && hud.throws.length === 0 && hud.empty.length === 0, `the match HUD draws every avatar with each kind of frame (plain, premium, picture, floral: ${hud.n} pictures, none empty, no exception)`, { n: hud.n, throws: hud.throws.slice(0, 5), empty: hud.empty.slice(0, 8), frs: hud.frs });
 
   // ------------------------------------------------------------------ 2) the margin and the height, every frame, every kind of container
-  const sandbox = await p.evaluate(() => {
+  const sandbox = await wide.evaluate(() => {
     const sites = {   // [wrapper CSS, markup around the avatar (A = the avatar)]
       "wide flex row": [`display:flex;align-items:center;gap:8px`, `@AV@<b>Name of the player</b>`],
       "wide block (centred)": [`text-align:center`, `@AV@`],
@@ -84,12 +87,14 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       "friend list row (.lbr)": [``, `<div class="lbr"><div class="rk">1</div>@AV@<span></span><span></span><div class="nm"><div><b>Ali</b></div></div><div class="h">12</div></div>`],
     };
     const host = document.createElement("div"); host.id = "avSandbox"; host.style.cssText = "position:fixed;left:0;top:0;z-index:99999;background:#103;overflow:auto;max-height:100vh;max-width:100vw"; document.body.appendChild(host);
+    // the places come from the CSS alone: an empty picture instead of the real ones (data: addresses of 80 KB; 15 000 of them wait in the memory until the loop is over)
+    const DOT = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", avH = (a, f, s) => avHTML(a, f, s).replace(/(src="|url\(["']?)data:[^"')]+/g, "$1" + DOT);
     const res = { cells: 0, bad: [], worst: { ratio: 0, where: "" }, tallest: { k: 0, where: "" } };
     for (const [name, [css, inner]] of Object.entries(sites)) for (const W of [60, 300, 700]) for (const size of [28, 40, 76]) {
-      const base = (() => { host.innerHTML = `<div class="w" style="width:${W}px;${css};--s:${size}px">${inner.split("@AV@").join(avHTML(3, 0, size))}</div>`; return host.firstChild.offsetHeight; })();
+      const base = (() => { host.innerHTML = `<div class="w" style="width:${W}px;${css};--s:${size}px">${inner.split("@AV@").join(avH(3, 0, size))}</div>`; return host.firstChild.offsetHeight; })();
       for (let f = 1; f < FRAMES.length; f++) {
         const fr = FRAMES[f]; if (!(fr.prem || fr.art || fr.fj)) continue;
-        host.innerHTML = `<div class="w" style="width:${W}px;${css};--s:${size}px">${inner.split("@AV@").join(avHTML(3, f, size))}</div>`;
+        host.innerHTML = `<div class="w" style="width:${W}px;${css};--s:${size}px">${inner.split("@AV@").join(avH(3, f, size))}</div>`;
         const row = host.firstChild, av = row.querySelector(".avx"), cs = getComputedStyle(av), ml = Math.max(Math.abs(parseFloat(cs.marginLeft) || 0), Math.abs(parseFloat(cs.marginTop) || 0));
         const ratio = ml / size; res.cells++;
         if (ratio > res.worst.ratio) res.worst = { ratio: +ratio.toFixed(2), where: `${name} W${W} s${size} f${f}` };

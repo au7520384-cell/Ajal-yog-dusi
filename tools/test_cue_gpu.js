@@ -3,7 +3,7 @@
 // The owner (Dec 23), with two pictures of the Android app: "their animation does not work" (the VIP window, the premium cues of the shop: the still pictures). Without ?vfx=1: the page decides by itself, as on a phone.
 //  A) the browser says no to failIfMajorPerformanceCaveat, yes without it, and it is a real GPU: alive;  B) no to everything for the first seconds, then yes: alive by itself, in the shop that is already open;  C) the phone's "remove animations": alive;
 //  D) a processor plays the GPU: the still pictures, asked once;  E) no WebGL at all: given up after a few questions, asked again when the player comes back to the game;  F) Settings -> Graphics -> Low: off
-//  G) Chrome on Android refuses a program whose uniform has the name of an attribute (a computer's Chrome links it): the page's five programs all pass, the cues, the hit's cloud, the dragon and the frames are drawn. The owner's phone (Dec 24, Adreno 722, 1.7.7):
+//  G) Chrome on Android refuses a program whose uniform has the name of an attribute (a computer's Chrome links it): the page's six programs all pass, the cues, the hit's cloud, the dragon, the frames and the avatars are drawn. The owner's phone (Dec 24, Adreno 722, 1.7.7):
 //     "cues 0/0 0 shader |": the hit's cloud had a uniform "a", as the attribute. All the cases but D are run with that rule;  H) the browser refuses the hit's cloud alone: the cues live without it, the hit is drawn, the App log says why
 const { chromium } = require("playwright"), http = require("http"), path = require("path"), fs = require("fs");
 const ROOT = process.env.B8_ROOT || path.resolve(__dirname, ".."), sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -47,7 +47,8 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
   const phone = async () => {
     let p = await open("caveat"); ok(await until(p, cuesOn), "G: Android's rule: the cues are alive", await st(p)); const h = await hit(p); ok(h[1] === true && h[2] > 3000, "G: the hit is drawn", h);
     ok(await until(p, () => [...window.__prog.values()].some(x => /\bsh\b/.test(x[1]))), "G: the dragon's program is made"); ok(await framesOn(p), "G: the frames", await st(p));
-    const g = await p.evaluate(() => [...window.__prog.values()]); ok(g.length === 5 && g.every(x => !x[2] && x[0]), "G: all five programs pass Android's rule", g); const e = await st(p); ok(!e.cues[2] && !e.frames[2], "G: nothing is reported in the App log", e); await p.context().close();
+    await p.evaluate(() => { buildShop("avatars"); document.querySelectorAll("#avGrid .avcard")[100].scrollIntoView({ block: "start" }); }); ok(await until(p, () => VFX.sa === 2 && document.querySelectorAll(".avlc").length > 0), "G: the living avatars", await st(p));
+    const g = await p.evaluate(() => [...window.__prog.values()]); ok(g.length === 6 && g.every(x => !x[2] && x[0]), "G: all six programs pass Android's rule", g); const e = await st(p); ok(!e.cues[2] && !e.frames[2], "G: nothing is reported in the App log", e); await p.context().close();
     p = await open("nocloud"); ok(await until(p, cuesOn), "H: the hit's cloud is refused: the cues are alive all the same", await st(p)); const k = await hit(p); ok(k[1] === true && k[2] > 0 && k[3] < h[3], "H: the hit is drawn without the cloud", [h, k]); const s = await st(p); ok(/^cloud: refused by the test/.test(s.cues[2]), "H: the App log says why", s); await p.context().close();
   };
   const right = async () => {
