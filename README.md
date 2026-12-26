@@ -2056,6 +2056,12 @@ The owner about the first version: *"Faqat kozini qimirlatish bilan ish bitmaydi
   Without a failure: portal_html, cue_gpu, quiet_windows, live_cues, board_avatars, lists_frames, cp_frames, hd, photo_ui, mafia_ui, y8_build, android_hd, economy, games_app, pool_physics, smooth_balls, instant_menus, lobby_8, ads_app.
 - **The eyelids:** looked at one by one over the pictures (`LID` in `tools/avatars/data3.py`): 16 avatars got new ones, because a winking eye did not close to its corner (Cyber Girl, Love, Lucky) or the lid sat beside the eye (Jester).
 
+### Dec 26 (8): Android 1.7.12 (versionCode 48)
+- The owner: *"1.7.12 ni yigʻ"* (= build 1.7.12): workflow run **#44** (id 52011780870, commit `79d6c88`, success; log: `APP_VER: 1.7.12 (48)`, `lang=en`, `android icons ok: 22 files are the listing's picture (da15dd444c), name 'Royal Billiard 8'`, `SIGNED: 1`, `BUILD SUCCESSFUL in 1m 47s`). The bundle: 60,670,967 bytes, sha256 `b74f79385019029fbffb4e489484da80bab666cd0df8006163d43c15ff972237`. Sent to the owner as `bilyard8-play-v1.7.12-79d6c88.aab`, for Internal testing first.
+- **New for the players:** 60 living avatars ("Dec 26 (6)" and "(7)"), no scary frame in the Collection Power track ("Dec 26 (5)"), no Y8 key and card in the app.
+- **Compared with 1.7.11 (47):** 13 pictures more (2865 files), none gone. Different: the game's page, the version in the manifest, the signature's files, `classes2.dex` with its profile. `jar verified`, the same upload key; the page in the bundle is byte for byte the one built here from `79d6c88`.
+- **Tests:** on the page taken out of this very bundle `test_live_avatars` 39 of 40. The one is about the dollar button and comes from the test, which opens the page without the app's marks; opened as the app (`Capacitor`), an avatar has the 💎 button only, as it must. On the commit: `test_android_icons` 144/0, `test_notify_icons` 49/0, `test_notify` 39/0, `test_login_app` 28/0, `test_age_app` 21/0 (it takes 5.5 minutes here: give it 900 s), `test_age_plugin.sh` 16, `server/test_play.js` 72/0, `test_account_delete` 11/0, `test_android_hd` 10/0, `test_games_app` 21/0; the rest under "Dec 26 (7)". The game opens as fast as 1.7.11 (old 21.0 and 24.0 s, new 22.5 and 22.1 s on this computer without a GPU, with another test running). Not on a real phone.
+
 ## The iPhone app (App Store)
 
 The owner, Dec 25: *"Biz app stiresga chiqarishni harakatini qilaylik unda oʻyinimizni"* ("Then let's work on getting our game onto the App Store"). First step: does the game run in an iPhone app at all?
