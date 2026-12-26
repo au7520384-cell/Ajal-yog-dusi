@@ -215,7 +215,7 @@ border:3px solid #ffffff30;box-shadow:inset 0 3px 0 #ffffff40,0 10px 30px #000b;
 .crow{display:flex;justify-content:space-between;font-size:13px;background:#0006;border-radius:8px;padding:5px 9px}
 /* the Royal Lounge card has no PLAY key: its four amounts ARE the keys. The compact card of the phones hides every .crow (the fee stands on PLAY there), and the four keys went with it: the card could not be played (the owner, Dec 26). Always shown, 2 x 2, big enough for a finger */
 .city.lounge .crow.lgst{display:grid!important;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(44px,58px);align-content:center;gap:7px;padding:7px;flex:1 1 auto;container-type:inline-size}
-.city.lounge .crow.lgst .btn{display:flex;align-items:center;justify-content:center;gap:.25em;min-width:0;padding:0 2px;font-size:15px;font-size:clamp(13px,10.6cqw,20px);line-height:1;white-space:nowrap}
+.city.lounge .crow.lgst .btn{display:flex;align-items:center;justify-content:center;gap:.2em;min-width:0;padding:0 2px;font-size:13px;font-size:clamp(11px,9cqw,20px);line-height:1;white-space:nowrap}
 .city.lounge .crow.lgst .coin{flex:0 0 auto;width:1em;height:1em}
 .lock{position:absolute;inset:0;border-radius:15px;background:#000a;display:grid;place-items:center;text-align:center;font-size:15px;z-index:2}
 .lock div div{font-size:46px}
@@ -24415,6 +24415,10 @@ html #modal .pro-list .pro-row{position:relative;isolation:isolate;overflow:hidd
   box-shadow:inset 0 0 0 1px #0a1040,inset 0 2px 3px #ffffff33,inset 0 -3px 6px #6fb0ff66,0 2px 6px #000a,0 0 10px #2a4aff40;transition:filter .12s,transform .12s}
 html #modal .pro-list .pro-row::before{content:"";position:absolute;z-index:-1;left:3px;right:3px;top:2px;height:46%;border-radius:12px 12px 50% 50%/12px 12px 100% 100%;background:linear-gradient(100deg,#ffffff5e 0,#ffffff26 38%,#ffffff0c 100%)}
 html #modal .pro-list .pro-row::after{content:"";position:absolute;z-index:-1;left:7%;right:7%;bottom:1.5px;height:2px;border-radius:2px;background:linear-gradient(90deg,#0000,#a8d4ffd0 30%,#a8d4ffd0 70%,#0000)}
+/* the rows took the ratings' fixed height (.lbr): a name of two lines (Russian, German...) pushed the number, the pictures and the words down and out of the row (the owner, Dec 26: "the online row has dropped down"). A row is as high as what it holds now; the
+   windows with an online row are a little wider, so that its words stay on one line, with the microphone beside them */
+html #modal .pro-list .lbr.pro-row{height:auto;min-height:var(--lbrow);flex:none}html #modal .pro-list .pro-row .rk{height:auto;line-height:1.1}html #modal .pro-list .pro-row .nm b{white-space:normal;overflow:visible;line-height:1.15}
+html #modal .panel:has(.pro-on){max-width:560px}html #modal .pro-list .pro-row.pro-on .nm{flex-direction:row;flex-wrap:wrap;align-items:center;gap:0 6px}html #modal .pro-list .pro-bd{bottom:-1px}
 html #modal .pro-list .pro-row:hover{filter:brightness(1.14);border-color:#a8c4ff}html #modal .pro-list .pro-row:active{transform:translateY(1px) scale(.995)}
 html #modal .pro-list .pro-row .rk{color:#fff;text-shadow:0 2px 0 #0a1040,0 0 8px #6a8aff88;font-size:clamp(18px,calc(3.2 * var(--u-vh,1vh) + 7px),26px)}
 html #modal .pro-list .pro-row .nm b{color:#fff8e6;text-shadow:0 2px 0 #0a1040cc,0 0 8px #0a104099}

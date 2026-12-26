@@ -22,7 +22,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
   const look = p => p.evaluate(() => {
     const c = document.querySelector(".city.lounge"); c.scrollIntoView({ inline: "center", block: "center", behavior: "instant" }); const R = c.getBoundingClientRect(), z = [];
     for (const k of c.querySelectorAll("[data-lng]")) { const r = k.getBoundingClientRect(), rg = document.createRange(); rg.selectNodeContents(k); const t = rg.getBoundingClientRect(), up = innerHeight > innerWidth, x = r.x + r.width / 2, y = r.y + r.height / 2, el = document.elementFromPoint(x, y);
-      z.push({ n: +k.dataset.lng, x, y, w: up ? r.height : r.width, h: up ? r.width : r.height, in: r.left >= R.left - 1 && r.right <= R.right + 1 && r.top >= R.top - 1 && r.bottom <= R.bottom + 1 && x > 0 && y > 0 && x < innerWidth && y < innerHeight, top: !!el && k.contains(el), txt: t.left >= r.left - 1 && t.right <= r.right + 1 && t.top >= r.top - 1 && t.bottom <= r.bottom + 1 }); }
+      z.push({ n: +k.dataset.lng, x, y, w: up ? r.height : r.width, h: up ? r.width : r.height, in: r.left >= R.left - 1 && r.right <= R.right + 1 && r.top >= R.top - 1 && r.bottom <= R.bottom + 1 && x > 0 && y > 0 && x < innerWidth && y < innerHeight, top: !!el && k.contains(el), txt: t.left >= r.left + (up ? 0 : 3) && t.right <= r.right - (up ? 0 : 3) && t.top >= r.top + (up ? 3 : 0) && t.bottom <= r.bottom - (up ? 3 : 0) }); }   // (3 px free on both sides of the amount: "25 000" touched the key's edges)
     return z; });
   const good = z => z.length === 4 && z.every(k => k.w >= 50 && k.h >= 38 && k.in && k.txt), brief = z => z.map(k => [k.n, Math.round(k.w), Math.round(k.h), k.in, k.top, k.txt]);
   try {

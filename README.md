@@ -1996,6 +1996,14 @@ The owner: *"Lounge ni tuzat"* ("fix the Lounge") and *"yana liveni buvinikiga t
   `test_spec_sync` failed once in seven runs ("the turn clock ring goes down for a watcher", with another browser test running beside it) and not again; the cause was not found, the test prints more now.
 - **It reaches the players with the next versions** (Android 1.7.11; Y8 and Playgama with new zips; the website when `server/page.sha1` is committed, about January 1). What a watcher sees depends on the WATCHER's version.
 
+### Dec 26 (3): the mode windows' rows (checkers, chess, mafia, hockey, Ludo): the online row had "dropped down"
+
+The owner, with a picture of the Ludo window on a phone in Russian: *"Shashka shaxmat mafiya hokkey ludo o'yinlarida sterelka belgilab qo'yganim onlayn o'ynashda pasga tushib qolgan"* (= "in these games the online one I marked with the arrow has dropped down").
+- **Cause:** a row of `proPickList` is a `.lbr` row, and `.lbr` has the ratings' fixed height (`--lbrow`: 24-29 px on a phone). The online row's name takes two or three lines in Russian and needs 59 px: the number, the pictures and the words were centred in those 59 px and cut at 29. The other rows were cut by 1-8 px, in every language.
+- **Now** a row is as high as what it holds (`html #modal .pro-list .lbr.pro-row{height:auto;min-height:var(--lbrow)}`); a window with an online row is 560 px wide at most instead of 460, so that its name stays on one line with the microphone beside it. The rule is for every window of `proPickList` (also 9-ball, 2v2, trick shots, lessons, bot level).
+- The Royal Lounge keys: "25 000" touched the edges of its key on phones; the amounts are a little smaller (`9cqw`), and `test_lounge_card` asks for 3 px on both sides.
+- **Test:** `tools/test_pick_rows.js` (new): ten windows, 16 languages, seven screens; the old page fails every window. Also run, no failure: `test_lounge_card` 16, `test_modal_look` 76, `test_room_search` 17, `test_ludo_ui` 69, `test_pro_modes` 69, `test_portal_html` 58; `test_html_lang` 22 and the one expected failure (`server/page.sha1`).
+
 ## The iPhone app (App Store)
 
 The owner, Dec 25: *"Biz app stiresga chiqarishni harakatini qilaylik unda oʻyinimizni"* ("Then let's work on getting our game onto the App Store"). First step: does the game run in an iPhone app at all?
