@@ -4,11 +4,13 @@
 Then: rebuild web/ (CLAUDE.md section 1) and node tools/test_live_avatars.js.
 What it reads, art/avatars_dec26/:
   hd/<n>.webp   512 x 512, the finished picture (sheet - place in the owner's sheet)
-  ax/<n>.webp   512 x 256: left half = the background with the character painted out (it burns / flows by itself), right = the character's outline (128 x 128 at 256,0) and what sways: hair, feathers, cloth (128 x 128 at 384,0)
+  ax/<n>.webp   512 x 256: left half = the background with the character painted out (it burns / flows by itself), right = the character's outline (128 x 128 at 256,0); red = what sways (hair, feathers, cloth), green and blue = how near each point is, so the head can turn (128 x 128 at 384,0); the billiard ball without its figure (128 x 128 at 384,128)
   data.json     for every avatar, in thousandths of the picture: f face [x, y, half width, half height, chin y], e eyes that blink [x, y, half width as a vector, how far up and down the lids are, how much skin the lid has], g eyes that glow [x, y, r],
-                l dark glasses [x, y, rx, ry], b the ball [x, y, r, 1 = its label does not turn], s gems that catch the light [x, y, size], j a jaw, mv its way of moving, w the background [kind, strength, particles, colour]
+                l dark glasses [x, y, rx, ry], b the ball [x, y, r], lb where its figure lies [x, y, size on the sphere, 1 / 2 = cut off at the right / left edge], bs 1 = the ball is held in a hand (it turns, but does not hop), s gems that catch the light [x, y, size],
+                j a jaw [x, y, half width, how high the mouth is, how far it opens], m the mouth that smiles [x, y, half width], mv its way of waiting (MV in index.html), k its four antics, one after another (ACT in index.html), top how far it may rise,
+                p parts that move by themselves [kind, x1, y1, x2, y2, radius, soft edge, ...]: c a cue, h a hand / hat / ear, b a heart, k a finger over the ball that stays where it is, w the background [kind, strength, particles, colour]
   order.json    which avatar has which number: 420 .. 479
-How the pictures were made (tools/avatars/*.py, kept for the next change; they need the sheets sheet3..5.webp and the models named in them): cut, sharpened 4 x with Real-ESRGAN, outlines from two finders and by hand (ann.py), backgrounds filled in (plate.py)."""
+How the pictures were made (tools/avatars/*.py, kept for the next change; they need the sheets sheet3..5.webp and the models named in them): cut, sharpened 4 x with Real-ESRGAN, outlines from two finders and by hand (ann.py), backgrounds filled in (plate.py); depth, sway, the ball's figure, the antics (depth.py, prep2.py, prep3.py, lab_el.py, data3.py)."""
 import os, re, io, sys, json, base64, hashlib
 from PIL import Image
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); art = os.path.join(root, "art", "avatars_dec26"); page = os.path.join(root, "index.html"); hd = os.path.join(root, "web", "hd")

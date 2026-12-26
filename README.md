@@ -2027,7 +2027,7 @@ but animated, at a premium level"), *"Birjil bolgan avatarlarni olib tashaver"* 
   An app that is not updated yet shows a player with 470-479 as one of the drawn avatars (`normAv`), nothing else happens.
 - **The dollar key of 470-479 waits for January (`AV_NO_USD`):** the server takes its prices from `server/prices.json`, and nothing in `server/` may change before about January 1 (the database's traffic, "Dec 24 (5)"). Until then they have the 💎 key only. This is about the website and Telegram: in the Android app avatars are sold for 💎 only anyway.
   Then: `node tools/build_prices.js`, delete `AV_NO_USD` and its use in `buildShop`, turn the check round in `tools/test_live_avatars.js`. (On Y8, where the key means "watch ads", it is there already.)
-- **How they move** (module `VFX`, next to the VIP frames): one WebGL program (`AF`) paints the background, which flows / burns by itself, the character over it (the head turns, nods and breathes, hair and cloth sway, the eyes blink, what glows pulses, light runs over dark glasses, a jaw opens), and the
+- **How they moved at first (much more now: "Dec 26 (7)")** (module `VFX`, next to the VIP frames): one WebGL program (`AF`) paints the background, which flows / burns by itself, the character over it (the head turns, nods and breathes, hair and cloth sway, the eyes blink, what glows pulses, light runs over dark glasses, a jaw opens), and the
   billiard ball with a wandering light; then sparks, snow, bubbles, hearts, coins, notes. What is where in each picture: `LAV` (one record each, thousandths), the outline / sway mask and the background without the character: `GAX` (512 x 256 each, 143 KB together).
 - **Where they live:** the shop, the home screen's card, the profile, VS and result windows, checkers / chess / hockey / Ludo / mafia cards, the panel of the match. Lists, chats and small pictures show the still one (`avHTML(..., live)`: 54 px and more).
   Same rules as the frames: only what is in sight, at most 24 together with the frames, nothing while a list is scrolled, still while the balls roll (not on a strong phone), off with Graphics: Low, still without a real GPU. The canvas `.avlc` lies over the still `<img class="avl" data-av="...">`,
@@ -2038,6 +2038,21 @@ but animated, at a premium level"), *"Birjil bolgan avatarlarni olib tashaver"* 
   portal_html, html_lang (but for `page.sha1`, see "Dec 24 (5)"), economy, lists_frames, instant_menus, mafia_ui, board_avatars, cp_frames, live_cues, quiet_windows, hd, android_hd, photo_ui, games_app, y8_build, hd_diff (26 screens the same).
   `tools/test_vip_frames.js`: 1 of 32 fails ("a slow phone, up and down the 82 frames"), on the page before this change, too: this computer draws WebGL without a GPU. `tools/test_avatars.js` (8) had grown to over 20 minutes here, on the old page, too: its 15 000 rows now go to a page without touch emulation, about a minute. smooth_balls 15, pool_physics 26, ads_app 78: all right.
 - Two look like characters of other companies (447 Jester: the Joker; 465 Zenith: Gojo). They have neutral names here; if a store or an owner of the rights complains, replace those two.
+
+### Dec 26 (7): the living avatars do antics
+
+The owner about the first version: *"Faqat kozini qimirlatish bilan ish bitmaydida boru"* ("just making the eyes move isn't enough"), *"Harhil qiligʻlarni qilsinda keyin oʻyinda qatmaslikni hisobini ol qolgan kodlarga hushyor bol iltimos"*
+("let them do all sorts of antics, take care that the game does not freeze, and be careful with the rest of the code").
+
+- **What changed in `index.html`:** only the avatars' own block in the module `VFX` (`AF` ... `avDots`) and their data (`LAV`, `GAX`); every other character of the page is the same as before. Pictures, names, prices, places and rules ("Dec 26 (6)") stay.
+- **The head really turns:** every picture has a depth map now (near parts move more than far ones), so a character looks round, nods, tilts, rises and comes nearer; hair and cloth follow, the mouth smiles or opens, hands, hats, ears and cues move by themselves, the billiard ball rolls and shows its 8 again.
+- **Four antics each, one after another, 3.3 s each** (`ACT`, `SL`; `k` of each record in `LAV`): power, roar, nod, hair, wind, wink, shine, cue, spin, hand, hat, laugh, chat, glitch, bolt, lean, flip, dive, beat, magic, royal, look, kiss. No avatar does the same as its neighbour in the shop, and each starts at its own moment. Between them: breathing, looking about, blinking (`MV`).
+  Everything is computed from the time alone (`pose(A, t)`), nothing is kept between two pictures.
+- **Speed:** the same number of pictures a second as before, the same rules (only what is in sight, still while a list is scrolled and while the balls roll). Measured on a computer without a GPU, the hardest case: 12 pictures of 252 px take about 86 ms, before about 77 ms; frames of the real page, old and new one after the other: home 18 / 17 ms,
+  shop 134 / 135 ms, a match 14 / 14 ms, while the balls roll 16.7 / 16.7 ms (median). On a phone that gets slow (`lv`) the flames round the character and the rays are left out, then the hazy flow.
+- **Data and masks:** `art/avatars_dec26/data.json`, `ax/` (248 KB together, 143 before); the docstring of `tools/make_live_avatars.py` says what each field means. `tools/avatars/depth.py`, `prep2.py`, `prep3.py`, `lab_el.py`, `data3.py`: notes of how they were made.
+- **To change an avatar's antics:** edit its `k` in `art/avatars_dec26/data.json`, run `python3 tools/make_live_avatars.py`, rebuild `web/`.
+- **Checked** (headless Chrome with a software GPU, no real phone): `test_live_avatars.js` 40 of 40, `test_avatars.js` 8 of 8, `test_html_lang.js` 22 of 23 (the one is `server/page.sha1`, on purpose until about January 1: "Dec 24 (5)"); the rest of the regression tests was still running at this commit.
 
 ## The iPhone app (App Store)
 
