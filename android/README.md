@@ -144,6 +144,8 @@ I can send a video or a build. Thank you.
 - **The game's words** were changed for the same reason (README, "Dec 26"): the version whose words agree with the letter should be in the store before the letter is sent.
 
 ### The achievements: the app is right, Play Games Services is most probably not published
+**Later on Dec 26 (owner's screenshot): this guess was wrong.** The achievements list in Play Console shows them as published and public (the first 25 were in view). The "Unlocked" column was "-" for all of them, and the public store page had no achievements section. Still to check: that "Yutuqlar" in the game's settings opens Google's list on a phone, and the OAuth consent screen. The same day the public store pages (UZ, GB, US) still showed 18+ / PEGI 18 / Teen with Simulated Gambling.
+
 - The log of Actions run #42 (1.7.10, version code 46): the library `play-services-games-v2` 20.1.2 is in the app, its class and method names are the ones `RbGamesPlugin.java` uses, `games-ids.xml` is in. No new version is needed.
 - Play Games Services is published **separately from the app**. While it is a draft, only accounts on its own testers' list see achievements (being an internal tester of the app is not enough). We last knew it as a draft (Nov 29); we cannot see the Console.
 - Steps (Google's names): Play Console -> Grow users -> Play Games Services -> Setup and management -> Achievements -> **"Review and publish"** («Проверить и опубликовать»); then Publishing -> fix what the page lists -> **Publish**. Up to 2 hours to go live.
