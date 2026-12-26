@@ -12333,7 +12333,7 @@ ${stat("G'alaba seriyasi", `${profile.wstreak | 0} (${T("eng yaxshi")} ${profile
 <div class="pbox" id="pGifts" style="cursor:pointer"><small>${T("Olqish sovg'alari")} · ${Object.keys(cheerData().got).length}/13</small><div class="giftmini">${CHEER_GIFTS.slice(0, 6).map(([e], i) => `<span class="${cheerData().got[i] ? "on" : ""}">${e}</span>`).join("")}</div></div>
 <div class="pbox" id="pCue"><small>${T("Tanlangan kiy")}: <b>${esc(cueName(cue))}</b></small><div id="pCueCv"></div></div>
 </div>
-${Y8.sdk && !TG_LAUNCH ? `<div class="card" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b>Y8</b><span class="muted" style="flex:1">${Y8.user ? `✅ ${esc(Y8.user.nickname || "")}` : T("Y8 bilan kiring — o'yiningiz bulutda saqlanadi")}</span>
+${Y8.sdk && !TG_LAUNCH && !igkApp() ? `<div class="card" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b>Y8</b><span class="muted" style="flex:1">${Y8.user ? `✅ ${esc(Y8.user.nickname || "")}` : T("Y8 bilan kiring — o'yiningiz bulutda saqlanadi")}</span>
 ${Y8.user ? `<button class="btn blue" id="y8Ach">🏅</button>` : `<button class="btn green" id="y8Login">${T("Kirish")}</button>`}</div>` : ""}
 </div></div>`;
 $("pCueCv").appendChild(cueCanvas(cue));
@@ -12494,7 +12494,7 @@ setTimeout(function chk() { if (ok) return; if (Y8.busy) return setTimeout(chk, 
 function updateY8Ui() {
 const show = !!(Y8.sdk && Y8.adsReady);
 for (const el of document.querySelectorAll(".y8ad")) el.style.display = show ? "" : "none";
-if (TG_LAUNCH && $("y8Lb")) $("y8Lb").style.display = "none";   // the Y8 leaderboard button does not exist inside Telegram
+if ((TG_LAUNCH || igkApp()) && $("y8Lb")) $("y8Lb").style.display = "none";   // the Y8 leaderboard button does not exist inside Telegram or in the phone app (there Y8.sdk is only our ad shim)
 if (mode === "menu") {
 const on = document.querySelector(".screen.on");
 if (on && on.id === "profileScr") buildProfile();
@@ -15897,7 +15897,8 @@ function CP_LIST() {                                  // 250 power steps, spread
   for (let i = 0; i < 250; i++) { let v = Math.round(45 + (top - 45) * Math.pow(i / 249, 1.85)); if (i && v <= a[i - 1]) v = a[i - 1] + 1; a.push(v); }
   CP_CACHE = {n: CUES.length, a}; return a;
 }
-const CP_FR = ["fs_0", "fs_1", "fs_2", "fs_3", "fs_4", "fs_5", "fs_6", "fs_7", "pp_0", "pp_1", "pp_2", "pp_3", "pp_4", "pp_5", "pp_6", "pp_7", "pp_8", "pp_9", "pp_10", "pp_11", "pp_12", "pp_13", "pp_14", "pp_15"];
+// the frame prizes of steps 10, 20, 30 ... (a step of 25 is a cue). The owner (Dec 26): the 8 scary frames (fs_*) are for sale only, not prizes of this track; their places have the coin frames (fp_1..4) and the pass frames the track did not use yet. The other steps keep their frames.
+const CP_FR = ["fp_1", "fp_2", "pp_1", "fp_3", "pp_6", "pp_6", "fp_4", "pp_11", "pp_0", "pp_1", "pp_2", "pp_3", "pp_4", "pp_5", "pp_6", "pp_7", "pp_8", "pp_9", "pp_10", "pp_11", "pp_12", "pp_13", "pp_14", "pp_15"];
 const cpReward = i => normRew(cpReward0(i));
 const cpReward0 = i => {
   const t = i + 1;
@@ -15907,11 +15908,13 @@ const cpReward0 = i => {
   return [{k: "coins", v: Math.round(1000 * t * g / 100) * 100}, {k: "spin", v: 1 + (t / 40 | 0)}, {k: "cash", v: 2 + (t / 6 | 0)}, {k: "lucky", v: 1 + (t / 40 | 0)}, {k: "piece"}, {k: "gems", v: (3 + (t / 8 | 0)) * 14},
     {k: "tokens", v: 5 + (t / 6 | 0)}, {k: "gold", v: 1 + (t / 60 | 0)}, {k: "scratch", v: 1 + (t / 50 | 0)}][t % 10 - 1];
 };
+// a coin frame the player has bought already pays coins instead (never more than the frame costs)
+const cpGive = i => { const r = cpReward(i), f = r.k === "frame" ? FRAMES[r.i] : null, t = i + 1; return f && f.cur === "coin" && profile.frames.includes(r.i) ? {k: "coins", v: Math.min(f.v, Math.round(1000 * t * (1 + t / 50) / 100) * 100)} : r; };
 function collectionPower() { return CUES.filter(c => profile.cues.includes(c.id)).reduce((a, c) => a + cuePower(c), 0); }
 function collectionTrack() {
   const pw = collectionPower(), got = profile.cpGot = profile.cpGot || {}, L = CP_LIST(), reached = L.filter(n => pw >= n).length, rank = Math.max(1, reached), nxt = L.find(n => pw < n);
   const claimable = L.map((n, i) => pw >= n && !got[i] ? i : -1).filter(i => i >= 0);
-  const cell = i => { const need = L[i], r = cpReward(i), [ico, q] = rewIcon(r), ok = pw >= need, big = (i + 1) % 25 === 0 || (i + 1) % 10 === 0, isCue = r.k === "cue", isFr = r.k === "frame";
+  const cell = i => { const need = L[i], r = got[i] ? cpReward(i) : cpGive(i), [ico, q] = rewIcon(r), ok = pw >= need, big = (i + 1) % 25 === 0 || (i + 1) % 10 === 0, isCue = r.k === "cue", isFr = r.k === "frame";
     const art = isFr ? avHTML(profile.avatar, r.i, 58) : isCue ? `<img class="pcue" src="${cueArtURL(cueDef(r.id))}" alt="" style="width:92px;margin:10px 0">` : `<div class="ico">${ico}</div>`;
     return `<div class="cpn2${got[i] ? " got" : ok ? " ok" : ""}${big ? " big" : ""}"><span class="cps"><i>${i + 1}</i></span>${got[i] ? `<span class="cpck">✔</span>` : ok ? "" : `<span class="cpk">🔒</span>`}${art}<b>${esc(String(q))}</b>${ok && !got[i] ? `<button class="btn green" data-cp="${i}">${T("Olish")}</button>` : ""}</div>`; };
   const bar = i => { const lo = i ? L[i - 1] : 0, f = clamp((pw - lo) / (L[i] - lo), 0, 1); return `<div class="cpb${f >= 1 ? " done" : f > 0 ? " half" : ""}">${f > 0 && f < 1 ? `<i style="width:${f * 100}%"></i>` : ""}<span>${fmt(L[i])}</span></div>`; };
@@ -15932,7 +15935,7 @@ function collectionTrack() {
       if (seen !== pw) tr.scrollLeft += (Math.max(0, x0 + (x1 - x0) * e - tr.clientWidth / 2) - tr.scrollLeft) * 0.15;
       if (u < 1) requestAnimationFrame(step); else { profile.cpSeen = pw; try { save(); } catch (er) {} } };
     requestAnimationFrame(step); }
-  const grant = i => { got[i] = 1; giveReward(cpReward(i)); };
+  const grant = i => { got[i] = 1; giveReward(cpGive(i)); };
   document.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => { const i = +b.dataset.cp; if (got[i]) return; const left = tr.scrollLeft; grant(i); Snd.coin(6); collectionTrack(); document.querySelector(".cptrack2").scrollLeft = left; updateHomeDots(); });
   if ($("cpAll")) $("cpAll").onclick = () => { const left = tr.scrollLeft; claimable.forEach(grant); Snd.coin(6); burst(); collectionTrack(); document.querySelector(".cptrack2").scrollLeft = left; updateHomeDots(); };
 }

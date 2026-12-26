@@ -179,7 +179,7 @@ sub('<br><a href="/privacy" target="_blank" style="color:#8fc4ff">${T("Maxfiylik
 # language: English first (reviewers must not meet another language by chance). The other languages stay one tap away in Settings.
 sub("function detectLang() {\nconst saved = profile.lang;\nif (saved && LANGS[saved]) return saved;\n", "function detectLang() {\nconst saved = profile.lang;\nif (saved && LANGS[saved]) return saved;\n" + "if (PG_BUILD) { const l = window.__B8_LANG; return l && LANGS[l] ? l : \"en\"; }\n")   # Playgama: the platform's language is the source language
 # hide Y8-only UI
-sub("${Y8.sdk && !TG_LAUNCH ? `<div class=\"card\"", "${!PG_BUILD && Y8.sdk && !TG_LAUNCH ? `<div class=\"card\"")
+sub("${Y8.sdk && !TG_LAUNCH && !igkApp() ? `<div class=\"card\"", "${!PG_BUILD && Y8.sdk && !TG_LAUNCH && !igkApp() ? `<div class=\"card\"")
 sub('<button class="btn orange y8ad" id="y8Lb" style="display:none;padding:8px 14px;font-size:16px">🏆 Y8</button>', '')
 sub('$("y8Lb").onclick =', 'if ($("y8Lb")) $("y8Lb").onclick =')
 sub('<div id="hLegal"><a href="/terms" target="_blank">Terms of Service</a> · <a href="/privacy" target="_blank">Privacy Policy</a> · <a href="/refund" target="_blank">Refund Policy</a></div>', '<div id="hLegal"></div>')

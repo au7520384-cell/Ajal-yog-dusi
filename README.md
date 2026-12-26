@@ -2010,6 +2010,14 @@ The owner, with a picture of the Ludo window on a phone in Russian: *"Shashka sh
 - **Compared with 1.7.10 (46):** the same 2852 files, none added or gone. Different: the game's page, the version in the manifest, the signature's files, `classes2.dex` with its profile (4 bytes). `jar verified`, the same upload key.
 - **Tests:** on the page taken out of this very bundle (its server address changed to a local server) `test_live_count hidden` 9/0, `test_lounge_card` 16/0, `test_pick_rows` 8/0; on the commit `test_android_icons` 144/0, `test_notify_icons` 49/0, `test_notify` 39/0, `test_games_app` 21/0, `test_login_app` 28/0, `test_age_app` 21/0, `test_age_plugin.sh` 16, `server/test_play.js` 72/0, `test_android_hd` 10/0, `test_account_delete` 11/0, `test_ads_app` 78/0 (alone). Not on a real phone.
 
+### Dec 26 (5): the scary frames are no prize of the Collection Power track any more
+The owner, with a picture of step 20: *"Bu bolimda Жуткие рамкиlarni cila kolleksiyaga qoshib qoyibsan bularni olib tasha"* (= "you added the scary frames to the Collection Power here, remove them").
+- **What gave them:** `CP_FR`, the frame prizes of steps 10, 20, 30 ...: seven of the 8 scary frames (`fs_0..7`) were given at steps 10, 20, 30, 40, 60, 70 and 80 (step 50 is a cue). They are for sale only now (shop, "Scary frames"); nothing else in the game gives them.
+- **In their places:** 10 Bronze, 20 Silver, 40 Gold, 70 Emerald (the frames sold for coins, `fp_1..4`), 30, 60 and 80 the three pass frames the track did not use yet (`pp_1`, `pp_6`, `pp_11`; not sold in the shop). All other steps are the same.
+  A player who already bought one of the coin frames gets coins at that step (`cpGive`: the frame's price, never more than about what the track's coin steps pay there). Whoever took a scary frame from the track before keeps it.
+- **The `🏆 Y8` key and the Y8 card are hidden in the phone app** (the owner, Dec 26: "it does nothing when pressed, remove it later"): `updateY8Ui()` and `buildProfile()` ask `igkApp()`. On Y8 itself they are as before.
+- **Test:** `tools/test_cp_frames.js` (new, 10 checks). Also run, no failure: `test_economy` 46, `test_games_app` 21, `test_lists_frames` 50, `test_portal_html` 58, `test_y8_build` 32, `test_ads_app` 78 (alone, about 6 minutes); `test_html_lang` 22 and the one expected failure (`server/page.sha1`). The first run found that `tools/build_playgama.py` replaces the very line of the Y8 card: its rule was changed with it.
+
 ## The iPhone app (App Store)
 
 The owner, Dec 25: *"Biz app stiresga chiqarishni harakatini qilaylik unda oʻyinimizni"* ("Then let's work on getting our game onto the App Store"). First step: does the game run in an iPhone app at all?
