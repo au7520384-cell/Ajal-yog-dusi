@@ -1985,3 +1985,6 @@ Nobody here has a Mac or an iPhone, so a Mac of GitHub builds the app and runs i
     (WebKit never draws a text smaller than 9 px, so the smallest labels are a little bigger than in Chromium: left as it is.) The same fault touches Safari players of the website, Y8 and Playgama; nothing is changed there yet.
 - **First full run (Dec 25, commit 783f8be, iPhone 17 Pro, iOS 26.5):** the game starts and billiards, the shop, checkers, Ludo, air hockey and the 3D chess open with **no error**; microphone, WebRTC, WebGL 2 and sound are there; the live server answers.
   A simulator on a GitHub Mac draws without a graphics chip, so its speed says nothing about a real iPhone, and touch, sound and the camera hole must still be checked on one.
+- **Third full run (Dec 26, commit 0b4c7c1, the same simulator):** 11 windows opened, no error. `RBTEST units`: this iOS has the container unit fault for lengths and font sizes, and with the correction the wheel's scene is 934 x 356 px in a window of 874 x 356,
+  as in Chromium. The picture shows the gold words "BREAK SHOT" clean. The simulator gave no picture of the first window, the wheel, the profile and the shop (it times out on a heavy page), so the wheel is proven by its measured size and by WebKitGTK's picture.
+  When GitHub has no free Mac, a run ends after 15 minutes with no steps: start it again.
