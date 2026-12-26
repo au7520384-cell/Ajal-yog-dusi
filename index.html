@@ -213,6 +213,10 @@ border:3px solid #ffffff30;box-shadow:inset 0 3px 0 #ffffff40,0 10px 30px #000b;
 .prize .pl{font-size:13px;color:#cfd8ee}
 .prize .pv{font-family:var(--fh);font-size:32px;color:#ffe27a;display:flex;align-items:center;justify-content:center;gap:8px;text-shadow:0 3px 0 #0008}
 .crow{display:flex;justify-content:space-between;font-size:13px;background:#0006;border-radius:8px;padding:5px 9px}
+/* the Royal Lounge card has no PLAY key: its four amounts ARE the keys. The compact card of the phones hides every .crow (the fee stands on PLAY there), and the four keys went with it: the card could not be played (the owner, Dec 26). Always shown, 2 x 2, big enough for a finger */
+.city.lounge .crow.lgst{display:grid!important;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(44px,58px);align-content:center;gap:7px;padding:7px;flex:1 1 auto;container-type:inline-size}
+.city.lounge .crow.lgst .btn{display:flex;align-items:center;justify-content:center;gap:.25em;min-width:0;padding:0 2px;font-size:15px;font-size:clamp(13px,10.6cqw,20px);line-height:1;white-space:nowrap}
+.city.lounge .crow.lgst .coin{flex:0 0 auto;width:1em;height:1em}
 .lock{position:absolute;inset:0;border-radius:15px;background:#000a;display:grid;place-items:center;text-align:center;font-size:15px;z-index:2}
 .lock div div{font-size:46px}
 /* panels / cards */
@@ -5049,7 +5053,7 @@ if (!b.out && !s[2] && d > 0.6 && d < 400) { b.ox = dx; b.oy = dy; }   // the co
 b.x = s[0]; b.y = s[1]; b.vx = b.vy = 0; if (s[2] && !b.out) b.out = true; else if (!s[2]) b.out = false; });
 G.groups = [m.groups[seatOf(0)] || null, m.groups[seatOf(1)] || null];
 G.ballInHand = !!m.bih; G.isBreak = !!m.brk;
-if (G.net.spec && m.no !== undefined) G.shotNo = Math.max(G.shotNo | 0, m.no | 0);   // (a watcher who came in late counts the shots from here: an older table that arrives later is dropped, see specStale)
+if (m.no !== undefined) G.shotNo = Math.max(G.shotNo | 0, m.no | 0);   // (a watcher who came in late, a phone that missed shots: they count from here, see rqRun; an older table that arrives later is dropped, see specStale / turnClash)
 syncTray(G);
 const cur = localOf(m.turn);
 if (cur !== G.cur) { G.cur = cur; nextTurn(); }
@@ -5120,6 +5124,7 @@ cue.wx = kk * (cy * Jz - cz * cue.vy); cue.wy = kk * (cz * cue.vx - cx * Jz); cu
 function doShoot(power, remote) {
 const G = game, cue = G.balls[0], pl = curP(), cd = cueDef(stickOf(G, pl));
 G.pv = remote ? (remote.pv === 2 ? 2 : 1) : physOf(G);
+G.cueTo = null;   // (where the cue ball was being carried before this shot: after a second foul in a row a watcher's cue ball slid back there and stayed, the owner: "the balls change places")
 if (G.afk) G.afk[G.cur] = 0;   // he shot: he is not away
 if (remote) {   // opponent's shot, reproduced with the exact numbers they used
 cue.x = remote.x; cue.y = remote.y; cue.vx = remote.vx; cue.vy = remote.vy; cue.dir = remote.dir;
@@ -10241,6 +10246,7 @@ const G = game; if (!G) return;
 if ((G.moving || G.strike || G.over) && $("giftPanel").classList.contains("in")) closeGifts();
 if (input.charging) { if (canControl()) input.power = Math.min(1, input.power + 0.012); else { input.charging = false; input.power = 0; } }
 if (G.replayQ && G.replayQ.length && !G.strike && !G.moving && !G.over && G.net && !G.net.spec) { const q = G.replayQ.shift(); try { if (q.t === "shot") remoteShot(q); else applyState(q); } catch (e) { onFrameError(e); } }   // the opponent's shots from before this phone started the match, in order
+if (G.rq && G.rq.length && !G.strike && !G.moving && !G.over) try { rqRun(G); } catch (e) { onFrameError(e); }
 if (G.strike) {
 G.strike.t++;
 // (online: the turn went to the opponent while this shot was being made - his `state` arrived inside the 5 frames of the strike: that shot never happened. It used to be played here and never sent, and the two tables differed)
@@ -10252,10 +10258,8 @@ if (!anyMoving(G.balls)) {
 G.moving = false; if (!G.demo) Snd.roll(0);
 if (G.type === "lucky") luckyFinish(); else resolveShot();
 if (G.net) {
-if (G.net.spec) { if (G.pendingState) { applyState(G.pendingState); G.pendingState = null; } if (G.specQ && G.specQ.length) specShot(G, G.specQ.shift()); }
-else if (G.shotBy === 0) sendState();
-else if (G.pendingState) { const ps = G.pendingState; G.pendingState = null; if (ps.no === undefined || (ps.no | 0) >= (G.shotNo | 0)) applyState(ps); }   // (a pending table older than the shot just played is dropped, see turnClash)
-if (G.pendingShot && !G.net.spec) { const ps = G.pendingShot; G.pendingShot = null; remoteShot(ps); }
+if (!G.net.spec && G.shotBy === 0) sendState();
+rqRun(G);
 }
 }
 } else if (!G.over) {
@@ -10939,7 +10943,7 @@ const ok = roadTP() >= UNLOCK_TP.lng;
 return `<div class="city lounge"><div class="cban" style="background:radial-gradient(circle at 50% 30%,#ff5a3a,#4a0804);display:grid;place-items:center;height:120px"><div style="font-family:var(--fh);font-size:32px;line-height:1.05;text-align:center;text-transform:uppercase;max-width:150px;color:#ffe27a;text-shadow:0 3px 0 #3a0a00">${T("Royal Lounge")}</div></div>
 <div class="prize"><div class="pl">${T("Yutuq")}</div><div class="pv" style="font-size:22px">${T("2 × kirish to'lovi")}</div></div>
 <div class="crow"><span>${T("Eng kam kirish to'lovi")}</span><span><span class="coin" style="width:14px;height:14px"></span> ${fmtS(LOUNGE_STAKES[0])}</span></div>
-<div class="crow" style="flex-wrap:wrap;gap:4px">${LOUNGE_STAKES.map(st => `<button class="btn orange" data-lng="${st}" ${ok ? "" : "disabled"} style="padding:4px 8px;font-size:13px">${fmtS(st)}</button>`).join("")}</div>
+<div class="crow lgst">${LOUNGE_STAKES.map(st => `<button class="btn orange" data-lng="${st}" ${ok ? "" : "disabled"}><span class="coin"></span>${fmtS(st)}</button>`).join("")}</div>
 ${ok ? "" : `<div class="lock"><div><div>🔒</div>${T("Ochiladi")}: ${UNLOCK_TP.lng} 🏆</div></div>`}</div>`;
 }
 function playLounge(stake) {
@@ -12798,9 +12802,9 @@ if ((G.lastLocal | 0) >= tk && (G.accTk | 0) < tk) return true;
 G.accTk = Math.max(G.accTk | 0, tk); return false;
 }
 if ((G.tk | 0) > 0 && no >= G.tk) {
-if (kind === "shot") { if (no > (G.shotNo | 0)) { G.tk = 0; return false; } G.adopt = no; return true; }
+if (kind === "shot") { if (no > (G.shotNo | 0) || (no > G.tk && !G.adopt)) { G.tk = 0; return false; } G.adopt = no; return true; }   // (his late shot has the very number I took; a higher one that is not above my count: his count stayed behind, an older version, see rqRun)
 if (kind === "state" && (G.adopt | 0) > 0 && no >= G.adopt) {
-G.adopt = 0; G.tk = 0; G.pendingState = null; G.pendingShot = null; G.strike = null;
+G.adopt = 0; G.tk = 0; G.rq = null; G.strike = null;
 if (G.moving) { G.moving = false; try { Snd.roll(0); } catch (e) {} }
 for (const b of G.balls) b.vx = b.vy = 0;
 applyState(m); G.shotNo = no; G.turnStart = performance.now(); if (G.afk) G.afk[1] = 0;
@@ -12816,12 +12820,23 @@ return false;
 // take every one of them: the phone that came back sent its old table (a `state` of fewer shots) and the watcher put the balls back where they had been, then played the next shot on that wrong table and they jumped
 // again (the owner, Dec 12, a screen recording of Live on Y8: "the balls change places"). Now the watcher keeps the same rules as the players: an older table is dropped, a shot already played is not played again
 // (the table that follows it puts the balls right), and the take-over's messages lose to the phone that shot in time (specLast: the last shot number each seat played without a take-over).
+// (Dec 26, the owner watching: "one shoots, the other one does not, the balls change places": the count of a phone that was away can stay behind, see rqRun. Its shots have a lower number than the watcher's count and were all dropped, only
+// its tables came. So a shot is old only when it is the very one the other phone took over (its number = that take-over's `tk`): then the table that follows it counts. Any other shot is played, whatever its number.)
 function specStale(G, m, kind) {
-const s = m.from === 1 ? 1 : 0, tk = m.tk | 0, no = m.no | 0, last = G.specLast || (G.specLast = [0, 0]);
-if (kind === "shot" && m.no !== undefined && !tk) last[s] = Math.max(last[s], no);
-if (tk > 0 && last[1 - s] >= tk) return true;
-if (m.no === undefined) return false;
-return kind === "shot" ? no <= (G.shotNo | 0) : no < (G.shotNo | 0);
+const s = m.from === 1 ? 1 : 0, tk = m.tk | 0, no = m.no | 0, last = G.specLast || (G.specLast = [0, 0]), T = G.specTk || (G.specTk = [0, 0]), have = m.no !== undefined;
+if (kind === "shot" && have && !tk) last[s] = Math.max(last[s], no);
+if (tk > 0) { if (last[1 - s] >= tk) return true; if (kind === "shot") T[s] = tk; }
+if (!have) return false;
+if (kind === "shot") {
+if (!tk) {
+const late = T[1 - s] > 0 && no === T[1 - s] && no <= (G.shotNo | 0); T[0] = T[1] = 0;
+if (late) { G.specAd = [s, no]; return true; }
+if (no <= (G.shotNo | 0)) { last[s] = no; last[1 - s] = Math.min(last[1 - s], no - 1); }   // (the numbers go on from this phone's count)
+}
+G.specAd = null; return false;
+}
+if (G.specAd && G.specAd[0] === s && no >= G.specAd[1]) { G.specAd = null; G.shotNo = no; return false; }
+return no < (G.shotNo | 0);
 }
 function specTimeout(G, m) {   // a table with no new shot that hands the turn over with the ball in hand: the player's time ran out (or the other phone took the turn of a phone that went silent). The watcher is told, so a cue that stood still is explained
 const no = m.no === undefined ? -1 : m.no | 0, was = G.specStNo; G.specStNo = no;
@@ -12830,20 +12845,45 @@ const pl = G.players[G.cur]; setBanner(T("VAQT TUGADI!"), "#ff6b5e", pl ? pname(
 }
 function specShot(G, m) {
 if (specStale(G, m, "shot")) return;
-if (G.moving || G.strike) {
-if (G.pendingState) { const ps = G.pendingState; G.pendingState = null; G.strike = null; G.moving = false; try { Snd.roll(0); } catch (e) {} for (const b of G.balls) b.vx = b.vy = 0; applyState(ps); }
-else { (G.specQ = G.specQ || []).push(m); if (G.specQ.length > 6) G.specQ.shift(); return; }
+if (G.moving || G.strike || (G.rq && G.rq.length)) {
+rqAdd(G, m); if (G.rq[0].t !== "state") return;
+G.strike = null; G.moving = false; try { Snd.roll(0); } catch (e) {} for (const b of G.balls) b.vx = b.vy = 0;   // the shooter's final positions of the previous shot are here: they are shown at once
+return rqRun(G);
 }
+specPlay(G, m);
+}
+function specPlay(G, m) {
 G.cur = m.from === 1 ? 1 : 0; G.angle = +m.a || G.angle; if (m.e != null) G.elev = clamp(+m.e || 0, 0, 1);
 if (m.no > 0) G.shotNo = (m.no | 0) - 1;   // (doShoot counts it up again: this shot's dice are the same as on the players' phones, also for a watcher who came in late)
 requestShot(clamp(+m.power || 0.05, 0.03, 1), {x: +m.x, y: +m.y, vx: +m.vx, vy: +m.vy, dir: m.dir, w: m.w, follow: +m.follow || 0, side: +m.side || 0, mass: +m.mass || 0, vz0: +m.vz0 || 0, pv: m.pv});
+}
+// The shots and tables that come while the balls still run here (G.rq, in the order they came; a player's phone and a watcher's). A phone in the background (the tab is hidden, a call, the screen locked) or back after a lost
+// connection gets several shots of the opponent at once. There used to be ONE place for a shot and one for a table: the last shot was played on the table AFTER it, the others were lost, and this phone's count of the shots
+// (G.shotNo) stayed behind for the rest of the match - the other phone then took its tables and time-outs for old ones, and a watcher dropped all its shots (the owner, Dec 26). Now nothing is lost: what is over is not played
+// again (the last table before the last shot is shown), the last shot is played, and the count comes with each shot (m.no).
+function rqAdd(G, m) {
+const q = G.rq || (G.rq = []); q.push(m);
+let last = q.length - 1; while (last >= 0 && q[last].t !== "shot") last--;
+for (let i = last - 1; i > 0; i--) if (q[i].t === "state") { q.splice(0, i); break; }
+if (q.length > 60) q.shift();
+}
+function rqRun(G) {
+while (G.rq && G.rq.length && !G.moving && !G.strike && !G.over) {
+const m = G.rq.shift();
+if (m.t === "state") { if (m.no === undefined || (m.no | 0) >= (G.shotNo | 0)) applyState(m); }   // (a table older than the shot just played is dropped, see turnClash)
+else if (G.net.spec) specPlay(G, m); else remotePlay(G, m);
+}
 }
 // the opponent's shot. It is never dropped: if this phone is still busy with the previous shot it waits until the balls stop, and if the two phones disagree
 // about whose turn it is, the shooter wins (he is the one holding the cue) - otherwise the game froze for good ("it never becomes my turn").
 function remoteShot(m) {
 const G = game; if (!G || !G.net || G.over) return;
-if (G.moving || G.strike) { G.pendingShot = m; return; }
+if (G.moving || G.strike || (G.rq && G.rq.length)) { rqAdd(G, m); return; }
+remotePlay(G, m);
+}
+function remotePlay(G, m) {
 if (G.cur !== 1) { G.cur = 1; G.turnStart = performance.now(); }
+if (m.no > 0) { G.shotNo = (m.no | 0) - 1; G.lastLocal = Math.min(G.lastLocal | 0, G.shotNo); }   // (the shooter's count: doShoot counts it up again. The two phones never number the shots differently for long, see rqRun)
 G.angle = +m.a || G.angle; if (m.e != null) G.elev = clamp(+m.e || 0, 0, 1);
 requestShot(clamp(+m.power || 0.05, 0.03, 1), {x: +m.x, y: +m.y, vx: +m.vx, vy: +m.vy, dir: m.dir, w: m.w, follow: +m.follow || 0, side: +m.side || 0, mass: +m.mass || 0, vz0: +m.vz0 || 0, pv: m.pv});
 }
@@ -12854,7 +12894,7 @@ const G = game; if (!G || !G.net) return;
 G.net.lastRx = performance.now();
 if (turnClash(G, m, "state")) return;
 if (G.net.spec) { if (specStale(G, m, "state")) return; specTimeout(G, m); }
-if (G.moving || G.strike) G.pendingState = m; else applyState(m);
+if (G.moving || G.strike || (G.rq && G.rq.length)) rqAdd(G, m); else applyState(m);
 });
 Net.on("chat", m => {   // a real opponent wrote / sent a sticker: his bubble stays 5 s (it used to be 2.6 s: easy to miss), the line stays in the chat panel's log and the 💬 button shows a dot until the panel is opened
 const G = game; if (!G || !G.net || G.net.spec) return;

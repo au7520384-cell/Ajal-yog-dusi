@@ -139,7 +139,7 @@ Cue strength follows price: cash cues sit on 8 dollar steps ($1.99 ... $74.99) a
 ## Watching a live match (spectators)
 A watcher plays the two players' shots on his own screen (the same deterministic physics) and is put right by the shooter's `state` (all ball positions, the turn, the groups) after every shot. What makes it hold together, and what broke on Y8 once (tested by `node tools/test_spec_sync.js`, MODE=normal|slow):
 - **Message numbers.** The server numbers `shot` / `state` messages **per seat** (each seat counts 1, 2, 3 ...). A player gets messages from one seat only, so the page's duplicate filter (`rxN`) used one counter per match; a watcher gets BOTH seats and half of the shots / positions were thrown away as "duplicates": the balls jumped, the turn went wrong, the cue stood still. The server now sends spectators no `n` at all (this cures old pages / apps too, once the server is deployed) and the page keeps one counter per sender seat.
-- **No shot is dropped** (`specShot()`): a shot that arrives while the previous one still rolls on a slow screen shows the shooter's final positions of the previous shot at once and goes on from them (or waits in `G.specQ` when they are not here yet). The `shot` message carries the shooter's shot number `no`, so the physics dice (`simSeed`) are the same for a watcher who came in late.
+- **No shot is dropped** (`specShot()`): a shot that arrives while the previous one still rolls on a slow screen shows the shooter's final positions of the previous shot at once and goes on from them (or waits in `G.rq` when they are not here yet, see "Dec 26 (2)"). The `shot` message carries the shooter's shot number `no`, so the physics dice (`simSeed`) are the same for a watcher who came in late.
 - **The turn.** Whoever sends `aim` holds the turn (a watcher whose own simulation got the turn wrong is put right by the first `aim`); a watcher never ends the match from his own simulation (`specEnd` from the server does), sends no `aim` and does not count balls into his own statistics.
 - **The turn clock.** The ring round the avatar of the player who has the turn goes down for a watcher too (`drawPanel`).
 
@@ -1970,10 +1970,31 @@ The owner: *"Qara 18+ hech boʻlmasa 16+qilaylik"* ("Look, 18+; let's make it at
   The coins, the amounts, the 90 % and the server are the same; the code still calls it `stake`.
 - The coin table at the end of the table list was "ALL IN LOUNGE", "Double or nothing", "Double your coins!", "2X"; it is **"Royal Lounge"**, "Golden Table", "2 × entry fee". Its red corner ribbon is gone: it covered the first letter of the name.
 - **Checked:** the entry-fee windows of checkers, Mafia and Ludo in 16 languages, held sideways and upright (nothing is cut off); tests: see below.
-- **Seen, not changed:** on a phone (a page lower than 560 px) the Royal Lounge card shows no keys: the rule `.city .crow:not(:has([data-online])){display:none}` hides its four amounts, so nobody can play it there. It was so before this change.
+- **Seen here, fixed the same day (next section):** on a phone the Royal Lounge card showed no keys.
 - Not changed until about January 1 (nothing may restart the server before that): the server's own texts and pages.
 - **Tests** (headless Chromium and the repo's own server, not a real phone), no failure: `test_portal_html` 58, `test_lang_gaps` 58, `test_lang_thvi` 26, `test_stake_ui` 36, `test_room_search` 17, `test_arcade_online` 48, `test_ludo_turn` 26, `test_lists_frames` 50, `test_portal_world` 197;
   `test_html_lang` 22 and one expected failure (`server/page.sha1`, held back until about January 1, see "Dec 24 (5)").
+
+## Dec 26 (2): the Royal Lounge keys on a phone; Live: a player's shots were not seen and the balls changed places
+
+The owner: *"Lounge ni tuzat"* ("fix the Lounge") and *"yana liveni buvinikiga tiqibsan yana toshlarni oʻrni almashib qolyapti ... 1 tadan toshi qolgan edi narigini nobati kelsa lekin u uryapti nargini nobati kesa urmadi oxirida biroz kiyasi qimiladi keyin oyindan chiqib ketdi"*
+("Live is broken again, the balls change places ... each had one ball left; one shoots when it is his turn, the other one did not; at the end his cue moved a little, then he left").
+
+- **Royal Lounge.** The card has no PLAY key: its four amounts are the keys. The compact card of the phones hides every `.crow` (the fee stands on PLAY there), so the four keys went with it and the card could not be played on a phone.
+  They have their own row now (`.crow.lgst`), always shown, 2 x 2, about 65 x 43 px on a phone. The other city cards are as they were.
+- **Live, the cause (reproduced in three browsers).** Each phone counts the shots itself (`G.shotNo`), and a `shot` / `state` carries that number. A phone in the background (another tab, a call, the screen locked: no pictures, but the messages still come) or back after a lost connection
+  got several shots of the opponent at once and had ONE place for a waiting shot (`G.pendingShot`): the others were lost and its count stayed behind **for the rest of the match**. A watcher takes a lower number for an old message (`specStale`, Dec 12): he dropped EVERY later shot of that player and his tables too.
+  On the watcher's screen that player only moved his cue and "did not shoot", and the balls changed places when the other player's next table came. The opponent's phone dropped that player's tables and time-outs as well.
+- **The fix (page only, no server change).** `G.rq`: the shots and tables that come while the balls still run wait in order (`rqAdd` / `rqRun`, for a player and for a watcher; it replaces `pendingShot`, `pendingState` and `specQ`). What is over is not played again (the last table before the last shot is shown), the last shot is played.
+  The count comes with each shot and each table (`remotePlay`, `applyState`), so it cannot stay behind. A watcher drops a shot only when it is the very one the other phone took over (`specTk`), never because its number is low: he also sees the matches of players who have an older version.
+- **A second cause of the same complaint: the cue ball slid back.** With the ball in hand a watcher's cue ball glides to where the player carries it (`G.cueTo`, from his aims). That place was not forgotten when he shot: if his shot was a foul too (ball in hand again), the watcher's cue ball slid from where it had stopped
+  back to the old place, and stayed there while the next player did nothing. `doShoot` forgets it now.
+- **Was that one player away, or was it this bug?** It cannot be known for that match (nothing is recorded). What the owner saw is what this bug shows. With one ball left, and with the 8 alone, both seats can shoot (checked in the test).
+- **Tests** (headless Chromium and the repo's own server, not real phones): `tools/test_live_count.js` (new: `hidden`, `cut`, `last`, `hand`; the old page fails `hidden` (the watcher saw 0 of 2 shots, 2 jumps, the counts 8 / 7) and `hand` (the cue ball at 300,150 instead of 770,81)), the same with `OLD_PAGE=` (players on the older version, a new watcher),
+  `tools/test_lounge_card.js` (new: 8 screens, 16 languages, real taps, locked), and the older ones, no failure on the final page: `test_spectate_sync` 11, `test_spec_sync` 46, `test_turn_clash` 29;
+  before the one-line `doShoot` change: `test_break_sync` 2, `test_pv_sync` 12, `test_cue_sync` 6, `test_afk` 11, `test_online_freeze` 80, `test_lobby_watch` 15, `test_lobby_nine` 48, `test_inbox_spec` 10, `test_portal_html` 58. `test_html_lang` 22 and the one expected failure (`server/page.sha1`).
+  `test_spec_sync` failed once in seven runs ("the turn clock ring goes down for a watcher", with another browser test running beside it) and not again; the cause was not found, the test prints more now.
+- **It reaches the players with the next versions** (Android 1.7.11; Y8 and Playgama with new zips; the website when `server/page.sha1` is committed, about January 1). What a watcher sees depends on the WATCHER's version.
 
 ## The iPhone app (App Store)
 

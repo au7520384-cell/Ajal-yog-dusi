@@ -44,13 +44,13 @@ async function scenario(name, P, opt) {
     const room = await A.evaluate(() => game.net.room);
     const watchers = [{ nm: "early", p: await watch("WatcherEarly", room, opt.slow) }];
     let late = null;
-    const settle = p => p.evaluate(() => !!(game.moving || game.strike || game.pendingShot || game.pendingState || (game.specQ && game.specQ.length)));
+    const settle = p => p.evaluate(() => !!(game.moving || game.strike || game.pendingShot || game.pendingState || (game.specQ && game.specQ.length) || (game.rq && game.rq.length)));
     const tableOf = p => p.evaluate(() => ({ cur: game.cur, turnSeat: game.net.spec ? game.cur : seatOf(game.cur), balls: game.balls.map(b => [b.n, +b.x.toFixed(1), +b.y.toFixed(1), b.out ? 1 : 0]) }));
     let made = 0;
     for (let k = 0; k < opt.shots; k++) {
       if (opt.late && k === 2 && !late) { late = { nm: "late", p: await watch("WatcherLate", room, false) }; watchers.push(late); await sleep(500); }
       let me = null;
-      for (let i = 0; i < 240 && !me; i++) { const r = await Promise.all([A, B].map(p => p.evaluate(() => ({ ctl: canControl(), busy: !!(game.moving || game.strike || game.pendingShot || game.pendingState) })))); if (r[0].ctl && !r[0].busy) me = A; else if (r[1].ctl && !r[1].busy) me = B; else await sleep(250); }
+      for (let i = 0; i < 240 && !me; i++) { const r = await Promise.all([A, B].map(p => p.evaluate(() => ({ ctl: canControl(), busy: !!(game.moving || game.strike || game.pendingShot || game.pendingState || (game.rq && game.rq.length)) })))); if (r[0].ctl && !r[0].busy) me = A; else if (r[1].ctl && !r[1].busy) me = B; else await sleep(250); }
       if (!me) { ok(false, "somebody can shoot (shot " + (k + 1) + ")"); break; }
       await sleep(500 + Math.random() * 700);
       // (the random target is never the 8: a shot that pots it ends the match and then nobody can shoot - it looked like a freeze)
@@ -98,7 +98,7 @@ async function scenario(name, P, opt) {
     for (let i = 0; i < 80 && (await settle(W0)); i++) await sleep(250);
     await sleep(600);
     const f1 = await W0.evaluate(() => window.__frac.slice(-1)[0]); await sleep(2500); const f2 = await W0.evaluate(() => window.__frac.slice(-1)[0]);
-    ok(f1 > 0 && f1 < 1 && f2 < f1, "the turn clock ring goes down for a watcher (ring " + f1 + " -> " + f2 + ")", [f1, f2]);
+    ok(f1 > 0 && f1 < 1 && f2 < f1, "the turn clock ring goes down for a watcher (ring " + f1 + " -> " + f2 + ")", [f1, f2, await W0.evaluate(() => ({ over: !!game.over, mode, turnAge: Math.round(performance.now() - game.turnStart), limit: game.turnLimit, moving: game.moving, strike: !!game.strike, rq: game.rq && game.rq.length, drawn: window.__frac.length }))]);
     ok(errs.length === 0, "no page errors", errs.slice(0, 4));
   } finally { await b.close(); srv.kill(); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 }); } catch (e) {} }
 }
