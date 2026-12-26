@@ -2052,7 +2052,9 @@ The owner about the first version: *"Faqat kozini qimirlatish bilan ish bitmaydi
   shop 134 / 135 ms, a match 14 / 14 ms, while the balls roll 16.7 / 16.7 ms (median). On a phone that gets slow (`lv`) the flames round the character and the rays are left out, then the hazy flow.
 - **Data and masks:** `art/avatars_dec26/data.json`, `ax/` (248 KB together, 143 before); the docstring of `tools/make_live_avatars.py` says what each field means. `tools/avatars/depth.py`, `prep2.py`, `prep3.py`, `lab_el.py`, `data3.py`: notes of how they were made.
 - **To change an avatar's antics:** edit its `k` in `art/avatars_dec26/data.json`, run `python3 tools/make_live_avatars.py`, rebuild `web/`.
-- **Checked** (headless Chrome with a software GPU, no real phone): `test_live_avatars.js` 40 of 40, `test_avatars.js` 8 of 8, `test_html_lang.js` 22 of 23 (the one is `server/page.sha1`, on purpose until about January 1: "Dec 24 (5)"); the rest of the regression tests was still running at this commit.
+- **Checked** (headless Chrome with a software GPU, no real phone): `test_live_avatars.js` 40 of 40, `test_avatars.js` 8 of 8, `test_html_lang.js` 22 of 23 (the one is `server/page.sha1`, on purpose until about January 1: "Dec 24 (5)"), `test_vip_frames.js` 31 of 32 (run alone; the one, "a slow phone, up and down the 82 frames", fails on the older page too: "Dec 26 (6)").
+  Without a failure: portal_html, cue_gpu, quiet_windows, live_cues, board_avatars, lists_frames, cp_frames, hd, photo_ui, mafia_ui, y8_build, android_hd, economy, games_app, pool_physics, smooth_balls, instant_menus, lobby_8, ads_app.
+- **The eyelids:** looked at one by one over the pictures (`LID` in `tools/avatars/data3.py`): 16 avatars got new ones, because a winking eye did not close to its corner (Cyber Girl, Love, Lucky) or the lid sat beside the eye (Jester).
 
 ## The iPhone app (App Store)
 
