@@ -40,8 +40,13 @@
     try { var h = await fetch("https://billiard8.onrender" + ".com/api/health"); log("live", { status: h.status }); } catch (e) { log("live", { why: String(e.message) }); }   // (only a question "are you there": nothing is written on the live server)
     await home(); await shot("home");
     await step("billiards", function () { startMatch("ai", CITIES[11], botPlayer(1, 4)); }, function () { return typeof game !== "undefined" && game && canControl(); }, 1500);
-    try { requestShot(0.9); await until(function () { return game.banner; }, 5000); await sleep(450); await shot("billiards_words"); var f = await fps(3000); log("break", f); await shot("billiards_break"); } catch (e) { bad("break: " + e.message); }
+    try {   // the gold words over the table: kept at 0.6 s of their 1.8 s until the picture is taken
+      setBanner("BREAK ZARBASI", "#ffe27a", "32 km/h · 8.9 m/s"); var b = game.banner, keep = setInterval(function () { b.t0 = performance.now() - 600; }, 30); await sleep(1500); log("words", { on: game.banner === b }); await shot("billiards_words"); clearInterval(keep); await sleep(1500);
+    } catch (e) { bad("words: " + e.message); }
+    try { requestShot(0.9); await sleep(700); var f = await fps(3000); log("break", f); await shot("billiards_break"); } catch (e) { bad("break: " + e.message); }
     await home(); await step("cities", function () { go("cities"); }, null, 2500); await home(); await step("leader", function () { go("leader"); }, null, 2500); await home(); await step("wheel", function () { go("wheelScr"); }, null, 2500);
+    try { var wv = document.querySelector(".lwview").getBoundingClientRect(), ws = document.querySelector(".lwstage").getBoundingClientRect(); log("units", { cq: window.__cq, wheel_window: [Math.round(wv.width), Math.round(wv.height)], wheel_scene: [Math.round(ws.width), Math.round(ws.height)] }); } catch (e) { bad("units: " + e.message); }
+    await home(); await step("profile", function () { go("profileScr"); }, null, 2500);
     await home(); await step("shop", function () { go("shop"); }, null, 3000);
     await home(); await step("checkers", function () { shStartBot("easy"); }, null, 5000);
     await home(); await step("ludo", function () { ldGo({ mode: "bot", n: 4, gm: "classic" }); }, null, 5000);

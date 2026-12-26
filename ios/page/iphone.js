@@ -9,6 +9,13 @@
     H.classList.toggle("ios-ins", w > 30); H.classList.toggle("isl-r", w > 30 && (a === -90 || a === 270));
   };
   side(); document.addEventListener("DOMContentLoaded", side); addEventListener("load", side); addEventListener("orientationchange", function () { side(); setTimeout(side, 400); }); addEventListener("resize", side);
+  /* cqw / cqh inside a zoomed box: does this iOS count the zoom twice, for the lengths and for the font sizes? (tools/ios_cq.py wrote the page's rules so that they are multiplied by these) */
+  (function () {
+    var b = document.createElement("div"), w = function (n) { return b.querySelector(n).getBoundingClientRect().width; }; b.style.cssText = "position:fixed;left:0;top:0;width:400px;height:300px;zoom:.5;visibility:hidden";
+    b.innerHTML = '<div style="position:absolute;inset:0;container-type:size"><i style="position:absolute;width:100cqw"></i><b style="position:absolute;font:10cqw/1 monospace">XXXX</b><u style="position:absolute;font:40px/1 monospace">XXXX</u></div>';
+    H.appendChild(b); var l = w("div") / w("i") > 1.5, f = w("u") / w("b") > 1.5; b.remove();
+    H.style.setProperty("--cql", l ? "calc(1/var(--uiz,1))" : "1"); H.style.setProperty("--cqf", f ? "calc(1/var(--uiz,1))" : "1"); H.style.setProperty("--cqr", f && !l ? "calc(1/var(--uiz,1))" : "1"); window.__cq = { len: l, font: f };
+  })();
   /* canvas: iOS paints the glow of a text filled with a GRADIENT as a blurred block over it ("BREAK SHOT", "NICE!": the simulator's pictures, Dec 25). So the glow is painted with one colour first (the same letters, the same glow)
      and the gradient letters over it without a glow. Only such a text is touched. */
   var P = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype; if (!P) return;

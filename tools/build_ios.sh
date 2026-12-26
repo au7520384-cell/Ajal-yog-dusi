@@ -12,7 +12,9 @@ OUT=ios/www
 INLINE_UNDER=6000 NO_ZIP=1 python3 tools/build_web.py "$OUT"
 rm -rf "$OUT/hd" "$OUT.hd_keep"
 python3 - <<'PY'
-import json, os, re
+import json, os, re, sys
+sys.path.insert(0, "tools"); sys.dont_write_bytecode = True
+import ios_cq
 p = "ios/www/assets.json"; m = json.load(open(p)); m.pop("hd", None); open(p, "w").write(json.dumps(m, separators=(",", ":")))
 f = "ios/www/index.html"; s = open(f, encoding="utf-8").read()
 assert re.search(r'<html\b[^>]*\blang="en"', s[:2000]) and "window.__SEN=" in s, "the app's HTML must be English (lang=en, the Uzbek labels in window.__SEN): CLAUDE.md"
@@ -21,6 +23,7 @@ def sub(a, b):
     n = s.count(a); assert n == 1, (n, a[:80]); s = s.replace(a, b)
 sub("const CARD_PAY = true,", "const CARD_PAY = false,")
 sub('if (!/^https?:$/.test(location.protocol)) { WZ.ok = false; WZ.why = "file"; return; }', 'if (!/^(https?|capacitor):$/.test(location.protocol)) { WZ.ok = false; WZ.why = "file"; return; }')
+s = ios_cq.fix(s)   # cqw / cqh inside a zoomed box: iOS counts the zoom twice
 inj = ""
 av = os.environ.get("APP_VER", "").strip()
 if av: inj += "<script>window.__APP_VER=" + json.dumps(av) + ";</script>"

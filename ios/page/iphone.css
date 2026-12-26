@@ -13,3 +13,4 @@ html.ios-ins body:has(#specUi.on) #liveFeed{left:106px}
 html.ios-ins #cities .carousel{padding-left:max(16px,env(safe-area-inset-left))!important;padding-right:max(16px,env(safe-area-inset-right))!important}
 html.ios-ins #leader{padding-left:calc(env(safe-area-inset-left) - 4px)!important;padding-right:calc(env(safe-area-inset-right) - 4px)!important}
 html.ios-ins .lwodds{left:calc(env(safe-area-inset-left) / var(--uiz,1));bottom:20px}
+#ldChatP{--cqR:1}   /* its --u is 1px, not a container unit (tools/ios_cq.py) */
