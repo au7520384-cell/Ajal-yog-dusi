@@ -2004,6 +2004,12 @@ The owner, with a picture of the Ludo window on a phone in Russian: *"Shashka sh
 - The Royal Lounge keys: "25 000" touched the edges of its key on phones; the amounts are a little smaller (`9cqw`), and `test_lounge_card` asks for 3 px on both sides.
 - **Test:** `tools/test_pick_rows.js` (new): ten windows, 16 languages, seven screens; the old page fails every window. Also run, no failure: `test_lounge_card` 16, `test_modal_look` 76, `test_room_search` 17, `test_ludo_ui` 69, `test_pro_modes` 69, `test_portal_html` 58; `test_html_lang` 22 and the one expected failure (`server/page.sha1`).
 
+### Dec 26 (4): Android 1.7.11 (versionCode 47)
+- The owner: *"1.7.11 ni yigʻ"* (= build 1.7.11): workflow run **#43** (id 51931902421, commit `a6635ae`, success; log: `APP_VER: 1.7.11 (47)`, `lang=en`, `android icons ok: 22 files are the listing's picture (da15dd444c), name 'Royal Billiard 8'`, `SIGNED: 1`, `BUILD SUCCESSFUL in 2m 17s`). The bundle: 59,578,172 bytes, sha256 `aa8462f588638964e9db070924d5b4552e2f9ff951ec667c71f6e0784a305616`. Sent to the owner as `bilyard8-play-v1.7.11-a6635ae.aab`, for Internal testing first.
+- **New for the players:** "entry fee" instead of "stake" (for the age rating), the Royal Lounge keys on phones, Live (the balls changing places, a player who "does not shoot"), the rows of the mode windows. After this version is live in Play the owner sends the IARC letter (`android/README.md`, "The 18+ badge...").
+- **Compared with 1.7.10 (46):** the same 2852 files, none added or gone. Different: the game's page, the version in the manifest, the signature's files, `classes2.dex` with its profile (4 bytes). `jar verified`, the same upload key.
+- **Tests:** on the page taken out of this very bundle (its server address changed to a local server) `test_live_count hidden` 9/0, `test_lounge_card` 16/0, `test_pick_rows` 8/0; on the commit `test_android_icons` 144/0, `test_notify_icons` 49/0, `test_notify` 39/0, `test_games_app` 21/0, `test_login_app` 28/0, `test_age_app` 21/0, `test_age_plugin.sh` 16, `server/test_play.js` 72/0, `test_android_hd` 10/0, `test_account_delete` 11/0, `test_ads_app` 78/0 (alone). Not on a real phone.
+
 ## The iPhone app (App Store)
 
 The owner, Dec 25: *"Biz app stiresga chiqarishni harakatini qilaylik unda oʻyinimizni"* ("Then let's work on getting our game onto the App Store"). First step: does the game run in an iPhone app at all?
