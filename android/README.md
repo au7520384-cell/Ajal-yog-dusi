@@ -140,6 +140,7 @@ I can send a video or a build. Thank you.
 ```
 
 - **The questionnaire of 11 December, read from the owner's screenshots (Dec 26):** gambling - themes, playable lotteries, "users can play casino games, lottery, race betting", other games that use and reward in-game currency; violence against people - fantasy context, unrealistic reactions, implied, against defenceless characters, scary sounds (rare); purchases with random prizes; users interact, block, report, moderated chat. Results: 18+ for Europe, the rest of the world, Russia, Australia, Indonesia (gambling) and Brazil (violence); 16+ Germany and Saudi Arabia, 15+ Taiwan, 13+ US; **South Korea (GRAC) refused** (that territory only).
+- **Sent on Dec 26** by the owner, as a shortened text (the form takes 600 characters) naming the 11 December certificate, through the general contact form at globalratings.com/contact-us/ (the certificate e-mail had been deleted). The page confirmed receipt; no answer yet. A questionnaire with test answers was submitted the same day at 18:01 (rating 3+ for most regions): check which rating is current before writing to IARC again.
 - **The game's words** were changed for the same reason (README, "Dec 26"): the version whose words agree with the letter should be in the store before the letter is sent.
 
 ### The achievements: the app is right, Play Games Services is most probably not published
