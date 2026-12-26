@@ -44,10 +44,10 @@ const until = async (fn, to = 15000, step = 150) => { const t0 = Date.now(); whi
     const st0 = await A.evaluate(() => ({ sent: window.__sent, R: !!BR.R, busy: BR.busy, t: window.__toasts, w: (document.getElementById("tcW") || {}).textContent || "" })); ok(st0.sent === 0 && !st0.R && !st0.busy && st0.t.some(t => /Not enough coins/.test(t)) && /Needed: 3/.test(st0.w), "'Open a room' with 2 coins: no room is made, 'Not enough coins', the wallet opens with 'Needed: 3'", st0);
     await A.evaluate(() => { Net.send = window.__s0; document.getElementById("modal").classList.remove("on"); return tcLoad(true); }); await sleep(400);
     await A.evaluate(() => document.querySelector('#brRoom [data-tcp="3"]').click()); await sleep(300);
-    ok((await chips(A)).find(c => c.p === "3").on && /stakes 3 .*winner gets 5/i.test(await A.evaluate(() => document.querySelector("#brRoom .tcs-n").textContent)), "a stake of 3: the note says each of you stakes 3 and the winner gets 5 (3 + 3 -> 5)", await A.evaluate(() => document.querySelector("#brRoom .tcs-n").textContent));
+    ok((await chips(A)).find(c => c.p === "3").on && /pays 3 .*winner gets 5/i.test(await A.evaluate(() => document.querySelector("#brRoom .tcs-n").textContent)), "a stake of 3: the note says each player pays 3 and the winner gets 5 (3 + 3 -> 5)", await A.evaluate(() => document.querySelector("#brRoom .tcs-n").textContent));
     await A.evaluate(() => document.querySelector('#brRoom [data-a="create"]').click());
     ok(await until(() => A.evaluate(() => /^[A-Z2-9]{4}$/.test((document.querySelector("#brRoom .tn-codev") || {}).textContent || "")), 8000), "the room with the stake is made");
-    ok(await A.evaluate(() => BR.R && BR.R.stake === 3) && /Stake: 3 .*winner gets 5/i.test(await A.evaluate(() => (document.querySelector("#brRoom .tcb") || {}).textContent || "")), "the room window says 'Stake: 3, the winner gets 5'", await A.evaluate(() => (document.querySelector("#brRoom .tcb") || {}).textContent));
+    ok(await A.evaluate(() => BR.R && BR.R.stake === 3) && /Entry fee: 3 .*winner gets 5/i.test(await A.evaluate(() => (document.querySelector("#brRoom .tcb") || {}).textContent || "")), "the room window says 'Entry fee: 3, the winner gets 5'", await A.evaluate(() => (document.querySelector("#brRoom .tcb") || {}).textContent));
     if (SHOT) await A.screenshot({ path: path.join(SHOT, "02_room.png") });
     const code = await A.evaluate(() => document.querySelector("#brRoom .tn-codev").textContent);
     // the world chat card shows the stake; a player who cannot pay is not let in (the host is not asked)
@@ -59,7 +59,7 @@ const until = async (fn, to = 15000, step = 150) => { const t0 = Date.now(); whi
     // ------------------------------------------------------------------ Bob joins, the match starts: the chip with the stake and the clock
     await B.evaluate(() => shRoomOpen("shashka", document.querySelector("body") && null)); await B.evaluate(c => brJoin(c), code);
     ok(await until(() => B.evaluate(() => BR.R && BR.R.seats.filter(Boolean).length === 2), 8000), "Bob joined the room");
-    ok(/Stake: 3/i.test(await B.evaluate(() => (document.querySelector("#brRoom .tcb") || {}).textContent || "")), "Bob's room window shows the stake too");
+    ok(/Entry fee: 3/i.test(await B.evaluate(() => (document.querySelector("#brRoom .tcb") || {}).textContent || "")), "Bob's room window shows the stake too");
     await A.evaluate(() => document.querySelector('#brRoom [data-a="start"]').click());
     ok(await until(async () => (await Promise.all([A, B].map(x => x.evaluate(() => SHU.on && SHU.mode === "online")))).every(Boolean), 10000), "the match is on both phones");
     ok(await until(async () => (await Promise.all([A, B].map(x => x.evaluate(() => (coins => coins)(TCX.hold))))).every(h => h === 3), 6000), "the stake is held on both wallets (hold 3)");
@@ -113,15 +113,15 @@ const until = async (fn, to = 15000, step = 150) => { const t0 = Date.now(); whi
     await A.evaluate(() => { TCX.pick = 3; profile.tcPick = 3; shRoomOpen("mafia"); }); await until(() => A.evaluate(() => TCX.ok && !!document.querySelector("#brRoom .tcs-c")), 6000); await sleep(300);
     const mch = await chips(A); ok(mch.map(c => c.p).join() === "3,5,10,25,50,100,250,500,1000,2500,5000,10000,25000", "Mafia: the chips stop at 25 000 (the mafioso puts in 3 times: 75 000)", mch.map(c => c.p));
     ok(mch.filter(c => c.p !== "0" && !c.dis).map(c => c.p).join() === "3", "Ann has 14: for Mafia only 3 can be chosen (a mafioso needs 9; 5 would need 15)", mch);
-    ok(/Citizens stake 3 .*mafia stakes 9 .*5–8 real players \(no bots\)/.test(await A.evaluate(() => document.querySelector("#brRoom .tcs-n").textContent)), "the note: citizens 3, mafia 9, the winning team shares 90%, 5-8 real players without bots", await A.evaluate(() => document.querySelector("#brRoom .tcs-n").textContent));
+    ok(/Entry: citizens 3 .*mafia 9 .*90% of the entry fees.*5–8 real players \(no bots\)/.test(await A.evaluate(() => document.querySelector("#brRoom .tcs-n").textContent)), "the note: citizens 3, mafia 9, the winning team shares 90%, 5-8 real players without bots", await A.evaluate(() => document.querySelector("#brRoom .tcs-n").textContent));
     if (SHOT) await A.screenshot({ path: path.join(SHOT, "08_mafia_chips.png") });
     await A.evaluate(() => { BR.busy = 0; document.querySelector('#brRoom [data-a="create"]').click(); }); await until(() => A.evaluate(() => BR.R && BR.R.game === "mafia" && BR.R.stake === 3), 6000);
-    ok(/Stake: citizens 3 .*mafia 9/.test(await A.evaluate(() => (document.querySelector("#brRoom .tcb") || {}).textContent || "")), "a Mafia room with a stake says 'citizens 3, mafia 9'", await A.evaluate(() => (document.querySelector("#brRoom .tcb") || {}).textContent));
+    ok(/Entry fee: citizens 3 .*mafia 9/.test(await A.evaluate(() => (document.querySelector("#brRoom .tcb") || {}).textContent || "")), "a Mafia room with a stake says 'citizens 3, mafia 9'", await A.evaluate(() => (document.querySelector("#brRoom .tcb") || {}).textContent));
     if (SHOT) await A.screenshot({ path: path.join(SHOT, "09_mafia_room.png") });
     // ------------------------------------------------------------------ the portals (Y8 / Playgama) have no stakes: no chips, no wallet key, a stake room met by a code is left
     const Q = await open("Pat"); await Q.evaluate(() => { window.PG_BUILD = true; toMenu("mini"); shRoomOpen("shashka"); }); await sleep(900);
     ok(await Q.evaluate(() => !document.querySelector("#brRoom .tcs") && !!document.querySelector('#brRoom [data-a="create"]')), "a portal build: the room window has no stake chips and no wallet key");
-    const codeM = await A.evaluate(() => BR.R && BR.R.code); await Q.evaluate(c => brJoin(c), codeM); ok(await until(() => tossed(Q, /Stake rooms are not available here/), 6000) && await until(() => Q.evaluate(() => !BR.R), 4000), "a portal player who meets a stake room by its code leaves it at once", await Q.evaluate(() => window.__toasts)); await Q._ctx.close();
+    const codeM = await A.evaluate(() => BR.R && BR.R.code); await Q.evaluate(c => brJoin(c), codeM); ok(await until(() => tossed(Q, /Rooms with an entry fee are not available here/), 6000) && await until(() => Q.evaluate(() => !BR.R), 4000), "a portal player who meets a stake room by its code leaves it at once", await Q.evaluate(() => window.__toasts)); await Q._ctx.close();
     ok(errs.length === 0, "no page errors", errs.slice(0, 6));
     for (const x of [A, B, C]) await x._ctx.close();
     // ------------------------------------------------------------------ the turned page (Telegram, portrait): the same windows

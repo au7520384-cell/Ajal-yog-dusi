@@ -99,8 +99,49 @@ The owner wanted a Play Games profile like 8 Ball Pool's. **Play Console side (d
 
 ## Play refused version 36: "Content Ratings" (Dec 10) - what it is, what was fixed, what the owner does
 Google Play (Dec 10, 22:53) refused the update: **version code 36, policy "Content Ratings": "the content rating may be inaccurate"**, evidence "In-app experience" (two screenshots of the game in **Portuguese**: the stake-table window "Escolha uma mesa / Entrada 50 / Prêmio 100" and the cue-collection window "Coletar tudo / MELHOR OFERTA"). The previous version stays live. The Console's issue page says: study the content-rating rules, check the app category in Store settings, **redo the questionnaire (Policy > App content > Age ratings)**, review the summary, submit; an appeal takes 5-8 days.
-- **This is the questionnaire, not a code bug.** The "Age ratings" line of *App content* was last changed on **8 Nov 2026** (the owner's screenshot). We do not know what was ticked then. The game does contain what the rating asks about, so the honest answers are: **simulated gambling = YES** (scratch cards, the lucky wheel and the 🎲 stake tables are chance / wager mechanics with virtual coins; **no real money can ever be won or withdrawn**), **digital purchases = YES** (💎 / 💵 / 🪙 packs through Play Billing), **randomized paid items (loot boxes) = YES** (mystery boxes, surprise box, "open early for 💎"), **users can interact / chat / voice = YES** (world chat and room voice; the game has report + block), **shares location = NO**, **violence / blood / language / drugs = none**. Category "Game"; target audience **13+ / adults, not children**. The rating that comes out will be higher than before (probably 12+/Teen or 16+/Mature, depending on the region): that is correct, hiding it is what Google refuses.
+- **This is the questionnaire, not a code bug.** The "Age ratings" line of *App content* was last changed on **8 Nov 2026** (the owner's screenshot). We do not know what was ticked then. The game does contain what the rating asks about, so the honest answers are: **simulated gambling = YES** (scratch cards, the lucky wheel and the 🎲 stake tables are chance / wager mechanics with virtual coins; **no real money can ever be won or withdrawn**), **digital purchases = YES** (💎 / 💵 / 🪙 packs through Play Billing), **randomized paid items (loot boxes) = YES** (mystery boxes, surprise box, "open early for 💎"), **users can interact / chat / voice = YES** (world chat and room voice; the game has report + block), **shares location = NO**, **blood / language / drugs = none**, violence = **yes, mild** (corrected Dec 26: the Mafia game has a night shot - the sound, cracked glass, red smoke, no blood; the US rating already says "Fantasy Violence"). Category "Game"; target audience **13+ / adults, not children**. The rating that comes out will be higher than before (probably 12+/Teen or 16+/Mature, depending on the region): that is correct, hiding it is what Google refuses.
 - **The other mistake that was found and fixed in the app: no odds were shown anywhere.** Google Play's payments policy wants the **odds of every randomized item that is paid for** shown clearly before the purchase, next to the buy button. The game had six such places and showed no chances at all. Now each one has an **"ℹ️ Odds"** link in the very window of the purchase: mystery boxes (in each box's card, above its buy buttons: the cue is a random one of the N cues you do not own, each 1/N; 1 / 2 / 3 pieces; all owned = 20 000 / 40 000 / 60 000 🪙), the **surprise box** (buy window and "open now" window), the **earned boxes** that can be opened early for 💎 (piece chance Bronze 25 % / Silver 40 % / Gold 65 % / Diamond 100 %, a second piece 50 % in the Diamond box, coins 25-60 % of the city prize), the **scratch card** (win within 3 scratched cells 30 %, within all 9 cells 75.5 %, prize chances 34 / 20 / 16 / 14 / 10 / 6 %, extra scratches cost 💵 1 or 💎 5), the **lucky wheel** (each of the 8 segments: 25.5 / 18.2 / 18.2 / 12.7 / 10.9 / 7.3 / 5.5 / 1.8 %), the "no tries left" window of the scratch card and the wheel (they sell one more try for ads or $0.99) and the rotating real-money offer (scratch cards, boxes). The lucky shot is a skill game: no odds. The numbers are computed from the same tables the draws use; `node tools/test_odds.js` compares them with tens of thousands of real draws and checks the 16 languages.
 - **What the owner does:** (1) Play Console -> *App content* -> **Age ratings -> Start / "Настроить"**, answer as above, save, check the summary; (2) if Console offers "resubmit" for version 36 use it, otherwise a **new .aab with `version_code` 37 or more** is needed (Actions -> "Android app (Play Market)" -> Run workflow, `version_name` 1.7.1; the refused one is 1.7.0 = version code 36, the Dec 4 icon-fix build, Actions run #32; the sandbox cannot build an .aab) and it contains the odds links; (3) the appeal / review takes 5-8 days.
 - **Not done, because it changes the game and is the owner's decision:** hiding the stake tables / scratch cards / wheel / boxes for minors or in Brazil (the Brazilian law on loot boxes for minors is in force this year; I could not verify its exact text here), removing "Tanga tik, ko'p yut" from the menu (rewording alone would not change what the game is, and Google compares the game, not the words).
 - **Honest list:** nobody can promise Google accepts it: its mail says only "may be inaccurate", the odds link is a policy requirement we found ourselves, it is not named in the mail.
+
+## The 18+ badge and the achievements in the store (Dec 26)
+The owner, Dec 26: *"Qara 18+ hech boʻlmasa 16+qilaylik / Keyin achievementsni togʻirlaylik chiqmayapti play marketda"* ("Look, 18+; let's make it at least 16+. Then let's fix the achievements, they do not show in the Play Market").
+
+### 18+ has one reason: "Simulated Gambling"
+Read from the public store pages (Dec 26):
+
+| Page | Rating | What is written under it |
+|---|---|---|
+| Royal Billiard 8, Uzbekistan / UK / US | 18+ / PEGI 18 / Teen | **Simulated Gambling** (US also Fantasy Violence); Users Interact, In-Game Purchases (Includes Random Items) |
+| 8 Ball Pool, the same three | 16+ / PEGI 16 / Everyone | Users Interact, In-Game Purchases (Includes Random Items) |
+| Carrom Pool, Monopoly Go (Uzbekistan) | 16+ | random items, no Simulated Gambling |
+| Yalla Ludo, Ludo STAR, Ludo Club (Uzbekistan) | 3+ | no Simulated Gambling |
+| Coin Master, Zynga Poker, WSOP (Uzbekistan) | 18+ | **Simulated Gambling** |
+
+- So 18+ comes only from the answer "simulated gambling = YES" (section above, repeated to the owner on Dec 23). Paid random items alone give 16+.
+- The authorities compute the badge; it cannot be chosen. **Do not just answer NO:** Google refused version 36 over this questionnaire, and a wrong answer can remove the app. The window in Google's evidence already said "Entrada / Prêmio" (entry fee / prize), so other words alone do not settle it.
+- **The honest way: a rating check by IARC**, through the link in the certificate e-mail that comes after the questionnaire (Play Console help, "How to appeal your content rating"; globalratings.com/faq). It asks for a short explanation and sometimes a video or a build. If they agree, they change the rating themselves. The text to send:
+
+```
+Hello. I request a rating check for Royal Billiard 8 (com.royalbilliard8.app). It is rated 18+ / PEGI 18 with the descriptor "Simulated Gambling". Please check whether this descriptor fits the game.
+
+The game is 8-ball pool with some board and party games: checkers, chess, Ludo (dice only move the pieces), air hockey and Mafia. There are no casino games: no slots, roulette, poker or other card games, and no betting on events.
+
+An online match has an entry fee in virtual coins, and the winner gets a prize made of the entry fees. The result is decided by playing the match. Virtual coins can be bought, but coins and items can never be exchanged for money or anything of real value.
+
+The game also has a prize wheel, scratch cards and gift boxes with random virtual rewards. Some of them can be bought. I declared them as random items, and the odds are shown before the purchase.
+
+For comparison, 8 Ball Pool (com.miniclip.eightballpool) also has coin entry fees and random items, and it is rated 16+ / PEGI 16 without "Simulated Gambling".
+
+I can send a video or a build. Thank you.
+```
+
+- **The game's words** were changed for the same reason (README, "Dec 26"): the version whose words agree with the letter should be in the store before the letter is sent.
+
+### The achievements: the app is right, Play Games Services is most probably not published
+- The log of Actions run #42 (1.7.10, version code 46): the library `play-services-games-v2` 20.1.2 is in the app, its class and method names are the ones `RbGamesPlugin.java` uses, `games-ids.xml` is in. No new version is needed.
+- Play Games Services is published **separately from the app**. While it is a draft, only accounts on its own testers' list see achievements (being an internal tester of the app is not enough). We last knew it as a draft (Nov 29); we cannot see the Console.
+- Steps (Google's names): Play Console -> Grow users -> Play Games Services -> Setup and management -> Achievements -> **"Review and publish"** («Проверить и опубликовать»); then Publishing -> fix what the page lists -> **Publish**. Up to 2 hours to go live.
+- The **OAuth consent screen** must be published too: Google Cloud, project `Billiard8` -> Google Auth Platform -> Audience -> "Publish app". Otherwise ordinary players cannot use Play Games.
+- Google: achievements "may not be immediately reflected" in the store listing "until your users start earning achievements". After publishing, an achievement cannot be deleted. "Dabbler, 5 hours" in the owner's screenshot looks like Google's own play-time badge: none of the 103 has that name (the game's own "Dabbler" level comes at 3 hours, not 5, and is not sent to Google).

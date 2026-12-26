@@ -1962,6 +1962,19 @@ The owner asked for four things: the balls must not freeze when they are hit and
 - `test_quiet_windows.js` now waits until the message of the start (a new medal) is gone before it counts the menu's layers: on the packages it was still on the screen, and the count after the window could not match.
 - **Playgama requirements still open**, the same as for v3.8: 4.1.12 (obscene-word filter), 1.2.5 (flags and the online server are outside the archive), 3.3.2 (many sounds are made in code); 1.7.3 (Firefox / Safari / iOS) not tried; 4.2.1 / 4.2.3 the menu music's rights are the owner's to answer.
 
+## Dec 26: "stake" is "entry fee" now (for the 18+ badge in Google Play)
+
+The owner: *"Qara 18+ hech boʻlmasa 16+qilaylik"* ("Look, 18+; let's make it at least 16+"). Why the store says 18+, what may be done about it and the letter to IARC: `android/README.md`, "The 18+ badge and the achievements in the store (Dec 26)".
+
+- **Only words changed, in 16 languages** (19 lines of `tools/xt.txt`, then `tools/build_i18n.py`): the online rooms of checkers, chess, Mafia, hockey and Ludo say **"Kirish to'lovi" / "Entry fee"** and **"Sovrin" / "Prize"** where they said "Tikish" / "Stake", "bet", "pot".
+  The coins, the amounts, the 90 % and the server are the same; the code still calls it `stake`.
+- The coin table at the end of the table list was "ALL IN LOUNGE", "Double or nothing", "Double your coins!", "2X"; it is **"Royal Lounge"**, "Golden Table", "2 × entry fee". Its red corner ribbon is gone: it covered the first letter of the name.
+- **Checked:** the entry-fee windows of checkers, Mafia and Ludo in 16 languages, held sideways and upright (nothing is cut off); tests: see below.
+- **Seen, not changed:** on a phone (a page lower than 560 px) the Royal Lounge card shows no keys: the rule `.city .crow:not(:has([data-online])){display:none}` hides its four amounts, so nobody can play it there. It was so before this change.
+- Not changed until about January 1 (nothing may restart the server before that): the server's own texts and pages.
+- **Tests** (headless Chromium and the repo's own server, not a real phone), no failure: `test_portal_html` 58, `test_lang_gaps` 58, `test_lang_thvi` 26, `test_stake_ui` 36, `test_room_search` 17, `test_arcade_online` 48, `test_ludo_turn` 26, `test_lists_frames` 50, `test_portal_world` 197;
+  `test_html_lang` 22 and one expected failure (`server/page.sha1`, held back until about January 1, see "Dec 24 (5)").
+
 ## The iPhone app (App Store)
 
 The owner, Dec 25: *"Biz app stiresga chiqarishni harakatini qilaylik unda oʻyinimizni"* ("Then let's work on getting our game onto the App Store"). First step: does the game run in an iPhone app at all?
