@@ -2119,3 +2119,11 @@ The owner bought 💎 in the app (Google's test purchase), bought an avatar, Goo
 - **Still open, after January 1** (the promise to the owner: no server restart before): `fulfill()` itself, and the same refund hole for TABLE COINS, which are held by the server.
 - **Tests:** `tools/test_play_ui.js` (84/0: an avatar, a cue, a piece, Elite, the pass, a box timer, 💎 → 💵 → avatar, the debt, the retry).
 - **Android gets it with the next .aab**; Y8 / Playgama with new zips (they sell nothing through Google Play; the change there is only that spending is written down).
+
+## Dec 27 (5): Android 1.7.13 (versionCode 49)
+- The owner: *"Yigʻ"* (= build): workflow run **#45** (id 52098664578, commit `768f232`, success; log: `APP_VER: 1.7.13 (49)`, `lang=en`, `android icons ok: 22 files are the listing's picture (da15dd444c), name 'Royal Billiard 8'`, `SIGNED: 1`, `BUILD SUCCESSFUL in 1m 43s`). The bundle: 60,673,177 bytes, sha256 `be0266c4ebde3bdf23066c6a16c65e1d0f3025d1758e30cb3e91c3846548c049`. Sent to the owner as `bilyard8-play-v1.7.13-768f232.aab`.
+- **New for the players:** "Dec 27 (2)" (no first-game card over an online match; the reminders switch tells the truth), "(3)" (Mafia's calm night) and "(4)" (a refund takes back what was bought; an unconfirmed purchase is asked again).
+- **Compared with 1.7.12 (48):** the same 2865 files; different: the game's page, the manifest (version), the signature's files, `classes2.dex` with its profile. `jar verified`, the same upload key.
+- **Tests on the commit:** `test_play_ui` 84/0, `test_ads_app` 78/0 (7.5 minutes here: give it 900 s), `test_age_app` 21/0, `test_games_app` 21/0, `test_login_app` 28/0, `test_notify` 41/0, `test_android_hd` 10/0, `test_afk` 13/0, `test_mafia_ui` 34/0, `test_mafia_art` 40/0, `test_portal_html` 58/0, `test_html_lang` 22 and the one expected failure (`server/page.sha1` held back).
+- **Not checked:** a real phone, and a real Google refund.
+
