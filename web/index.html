@@ -4968,7 +4968,8 @@ function tutRender() {
 }
 $("setBody").addEventListener("click", e => { if (e.target.closest("[data-tut]")) { profile.tutDone = false; save(); toast("❓", T("O'yin qo'llanmasi"), T("Keyingi o'yin boshida ko'rsatiladi")); } });
 function tutMaybeStart() {
-  const G = game; if (!G || G.tut || G.tutShown || profile.tutDone || G.demo || G.type === "watch" || !canControl()) return;
+  // never over a match with real people (Dec 27): the card covers the whole screen and stops this phone's shot clock, so a new player who did not close it never shot and the other one sat waiting; it shows in the next game against the computer
+  const G = game; if (!G || G.tut || G.tutShown || profile.tutDone || G.demo || G.type === "watch" || G.net || G.tnet || !canControl()) return;
   G.tutShown = true; G.tut = {i: 0}; tutRender();
 }
 function drawTut(G) {
@@ -13964,6 +13965,8 @@ async function nfSync() {   // cancel ours, then schedule the plan again (only w
   } catch (e) {}
   nfBusy = false; if (nfAgain) { nfAgain = false; nfSync(); }
 }
+// (Dec 27) what the Settings switch shows: it looked ON while the phone had not given the permission (our question left with "Later", never asked), so no reminder could ever come
+function nfOn() { return opt("pushRem") && (!nfPerm || nfPerm === "granted"); }
 function nfSoon() { clearTimeout(nfTimer); nfTimer = setTimeout(() => { nfSync(); nfMaybeAsk(); }, 2500); }   // after the daily reward / a free spin (never throws: may run before this block)
 async function nfAsk() {   // Android's own permission dialog (Android 13+; older phones say "granted" at once)
   const np = nfNP(); if (!np) return;
@@ -18205,7 +18208,7 @@ $("setBody").innerHTML = `
 ${row("Ovoz", tg("sound", !profile.muted))}
 <div class="setrow"><span class="sri" style="display:grid;place-items:center;border-radius:50%;box-sizing:border-box;border:1.5px solid #b98a3c;background:radial-gradient(#1c3a78,#081433);filter:drop-shadow(0 2px 3px #000a)"><svg viewBox="0 0 36 36" width="100%" height="100%"><defs><linearGradient id="musG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b8"/><stop offset=".5" stop-color="#f3c64a"/><stop offset="1" stop-color="#b9761a"/></linearGradient></defs><path fill="url(#musG)" stroke="#5a3508" stroke-width=".7" stroke-linejoin="round" d="M13.4 10.6 26 7.8v14.6a3.6 2.9 -18 1 1-2.3-2.7v-7.1l-8 1.8v10.4a3.6 2.9 -18 1 1-2.3-2.7z"/></svg></span><b>${T("Musiqa")}</b>${tg("music", opt("music"))}</div>
 ${row("Tebranish", tg("vib", opt("vib")))}
-${nfNP() ? `<div class="setrow"><span class="sri" style="display:grid;place-items:center;border-radius:50%;box-sizing:border-box;border:2px solid #c8a24a;background:radial-gradient(#3aa0f0,#0b3d7a);font-size:20px;filter:drop-shadow(0 2px 3px #000a)">🔔</span><b>${T("Bildirishnomalar")}</b>${tg("pushRem", opt("pushRem"))}</div><div class="muted" style="margin:-2px 0 8px;font-size:13px">${T(opt("pushRem") && nfPerm === "denied" ? "Telefon sozlamalarida bildirishnomalarga ruxsat bering" : "Kunlik sovg'a va bepul aylantirish tayyor bo'lganda telefoningizga xabar keladi")}</div>` : ""}
+${nfNP() ? `<div class="setrow"><span class="sri" style="display:grid;place-items:center;border-radius:50%;box-sizing:border-box;border:2px solid #c8a24a;background:radial-gradient(#3aa0f0,#0b3d7a);font-size:20px;filter:drop-shadow(0 2px 3px #000a)">🔔</span><b>${T("Bildirishnomalar")}</b>${tg("pushRem", nfOn())}</div><div class="muted" style="margin:-2px 0 8px;font-size:13px">${T(opt("pushRem") && nfPerm === "denied" ? "Telefon sozlamalarida bildirishnomalarga ruxsat bering" : "Kunlik sovg'a va bepul aylantirish tayyor bo'lganda telefoningizga xabar keladi")}</div>` : ""}
 ${row("Kiy sezgirligi", seg("sens", [["slow", "Sekin"], ["normal", "O'rtacha"], ["fast", "Tez"]]))}
 ${row("O'yin qo'llanmasi", `<button class="btn blue" data-tut="1" style="padding:6px 14px">${T("Qayta ko'rish")}</button>`)}
 ${row("Bosib nishonga olish", tg("tapAim", opt("tapAim")))}
@@ -18254,7 +18257,7 @@ if (ln && rbApp()) ln.addEventListener("click", e => { if (e.target.closest("a,#
 { const bl = $("setBuild"), show = b => { if (bl) bl.textContent = (window.__APP_VER ? " · app " + window.__APP_VER : "") + (PAGE_VER ? " · page " + PAGE_VER : "") + (b ? " · v " + b + (SRV_TURN === 1 ? " · TURN ✓" : SRV_TURN === 0 ? " · TURN ✗" : "") + (TG_LAUNCH ? (SRV_TG === 1 ? " · TG ✓" : SRV_TG === 0 ? " · TG ✗" : "") : "") : ""); }; if (SRV_BUILD) show(SRV_BUILD); else { show(""); Net.api("/api/health").then(r => { SRV_BUILD = (r && r.build) || ""; SRV_TURN = r && typeof r.turn === "boolean" ? (r.turn ? 1 : 0) : -1; SRV_TG = r && typeof r.tg === "boolean" ? (r.tg ? 1 : 0) : -1; show(SRV_BUILD); }).catch(() => {}); } }   // TURN ✗ = the voice-chat relay is not configured on the server (mobile networks may not connect)
 $("setBody").querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
 const k = b.dataset.t;
-if (k === "sound") toggleMute(); else setOpt(k, !opt(k));
+if (k === "sound") toggleMute(); else if (!(k === "pushRem" && opt(k) && !nfOn())) setOpt(k, !opt(k));   // (reminders shown off only because the phone has not allowed them: keep the choice and ask)
 if (k === "vib" && opt("vib")) vib(40);
 if (k === "notifyTg") tgNotifySet(opt(k));
 if (k === "pushRem") { if (opt(k) && nfPerm !== "granted") nfAsk(); else nfSync(); }   // switched on without Android's permission yet: ask for it

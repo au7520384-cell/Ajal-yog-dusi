@@ -167,6 +167,15 @@ const NF_KEYS = ["Kunlik sovg'a tayyor!", "Kirib bugungi sovg'angizni oling", "{
     await closeModals(p);
     await p.evaluate(() => { profile.nfAskAt = Date.now() - 8 * 864e5; nfMaybeAsk(); }); await sleep(1500);
     ok(await p.evaluate(() => !document.getElementById("modal").classList.contains("on") && profile.nfAskN === 2), "never a third time");
+    // (Dec 27) after "Later" twice the Settings switch is the only way left: it must not look ON without the phone's permission, and one tap on it must ask
+    await p.evaluate(() => { window.__nf.perm = "prompt"; return nfSync(); }); await sleep(800);
+    await p.evaluate(() => go("settingsScr")); await sleep(1000);
+    const sw = () => p.evaluate(() => { const t = document.querySelector('#setBody [data-t="pushRem"]'); return { on: !!t && t.classList.contains("on"), opt: opt("pushRem"), req: window.__nf.req }; });
+    const before = await sw();
+    ok(!before.on && before.opt === true, "no permission from the phone: the switch is shown OFF", before);
+    await p.evaluate(() => document.querySelector('#setBody [data-t="pushRem"]').click()); await sleep(1500);
+    const after = await sw(); s = await last(p);
+    ok(after.on && after.opt === true && after.req === before.req + 1 && s && s.length >= 2, "one tap: Android asks, the player allows, the switch is ON and the reminders are scheduled", { before, after, s: s && s.length });
     await p.context().close();
 
     // ---- 5) denied, and a plugin that throws

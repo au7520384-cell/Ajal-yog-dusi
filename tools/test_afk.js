@@ -82,6 +82,18 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     await A.evaluate(() => startMatch("ai", CITIES[0], botPlayer(1, 4))); await sleep(2500);
     const solo = await A.evaluate(() => { const G = game; G.cur = 0; for (let i = 0; i < 5; i++) timeoutFoul(); return { over: !!G.over, afk: G.afk || null }; });
     ok(!solo.over && !solo.afk, "a solo match is not affected: five timeouts in a row do not end it", solo);
+    // ---- 4. (Dec 27) two NEW players (the first-game card not seen yet) meet online: no card over the match (it covered the screen and stopped that phone's clock, so he never shot)
+    await A.context().close(); await B.context().close();
+    const C = await mk("Gamma"), D = await mk("Delta");
+    await Promise.all([C, D].map(p => p.evaluate(() => { profile.tutDone = false; return findOpponent(CITIES[0]).then(r => { if (!r.net) throw new Error("no net match"); startMatch("ai", CITIES[0], r.opp, r.net); }); })));
+    await Promise.all([C, D].map(p => p.waitForFunction(() => game && game.net && !game.net.spec && mode === "game" && !game.intro, null, { timeout: 60000 }).catch(() => {})));
+    await sleep(2500);
+    const net0 = await Promise.all([C, D].map(p => p.evaluate(() => ({ card: !!(game && game.tut) || document.getElementById("tut").classList.contains("on"), turn: !!(game && game.cur === 0), can: canControl() }))));
+    ok(!net0[0].card && !net0[1].card && net0.some(x => x.turn && x.can), "online: no first-game card on either phone, and the player whose turn it is can shoot", net0);
+    await C.evaluate(() => toMenu("home")); await sleep(800);
+    await C.evaluate(() => startMatch("ai", CITIES[0], botPlayer(1, 4)));
+    await C.waitForFunction(() => game && game.tut, null, { timeout: 60000 }).catch(() => {});
+    ok(await C.evaluate(() => !!(game && game.tut) && document.getElementById("tut").classList.contains("on")), "against the computer a new player still gets the card");
     ok(errs.length === 0, "no page errors", errs.slice(0, 4));
   } finally { await b.close(); srv.kill(); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 }); } catch (e) {} }
   console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);
