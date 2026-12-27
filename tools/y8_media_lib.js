@@ -40,4 +40,4 @@ async function open(b, dir, o = {}) {
   for (let i = 0; i < 400 && !(await p.evaluate(() => typeof profile !== "undefined" && !document.getElementById("boot")).catch(() => false)); i++) await sleep(100);
   await p.addStyleTag({ content: "#toasts,#toast,.toast{display:none!important}" }); await p.evaluate(PAGE); return { ctx, p };
 }
-module.exports = { chromium, ROOT, sleep, open };
+module.exports = { chromium, ROOT, sleep, open, PAGE };

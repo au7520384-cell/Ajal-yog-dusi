@@ -280,6 +280,14 @@ def patch_menu(sub, cut):
     sub('toast("♞", `+${pts} ${T("ochko")} · +${won ? 5 + ci : 1} ${T("token")}`', 'toast("♞", `♞ +${pts} · 🎟 +${won ? 5 + ci : 1}`')
     sub('<div class="pplogo">POOL<br><small>PASS</small></div>', '<div class="pplogo" style="font-size:20px">👑<br><small>${T("Premium")}</small></div>')
 
+    # ---- 1.10, the panel above the table: the word of the practice was wider than its box and lay on the avatar; in 9-ball the seven places for "my balls" (nobody has a group there) went under the strip of the nine balls
+    sub('ctx.fillText(G.type === "pvp" ? "VS" : G.type === "watch" || G.type === "spec" ? T("● JONLI") : T("MASHQ"), cx,', 'if (G.type === "practice") { const w = ctx.measureText(T("MASHQ")).width; if (w > 88) ctx.font = `${Math.floor(21 * 88 / w)}px ${FONT}`; }\nctx.fillText(G.type === "pvp" ? "VS" : G.type === "watch" || G.type === "spec" ? T("● JONLI") : T("MASHQ"), cx,')
+    sub('ctx.save(); ctx.fillStyle = "#a7b2cc"; ctx.font = `20px ${FONT}`; ctx.textAlign = "left";', 'ctx.save(); ctx.fillStyle = "#fff"; ctx.shadowColor = "#000"; ctx.shadowBlur = 5; ctx.font = `20px ${FONT}`; ctx.textAlign = "left";')
+    sub("const cleared = g && remaining(g) === 0;\nfor (let k = 0; k < 7; k++) {", 'const cleared = g && remaining(g) === 0;\nfor (let k = 0; k < (G.rule === "nine" ? 0 : 7); k++) {')
+
+    # ---- the prize picture above the table was a gold disk with a notched edge: a casino chip (2.7: casino = 18+). The game's own smooth coin with a crown stands there
+    sub('"coin":"img/73c75342e395b8.webp"', '"coin":"img/c109e5f0e7cf14.webp"')
+
     sub('x.past ? T("Tugadi") : T("Tez orada")}</small>', 'x.past ? T("Tugadi") : "⏱ " + hms(x.t - Date.now())}</small>')
 
     # ---- nothing is asked from a server

@@ -2153,3 +2153,27 @@ The owner, after seeing the guide card's picture: *"bu oyna boshida yangi oyinga
 - The owner: *"1.7.15 ni yigʻ"* (= build 1.7.15): workflow run **#47** (id 52136988921, commit `7746f0b`, success; log: `APP_VER: 1.7.15 (51)`, `lang=en`, `android icons ok: 22 files are the listing's picture (da15dd444c), name 'Royal Billiard 8'`, `SIGNED: 1`, `BUILD SUCCESSFUL in 1m 52s`). The bundle: 60,674,145 bytes, sha256 `ae45f922c7ea339ac31ac5998c10b28478f54f6da0645a2b3313dc2f5bb6ff64`. Sent to the owner as `bilyard8-play-v1.7.15-7746f0b.aab`: upload it instead of 1.7.14.
 - **What is new over 1.7.14 (50):** "Dec 27 (8)". The same 2865 files; different: the game's page, the manifest (version), the signature's files, `classes2.dex` with its profile. `jar verified`, the same upload key; the page has the new question and not the old window, the code has `notifySettings`.
 - **Tests on the commit:** the list in "Dec 27 (8)". **Not checked:** a real phone.
+
+## Yandex Games (Dec 28: "endi oʻyinimizni yandex gamesga moslashimiz kerak" = "now we need to adapt our game to Yandex Games")
+The owner's other game (Icy Tower) was refused there four times, so every clause of the platform's requirements (`https://yandex.ru/dev/games/doc/ru/concepts/requirements`, last changed Oct 27, 2026) was read first and the game was checked against each.
+**`index.html` is not touched.** `python3 tools/build_yandex.py [out]` builds the light web page, changes the *built* page and writes `bilyard8-yandex.zip` (about 40 MB; 43 MB unpacked, the limit is 100):
+- `tools/yandex_page.py`: the exact-text changes of the page. A text that is not found stops the build: after a change of `index.html` a failed line there has to be looked at, never deleted.
+- `tools/yandex/head.js` (SDK start, saves), `early.js` (lists cut before the game reads them), `layer.js` + `layer.css` (screens, ads, GameplayAPI, pause), `texts.json` (uz → en, ru, tr; it wins over the game's own translations), `mock_sdk.js` (a stand-in SDK for the tests; it is not in the zip), `cards.webp`, `splash.webp`, `bg.webp` (`tools/make_yandex_cards.py`, `make_yandex_pics.py`).
+
+What the package is, clause by clause:
+- **1.2, 1.18, 1.19, CSP: offline.** No server, no other host, no login. Online rooms, chat, clubs, friends, Live, leaderboards and real-money purchases are not in it, nor their buttons. `/sdk.js` is loaded as the docs say.
+- **1.9, 1.11 saves:** at once in the browser, at most every 6 s in the player's Yandex data (`player.setData`); the newer of the two wins at the start.
+- **1.3, 1.19.4, 4.7:** sound and play stop on `game_api_pause`, on a hidden tab, on a lost focus and during an ad. All sound is Web Audio (1.6.1: no system player). **The menu music is left out**: its rights are not known (3.5).
+- **1.19.2, 1.19.3:** `LoadingAPI.ready()` when the home screen can be used; `GameplayAPI.start / stop` around real play only.
+- **2.14, 8.2.3: three languages, ru, en, tr**, from `environment.i18n.lang` (be, kk, uk, uz → ru; the rest → en). All three are complete; the other 12 are not offered, because every declared language is checked.
+- **2.7 age: 16+.** 18+ is for casino games: the scratch cards, the Royal Lounge and the coin that looked like a chip are out; the prize wheel (free or for a watched ad, chances shown) and the boxes stay (the platform's FAQ allows random prizes and says they do not change the age). Matches against the computer take a fee and pay a prize in coins.
+- **3.4, 3.5:** no cities with religious buildings, no avatars in religious or national dress, no flags, no Mafia. Chess has a plain board and plain pieces.
+- **4.x ads, only the platform's:** a full-screen one after every second match (90 s apart at least), a rewarded one only on a key that says "watch an ad" and what is given. No banner of ours.
+- **1.6.1, 1.6.2, 1.10:** no context menu, no selection, no page scroll; the menu key is at the right bottom (it lay on the spin ball), the keys + and − are smaller on small phones.
+
+**Tests:** `node tools/test_yandex_build.js [dir] [sdk ads save size lang]` (each part 20–55 s, two at a time). Run all five after any change of `index.html` or of these files, before a new zip.
+
+**The draft** (`store/yandex/`): `draft.json` (title, descriptions, how to play, keywords in three languages), the icon and the cover (`tools/make_yandex_media.py`), the screenshots and the video, all from real play in the built package (`tools/make_yandex_play.js` takes them, `tools/make_yandex_draft.py` picks, cuts and saves them). `python3 tools/check_yandex_draft.py` compares them with the console's limits. `store/play/feature.png` must not be used there (mosques, "ULTIMATE", "Online").
+In the console: platforms Desktop + Android + iOS (not TV), orientation horizontal, 16+, languages ru / en / tr, no outside domains, no purchases, no leaderboards.
+
+With Yandex's real SDK file in place of the stand-in the game opens too (outside Yandex, 1.7 s; the SDK finds no Yandex page around it and says so in the console). Not checked here: the page inside Yandex itself (the real SDK answers only there). The console's own automatic check and "Открыть игру в каталоге" with `?debug-mode=16` are the first real run.
