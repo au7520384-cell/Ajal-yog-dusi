@@ -11036,6 +11036,8 @@ vsScreen(c, c.prize, () => findOpponent({...c, lvl: 8}), f => startMatch("ai", c
 function playCity(c, rule) {   // rule "nine": a 9-ball match at this table (the 9-ball venues: a random 9-ball opponent; nobody in 15 s: a bot, free)
 const nine = rule === "nine" ? "nine" : "";
 if (cityLock(c)) return toast("🔒", cityLock(c), c.name);
+// a newly joined player's first table game is against the computer, free: the guide shows there (tutMaybeStart; Dec 27, the owner: a new player sees it first and learns). After it the tables search for a real player as always.
+if (!nine && !profile.tutDone && !(profile.games | 0)) return vsScreen(c, c.prize, () => ({opp: botPlayer(c.lvl, c.lvl + 4), free: true}), f => startMatch("ai", c, f.opp));
 if (profile.coins < c.fee) {
 return openModal({icon: "😕", title: "Tanga yetmaydi", text: TT("{0} stoli uchun {1} tanga kerak. Sovg'alar yoki mini o'yinlardan tanga yig'ing.", T(c.name), fmt(c.fee)),
 buttons: [{label: "Mini o'yinlar", cls: "orange", fn: () => toMenu("mini")}, {label: "Orqaga", cls: "gray", fn: () => toMenu("cities")}]});

@@ -2127,3 +2127,11 @@ The owner bought 💎 in the app (Google's test purchase), bought an avatar, Goo
 - **Tests on the commit:** `test_play_ui` 84/0, `test_ads_app` 78/0 (7.5 minutes here: give it 900 s), `test_age_app` 21/0, `test_games_app` 21/0, `test_login_app` 28/0, `test_notify` 41/0, `test_android_hd` 10/0, `test_afk` 13/0, `test_mafia_ui` 34/0, `test_mafia_art` 40/0, `test_portal_html` 58/0, `test_html_lang` 22 and the one expected failure (`server/page.sha1` held back).
 - **Not checked:** a real phone, and a real Google refund.
 
+## Dec 27 (6): a newly joined player's first table game is against the computer, with the guide
+The owner, after seeing the guide card's picture: *"bu oyna boshida yangi oyinga kirganlarga birinchi korsatalida buni oynasa organib bolgandan keyin boshqa bu oyna ochilmaydi faqat yanhi qoshilganlarga birinchi organishi uchun ochiladi"* (= newly joined players see it first; once they have learned, it never opens again).
+- **The gap:** a new player who tapped a table searched for a real opponent first; in an online match the card does not show ("Dec 27 (2)"), so they played without it.
+- **Now** (`playCity()`): while `!profile.tutDone && !profile.games` an 8-ball table starts a match against the computer, free (no entry fee, no coin prize, as every bot match), with the card. Once the card is closed (finished or skipped) or a match has been played, the tables search for a real player as before. An old player who never saw the card searches as before.
+- **Not covered:** a new player who comes in by a friend's invite or a lobby plays the friend at once; the card shows in their first game against the computer.
+- **Tests:** `tools/test_afk.js` (15/0), `test_bot_free` 32/0, `test_portal_html` 58/0, `test_html_lang` 22 and the one expected failure.
+- **Not in Android 1.7.13:** it needs the next .aab; Y8 / Playgama new zips.
+

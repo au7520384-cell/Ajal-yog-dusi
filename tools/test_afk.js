@@ -94,6 +94,19 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     await C.evaluate(() => startMatch("ai", CITIES[0], botPlayer(1, 4)));
     await C.waitForFunction(() => game && game.tut, null, { timeout: 60000 }).catch(() => {});
     ok(await C.evaluate(() => !!(game && game.tut) && document.getElementById("tut").classList.contains("on")), "against the computer a new player still gets the card");
+    // ---- 5. (Dec 27) a newly joined player's FIRST table game is against the computer, free, with the card; once it is closed the tables search for a real player as always (an old player who never saw it searches too)
+    // (the two left section 4's online match without giving it up: the server still has them in it)
+    await D.evaluate(() => { if (game && game.net && !game.over) { Net.send({ t: "resign" }); game.over = true; } }); await sleep(1500);
+    await C.evaluate(() => toMenu("home")); await D.evaluate(() => toMenu("home")); await sleep(800);
+    const coins0 = await C.evaluate(() => { profile.tutDone = false; profile.games = 0; const n = profile.coins; playCity(CITIES[0]); return n; });
+    await C.waitForFunction(() => game && !game.demo && game.tut, null, { timeout: 60000 }).catch(() => {});
+    const first = await C.evaluate(() => ({ card: !!(game && game.tut), bot: !!(game && game.bot), net: !!(game && game.net), coins: profile.coins }));
+    ok(first.card && first.bot && !first.net && first.coins === coins0, "a new player's first table game: against the computer, free, with the card", { first, coins0 });
+    await C.evaluate(() => { document.getElementById("tutSkip").click(); toMenu("home"); }); await D.evaluate(() => { profile.tutDone = false; profile.games = 60; }); await sleep(800);
+    await Promise.all([C, D].map(p => p.evaluate(() => { playCity(CITIES[0]); })));
+    await Promise.all([C, D].map(p => p.waitForFunction(() => game && !game.demo && game.net && mode === "game", null, { timeout: 60000 }).catch(() => {})));
+    const later = await Promise.all([C, D].map(p => p.evaluate(() => ({ net: !!(game && !game.demo && game.net), card: !!(game && game.tut), done: !!profile.tutDone }))));
+    ok(later[0].net && later[1].net && !later[0].card && !later[1].card && later[0].done, "then a real opponent is searched for (the learned player, and an old player who never saw the card): no card", later);
     ok(errs.length === 0, "no page errors", errs.slice(0, 4));
   } finally { await b.close(); srv.kill(); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 }); } catch (e) {} }
   console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);
