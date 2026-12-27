@@ -6,9 +6,11 @@ import android.app.ApplicationExitInfo;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 import android.util.Log;
 
 import com.getcapacitor.JSObject;
@@ -24,6 +26,7 @@ import java.util.Locale;
 // The app's own small helpers for the page (index.html):
 //   share({text, url, title})  the phone's own "send to" window (Telegram, WhatsApp, Instagram, SMS ...) -> {ok: true} or {ok: false, error}. The WebView has no navigator.share: the page makes one out of this
 //                              (without it every Invite / Share key could only copy the text: the owner, Dec 21).
+//   notifySettings()           opens the phone's own page with this app's notification switch (a player who refused the permission: Android does not show its question again) -> {ok}
 //   diag()                     why the app was closed the last times: {exits: [text...], last: text}. Kept on this phone only, nothing is sent anywhere.
 // guard() is called once by MainActivity: it writes down the error that closes the app, and an error on a BACKGROUND thread of Google's ads library ends only that thread, not the game.
 @CapacitorPlugin(name = "RbApp")
@@ -111,6 +114,28 @@ public class RbAppPlugin extends Plugin {
                 i.putExtra(Intent.EXTRA_TEXT, body);
                 if (!title.isEmpty()) i.putExtra(Intent.EXTRA_SUBJECT, title);
                 a.startActivity(Intent.createChooser(i, null));
+                o.put("ok", true);
+            } catch (Throwable t) {
+                o.put("ok", false);
+                o.put("error", String.valueOf(t.getMessage()));
+            }
+            call.resolve(o);
+        });
+    }
+
+    @PluginMethod
+    public void notifySettings(final PluginCall call) {
+        main.post(() -> {
+            JSObject o = new JSObject();
+            try {
+                Activity a = getActivity();
+                if (a == null || a.isFinishing() || a.isDestroyed()) throw new IllegalStateException("no activity");
+                try {
+                    if (Build.VERSION.SDK_INT < 26) throw new UnsupportedOperationException("Android 8+");
+                    a.startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, a.getPackageName()));
+                } catch (RuntimeException e) {   // Android 7, or a phone without that page: the app's own page in the settings (Notifications is one of its rows)
+                    a.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", a.getPackageName(), null)));
+                }
                 o.put("ok", true);
             } catch (Throwable t) {
                 o.put("ok", false);

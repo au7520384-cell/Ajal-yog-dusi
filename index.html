@@ -13845,8 +13845,12 @@ async function playBuy(sku, btn) {
 // and the App open ad (type "launch": Google's format for an ad when the app is opened or brought back; an interstitial must not be used for that).
 const adNP = () => { try { const c = window.Capacitor; return c && typeof c.isNativePlatform === "function" && c.isNativePlatform() && c.Plugins && c.Plugins.RbAds || null; } catch (e) { return null; } };
 let appAdsBusy = false;
+let nfAsking = 0, nfOut = false;   // the phone's "allow notifications?" window is open since (ms) / the player was sent to the phone's settings (nfRequest, nfPhone below)
+const nfAskOpen = () => nfAsking > 0 && Date.now() - nfAsking < 60e3;   // (never longer than a minute: a lost answer must not hold the ads back)
 async function appAdsInit() {
-  const np = adNP(); if (!np || Y8.app || appAdsBusy) return; appAdsBusy = true;
+  const np = adNP(); if (!np || Y8.app || appAdsBusy) return;
+  if (nfAskOpen()) { setTimeout(appAdsInit, 1000); return; }   // one window after the other: Google's consent form (Europe) waits for the answer about notifications
+  appAdsBusy = true;
   try {
     const c = await Net.api("/api/auth/config?app=2"), a = c && c.admob; if (!a || !a.rewarded) return;   // no AdMob ad units set up (yet): no ads, no ad buttons
     const ir = await np.init({rewardedId: a.rewarded, interstitialId: a.interstitial || "", appOpenId: a.appOpen || "", bannerId: a.banner || ""}); if (!ir || !ir.inited) return;   // no consent yet / SDK not ready: no ads now, the next return to the app asks again
@@ -13889,7 +13893,7 @@ function appAdPrivacyRow() {
 const APP_T0 = Date.now() - performance.now(), AO_LAUNCH_MS = 45000, AO_AWAY_MS = 60000, AO_GAP_MS = 180000;
 let aoLaunchTried = false, aoAway = 0, aoSeq = 0;
 function appOpenOk() {
-  if (!Y8.app || !Y8.sdk || !Y8.adsReady || !Y8.appOpen || Y8.busy || document.hidden || profile.adfree || playBusy) return false;
+  if (!Y8.app || !Y8.sdk || !Y8.adsReady || !Y8.appOpen || Y8.busy || document.hidden || profile.adfree || playBusy || nfAskOpen()) return false;
   if (mode !== "menu" || $("loginSplash") || $("modal").classList.contains("on") || SHU.on || MCU.on || HK.on || LDU.on || MFX.on) return false;
   const scr = document.querySelector(".screen.on"); if (!scr || !MENU_SCREENS.includes(scr.id)) return false;
   return Date.now() - Y8.lastBreak > AO_GAP_MS;
@@ -13903,7 +13907,7 @@ async function appOpenTry(why, until) {   // waits (until `until`) for Google's 
   }
 }
 if (adNP()) { setTimeout(appAdsInit, 5000); document.addEventListener("visibilitychange", () => {
-  if (document.hidden) { aoAway = Y8.busy || playBusy || appLoginBusy ? 0 : Date.now(); return; }   // (an ad of ours, Google Play's payment window or the sign-in browser covering the game is not "away")
+  if (document.hidden) { aoAway = Y8.busy || playBusy || appLoginBusy || nfOut ? 0 : Date.now(); return; }   // (an ad of ours, Google Play's payment window, the sign-in browser or the phone's notification settings covering the game is not "away")
   const away = aoAway ? Date.now() - aoAway : 0; aoAway = 0;
   appAdsInit();
   if (away >= AO_AWAY_MS && Y8.appOpen) appOpenTry("app-open-return", Date.now() + 3000);   // right when the player is back, or not at all (an ad not loaded yet is kept for the next time)
@@ -14020,8 +14024,9 @@ if (gpNP()) { setTimeout(gpSyncAll, 12000); document.addEventListener("visibilit
 //   8102 the daily reward: today 19:00 when it is not taken yet (before 18:00), otherwise tomorrow 10:00; "do not break your N-day streak" when the streak would go on
 //   8101 the free Lucky wheel spin: 24 h after the last free spin (moved out of the night), left out when it would come within 2 h of the daily one
 //   8103 / 8104 come back: 2 and 5 days after the last time the game was open, at 18:00
-// Never at night (22:00-09:00 is moved to 10:00). The switch is Settings -> "Bildirishnomalar" (opt pushRem, on by default). Android 13+ asks the player's permission: our own short question first
-// (after the daily reward, or at start for a returning player; at most twice, a week apart), then Android's. Tapping a reminder opens the wheel / the rewards screen. On the website, Telegram, Y8 and Playgama nothing of this runs (no plugin).
+// Never at night (22:00-09:00 is moved to 10:00). The switch is Settings -> "Bildirishnomalar" (opt pushRem, on by default). Android 13+ asks the player's permission (the owner, Dec 27: "Ha qil"): Android's own
+// window comes right when the game has opened for the first time, with no window of ours before it (nfMaybeAsk: at most twice, a week apart); who refused taps the row in Settings and lands in the phone's
+// notification settings of the game (nfPhone). Tapping a reminder opens the wheel / the rewards screen. On the website, Telegram, Y8 and Playgama nothing of this runs (no plugin).
 const nfNP = () => { try { const c = window.Capacitor; return c && typeof c.isNativePlatform === "function" && c.isNativePlatform() && c.Plugins && c.Plugins.LocalNotifications || null; } catch (e) { return null; } };
 const NF_IDS = [8101, 8102, 8103, 8104], NF_ICON = "ic_stat_rb8", NF_BIG = "rb8_notify_big", NF_COLOR = "#E8B64A";   // the icons are android/res-notify/ (copied in by the workflow, made by tools/make_notify_icons.py from the owner's balls): the small white one for the status bar, the big gold ball in colour
 const nfDay = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -14045,7 +14050,9 @@ async function nfSync() {   // cancel ours, then schedule the plan again (only w
   if (nfBusy) { nfAgain = true; return; } nfBusy = true;
   try {
     try { await np.cancel({notifications: NF_IDS.map(id => ({id}))}); } catch (e) {}
+    const was = nfPerm;
     try { const p = await np.checkPermissions(); nfPerm = String(p && p.display || ""); } catch (e) {}
+    if (nfPerm !== was) nfRow();
     const want = nfPlan(Date.now());
     if (want.length && nfPerm === "granted") await np.schedule({notifications: want.map(x => ({id: x.id, title: x.title, body: x.body, schedule: {at: new Date(x.at), allowWhileIdle: true}, smallIcon: NF_ICON, largeIcon: NF_BIG, iconColor: NF_COLOR, autoCancel: true}))});
   } catch (e) {}
@@ -14053,24 +14060,39 @@ async function nfSync() {   // cancel ours, then schedule the plan again (only w
 }
 // (Dec 27) what the Settings switch shows: it looked ON while the phone had not given the permission (our question left with "Later", never asked), so no reminder could ever come
 function nfOn() { return opt("pushRem") && (!nfPerm || nfPerm === "granted"); }
+const nfNo = () => !!nfPerm && nfPerm !== "granted" && nfPerm !== "prompt";   // refused ("prompt-with-rationale" = once, "denied" = for good, or switched off in the phone)
+function nfRow() { if ($("setBody") && document.querySelector("#settingsScr.on")) buildSettings(); }
 function nfSoon() { clearTimeout(nfTimer); nfTimer = setTimeout(() => { nfSync(); nfMaybeAsk(); }, 2500); }   // after the daily reward / a free spin (never throws: may run before this block)
-async function nfAsk() {   // Android's own permission dialog (Android 13+; older phones say "granted" at once)
-  const np = nfNP(); if (!np) return;
-  try { const p = await np.requestPermissions(); nfPerm = String(p && p.display || ""); } catch (e) {}
+async function nfRequest(tap) {   // Android's own window "allow notifications?" (Android 13+; older phones answer at once)
+  const np = nfNP(); if (!np || nfAskOpen()) return;
+  nfAsking = Date.now();
+  try { const p = await np.requestPermissions(); nfPerm = String(p && p.display || ""); } catch (e) {} finally { nfAsking = 0; }
   if (nfPerm === "granted") toast("🔔", T("Eslatmalar yoqildi"), "");
-  else if (nfPerm === "denied") toast("🔕", T("Telefon sozlamalarida bildirishnomalarga ruxsat bering"), "");
-  nfSync(); if ($("setBody") && document.querySelector("#settingsScr.on")) buildSettings();
+  else if (tap && nfNo()) toast("🔕", T("Telefon sozlamalarida bildirishnomalarga ruxsat bering"), "");
+  nfSync(); nfRow();
 }
-let nfAskTries = 0;
-function nfMaybeAsk() {   // our short question before Android's (at most twice, a week apart; never in a match or over another window)
-  const np = nfNP(); if (!np || !opt("pushRem") || !profile.lastClaim || (profile.nfAskN | 0) >= 2 || Date.now() - (profile.nfAskAt || 0) < 7 * DAY_MS) return;
+async function nfPhone() {   // the phone's own page "Royal Billiard 8 -> notifications" (android/native/RbAppPlugin.java: notifySettings); false = it did not open
+  const a = rbApp(); if (!a) return false;
+  nfOut = true;
+  try { const r = await a.notifySettings(); if (r && r.ok) return true; } catch (e) {}
+  nfOut = false; return false;
+}
+async function nfAsk() {   // a tap in Settings while the phone does not let the reminders through: never asked = Android's window, refused = the phone's settings (Android shows its window only twice)
+  const np = nfNP(); if (!np || nfAskOpen()) return;
+  try { const p = await np.checkPermissions(); nfPerm = String(p && p.display || ""); } catch (e) {}
+  if (nfNo() && await nfPhone()) return;
+  await nfRequest(true);
+}
+let nfAskTries = 0, nfAskT = 0;
+const nfAsked = () => { const a = store.get("rb8nfAsk"); return a && typeof a === "object" ? a : {n: 0, at: 0}; };   // kept on this phone, like the permission itself (a new phone or a new install is asked again)
+function nfMaybeAsk() {   // Android's window by itself: right when the game has opened, at most twice, a week apart; never in a match, over an ad, the payment window or the sign-in browser
+  clearTimeout(nfAskT);
+  const np = nfNP(), a = nfAsked(); if (!np || !opt("pushRem") || a.n >= 2 || Date.now() - a.at < 7 * DAY_MS || nfAskOpen()) return;
+  if ($("boot") || mode !== "menu" || document.hidden || Y8.busy || playBusy || appLoginBusy) { if (++nfAskTries < 240) nfAskT = setTimeout(nfMaybeAsk, 500); return; }
   np.checkPermissions().then(p => {
     nfPerm = String(p && p.display || ""); if (!nfPerm.startsWith("prompt")) return;
-    const sc = document.querySelector(".screen.on");
-    if (mode !== "menu" || $("modal").classList.contains("on") || !sc || sc.id === "modal") { if (++nfAskTries < 30) setTimeout(nfMaybeAsk, 4000); return; }
-    profile.nfAskN = (profile.nfAskN | 0) + 1; profile.nfAskAt = Date.now(); save();
-    openModal({icon: "🔔", title: T("Eslatmalarni yoqaylikmi?"), text: T("Kunlik sovg'a va bepul aylantirish tayyor bo'lganda telefoningizga qisqa xabar keladi. Sozlamalardan istalgan vaqtda o'chirasiz."),
-      buttons: [{label: T("Yoqish"), cls: "green", fn: () => nfAsk()}, {label: T("Keyinroq"), cls: "gray", fn: () => {}}]});
+    store.set("rb8nfAsk", {n: (a.n | 0) + 1, at: Date.now()});
+    return nfRequest(false);
   }).catch(() => {});
 }
 function nfOpen(scr) {   // a tapped reminder: its screen, once the game is on the main menu (a cold start loads first)
@@ -14079,8 +14101,11 @@ function nfOpen(scr) {   // a tapped reminder: its screen, once the game is on t
 }
 if (nfNP()) {
   try { nfNP().addListener("localNotificationActionPerformed", a => { const id = a && a.notification && a.notification.id; nfOpen({8101: "wheelScr", 8102: "rewards", 8104: "rewards"}[id]); }); } catch (e) {}
-  setTimeout(nfSync, 6000); setTimeout(nfMaybeAsk, 20000);
-  document.addEventListener("visibilitychange", () => nfSync());   // hidden: from the moment the player left; visible: the reminders move on while he plays
+  setTimeout(nfSync, 6000); setTimeout(nfMaybeAsk, 800);
+  document.addEventListener("visibilitychange", async () => {
+    const back = nfOut && !document.hidden; if (back) nfOut = false;
+    await nfSync(); if (back && nfPerm === "granted") toast("🔔", T("Eslatmalar yoqildi"), "");   // (back from the phone's settings)
+  });   // hidden: from the moment the player left; visible: the reminders move on while he plays
 }
 
 const DS_ART = [   // where the gems of a pack's picture sit ([x%, y%, px]): the bigger the pack the more gems, the biggest ones in a chest
@@ -18288,13 +18313,14 @@ Net.api("/api/account/delete", {confirm: "DELETE"}).then(wipe).catch(e => { if (
 function buildSettings() {
 const tg = (k, on) => `<button class="tgl${on ? " on" : ""}" data-t="${k}"></button>`;
 const seg = (k, opts) => `<div class="seg">${opts.map(([v, n]) => `<button class="${opt(k) === v ? "on" : ""}" data-s="${k}" data-v="${JSON.stringify(v).replace(/"/g, "&quot;")}">${T(n)}</button>`).join("")}</div>`;
+const nfTap = opt("pushRem") && !nfOn() ? ' data-nfo="1"' : "";   // the phone does not let the reminders through: the whole row and the line under it can be tapped, not only the switch
 let rowN = 0; const row = (n, ctl) => `<div class="setrow"><img class="sri" src="${IMG["si" + (rowN++)]}" alt=""><b>${T(n)}</b>${ctl}</div>`;
 $("setBody").innerHTML = `
 <div class="setsec">${T("O'yin sozlamalari")}</div>
 ${row("Ovoz", tg("sound", !profile.muted))}
 <div class="setrow"><span class="sri" style="display:grid;place-items:center;border-radius:50%;box-sizing:border-box;border:1.5px solid #b98a3c;background:radial-gradient(#1c3a78,#081433);filter:drop-shadow(0 2px 3px #000a)"><svg viewBox="0 0 36 36" width="100%" height="100%"><defs><linearGradient id="musG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b8"/><stop offset=".5" stop-color="#f3c64a"/><stop offset="1" stop-color="#b9761a"/></linearGradient></defs><path fill="url(#musG)" stroke="#5a3508" stroke-width=".7" stroke-linejoin="round" d="M13.4 10.6 26 7.8v14.6a3.6 2.9 -18 1 1-2.3-2.7v-7.1l-8 1.8v10.4a3.6 2.9 -18 1 1-2.3-2.7z"/></svg></span><b>${T("Musiqa")}</b>${tg("music", opt("music"))}</div>
 ${row("Tebranish", tg("vib", opt("vib")))}
-${nfNP() ? `<div class="setrow"><span class="sri" style="display:grid;place-items:center;border-radius:50%;box-sizing:border-box;border:2px solid #c8a24a;background:radial-gradient(#3aa0f0,#0b3d7a);font-size:20px;filter:drop-shadow(0 2px 3px #000a)">🔔</span><b>${T("Bildirishnomalar")}</b>${tg("pushRem", nfOn())}</div><div class="muted" style="margin:-2px 0 8px;font-size:13px">${T(opt("pushRem") && nfPerm === "denied" ? "Telefon sozlamalarida bildirishnomalarga ruxsat bering" : "Kunlik sovg'a va bepul aylantirish tayyor bo'lganda telefoningizga xabar keladi")}</div>` : ""}
+${nfNP() ? `<div class="setrow"${nfTap}><span class="sri" style="display:grid;place-items:center;border-radius:50%;box-sizing:border-box;border:2px solid #c8a24a;background:radial-gradient(#3aa0f0,#0b3d7a);font-size:20px;filter:drop-shadow(0 2px 3px #000a)">🔔</span><b>${T("Bildirishnomalar")}</b>${tg("pushRem", nfOn())}</div><div class="muted"${nfTap} style="margin:-2px 0 8px;font-size:13px">${T(opt("pushRem") && nfNo() ? "Telefon sozlamalarida bildirishnomalarga ruxsat bering" : "Kunlik sovg'a va bepul aylantirish tayyor bo'lganda telefoningizga xabar keladi")}</div>` : ""}
 ${row("Kiy sezgirligi", seg("sens", [["slow", "Sekin"], ["normal", "O'rtacha"], ["fast", "Tez"]]))}
 ${row("O'yin qo'llanmasi", `<button class="btn blue" data-tut="1" style="padding:6px 14px">${T("Qayta ko'rish")}</button>`)}
 ${row("Bosib nishonga olish", tg("tapAim", opt("tapAim")))}
@@ -18341,6 +18367,7 @@ appAdPrivacyRow();
 { const bl = $("setBuild"), ln = bl && bl.parentNode; let n = 0, at = 0;
 if (ln && rbApp()) ln.addEventListener("click", e => { if (e.target.closest("a,#setBuild")) return; const now = Date.now(); n = now - at < 1500 ? n + 1 : 1; at = now; if (n >= 5) { n = 0; rbDiag(); } }); }
 { const bl = $("setBuild"), show = b => { if (bl) bl.textContent = (window.__APP_VER ? " · app " + window.__APP_VER : "") + (PAGE_VER ? " · page " + PAGE_VER : "") + (b ? " · v " + b + (SRV_TURN === 1 ? " · TURN ✓" : SRV_TURN === 0 ? " · TURN ✗" : "") + (TG_LAUNCH ? (SRV_TG === 1 ? " · TG ✓" : SRV_TG === 0 ? " · TG ✗" : "") : "") : ""); }; if (SRV_BUILD) show(SRV_BUILD); else { show(""); Net.api("/api/health").then(r => { SRV_BUILD = (r && r.build) || ""; SRV_TURN = r && typeof r.turn === "boolean" ? (r.turn ? 1 : 0) : -1; SRV_TG = r && typeof r.tg === "boolean" ? (r.tg ? 1 : 0) : -1; show(SRV_BUILD); }).catch(() => {}); } }   // TURN ✗ = the voice-chat relay is not configured on the server (mobile networks may not connect)
+$("setBody").querySelectorAll("[data-nfo]").forEach(b => { b.style.cursor = "pointer"; b.onclick = e => { if (e.target.closest("[data-t]")) return; Snd.click(); nfAsk(); }; });
 $("setBody").querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
 const k = b.dataset.t;
 if (k === "sound") toggleMute(); else if (!(k === "pushRem" && opt(k) && !nfOn())) setOpt(k, !opt(k));   // (reminders shown off only because the phone has not allowed them: keep the choice and ask)
