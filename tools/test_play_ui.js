@@ -108,6 +108,14 @@ const tag = id => crypto.createHash("sha256").update("rb8-play:" + id).digest("h
     ok(await gems(p) === 350 + want2 && left[0].consumed === true, "the next restore (start / resume / shop open) delivers it: +" + want2 + " 💎, consumed", { g: await gems(p), sku2 });
     const g2 = await gems(p); await p.evaluate(() => playRestore(true)); await sleep(1500);
     ok(await gems(p) === g2, "restoring again pays nothing more");
+    // ---- 4a) the app asks again BY ITSELF: Google gives the money back if a purchase stays unconfirmed (a test one after 3 minutes)
+    { const g0 = await gems(p); fake.opts.getStatus = 500;
+      await p.evaluate(() => document.querySelector('#shopBody [data-sku="gems_100"]').click()); await sleep(2000);
+      ok(await gems(p) === g0, "(the check fails: nothing paid yet)", [await gems(p), g0]);
+      fake.opts.getStatus = 200; await p.waitForFunction(g => (profile.gems | 0) >= g + 100, g0, { timeout: 30000 }).catch(() => {}); await sleep(800);
+      const rec = [...fake.orders.values()].filter(r => r.productId === "gems_100").pop();
+      ok(await gems(p) === g0 + 100 && rec && rec.consumed === true, "with no restart and no tap the app asks the server again within seconds: +100 💎, consumed", { g: await gems(p), g0, rec: rec && rec.consumed }); }
+
     // ---- 4b) Google refunded a purchase: the server sends a "refund" grant, the app takes those 💎 back (what was spent stays spent: never below 0)
     const gKeep = await gems(p);
     await p.evaluate(() => { toastQ.length = 0; document.getElementById("toasts").innerHTML = ""; Net.applyGrant({ kind: "refund", take: 250, from: "250 💎" }); });
@@ -124,7 +132,7 @@ const tag = id => crypto.createHash("sha256").update("rb8-play:" + id).digest("h
       const z = await vipIs(0, { take: 0, takeVip: 65 }); ok(z.vip === 0 && z.n === 0, "nothing left to take: no message", z);
       const a = await p.evaluate(() => { const h = profile.adfree; profile.adfree = 1; profile.vip = 400; Net.applyGrant({ kind: "refund", take: 0, unad: 1, takeVip: 325 }); const r = { vip: profile.vip, ad: profile.adfree }; profile.adfree = h; save(); return r; }); ok(a.vip === 75 && !a.ad, "ad-free refunded: the ads are back and its 325 points go back", a);
       const b = await p.evaluate(() => { profile.vip = 0; Net.applyGrant({ kind: "purchase", cash: 50, vip: 364, from: "50 Cash" }); const up = profile.vip; profile.vip += 40; Net.applyGrant({ kind: "refund", take: 0, takeCash: 50, takeVip: 364 }); return [up, profile.vip]; }); ok(b[0] === 364 && b[1] === 40, "points earned meanwhile by levelling up stay (364 bought + 40 earned - 364 = 40)", b); }
-    await p.evaluate(k => { profile.gems = k; save(); }, gKeep);
+    await p.evaluate(k => { profile.gems = k; profile.owe = {}; save(); }, gKeep);
     // the 💵 pack bought above is refunded by Google for real: the server sees it in Google's list, the next sync takes the same 50 💵 back (Dec 22: before, the pack's 💵 stayed and the player read "−0 💎")
     { const cash = () => p.evaluate(() => profile.cash || 0), clr = () => p.evaluate(() => { toastQ.length = 0; document.getElementById("toasts").innerHTML = ""; }), k0 = await cash(), v0 = await p.evaluate(() => (profile.vip = 1000)), tk = [...fake.orders].find(([, r]) => r.productId === "cash_50")[0];
       fake.voidOrder(tk, 1); await sleep(2600); await clr(); await p.evaluate(() => Net.sync()); await sleep(700);
@@ -135,7 +143,48 @@ const tag = id => crypto.createHash("sha256").update("rb8-play:" + id).digest("h
       await sleep(1800); await p.evaluate(() => Net.sync()); await sleep(500); ok(await cash() === k0 - 50 && await vip() === v0 - 364, "...only once", [await cash(), await vip()]);
       ok(await p.evaluate(() => JSON.parse(localStorage.getItem("billiard8v2")).cash) === k0 - 50, "...and it is saved (a reload does not bring the 💵 back)");
       await p.evaluate(() => { profile.cash = 7; Net.applyGrant({ kind: "refund", takeCash: 50, from: "50 Cash" }); }); ok(await cash() === 0 && await gems(p) === gKeep, "a 💵 refund bigger than what is left leaves 0 💵, never a negative number", await cash());
-      await p.evaluate(k => { profile.cash = k; save(); }, k0); }
+      await p.evaluate(k => { profile.cash = k; profile.owe = {}; save(); }, k0); }
+    // ---- 4b1) what was BOUGHT with refunded 💎 / 💵 goes back too (the owner, Dec 27: "the diamonds went back and the avatar stayed mine for free")
+    { const keep = await p.evaluate(() => JSON.stringify({ gems: profile.gems, cash: profile.cash, avatar: profile.avatar, avs: profile.avs, cues: profile.cues, cue: profile.cue }));
+      const fresh = (gems, cash) => p.evaluate(([g, c]) => { profile.gems = g; profile.cash = c; profile.paid = []; profile.owe = {}; toastQ.length = 0; document.getElementById("toasts").innerHTML = ""; }, [gems, cash]);
+      const st = () => p.evaluate(() => { const s = JSON.parse(localStorage.getItem("billiard8v2")); return { g: profile.gems, c: profile.cash, av: profile.avatar, avs: profile.avs, cue: profile.cue, cues: profile.cues, owe: profile.owe || {}, sAvs: s.avs, sG: s.gems }; });
+      const refund = async g => { await p.evaluate(g => { toastQ.length = 0; document.getElementById("toasts").innerHTML = ""; Net.applyGrant({ kind: "refund", ...g }); }, g); await sleep(300); };
+      const AV = await p.evaluate(() => AV_SHOP().find(i => !profile.avs.includes(i) && avPrice(i).v > 0));
+      const buyAv = (cur, price) => p.evaluate(async ([i, c, pr]) => { await buyAvatar(i, c, pr); }, [AV, cur, price]);
+      await fresh(1000, 0); await buyAv("gems", 650); let s = await st(); ok(s.g === 350 && s.avs.includes(AV) && s.av === AV, "(1 000 💎, an avatar for 650: it is worn)", s);
+      await refund({ take: 1000 }); s = await st();
+      ok(s.g === 0 && !s.avs.includes(AV) && s.av !== AV && !s.sAvs.includes(AV) && !s.owe.gems && /taken back too/i.test(await toasts(p)), "the 1 000 refunded: the 350 left AND the avatar go back, saved, the player is told", [s, await toasts(p)]);
+      await fresh(1000, 0); await buyAv("gems", 650); await refund({ take: 250 }); s = await st();
+      ok(s.g === 100 && s.avs.includes(AV), "enough 💎 left for the refund: the avatar stays", s);
+      await p.evaluate(i => { profile.avs = profile.avs.filter(x => x !== i); }, AV);
+      await fresh(650, 0); await buyAv("gems", 650); await refund({ take: 100 }); s = await st();
+      ok(s.g === 550 && !s.avs.includes(AV) && !s.owe.gems, "only 100 missing: the avatar goes back and what it cost above that returns (550 💎)", s);
+      await fresh(500, 0); await p.evaluate(() => paidSpend("gems", 200)); await sleep(100); await refund({ take: 500 }); s = await st();
+      ok(s.g === 0 && s.owe.gems === 200 && /next purchase/i.test(await toasts(p)), "spent on something that cannot be taken back: 200 💎 are owed, never a negative balance", [s, await toasts(p)]);
+      await p.evaluate(() => { toastQ.length = 0; document.getElementById("toasts").innerHTML = ""; Net.applyGrant({ kind: "purchase", gems: 500, dm: 1, from: "500 Diamonds" }); }); await sleep(400); s = await st();
+      ok(s.g === 300 && !s.owe.gems && /debt paid off/i.test(await toasts(p)), "the next pack pays the debt off first (500 → 300 💎) and says so", [s, await toasts(p)]);
+      await fresh(700, 0); await buyAv("gems", 300); await p.evaluate(() => paidSpend("gems", 400)); await sleep(100); await refund({ take: 400 }); s = await st();
+      ok(s.avs.includes(AV) && s.owe.gems === 400, "the newest spending answers for the refund: an earlier avatar is not touched", s);
+      await p.evaluate(i => { profile.avs = profile.avs.filter(x => x !== i); }, AV);
+      await fresh(0, 400); await buyAv("cash", 400); await refund({ take: 0, takeCash: 400 }); s = await st();
+      ok(s.c === 0 && !s.avs.includes(AV) && !s.owe.cash, "the same for 💵: the avatar bought with a refunded 💵 pack goes back", s);
+      await fresh(1000, 0); const cueId = await p.evaluate(() => { const c = CUES.find(x => !profile.cues.includes(x.id)); paidSpend("gems", 500); profile.cues.push(c.id); profile.cue = c.id; save(); return c.id; }); await sleep(100); await refund({ take: 1000 }); s = await st();
+      ok(!s.cues.includes(cueId) && s.cue === "start", "a cue goes back and the starting cue takes its place", [cueId, s.cue]);
+      await fresh(300, 0); const pc = await p.evaluate(() => { const c = CUES.find(x => x.pieces > 1 && !profile.cues.includes(x.id) && !(profile.pieces || {})[x.id]); paidSpend("gems", 300); addCuePiece(c); return c.id; }); await sleep(100); await refund({ take: 300 });
+      ok(await p.evaluate(id => !(profile.pieces || {})[id], pc), "a cue piece from a box goes back", pc);
+      await fresh(300, 0); await p.evaluate(() => { profile.eliteUntil = 0; paidSpend("gems", 300); grantElite(30); }); await sleep(100); await refund({ take: 300 });
+      ok(await p.evaluate(() => !isElite()), "Elite membership bought with them ends", await p.evaluate(() => profile.eliteUntil));
+      // 💎 changed into 💵, the 💵 spent on an avatar: the refund reaches the avatar too
+      await fresh(1000, 0); await p.evaluate(() => { paidSpend("gems", 1000); profile.cash += 400; save(); }); await sleep(100); await buyAv("cash", 400); await refund({ take: 1000 }); s = await st();
+      ok(s.g === 0 && s.c === 0 && !s.avs.includes(AV) && !s.owe.gems && !s.owe.cash, "💎 → 💵 → avatar: the refund takes the avatar back, nothing is left over or owed", s);
+      // the premium pass: what it was claimed for goes back with it
+      await fresh(500, 0); const ps = await p.evaluate(() => { profile.pass = { season: 7, pts: 9999, prem: false, got: { "1f": 1 }, ms: [] }; const c = CUES.find(x => !profile.cues.includes(x.id)); paidSpend("gems", 500); profile.pass.prem = true; save(); return c.id; });
+      await sleep(100); await p.evaluate(id => { profile.pass.got["1p"] = 1; paidAlso("pass:7", () => profile.cues.push(id)); }, ps); await refund({ take: 500 });
+      ok(await p.evaluate(id => !profile.cues.includes(id) && !profile.pass.prem && !profile.pass.got["1p"] && profile.pass.got["1f"] === 1, ps), "the premium pass goes back with what its premium rewards gave; the free ones stay", await p.evaluate(() => profile.pass));
+      // a box's timer skipped with 💎: the box was won, its prizes stay; the 💎 price is owed
+      await fresh(5, 0); const bx = await p.evaluate(() => { const c0 = profile.coins; profile.gems -= 5; paidNote("gems", 5, paidOwned()); addCoins(3000); return c0; }); await refund({ take: 5 });
+      ok(await p.evaluate(c => profile.coins === c + 3000 && profile.owe.gems === 5, bx), "a skipped box timer: the coins of the box stay, 5 💎 are owed", await p.evaluate(() => [profile.coins, profile.owe]));
+      await p.evaluate(k => { Object.assign(profile, JSON.parse(k)); profile.paid = []; profile.owe = {}; profile.eliteUntil = 0; save(); updateNav(); }, keep); }
     // ---- 4b2) the table coins (Dec 22): the wallet window sells tc_2k / tc_4k / tc_10k through Google Play, with Google's prices; the coins are there at once; until Play Console has the products there is only the video
     { const pack = () => p.evaluate(() => [...document.querySelectorAll('#tcW [data-tcw="buy"]')].map(x => ({ sku: x.dataset.sku, t: x.innerText.replace(/\s+/g, " ").trim(), dis: x.disabled })));
       await p.evaluate(() => { for (const k of PLAY_TC) delete playPrice[k]; tcWallet(); }); await sleep(900);
