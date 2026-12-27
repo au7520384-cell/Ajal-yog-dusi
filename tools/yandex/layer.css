@@ -1,0 +1,16 @@
+#fsBtn,#gFs,#gChat{display:none!important}
+#dotMail,#dotFr{display:none!important}
+#mini .mggrid.yx4{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto}#mini .yx4 .mgc{grid-column:auto;grid-row:auto;min-height:250px}#mini .yx4 .mg-felt .mgart img{max-height:120px}
+#mini .mr-row.yxr{width:min(100%,900px)}
+.yxr .mr-ban{aspect-ratio:1853/800}
+.yxr .mr-pan{top:3%;height:88%;color:#fff;font-family:var(--fh)}
+.yxr .mr-pan b,.yxr .mr-pan small{position:absolute;left:9%;right:9%;display:grid;place-items:center;text-align:center;line-height:1.02;pointer-events:none}
+.yxr .mr-pan b{top:67.5%;height:11%;font-size:3cqw;color:#ffe6a0;text-shadow:0 2px 0 #000a}
+.yxr .mr-pan small{top:80.5%;height:12%;font-size:1.65cqw;color:#fff;font-family:inherit}
+.yxr .mr-pan.up b{top:19%;height:12%;font-size:3cqw;color:#fff}
+.yxr .mr-pan.up small{top:83%;height:11%;font-size:1.4cqw}
+.yxgem p{margin:6px 0 2px;font-weight:700}.yxgem ul{margin:0;padding:0 0 0 20px;text-align:left;display:inline-block;line-height:1.6}.yxgemn{font-size:26px;font-weight:800;display:flex;gap:8px;justify-content:center;align-items:center}
+.yxgl{display:grid;gap:6px;grid-template-columns:1fr 1fr}.yxgl .yxg:last-child:nth-child(odd){grid-column:1/-1}#modal .panel:has(.yxgl){max-width:min(860px,97vw)!important;width:860px!important}#modal .panel:has(.yxgl) #mBtns{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:8px}@media (max-width:620px){.yxgl{grid-template-columns:1fr}}.yxg{display:flex;gap:10px;align-items:center;text-align:left;padding:8px 10px}.yxg>span{font-size:28px}.yxg small{display:block;opacity:.85;line-height:1.25}
+.hbt .hbe{font-size:30px;line-height:1}
+body:has(.screen.on:not(#home):not(#modal):not(#wheelScr)) #nav{background:linear-gradient(#0a0f1d,#0a0f1d 86%,#0a0f1d00)!important}
+.setrow .sri.yxri{display:grid;place-items:center;border-radius:50%;box-sizing:border-box;border:1.5px solid #b98a3c;background:radial-gradient(#1c3a78,#081433);font-size:15px;line-height:1;font-style:normal}
