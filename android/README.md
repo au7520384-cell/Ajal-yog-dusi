@@ -87,7 +87,7 @@ Google Play told developers (Nov 2026) that from 2027 the stores of some US stat
 - **Honest list.** Compiled and packaged by the real GitHub build (runs 27 and 28, no errors), and **every class, method and constant the plugin uses is confirmed from the library itself** (the build log of run 28 prints them: `AgeSignalsAccessRequest.builder()` → `$Builder.setActivity(Activity)` / `build()`, `AgeSignalsRequest.builder()` → `$Builder.build()`, `model.AgeSignalsStatus.SHARED / NOT_SHARED / VERIFICATION_REQUIRED`, the manager's two methods, the result getters). NOT proven: that it runs on a phone, and what Play answers in the US / Brazil (the game cannot be tested from Uzbekistan - there the answer is expected to be `not_shared`). On a phone `adb logcat -s RbAge` shows the answer of each check (`status` and, on a failure, the reason with Play's error code).
 - **What the owner does.** Run **Actions → "Android app (Play Market)" → Run workflow** for a new `.aab` (a `version_code` higher than the last upload) and upload it. Keep the US and Brazil in **Play Console → Release → Production → Countries/regions**. Google's page about the deadline and the (optional) age-range settings in Play Console: *Play Age Signals API* in the Android developers guide.
 
-## Next version (not built yet)
+## New in 1.7.15 (51), Dec 27
 - The phone's own notification question at the first start; a refused permission: Settings -> "Notifications" opens the phone's notification settings (README, "Dec 27 (8)").
 
 ## New in 1.7.14 (50), Dec 27
