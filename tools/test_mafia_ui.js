@@ -24,7 +24,7 @@ const until = async (fn, to = 15000, step = 150) => { const t0 = Date.now(); whi
   };
   const modal = p => p.evaluate(() => document.getElementById("modal").classList.contains("on") ? { t: document.getElementById("mTitle").textContent, btns: [...document.querySelectorAll("#mBtns button")].map(x => x.textContent) } : null);
   const clickBtn = (p, re) => p.evaluate(r => { const bt = [...document.querySelectorAll("#mBtns button")].find(x => new RegExp(r, "i").test(x.textContent)); if (bt) bt.click(); return !!bt; }, re);
-  const ROLEI = ["🔪", "💉", "🕵️", "🧑‍🌾"];
+  const ROLEI = ["🕶️", "💉", "🕵️", "🧑‍🌾"];
   // play the part of my phase once (a tap on the first valid seat, or the key); the same player for every phone
   const state = p => p.evaluate(() => MFX.on && MFX.v ? { ph: MFX.v.phase, day: MFX.v.day, role: MFX.v.role, you: MFX.v.you, alive: MFX.v.alive, n: MFX.v.n, pick: MFX.v.pick } : null);
   const act = async (p, st, done) => { const key = st.ph + ":" + st.day; if (done.has(key) || !st.alive[st.you]) return; done.add(key);

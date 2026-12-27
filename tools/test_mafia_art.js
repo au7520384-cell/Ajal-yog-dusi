@@ -2,7 +2,7 @@
 // The Mafia screen with the owner's role pictures (the owner, Nov 27: "your Mafia is a toy; the doctor, the commissar, the citizen and the mafia each a beautiful animated picture", then his own four illustrations):  node tools/test_mafia_art.js   (~1 min, no server)
 // A made-up match state is put on the real screen (no server needed) and what the player sees is checked:
 //  - the owner's own pictures under the screen (Nov 27): the night street and the town square by day, each with a living layer (lamps, moon, mist, steam, bats / fountain, birds, sun); the day one shows from the day on; the four role pictures (a card and a face each) decode; my role chip is the face of my role
-//  - the role card at the start (a tap closes it); the shot (his alley picture, the cracked glass with the face of the victim; for ME the words 'you were shot in the night / eliminated') and then the role of the one who died; the rescue; the vote-out; a tie
+//  - the role card at the start (a tap closes it); the night's result (the quiet night street, the player's face and 'out in the night'; for ME only 'eliminated') and then the role of that player; the rescue; the vote-out; a tie
 //  - the seats stand round the scene (me at the bottom): inside the page, not on each other, not on the centre circle, not on the right column, at 5 sizes and 5 - 8 seats
 //  - a dead seat has the cross and the face of its role; a seat that is alive and hidden has no face
 const { chromium } = require("playwright"), http = require("http"), path = require("path"), fs = require("fs");
@@ -69,21 +69,21 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
   await p.evaluate(() => document.getElementById("mfOv").click()); await sleep(200); ok(!(await ovState()).on, "a tap closes the role card");
   const D = { alive: [true, true, false, true, true, true, true, true], dead: { 2: "citizen" }, role: "doctor", log: [{ d: 1, k: "died", seat: 2, role: "citizen" }] };
   await p.evaluate(d => { __mf("day", d); mfEvent(MFX.v); }, D); await sleep(900); let s = await ovState();
-  ok(s.on && s.crack && s.paths >= 3 && /shot in the night/i.test(s.h2) && s.name === "Azamat" && /shot/.test(s.cls), "a night kill: the owner's alley picture, the cracked glass over the victim, 'Shot in the night', the name", s);
-  const pic = await p.evaluate(() => { const o = document.getElementById("mfOv"), st = o.querySelector(".mfb-shot .mfb-st"); return { shotPic: !!o.querySelector(".mfb-shot .mfb-pic"), glints: o.querySelectorAll(".mfb-tw").length, embers: o.querySelectorAll(".mfb-ember").length, smoke: o.querySelectorAll(".mfb-fog").length, flash: !!o.querySelector(".mfb-flash"), hit: st ? getComputedStyle(st).animationName : "" }; });
-  ok(pic.shotPic && pic.glints >= 10 && pic.embers >= 20 && pic.smoke >= 3 && pic.flash && pic.hit === "mfbHit", "...over the alley: glints on the cracks, embers, smoke, the muzzle flash and a shake of the camera", pic);
+  ok(s.on && !s.crack && /out in the night/i.test(s.h2) && s.name === "Azamat" && /gone/.test(s.cls), "out in the night: a calm screen (no broken glass), 'Out in the night', the name", s);
+  const pic = await p.evaluate(() => { const o = document.getElementById("mfOv"); return { night: !!o.querySelector(".mfb-night .mfb-pic"), alley: !!o.querySelector(".mfb-shot"), flash: !!o.querySelector(".mfb-flash"), white: getComputedStyle(o, "::before").content }; });
+  ok(pic.night && !pic.alley && !pic.flash && pic.white === "none", "...over the quiet night street: no alley of the shot, no muzzle flash, no white flash", pic);
   await sleep(2400); s = await ovState();
   ok(s.on && s.port && s.role === "citizen" && /citizen/i.test(s.h2) && s.name === "Azamat", "...then the role of the one who died (the citizen's picture)", s);
   await sleep(3400); ok(!(await ovState()).on, "...and the pictures go away by themselves");
   const DM = { alive: [false, true, true, true, true, true, true, true], dead: { 0: "doctor" }, role: "doctor", log: [{ d: 1, k: "died", seat: 0, role: "doctor" }] };
   await p.evaluate(d => { __mf("day", d); mfEvent(MFX.v); }, DM); await sleep(900);
   const me = await p.evaluate(() => { const o = document.getElementById("mfOv"), h = o.querySelector(".mf-vt.me h2"), sm = o.querySelector(".mf-vt.me small"), r = h ? h.getBoundingClientRect() : null, pw = o.getBoundingClientRect(); return { cls: o.className, big: h ? h.textContent : "", small: sm ? sm.textContent : "", crack: !!o.querySelector(".mf-crack"), fits: !!r && r.left >= 0 && r.right <= pw.width + 1 && r.top >= 0, size: h ? parseFloat(getComputedStyle(h).fontSize) : 0 }; });
-  ok(/shot/.test(me.cls) && /eliminated/i.test(me.big) && /shot in the night/i.test(me.small) && !me.crack && me.fits && me.size >= 24, "when I am the one shot: the owner's picture with its words ('You were shot in the night' / 'Eliminated') written by the game, inside the screen, no medallion", me);
+  ok(/gone/.test(me.cls) && /eliminated/i.test(me.big) && !me.small && !me.crack && me.fits && me.size >= 22, "when I am the one who is out: the quiet night street and 'Eliminated' only, inside the screen, no medallion", me);
   await p.evaluate(() => { __mf("day", { role: "doctor", log: [{ d: 1, k: "none" }] }); mfEvent(MFX.v); }); await sleep(600); s = await ovState();
-  ok(s.on && s.heal && /Nobody died/i.test(s.h2), "nobody died: the green cross (the doctor's rescue stays anonymous)", s);
+  ok(s.on && s.heal && /No one is out/i.test(s.h2), "nobody left: the green cross (the doctor's rescue stays anonymous)", s);
   const O = { day: 2, role: "citizen", log: [{ d: 1, k: "out", seat: 4, role: "mafia" }], alive: [true, true, true, true, false, true, true, true], dead: { 4: "mafia" } };
   await p.evaluate(d => { __mf("night", d); mfEvent(MFX.v); }, O); await sleep(700); s = await ovState();
-  ok(s.on && s.x && /voted out/i.test(s.h2) && !s.crack && /out/.test(s.cls) && !/shot/.test(s.cls), "voted out: the cross over the player (the town square at dusk), no glass, not a shot", s);
+  ok(s.on && s.x && /voted out/i.test(s.h2) && !s.crack && /out/.test(s.cls) && !/gone/.test(s.cls), "voted out: the cross over the player (the town square at dusk)", s);
   await sleep(2400); s = await ovState(); ok(s.on && s.port && s.role === "mafia" && /mafia/i.test(s.h2) && s.name === "Bahodir", "...then his role (the mafia's picture)", s);
   await p.evaluate(() => { __mf("night", { day: 2, role: "citizen", log: [{ d: 1, k: "tie" }] }); mfEvent(MFX.v); }); await sleep(500); s = await ovState();
   ok(s.on && /tied/i.test(s.h2), "a tie: a short banner", s);
