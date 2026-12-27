@@ -48,6 +48,10 @@ function playCity(c, rule) {
   profile.coins -= c.fee; save(); updateNav();
   vsScreen(c, c.prize, () => findOpponent(c), f => startMatch("ai", c, f.opp, null, 0, nine));
 }
+function pickMissions() {   // only what this player can do today: no city that is still locked, no tournaments before the first few games
+  const ok = m => { try { return m.k === "bigwin" ? !cityLock(CITIES[3]) : /^(tour|round)$/.test(m.k) ? (profile.games | 0) >= 5 : true; } catch (e) { return m.k !== "bigwin"; } };
+  return shuffle(MISSIONS.map((m, i) => i).filter(i => ok(MISSIONS[i]))).slice(0, 4).map(i => ({i, c: 0, done: false}));
+}
 function joinTour(c, slot) { return joinTourLocal(c, slot); }
 
 // ---- leagues: from the trophies on this device (they came from the weekly table of the server)

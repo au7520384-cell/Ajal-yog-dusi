@@ -245,6 +245,8 @@ def patch_menu(sub, cut):
     sub('${pcImg(20)} ${m.perks} ${T("bo\'lak")}</div>${oddsLink("mbox")}', '${pcImg(20)} ×${m.perks}</div>${oddsLink("mbox")}')   # "1 деталей" is wrong in Russian
 
     sub('const nm = String(G.city.name || "").toUpperCase(), sb = ', 'const nm = T(String(G.city.name || "")).toUpperCase(), sb = ')   # the Grandmaster table's lettering
+    sub('T("OMADLI ZARBA")', 'T(goldenMode ? "Oltin zarba" : "Omadli zarba").toUpperCase()', 2)   # the Golden Shot has its own name over the table
+    sub('pname(o.name) + (o.isAI ? " 🤖" : "")', 'pname(o.name)')   # (the robot stands in front of the name already)
     sub('openModal({icon: "🔒", title: "Grandmaster", text: `${T("45 kubok', 'openModal({icon: "🔒", title: T("Grandmaster"), text: `${T("45 kubok')
     sub('ctx.fillText(T("ANIQ"), f.x + f.w / 2, f.y - 14);', 'ctx.fillText(T("ANIQ"), f.x + f.w / 2, f.y - 14, f.w + 4);')   # the panel stands at the screen's edge: its words may not be wider than it (1.10)
     sub('ctx.fillText(show ? T("▲▼ bur") : "", f.x + f.w / 2, f.y + f.h + 10);', 'ctx.fillText(show ? T("▲▼ bur") : "", f.x + f.w / 2, f.y + f.h + 10, f.w + 6);')

@@ -1,6 +1,6 @@
 #gVoice,#gSpk,[data-a="mic"],[data-a="spk"]{display:none!important}
 #fsBtn,#gFs,#gChat{display:none!important}
-#dotMail,#dotFr{display:none!important}
+#dotMail,#dotFr,#dotRw2{display:none!important}
 #mini .mggrid.yx4{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto}#mini .yx4 .mgc{grid-column:auto;grid-row:auto;min-height:250px}#mini .yx4 .mg-felt .mgart img{max-height:120px}
 #mini .mr-row.yxr{width:min(100%,900px)}
 .yxr .mr-ban{aspect-ratio:1853/800}
@@ -16,3 +16,6 @@
 body:has(.screen.on:not(#home):not(#modal):not(#wheelScr)) #nav{background:linear-gradient(#0a0f1d,#0a0f1d 86%,#0a0f1d00)!important}
 .setrow .sri.yxri{display:grid;place-items:center;border-radius:50%;box-sizing:border-box;border:1.5px solid #b98a3c;background:radial-gradient(#1c3a78,#081433);font-size:15px;line-height:1;font-style:normal}
 #modal .panel{display:flex;flex-direction:column;max-height:calc(100% - 2px)}#modal .panel #mExtra{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}#modal .panel #mBtns,#modal .panel #mIcon,#modal .panel #mTitle,#modal .panel #mText{flex:none}
+html,body{overscroll-behavior:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}img,a{-webkit-user-drag:none;-webkit-touch-callout:none}
+#rewards .rrtitle{display:flex!important;align-items:center;justify-content:center;padding:0 9% 0 21%!important;box-sizing:border-box}#rewards .rrtitle span{white-space:nowrap}
+#home .hrank{color:#fff!important;text-shadow:0 1px 2px #052a08,0 0 4px #052a08!important;font-size:17px!important}
