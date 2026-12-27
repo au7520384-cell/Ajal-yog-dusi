@@ -34,3 +34,14 @@ Art in `web/assets/generated/` was produced with generative AI; say so on every 
 From `desktop/`: `npm install --save-dev electron @electron/packager`, then `cp -r ../web app/web`, then
 `npx electron-packager . "Neon Tower" --platform=win32,linux --arch=x64 --out=dist --overwrite --asar --ignore="^/node_modules" --ignore="^/dist"`.
 The Windows exe is not code-signed, so Windows SmartScreen shows an "unknown publisher" warning the first time. The exe has the default Electron icon (changing it needs `wine` or a Windows machine).
+
+## Build the Yandex Games version
+
+```
+python3 make_yandex_build.py          # web/ + yandex/ -> dist-yandex/ and neon-tower-yandex.zip
+node promo/yandex_media.js            # icon, covers, screenshots -> dist-yandex-media/
+node promo/yandex_media.js video      # gameplay recording (raw.webm, convert with ffmpeg)
+```
+
+`yandex/` holds what is specific to that platform: SDK start-up, ads, cloud save, translations for 15
+languages, bundled fonts (OFL) and the screen layout. `yandex/KONSOL.md` lists the console steps and store texts.

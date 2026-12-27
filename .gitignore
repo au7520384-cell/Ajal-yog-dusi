@@ -20,3 +20,7 @@ signing-info.txt
 neon-tower-windows-x64.zip
 neon-tower-linux-x64.zip
 neon-tower-trailer.mp4
+neon-tower/dist-yandex/
+neon-tower/dist-yandex-media/
+neon-tower-yandex.zip
+neon-tower-yandex-materials-*.zip
