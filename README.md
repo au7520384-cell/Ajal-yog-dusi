@@ -2135,3 +2135,9 @@ The owner, after seeing the guide card's picture: *"bu oyna boshida yangi oyinga
 - **Tests:** `tools/test_afk.js` (15/0), `test_bot_free` 32/0, `test_portal_html` 58/0, `test_html_lang` 22 and the one expected failure.
 - **Not in Android 1.7.13:** it needs the next .aab; Y8 / Playgama new zips.
 
+## Dec 27 (7): Android 1.7.14 (versionCode 50)
+- The owner: *"Ha yegʻ"* (= yes, build): workflow run **#46** (id 52108336285, commit `710ec99`, success; log: `APP_VER: 1.7.14 (50)`, `lang=en`, `android icons ok: 22 files are the listing's picture (da15dd444c), name 'Royal Billiard 8'`, `SIGNED: 1`, `BUILD SUCCESSFUL in 1m 40s`). The bundle: 60,673,123 bytes, sha256 `012282b5e30e3510177135f4ea0cba524ec307be096b22802f8a7e7aa109aa63`. Sent to the owner as `bilyard8-play-v1.7.14-710ec99.aab`: upload it instead of 1.7.13.
+- **What is new over 1.7.13 (49):** "Dec 27 (6)". The same 2865 files; different: the game's page, the manifest (version), the signature's files, `classes2.dex` with its profile. `jar verified`, the same upload key.
+- **Tests on the commit:** `test_ads_app` 78/0, `test_age_app` 21/0, `test_games_app` 21/0, `test_login_app` 28/0, `test_notify` 41/0, `test_android_hd` 10/0, `test_afk` 15/0, `test_bot_free` 32/0, `test_portal_html` 58/0, `test_html_lang` 22 and the one expected failure.
+- **Not checked:** a real phone.
+
