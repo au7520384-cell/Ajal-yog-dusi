@@ -22,5 +22,6 @@
   MEDALS[14] = ["Xalqaro o'yin", "3 xil shaharda yuting", p => Object.values(p.cityWins || {}).filter(n => n > 0).length >= 3];
   MEDALS[27] = ["Elite", "Premium kiy oling", p => p.cues.some(id => /^(pc_|nc_)/.test(id))];
   SEASONS[9][0] = "Qizil oy";
+  for (const c of CUPS) if (c.region) { c.region = null; c.who = "Hamma uchun"; }   // no countries here: every cup is open to everybody
   profile.country = ""; profile.countryManual = true; if (!profile.gender) profile.gender = "n";
 })();

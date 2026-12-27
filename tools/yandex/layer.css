@@ -14,3 +14,4 @@
 .hbt .hbe{font-size:30px;line-height:1}
 body:has(.screen.on:not(#home):not(#modal):not(#wheelScr)) #nav{background:linear-gradient(#0a0f1d,#0a0f1d 86%,#0a0f1d00)!important}
 .setrow .sri.yxri{display:grid;place-items:center;border-radius:50%;box-sizing:border-box;border:1.5px solid #b98a3c;background:radial-gradient(#1c3a78,#081433);font-size:15px;line-height:1;font-style:normal}
+#modal .panel{display:flex;flex-direction:column;max-height:calc(100% - 2px)}#modal .panel #mExtra{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}#modal .panel #mBtns,#modal .panel #mIcon,#modal .panel #mTitle,#modal .panel #mText{flex:none}

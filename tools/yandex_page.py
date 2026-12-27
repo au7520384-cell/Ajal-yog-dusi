@@ -9,7 +9,7 @@ import portal_html, portal_pause, y8_page
 
 NAME = "Royal Billiard 8"   # the name in the Yandex draft: the same everywhere (requirement 5.1)
 NO_CITY = ["ist", "tas", "cas", "rio", "mos", "bkk", "jak", "mex", "lis"]   # their pictures show mosques, temples, churches, a statue of Christ (3.4.5: no religious images)
-NO_AV = [309, 329, 337, 363, 373, 424, 436, 447, 448, 454, 459, 462, 464, 465]   # avatars that are not offered here: religious clothes, skulls, a wizard and a goddess, two that look like known characters (3.4.5, 3.5)
+NO_AV = [309, 326, 329, 337, 363, 373, 424, 436, 447, 448, 454, 459, 462, 464, 465]   # avatars that are not offered here: religious clothes, skulls, a wizard and a goddess, two that look like known characters (3.4.5, 3.5)
 NO_GO = ["clubsScr", "friendsScr", "leader", "inbox", "liveScr", "openScr", "lbScr", "eloScr"]   # screens of the game server: nothing leads there
 
 
@@ -144,6 +144,12 @@ def patch(html):
     sub("function y8Score() {\n", "function y8Score() {\nif (PG_BUILD) return;\n")
 
     # ---- the menu's own parts
+    # ---- the pictures of the avatars that are not offered are not even in the package: their places show a neighbour's picture (the shop's "Frames" tab, an old save)
+    for i in NO_AV:
+        base, pre = (300, "pv") if i < 400 else (400, "ga"); ok = next(j for d in (2, -2, 1, -1, 4, -4, 6, -6, 3, -3, 8, -8) for j in [i + d] if j not in NO_AV and base <= j < base + (76 if base == 300 else 80))
+        def pic(j): return re.search(r'"%s%d":"(img/[0-9a-f]+\.webp)"' % (pre, j - base), html)
+        sub('"%s%d":"%s"' % (pre, i - base, pic(i).group(1)), '"%s%d":"%s"' % (pre, i - base, pic(ok).group(1)))
+
     patch_menu(sub, cut)
 
     # ---- the layer: after everything the game declares (a later function with the same name replaces the earlier one), before the lines that start the game
@@ -218,6 +224,13 @@ def patch_menu(sub, cut):
     sub("${Y8.sdk && !TG_LAUNCH && !igkApp() ? `<div class=\"card\"", "${false ? `<div class=\"card\"")   # 1.2: no login of another site (the profile's "Log in with Y8" row: Y8.sdk is this layer's ad object here)
 
     cut("const adNoWhy = () => ", ";", 'const adNoWhy = () => T("Birozdan keyin yana urinib ko\'ring");')   # 1.14: no technical words of an ad network under "no ad now"
+
+    cut('${card(frI("inv"), "Do\'stlarni taklif qiling"', '"friends")}', "")   # (no friends list here: nobody to invite)
+
+    sub('</span> · ${T("kuniga 2 marta")}`, "Ko\'rish", "ad")', '</span> · ${T("kuniga 2 marta")}`, "Reklama ko\'rish", "ad")')
+
+    # ---- the cups of a city: "Кубок «Лондон»", not "Лондон Кубок"; the regional cups are open to everybody (no countries here)
+    sub('get name() { return ct.name + " " + T("Kubogi"); }', 'get name() { return T("{0} Kubogi").replace("{0}", ct.name); }')
 
     # ---- buttons that start a video say so (4.5)
     sub('const dblTxt = (c, tag) => tag === "win" ? "📺 ×2" : `📺 ×2 +${fmt(c)} 🪙`;', 'const dblTxt = c => `▶ ${T("Video ko\'rish")}: +${fmt(c)} 🪙`;')
