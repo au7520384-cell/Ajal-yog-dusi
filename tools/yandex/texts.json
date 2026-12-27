@@ -349,6 +349,16 @@
 "Кубок «{0}»",
 "{0} Kupası"
 ],
+"Sovg'a tasodifiy tanlanadi. Ehtimollar pullik va bepul urinishlar uchun bir xil.": [
+"The prize is picked at random. The odds are the same for every try.",
+"Приз выбирается случайно. Шансы одинаковы для каждой попытки.",
+"Ödül rastgele seçilir. Olasılıklar her deneme için aynıdır."
+],
+"Event Table": [
+"Event Table",
+"Турнирный стол",
+"Etkinlik Masası"
+],
 "Oddly": [
 "Oddly",
 "Чудак",

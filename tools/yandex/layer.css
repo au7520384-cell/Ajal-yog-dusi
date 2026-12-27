@@ -1,3 +1,4 @@
+#gVoice,#gSpk,[data-a="mic"],[data-a="spk"]{display:none!important}
 #fsBtn,#gFs,#gChat{display:none!important}
 #dotMail,#dotFr{display:none!important}
 #mini .mggrid.yx4{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto}#mini .yx4 .mgc{grid-column:auto;grid-row:auto;min-height:250px}#mini .yx4 .mg-felt .mgart img{max-height:120px}

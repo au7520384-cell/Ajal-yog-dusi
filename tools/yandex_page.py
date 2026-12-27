@@ -143,6 +143,11 @@ def patch(html):
     sub("function y8Achievement(id) {\n", "function y8Achievement(id) {\nif (PG_BUILD) return;\n")
     sub("function y8Score() {\n", "function y8Score() {\nif (PG_BUILD) return;\n")
 
+    # ---- the loading screen: the percent only (the player's language is not known yet), our copy of the picture without the English line; the room behind the menus without dollars (tools/make_yandex_pics.py)
+    sub('function show() { T.textContent = word + "… " + Math.round(p) + "%";', 'function show() { T.textContent = Math.round(p) + "%";')
+    boot = re.search(r'<div id="boot" style="background-image:url\((img/[0-9a-f]+\.webp)\)">', html).group(1); sub(boot, "img/yx_splash.webp", html.count(boot))
+    room = re.search(r'"shop_bg":"(img/[0-9a-f]+\.webp)"', html).group(1); sub(room, "img/yx_bg.webp", html.count(room))
+
     # ---- the menu's own parts
     # ---- the pictures of the avatars that are not offered are not even in the package: their places show a neighbour's picture (the shop's "Frames" tab, an old save)
     for i in NO_AV:
@@ -231,6 +236,18 @@ def patch_menu(sub, cut):
 
     # ---- the cups of a city: "Кубок «Лондон»", not "Лондон Кубок"; the regional cups are open to everybody (no countries here)
     sub('get name() { return ct.name + " " + T("Kubogi"); }', 'get name() { return T("{0} Kubogi").replace("{0}", ct.name); }')
+
+    sub('if (!w.open) return `${T("Ochiladi")}: ${leftTxt(w.left)}`;', 'if (!w.open) return `${T("Ochilishiga")}: ${leftTxt(w.left)}`;')
+    sub('`${T("Qatnashdingiz")} · ${T("Ochiladi")}: ${leftTxt(w.next)}`', '`${T("Qatnashdingiz")} · ${T("Ochilishiga")}: ${leftTxt(w.next)}`')
+
+    sub('if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("unsupported");', 'throw new Error("unsupported");')   # no voice chat here: the microphone is never asked for
+
+    sub('${pcImg(20)} ${m.perks} ${T("bo\'lak")}</div>${oddsLink("mbox")}', '${pcImg(20)} ×${m.perks}</div>${oddsLink("mbox")}')   # "1 деталей" is wrong in Russian
+
+    sub('const nm = String(G.city.name || "").toUpperCase(), sb = ', 'const nm = T(String(G.city.name || "")).toUpperCase(), sb = ')   # the Grandmaster table's lettering
+    sub('openModal({icon: "🔒", title: "Grandmaster", text: `${T("45 kubok', 'openModal({icon: "🔒", title: T("Grandmaster"), text: `${T("45 kubok')
+    sub('ctx.fillText(T("ANIQ"), f.x + f.w / 2, f.y - 14);', 'ctx.fillText(T("ANIQ"), f.x + f.w / 2, f.y - 14, f.w + 4);')   # the panel stands at the screen's edge: its words may not be wider than it (1.10)
+    sub('ctx.fillText(show ? T("▲▼ bur") : "", f.x + f.w / 2, f.y + f.h + 10);', 'ctx.fillText(show ? T("▲▼ bur") : "", f.x + f.w / 2, f.y + f.h + 10, f.w + 6);')
 
     # ---- buttons that start a video say so (4.5)
     sub('const dblTxt = (c, tag) => tag === "win" ? "📺 ×2" : `📺 ×2 +${fmt(c)} 🪙`;', 'const dblTxt = c => `▶ ${T("Video ko\'rish")}: +${fmt(c)} 🪙`;')

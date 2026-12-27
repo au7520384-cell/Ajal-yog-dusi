@@ -18,11 +18,12 @@ for d in ("img", "a"):   # only the files the page names
     for f in sorted(os.listdir(os.path.join(tmp, d))):
         if d + "/" + f in html: shutil.copy(os.path.join(tmp, d, f), os.path.join(out, d, f)); n += 1
         else: print("not used:", d + "/" + f, os.path.getsize(os.path.join(tmp, d, f)))
-open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(html); shutil.copy(os.path.join(root, "icon.svg"), os.path.join(out, "icon.svg")); shutil.copy(os.path.join(root, "tools", "yandex", "cards.webp"), os.path.join(out, "img", "yx_cards.webp"))
+open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(html); shutil.copy(os.path.join(root, "icon.svg"), os.path.join(out, "icon.svg")); 
+for f in ("cards", "splash", "bg"): shutil.copy(os.path.join(root, "tools", "yandex", f + ".webp"), os.path.join(out, "img", "yx_" + f + ".webp"))   # the package's own pictures (tools/make_yandex_cards.py, make_yandex_pics.py)
 shutil.rmtree(tmp)
 yandex_page.check_files(out)
 z = os.path.join(root, "bilyard8-yandex.zip")
 with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as zf:
     for dp, dn, fn in os.walk(out):
         for f in sorted(fn): p = os.path.join(dp, f); size += os.path.getsize(p); zf.write(p, os.path.relpath(p, out))
-print(f"static text moved out of the markup: {moved}; {n + 2} files, {size / 1048576:.1f} MB unpacked (the limit is 100), zip {os.path.getsize(z) / 1048576:.1f} MB -> {z}")
+print(f"static text moved out of the markup: {moved}; {n + 5} files, {size / 1048576:.1f} MB unpacked (the limit is 100), zip {os.path.getsize(z) / 1048576:.1f} MB -> {z}")
