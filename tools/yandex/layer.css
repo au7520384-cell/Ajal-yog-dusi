@@ -33,3 +33,9 @@ html,body{overscroll-behavior:none;-webkit-touch-callout:none;-webkit-tap-highli
 .yxarr{display:none;position:fixed;z-index:45;width:40px;height:48px;padding:0 0 5px;border-radius:12px;border:2px solid #e9b949;background:linear-gradient(#22479a,#0b1a45);color:#fff;font:800 34px/1 Nunito,sans-serif;text-align:center;cursor:pointer;box-shadow:0 3px 10px #000a}.yxarr.on{display:block}.yxarr:hover{filter:brightness(1.2)}
 /* 1.10: a closed city: the sentence of the lock lay on the sentence under it */
 .city:has(.lock) .ctip{visibility:hidden}.city .lock{padding:0 14px;box-sizing:border-box;text-align:center;line-height:1.2}
+/* 1.10: the counters on the keys of the top bar were cut by the bar's own edge (it scrolls sideways): room for them inside it, the keys stay where they were */
+.navbtns{padding-right:6px!important;margin-right:-6px!important}
+html.desk #nav .navbtns{margin:0 -6px 0 auto!important;padding:5px 6px 0 0!important}
+/* 1.10: the two ribbons of the achievements' window: the title ran over the ends of its ribbon and over the crowns drawn on the second one */
+html .chh.chh1,html .chh.chh2{padding:6px 42px 0;background:var(--chb1) center/100% 100% no-repeat}html .chh.chh1 span,html .chh.chh2 span{font-size:16px!important;margin-left:0}
+@media (max-height:460px){html .chh.chh1,html .chh.chh2{padding:6px 34px 0!important}html .chh.chh1 span,html .chh.chh2 span{font-size:14.5px!important}}

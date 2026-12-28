@@ -33,9 +33,9 @@
   addEventListener("pagehide", window.__b8Flush); document.addEventListener("visibilitychange", function () { if (document.hidden) window.__b8Flush(); });
   var mine = readLocal(); if (mine) take(mine);
 
-  // 1.6: a long press or the right key opens no browser menu, nothing is selected or dragged (a text field keeps its own)
+  // 1.6: a long press or the right key opens no browser menu, nothing is selected or dragged (a text field may be selected and dragged in, its menu stays closed too)
   function field(e) { var t = e.target; return !!(t && t.closest && t.closest("input,textarea,[contenteditable=true]")); }
-  ["contextmenu", "selectstart", "dragstart"].forEach(function (n) { document.addEventListener(n, function (e) { if (!field(e)) e.preventDefault(); }, true); });
+  ["contextmenu", "selectstart", "dragstart"].forEach(function (n) { document.addEventListener(n, function (e) { if (n === "contextmenu" || !field(e)) e.preventDefault(); }, true); });
 
   function limit(p, ms) { return Promise.race([p, new Promise(function (r, x) { setTimeout(function () { x(new Error("time")); }, ms); })]); }
   function loadPlayer() {

@@ -10,6 +10,7 @@ import portal_html, portal_pause, y8_page
 NAME = "Royal Billiard 8"   # the name in the Yandex draft: the same everywhere (requirement 5.1)
 NO_CITY = ["ist", "tas", "cas", "rio", "mos", "bkk", "jak", "mex", "lis"]   # their pictures show mosques, temples, churches, a statue of Christ (3.4.5: no religious images)
 NO_AV = [309, 326, 329, 337, 363, 373, 424, 436, 447, 448, 454, 459, 462, 464, 465]   # avatars that are not offered here: religious clothes, skulls, a wizard and a goddess, two that look like known characters (3.4.5, 3.5)
+NEW_EMOJI = ["🪙", "🥷", "🪑", "🧊", "🟢", "🟡", "🥰", "🥳", "🥶", "🥺", "🥿", "🧁", "🧩", "🧱", "🧹", "🧾", "🧿", "♟️"]   # the signs of 2018 and later that the page uses (Emoji 11+)
 NO_GO = ["clubsScr", "friendsScr", "leader", "inbox", "liveScr", "openScr", "lbScr", "eloScr"]   # screens of the game server: nothing leads there
 
 
@@ -147,6 +148,12 @@ def patch(html):
     sub('function show() { T.textContent = word + "… " + Math.round(p) + "%";', 'function show() { T.textContent = Math.round(p) + "%";')
     boot = re.search(r'<div id="boot" style="background-image:url\((img/[0-9a-f]+\.webp)\)">', html).group(1); sub(boot, "img/yx_splash.webp", html.count(boot))
     room = re.search(r'"shop_bg":"(img/[0-9a-f]+\.webp)"', html).group(1); sub(room, "img/yx_bg.webp", html.count(room))
+    # 8.2.3: the pictures with a word drawn inside them -> the ones without it (tools/make_yandex_blank.py); the Ludo emblem says it in Russian to Russian players
+    for key, at in (("cup_c1", ""), ("cup_c2", ""), ("cup_c3", ""), ("cup_c4", ""), ("ev_gs", ""), ("ch_card", ""), ("crown", r"GS_ART = \{[^}]*?")):
+        name = re.search(at + r'"%s": ?"(img/[0-9a-f]+\.webp)"' % key, html).group(1); sub(name, "img/yx_%s.webp" % key, html.count(name))
+    sub("IMG.ldpk_hdr", '(LANG === "ru" ? "img/yx_ldru.webp" : IMG.ldpk_hdr)')
+    # 2.7: the ring of Las Vegas has dice and card suits on it (a casino's signs) -> the compass ring of a city this package leaves out
+    ring = lambda k: re.search(r'"rg_%s":"(img/[0-9a-f]+\.webp)"' % k, html).group(1); sub(ring("veg"), ring("lis"), html.count(ring("veg")))
 
     # ---- the menu's own parts
     # ---- the pictures of the avatars that are not offered are not even in the package: their places show a neighbour's picture (the shop's "Frames" tab, an old save)
@@ -156,6 +163,16 @@ def patch(html):
         sub('"%s%d":"%s"' % (pre, i - base, pic(i).group(1)), '"%s%d":"%s"' % (pre, i - base, pic(ok).group(1)))
 
     patch_menu(sub, cut)
+    # ---- 1.15 (Icy Tower was refused for it: the coin on its keys was an empty box): a sign younger than the system's emoji font (Windows 10 has none after 2019, the coin is of 2020) is drawn as a picture, on every device.
+    #      The game's own stand-in for emoji (for Windows 7) does it, only for these signs; a text made by CSS cannot be replaced by it: the coin on a city's key becomes a background picture
+    more = json.loads(_read("emoji.json")); have = json.loads(re.search(r"const EMO_IMG = (\{.*?\});", html).group(1))
+    new = [e for e in [*have, *more] if e in NEW_EMOJI]; left = set(NEW_EMOJI) - set(new)
+    if left: raise SystemExit(f"tools/yandex_page.py: no picture for {left}")
+    sub('const EMO_IMG = {', 'const EMO_IMG = {' + json.dumps(more, ensure_ascii=False)[1:-1] + ",")
+    sub('if (EMO_ON) (function () {\n', '(function () {\n')
+    sub('(?:\\u200D\\p{Extended_Pictographic}(?:\\uFE0F|\\p{Emoji_Modifier})?)*/gu; } catch (e) { return; }', '(?:\\u200D\\p{Extended_Pictographic}(?:\\uFE0F|\\p{Emoji_Modifier})?)*/gu; if (!EMO_ON) RE = /' + "|".join(new) + '/gu; } catch (e) { return; }')
+    sub('  for (const k in EMO_IMG) { const im = new Image(); im.src = EMO_IMG[k];', '  for (const k in EMO_IMG) { RE.lastIndex = 0; if (!RE.test(k)) continue; const im = new Image(); im.src = EMO_IMG[k];')
+    sub('.city .cplay::after{content:" · 🪙 " attr(data-fee);', '.city .cplay::after{content:" · " attr(data-fee);padding-right:1.35em;background:url(' + have["🪙"] + ') right center/1.15em 1.15em no-repeat;', 2)
 
     # ---- the layer: after everything the game declares (a later function with the same name replaces the earlier one), before the lines that start the game
     layer = js_code(pause) + js_code(_read("layer.js"))
@@ -281,7 +298,11 @@ def patch_menu(sub, cut):
     sub('<div class="pplogo">POOL<br><small>PASS</small></div>', '<div class="pplogo" style="font-size:20px">👑<br><small>${T("Premium")}</small></div>')
 
     # ---- 1.10, the panel above the table: the word of the practice was wider than its box and lay on the avatar; in 9-ball the seven places for "my balls" (nobody has a group there) went under the strip of the nine balls
-    sub('ctx.fillText(G.type === "pvp" ? "VS" : G.type === "watch" || G.type === "spec" ? T("● JONLI") : T("MASHQ"), cx,', 'if (G.type === "practice") { const w = ctx.measureText(T("MASHQ")).width; if (w > 88) ctx.font = `${Math.floor(21 * 88 / w)}px ${FONT}`; }\nctx.fillText(G.type === "pvp" ? "VS" : G.type === "watch" || G.type === "spec" ? T("● JONLI") : T("MASHQ"), cx,')
+    sub('ctx.fillText(G.type === "pvp" ? "VS" : G.type === "watch" || G.type === "spec" ? T("● JONLI") : T("MASHQ"), cx,', 'if (!/^(pvp|watch|spec)$/.test(G.type)) { const w = ctx.measureText(T("MASHQ")).width; if (w > 88) ctx.font = `${Math.floor(21 * 88 / w)}px ${FONT}`; }\nctx.fillText(G.type === "pvp" ? "VS" : G.type === "watch" || G.type === "spec" ? T("● JONLI") : T("MASHQ"), cx,')
+    # the plate stands above the two portraits: a wide frame covered the last letter of the word, and a prize of 9 figures was wider than the plate
+    sub('hudPanel(G, 0, -1);\nif (G.type !== "practice") hudPanel(G, 1, 1);\n', '')
+    sub('hudPart(G, "mid", cx - 80, -10, cx + 80, 116, 1000,', 'hudPanel(G, 0, -1);\nif (G.type !== "practice") hudPanel(G, 1, 1);\nhudPart(G, "mid", cx - 80, -10, cx + 80, 116, 1000,')
+    sub('ctx.fillStyle = "#ffe27a"; ctx.font = `20px ${FONT}`; ctx.fillText(fmt(G.pot), cx, 74);', 'ctx.fillStyle = "#ffe27a"; ctx.font = `20px ${FONT}`; { const w = ctx.measureText(fmt(G.pot)).width; if (w > 92) ctx.font = `${Math.floor(20 * 92 / w)}px ${FONT}`; } ctx.fillText(fmt(G.pot), cx, 74);')
     sub('ctx.save(); ctx.fillStyle = "#a7b2cc"; ctx.font = `20px ${FONT}`; ctx.textAlign = "left";', 'ctx.save(); ctx.fillStyle = "#fff"; ctx.shadowColor = "#000"; ctx.shadowBlur = 5; ctx.font = `20px ${FONT}`; ctx.textAlign = "left";')
     sub("const cleared = g && remaining(g) === 0;\nfor (let k = 0; k < 7; k++) {", 'const cleared = g && remaining(g) === 0;\nfor (let k = 0; k < (G.rule === "nine" ? 0 : 7); k++) {')
     # ---- 1.10, the list of rewards after a match: the name of a box (two lines in Russian) lay on the frame of its row

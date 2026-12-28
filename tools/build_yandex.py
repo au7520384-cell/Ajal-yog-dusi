@@ -20,6 +20,8 @@ for d in ("img", "a"):   # only the files the page names
         else: print("not used:", d + "/" + f, os.path.getsize(os.path.join(tmp, d, f)))
 open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(html); shutil.copy(os.path.join(root, "icon.svg"), os.path.join(out, "icon.svg")); 
 for f in ("cards", "splash", "bg"): shutil.copy(os.path.join(root, "tools", "yandex", f + ".webp"), os.path.join(out, "img", "yx_" + f + ".webp"))   # the package's own pictures (tools/make_yandex_cards.py, make_yandex_pics.py)
+for f in sorted(os.listdir(os.path.join(root, "tools", "yandex"))):   # the pictures without the word inside them (tools/make_yandex_blank.py)
+    if f.startswith("blank_"): shutil.copy(os.path.join(root, "tools", "yandex", f), os.path.join(out, "img", "yx_" + f[6:])); n += 1
 shutil.rmtree(tmp)
 yandex_page.check_files(out)
 z = os.path.join(root, "bilyard8-yandex.zip")

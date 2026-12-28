@@ -2,7 +2,7 @@
 (function yxContent() {
   const C = window.__YXC, cut = (list, keep) => { const a = list.filter(keep); list.splice(0, list.length, ...a); };
   // cues: no countries' flags, no VIP bundles (they were sold for money), nothing about gods and magic (3.4.2, 3.4.5)
-  cut(CUES, c => c.cat !== "country" && c.cat !== "vip" && !/^sh_/.test(c.id) && !["x8", "x11", "x16", "x17", "x18", "x19"].includes(c.id));
+  cut(CUES, c => c.cat !== "country" && c.cat !== "vip" && !/^sh_/.test(c.id) && !["x8", "x11", "x16", "x17", "x18", "x19", "x23", "x27", "x28"].includes(c.id));
   for (const c of CUES) if (c.cat === "victory" && c.city >= CITIES.length) c.city = CITIES.length - 1;
   if (!CUES.some(c => c.id === profile.cue)) profile.cue = "start";
   cut(EXTRA_TABLES, t => !t.vip && !/^xh_/.test(t.id));
