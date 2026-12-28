@@ -9,6 +9,7 @@ import portal_html, portal_pause, y8_page
 
 NAME = "Royal Billiard 8"   # the name in the Yandex draft: the same everywhere (requirement 5.1)
 NO_CITY = ["ist", "tas", "cas", "rio", "mos", "bkk", "jak", "mex", "lis"]   # their pictures show mosques, temples, churches, a statue of Christ (3.4.5: no religious images)
+NO_TBL = ["e_kun"]   # tables that are not offered here, neither to the player nor to an opponent: a mosque with crescents runs along the rail of this one (3.4.5)
 NO_AV = [309, 326, 329, 337, 363, 373, 424, 436, 447, 448, 454, 459, 462, 464, 465]   # avatars that are not offered here: religious clothes, skulls, a wizard and a goddess, two that look like known characters (3.4.5, 3.5)
 NO_GO = ["clubsScr", "friendsScr", "leader", "inbox", "liveScr", "openScr", "lbScr", "eloScr"]   # screens of the game server: nothing leads there
 
@@ -58,7 +59,7 @@ def patch(html):
         html = html[:i] + new + html[j:]
 
     # ---- the head: the SDK first (1.19.1: exactly the documented tag), then our start script; nothing from another host (8.4, CSP)
-    sub('<script>\n/* Telegram Mini App: Telegram keeps', '<script src="/sdk.js"></script>\n<script>window.__YXC=' + json.dumps({"nocity": {k: 1 for k in NO_CITY}, "noav": {k: 1 for k in NO_AV}, "nogo": {k: 1 for k in NO_GO}, "t": json.loads(_read("texts.json"))}, ensure_ascii=True, separators=(",", ":")) + ';\n' + js_code(_read("head.js")) + '</script>\n<script>\n/* Telegram Mini App: Telegram keeps')
+    sub('<script>\n/* Telegram Mini App: Telegram keeps', '<script src="/sdk.js"></script>\n<script>window.__YXC=' + json.dumps({"nocity": {k: 1 for k in NO_CITY}, "noav": {k: 1 for k in NO_AV}, "notbl": {k: 1 for k in NO_TBL}, "nogo": {k: 1 for k in NO_GO}, "t": json.loads(_read("texts.json"))}, ensure_ascii=True, separators=(",", ":")) + ';\n' + js_code(_read("head.js")) + '</script>\n<script>\n/* Telegram Mini App: Telegram keeps')
     cut('<script>\n/* Telegram Mini App: Telegram keeps', '</script>\n')
     cut('<link rel="preconnect" href="https://fonts.googleapis.com">', 'display=swap" rel="stylesheet">\n')
     for l in ('<link rel="manifest" href="manifest.webmanifest">\n', '<link rel="icon" href="favicon-48.png" type="image/png" sizes="48x48">\n', '<link rel="apple-touch-icon" href="apple-touch-icon.png">\n', '<meta name="apple-mobile-web-app-capable" content="yes">\n', '<meta name="mobile-web-app-capable" content="yes">\n', '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n'): sub(l, "")
@@ -97,6 +98,9 @@ def patch(html):
 
     # ---- content: cities
     sub("];\nCITIES.forEach(c => { const base = c.name;", "].filter(c => !window.__YXC.nocity[c.id]);\nCITIES.forEach(c => { const base = c.name;")
+    for t in NO_TBL:   # its rail and pocket pictures are not in the package at all
+        html, n = re.subn(r'"' + t + r'":\["[^"]*","[^"]*","[^"]*"\],?', "", html, count=1)
+        if n != 1: raise SystemExit("yandex_page.py: the pictures of table " + t + " were not found")
 
     # ---- flags of countries: none (they came from another site; a player's country is not asked)
     sub('e.src = "https://flagcdn.com/h40/" + cc.toLowerCase() + ".png"; } return e; }', 'e.bad = 1; } return e; }')

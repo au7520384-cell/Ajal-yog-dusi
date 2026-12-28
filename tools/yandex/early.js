@@ -1,11 +1,11 @@
 // ==== Yandex Games package only: what the game contains, decided before the first screen is drawn (tools/yandex_page.py puts this in front of the start-up lines) ====
 (function yxContent() {
   const C = window.__YXC, cut = (list, keep) => { const a = list.filter(keep); list.splice(0, list.length, ...a); };
-  // cues: no countries' flags, no VIP bundles (they were sold for money), nothing about gods and magic (3.4.2, 3.4.5)
-  cut(CUES, c => c.cat !== "country" && c.cat !== "vip" && !/^sh_/.test(c.id) && !["x8", "x11", "x16", "x17", "x18", "x19", "x23", "x27", "x28"].includes(c.id));
+  // cues: no countries' flags, no VIP bundles (they were sold for money), nothing about gods and magic, no cross (s34, the sphinx) (3.4.2, 3.4.5)
+  cut(CUES, c => c.cat !== "country" && c.cat !== "vip" && !/^sh_/.test(c.id) && !["s34", "x8", "x11", "x16", "x17", "x18", "x19", "x23", "x27", "x28"].includes(c.id));
   for (const c of CUES) if (c.cat === "victory" && c.city >= CITIES.length) c.city = CITIES.length - 1;
   if (!CUES.some(c => c.id === profile.cue)) profile.cue = "start";
-  cut(EXTRA_TABLES, t => !t.vip && !/^xh_/.test(t.id));
+  cut(EXTRA_TABLES, t => !t.vip && !/^xh_/.test(t.id) && !C.notbl[t.id]);
   if (profile.tableSkin && !tableById(profile.tableSkin)) profile.tableSkin = "";
   // frames are kept in the list (they are named by their place in it), the VIP and the scary ones are never shown or given
   FRAMES.forEach(f => { if (f.vip || f.shopH) { f.prem = 1; f.ps = 1; f.vip = 0; f.shopH = 0; } });
