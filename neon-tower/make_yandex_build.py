@@ -62,9 +62,10 @@ def copy_files():
     if OUT.exists():
         shutil.rmtree(OUT)
     shutil.copytree(WEB, OUT, ignore=shutil.ignore_patterns("original", "README*", ".*"))
-    for name in ("i18n.js", "boot.js", "yandex.js", "yandex.css", "fonts.css"):
+    for name in ("i18n.js", "boot.js", "yandex.js", "look.js", "yandex.css", "look.css", "fonts.css"):
         shutil.copy(SRC / name, OUT / name)
     shutil.copytree(SRC / "fonts", OUT / "fonts")
+    shutil.copytree(SRC / "art", OUT / "art")
 
 
 def patch_html():
@@ -74,7 +75,7 @@ def patch_html():
         '<link rel="icon" href="assets/generated/hero-00.png">\n<script src="/sdk.js"></script>\n')
     patch(name, '<link rel="stylesheet" href="legacy.css"><link rel="stylesheet" href="modern.css">',
           '<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="legacy.css">'
-          '<link rel="stylesheet" href="modern.css"><link rel="stylesheet" href="yandex.css">')
+          '<link rel="stylesheet" href="modern.css"><link rel="stylesheet" href="yandex.css"><link rel="stylesheet" href="look.css">')
     cut(name, r'<aside class="desktop-note desktop-left">.*?</aside><aside class="desktop-note desktop-right">.*?</aside>')
     cut(name, r'  <div id="reaction-bar">.*?<div id="reaction-fx-layer"></div>\n')
     cut(name, r'      <div class="setting-row"><span id="lbl-sett-voice">.*?</div>\n')
@@ -103,7 +104,9 @@ def patch_engine():
           'ctx.fillText("0 · " + YX.t("start"), px + 45, py + 18, p.w - 55);')
     patch(name, 'ctx.fillText("★ BOOST", px + p.w - 65, py + 16); }',
           'ctx.textAlign = "right"; ctx.fillText("★ " + YX.t("boost"), px + p.w - 8, py + 16, 90); ctx.textAlign = "left"; }')
-    patch(name, 'ctx.fillText("$", 0, 0.5);', 'ctx.fillText("★", 0, 0.5);')
+    # collectible coins on the platforms use the game's coin picture
+    cut(name, r'      ctx\.fillStyle = "#f1c40f"; ctx\.beginPath\(\); ctx\.arc\(0, 0, 9,[^\n]*\n[^\n]*\n[^\n]*ctx\.fillText\("\$", 0, 0\.5\);\n',
+        '      if (YX.coin.naturalWidth) ctx.drawImage(YX.coin, -12, -12, 24, 24);\n')
     patch(name, "ctx.fillText(zoneText, VIEW_W / 2, 135);", "ctx.fillText(zoneText, VIEW_W / 2, 135, VIEW_W - 16);")
     patch(name, "ctx.fillText(comboText, VIEW_W / 2, 175);", "ctx.fillText(comboText, VIEW_W / 2, 175, VIEW_W - 16);")
     # the coin emoji is an empty box on many Windows and Android devices
@@ -131,6 +134,7 @@ def patch_dragon_face():
 
 def patch_prize_numbers():
     # numbers follow the game's language, not the browser's
+    patch("engine.js", "totalCoins.toLocaleString('en-US')", "totalCoins.toLocaleString(YX.locale())", 2)
     patch("engine.js", "replace('{prize}', nextM.prize.toLocaleString())", "replace('{prize}', nextM.prize.toLocaleString(YX.locale()))")
 
 
@@ -157,6 +161,12 @@ def patch_ui():
     patch(name, "$('shop-items-container').addEventListener('click',e=>{const card=e.target.closest('[data-hero]');if(card){previewId=+card.dataset.hero;renderPreview();}});collectionBuilt=true;}",
           "$('shop-items-container').onclick=e=>{const card=e.target.closest('[data-hero]');if(card){previewId=+card.dataset.hero;renderPreview();}};collectionBuilt=currentLang;}")
     patch(name, "home.textContent='Back to menu';", "home.textContent=YX.t('menu');")
+    # hooks for the look: locked cards, progress towards a hero, a coin beside the jackpot
+    patch(name, "if(lock)lock.hidden=ownedHeroes.includes(id);",
+          "if(lock)lock.hidden=ownedHeroes.includes(id);card.classList.toggle('locked',!ownedHeroes.includes(id));")
+    patch(name, "drawPortrait($('preview-hero'),h.id,0,false,true);",
+          "drawPortrait($('preview-hero'),h.id,0,false,true);YX.onPreview?.(h,owned);")
+    patch(name, "${labels[0]} · ${money(m.prize)}", "${labels[0]} · ◉ ${money(m.prize)}")
 
 
 def drop_old_brand_mentions():

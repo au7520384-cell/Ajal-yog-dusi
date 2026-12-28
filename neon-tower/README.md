@@ -45,3 +45,5 @@ node promo/yandex_media.js video      # gameplay recording (raw.webm, convert wi
 
 `yandex/` holds what is specific to that platform: SDK start-up, ads, cloud save, translations for 15
 languages, bundled fonts (OFL) and the screen layout. `yandex/KONSOL.md` lists the console steps and store texts.
+`yandex/look.js` and `look.css` are the menu design; `yandex/art/` holds the coin and menu pictures supplied by the
+owner, with the words taken off so they can be drawn live in each language.

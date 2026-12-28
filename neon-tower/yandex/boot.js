@@ -35,7 +35,7 @@
 
   const SCRIPTS = ['tower-course.js', 'engine.js', 'tower-music.js', 'modern-world.js', 'hero-motion.js', 'hero-actions.js',
     'retro-audio.js', 'hero-anatomy.js', 'hero-eye-profiles.js', 'hero-life.js', 'hero-cast-rig.js', 'hero-rig.js',
-    'modern-ui.js', 'yandex.js'];
+    'modern-ui.js', 'yandex.js', 'look.js'];
   const SAVE_KEYS = ['it_coins', 'it_owned_heroes', 'it_curr_hero', 'it_last_spin', 'it_best_score',
     'it_claimed_jackpots', 'it_run_history', 'it_settings', 'icyTowerOnboardSeen', 'yx_manual', 'yx_ts'];
 
@@ -115,6 +115,7 @@
     await within(Promise.all([
       loaded(`assets/generated/${hero ? 'hero-' + String(hero).padStart(2, '0') : 'hero-00-idle'}.png`),
       document.fonts ? document.fonts.ready : null,
+      ...['coin', 'card-heroes', 'card-records', 'card-bonus', 'pill'].map(name => loaded(`art/${name}.webp`)),
     ]), 6000).catch(() => {});
     YX.afterLoad();
     startCloudSync(player);

@@ -28,7 +28,7 @@
       text($(id).querySelectorAll('span')[1], t(label));
       text($(id).querySelector('small'), t(sub));
     }
-    q('.menu-footnote').lastChild.textContent = ' ' + t('footnote');
+    q('.menu-footnote').lastChild.textContent = t('footnote');
     const pauseBox = $('modern-pause-modal');
     text(pauseBox.querySelector('.modal-kicker'), t('pauseKicker'));
     text(pauseBox.querySelector('h2'), t('pauseTitle'));
@@ -193,7 +193,7 @@
   const FIT = '.modern-logo,.modern-subtitle,.menu-eyebrow,.edition-chip,.menu-quick-btn>span:not(.quick-icon),' +
     '.menu-quick-btn small,.hero-nameplate,.personal-best,.hud-stats,.btn-top,.ctrl-btn,#btn-play,.play-btn,.ghost-btn,' +
     '.modal-header>div:first-child,.modal-header>button,.sett-btn-toggle,.revive-btn,.restart-btn,.spin-action-btn,' +
-    '.jackpot-txt,.hero-grid-heading,#preview-hero-action,.hero-card-price,.yx-record';
+    '.jackpot-txt,.hero-grid-heading,#preview-hero-action,.hero-card-price,.yx-record,.menu-footnote>b';
   function fit(el) {
     if (el.dataset.fitBase === undefined) el.dataset.fitBase = el.style.fontSize;
     el.style.fontSize = el.dataset.fitBase;

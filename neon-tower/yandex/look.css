@@ -1,0 +1,144 @@
+/* Yandex build: royal blue, gold rims and glow, to match the menu cards. Loaded last. */
+:root{--gold-hi:#fff1a6;--gold-rim:#ffc63a;--gold-lo:#9a5600;--royal:radial-gradient(ellipse at 50% 18%,#1d55d8 0,#0c2a86 30%,#07164c 62%,#040b28 100%)}
+.ambient-background{background:radial-gradient(ellipse at 50% 40%,#12358f,#040b28 68%)}
+
+/* the coin */
+.coin-ic{display:inline-block;flex:0 0 auto;width:1.3em;height:1.3em;vertical-align:-.32em;background:url(art/coin.webp) center/contain no-repeat;font-style:normal}
+.hud-coin>span:first-child{display:flex;font-size:15px!important}
+.yx-pile{width:250px;max-width:90%;height:158px;margin:0 auto 6px;background:url(art/coins-pile.webp) center/contain no-repeat}
+#custom-msg-icon.yx-pile:empty{height:158px}
+
+/* ---------- main menu ---------- */
+#main-menu{background:repeating-conic-gradient(from 0deg at 50% 45%,#2f7bff12 0 5deg,#0000 5deg 15deg),var(--royal)}
+.menu-aurora{background:radial-gradient(ellipse at 50% 45%,#3fd0ff33,transparent 52%)}
+.menu-topline{gap:8px}
+.edition-chip{margin-right:auto}
+#menu-coins{display:flex;align-items:center;gap:5px;padding:2px 11px 2px 3px;border-radius:16px;border:1.5px solid var(--gold-rim);background:linear-gradient(#10307e,#081a4d);box-shadow:0 2px 0 var(--gold-lo),0 0 12px #ffc63a40;font:800 14px/22px var(--display);color:#ffe58a;white-space:nowrap}
+#menu-coins .coin-ic{width:22px;height:22px}
+.menu-settings{display:grid;place-items:center;border:2px solid var(--gold-rim);background:linear-gradient(#2f86ff,#0d3aa8);color:#fff;box-shadow:0 2px 0 var(--gold-lo),0 0 12px #2f9bff66}
+.change-hero{border:2px solid var(--gold-rim);background:linear-gradient(#2f86ff,#0d3aa8);color:#fff;box-shadow:0 3px 0 var(--gold-lo),0 0 12px #2f9bff66;width:36px;height:36px}
+.menu-eyebrow{color:#8fc4ff}
+.menu-description{color:#bcd9ff}
+.hero-nameplate{border-color:#4aa8ff;background:#0a1f66e6;color:#e8f6ff;box-shadow:0 0 12px #2f9bff55}
+.personal-best{color:#a9d2ff}
+.personal-best strong{color:#fff}
+.personal-best b{color:var(--gold-rim)}
+
+#btn-play{height:58px;border:3px solid var(--gold-rim);border-radius:18px;background:linear-gradient(180deg,#8cff74 0,#3bd14d 42%,#159338 100%);box-shadow:inset 0 2px 0 #e2ffd9,inset 0 -5px 0 #0f7a2c,0 5px 0 var(--gold-lo),0 0 24px #52ff7a59;color:#fff;font-weight:800;text-shadow:0 2px 0 #0c5f22;position:relative;overflow:hidden}
+#btn-play:after{content:'';position:absolute;top:0;bottom:0;width:46px;left:-70px;background:linear-gradient(100deg,#0000,#ffffff80,#0000);transform:skewX(-18deg);animation:yx-shine 3.2s ease-in-out infinite}
+@keyframes yx-shine{0%,55%{left:-70px}85%,100%{left:110%}}
+
+/* the three cards: art from the player's picture, words drawn live in the game's language */
+#menu-quick-row{width:calc(100% + 34px);margin:14px -17px 0;gap:4px;display:flex}
+#menu-quick-row .menu-quick-btn{position:relative;flex:1 1 0;min-width:0;aspect-ratio:664/465;height:auto;padding:0;border:0;border-radius:0;box-shadow:none;background:url(art/card-heroes.webp) center/100% 100% no-repeat;overflow:visible;transition:transform .12s,filter .12s}
+#menu-quick-row #btn-menu-lead{background-image:url(art/card-records.webp)}
+#menu-quick-row #btn-menu-spin{background-image:url(art/card-bonus.webp)}
+#menu-quick-row .menu-quick-btn:hover{filter:brightness(1.14);transform:translateY(-2px)}
+#menu-quick-row .menu-quick-btn:active{transform:scale(.95)}
+#menu-quick-row .quick-icon{display:none}
+#menu-quick-row .menu-quick-btn>span:not(.quick-icon){position:absolute;left:19%;right:19%;width:auto;top:55.5%;height:21%;display:flex;align-items:center;justify-content:center;font:800 12.5px/1.3 var(--display);letter-spacing:.2px;text-transform:uppercase;color:#fff;text-shadow:0 1.5px 0 #1b2b66;white-space:nowrap}
+#menu-quick-row .menu-quick-btn small{position:absolute;left:17%;right:17%;width:auto;top:72.5%;height:18%;display:flex;align-items:center;justify-content:center;font:700 7.5px/1.45 var(--display);letter-spacing:.2px;text-transform:uppercase;color:#7fe9ff;white-space:nowrap}
+#btn-menu-spin.ready:after{content:'!';position:absolute;right:-1px;top:-4px;width:19px;height:19px;border-radius:50%;background:linear-gradient(#ff7a7a,#d81030);border:2px solid #fff;font:900 12px/15px var(--display);color:#fff;text-align:center;animation:yx-pop 1.1s ease-in-out infinite}
+@keyframes yx-pop{50%{transform:scale(1.22)}}
+
+.menu-footnote{width:100%;height:25px;margin:12px 0 0;padding:0 calc(50% - 112px);background:url(art/pill.webp) center/256px 100% no-repeat,linear-gradient(90deg,#0000,#37b6ff 12%,#37b6ff00 26% 74%,#37b6ff 88%,#0000) center/100% 2px no-repeat;color:#dbeeff;font-size:8px;font-weight:600;white-space:nowrap;gap:7px}
+.menu-footnote>b{min-width:0;font-weight:600;overflow:hidden;white-space:nowrap;line-height:1.6}
+.green-light{flex:0 0 auto;width:7px;height:7px;background:#8cff2a;box-shadow:0 0 8px 2px #8cff2a99}
+
+/* the next hero to unlock: face, ring that fills with coins, price */
+#next-hero{position:absolute;left:3%;bottom:34px;z-index:4;width:56px;height:66px;padding:0;border:0;background:none;cursor:pointer}
+#next-hero[hidden]{display:none}
+#next-hero .ring{position:absolute;left:1px;top:0;width:54px;height:54px;border-radius:50%;padding:3px;background:conic-gradient(var(--gold-rim) calc(var(--part,0)*360deg),#24408c 0);box-shadow:0 0 14px #2f9bff66}
+#next-hero .face{display:block;width:100%;height:100%;border-radius:50%;background-color:#0b1f66;background-repeat:no-repeat;background-position:center 12%;background-size:auto 125%;filter:brightness(.72) saturate(.8)}
+#next-hero .padlock,.modern-hero-card .card-lock{position:absolute;width:11px;height:9px;border-radius:2px;background:linear-gradient(var(--gold-hi),var(--gold-rim));font-size:0}
+#next-hero .padlock:before,.modern-hero-card .card-lock:before{content:'';position:absolute;left:2px;bottom:8px;width:3px;height:4px;border:2px solid var(--gold-rim);border-bottom:0;border-radius:4px 4px 0 0}
+#next-hero .padlock{right:2px;top:5px}
+#next-hero .price{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);display:flex;align-items:center;gap:3px;padding:1px 7px 1px 2px;border-radius:11px;border:1.5px solid var(--gold-rim);background:#0a1a52;font:800 10px/14px var(--display);color:#ffe58a;white-space:nowrap}
+#next-hero .price .coin-ic{width:14px;height:14px}
+#next-hero.ready .ring{animation:yx-pop 1.1s ease-in-out infinite}
+#next-hero.ready .face{filter:none}
+#next-hero.ready .padlock{display:none}
+#next-hero.ready .price{background:linear-gradient(#3bd14d,#159338);color:#fff}
+
+/* ---------- windows ---------- */
+#shop-modal,#lead-modal,#sett-modal,#privacy-modal,#spin-modal,#gameover-modal,#jackpot-win-modal,#custom-msg-modal,#no-internet-modal,.modern-modal{background:repeating-conic-gradient(from 0deg at 50% 0,#3f8bff0f 0 5deg,#0000 5deg 16deg),var(--royal)}
+
+.modal-header{border-bottom:0;padding:7px 9px 9px;margin-top:0;border-radius:16px;border:2px solid #4fc4ff;border-bottom:4px solid var(--gold-rim);background:linear-gradient(#1f66e0,#0b2c8c);box-shadow:0 0 18px #2f9bff55,inset 0 1px 0 #bfe9ff80;min-height:52px}
+#lead-modal .modal-header{border-color:#d17bff;border-bottom-color:var(--gold-rim);background:linear-gradient(#8a2fd8,#43107e);box-shadow:0 0 18px #b35cff66,inset 0 1px 0 #f0d4ff80}
+#spin-modal .modal-header{border-color:#46f0e0;border-bottom-color:var(--gold-rim);background:linear-gradient(#0f9aa0,#065160);box-shadow:0 0 18px #2ce8dc55,inset 0 1px 0 #cffff980}
+.modal-header>div:first-child{display:flex;align-items:center;gap:6px;color:#fff!important;font-weight:800!important;text-shadow:0 2px 0 #0a1a55}
+#lbl-shop-header:before,#lbl-lead-header:before,#lbl-spin-header:before{content:'';flex:0 0 56px;height:34px;background:url(art/card-heroes.webp) -17px -2px/85px 59.5px no-repeat;-webkit-mask-image:radial-gradient(ellipse at 50% 55%,#000 52%,#0000 74%);mask-image:radial-gradient(ellipse at 50% 55%,#000 52%,#0000 74%)}
+#lbl-lead-header:before{background-image:url(art/card-records.webp)}
+#lbl-spin-header:before{background-image:url(art/card-bonus.webp)}
+.modal-header>button{background:linear-gradient(#ff6a6a,#c4142e)!important;border:2px solid #ffd0a0!important;border-radius:12px!important;color:#fff!important;font:800 11px var(--display)!important;box-shadow:0 3px 0 #6d0a18;text-shadow:0 1px 0 #6d0a18}
+
+.setting-row{border:1.5px solid #3f8ee8;border-bottom:3px solid #2a62c4;border-radius:14px;background:linear-gradient(#153c9e,#0b1f62);color:#e4f2ff;font-weight:600;box-shadow:inset 0 1px 0 #9fd0ff40}
+.setting-row .sett-btn-toggle{border:2px solid #ffffff55;border-radius:10px;box-shadow:0 3px 0 #0006,inset 0 1px 0 #fff6;font:800 10px var(--display);color:#fff;text-shadow:0 1px 1px #0008}
+.setting-row button:not(.sett-btn-toggle){border-color:#4fc4ff!important;background:#1a4fc4!important}
+.yx-record strong{color:var(--gold-hi);font:800 14px var(--display)}
+.yx-record.best{border-color:var(--gold-rim);border-bottom-color:var(--gold-lo);background:linear-gradient(#a9700c,#5c3600);box-shadow:0 0 16px #ffc63a55}
+.yx-record.best strong{color:#fff}
+.yx-heading{color:#9fd4ff}
+.yx-empty{color:#a9c4ee}
+.privacy-text-block{border-color:#3f8ee8;border-radius:14px;background:#0b1f62d9;color:#cfe2ff}
+.modal-kicker{color:#7fe9ff}
+
+/* hero collection */
+#shop-modal>div:nth-child(2){font-size:11px!important;color:#bcd9ff!important}
+#shop-coins-val{font:800 15px var(--display);color:#ffe58a}
+#hero-preview{height:auto;max-height:none;border-radius:16px;border:1.5px solid #3f8ee8;background:radial-gradient(ellipse at 26% 80%,#2a9dff66,#0000 55%),linear-gradient(#10308a,#081a58);padding:0 8px}
+.preview-info h3{color:#fff;text-shadow:0 2px 0 #0a1a55}
+.preview-info>p{color:#bcd9ff}
+#preview-hero-stats{color:#9fc4ee}
+#preview-hero-stats strong{color:var(--gold-hi)}
+#preview-hero-action{border:2px solid #d9ffd0;border-radius:12px;background:linear-gradient(#54d95c,#159338);box-shadow:0 4px 0 #0b5a22;color:#fff;font:800 13px var(--display);text-shadow:0 1px 0 #0c5f22;opacity:1}
+#preview-hero-action.locked{color:#fff;border-color:var(--gold-hi);background:linear-gradient(#ffd23c,#e08400);box-shadow:0 4px 0 var(--gold-lo),0 0 14px #ffc63a66;text-shadow:0 1px 1px #7a3d00}
+#preview-hero-action .coin-ic{width:19px;height:19px;vertical-align:-.36em}
+.yx-meter{width:100%;max-width:150px;height:8px;margin-top:8px;flex-shrink:0;border-radius:6px;border:1px solid #4a6fd0;background:#06113c;overflow:hidden}
+.yx-meter i{display:block;height:100%;background:linear-gradient(90deg,#ffb020,#fff08a)}
+.yx-meter[hidden]{display:none}
+.hero-grid-heading{color:#9fd4ff;border-top-color:#2f62c0}
+.hero-grid-heading>span:last-child{color:var(--gold-hi);font:800 12px var(--display)}
+.modern-hero-card{border:2px solid #3f8ee8;border-radius:12px;background:radial-gradient(ellipse at 50% 55%,#2f78e8,#0c2470 72%);box-shadow:inset 0 1px 0 #b8e0ff55;color:#e4f2ff}
+.modern-hero-card:hover{background:radial-gradient(ellipse at 50% 55%,#4a95ff,#10308a 72%);border-color:#7fe9ff}
+.modern-hero-card .hero-card-name{color:#fff}
+.modern-hero-card .hero-card-price{color:#7fe9ff;font-weight:700}
+.modern-hero-card.locked{border-color:#4a55a8;background:radial-gradient(ellipse at 50% 55%,#2a3684,#0a1140 72%)}
+.modern-hero-card.locked img{filter:brightness(.62) saturate(.75) drop-shadow(0 3px 4px #0007)}
+.modern-hero-card.locked .hero-card-price{display:flex;align-items:center;justify-content:center;gap:2px;padding:0 6px 0 2px;border-radius:9px;border:1px solid var(--gold-rim);background:#0a1a52;color:#ffe58a;font:800 9px/13px var(--display)}
+.modern-hero-card.locked .hero-card-price .coin-ic{width:12px;height:12px;vertical-align:0}
+.modern-hero-card.selected{border-color:#7fe9ff;box-shadow:0 0 12px #4fe0ffaa,inset 0 0 14px #4fe0ff55}
+.modern-hero-card.equipped{border-color:var(--gold-rim);box-shadow:0 0 14px #ffc63a88,inset 0 0 14px #ffc63a44}
+.modern-hero-card.equipped:after{right:3px;top:3px;width:13px;height:13px;border-radius:50%;background:#1fae45;color:#fff;font:900 9px/13px var(--font);text-align:center}
+.modern-hero-card .card-lock{right:6px;top:9px}
+.modern-hero-card .card-lock[hidden]{display:none}
+
+/* lucky wheel */
+.wheel-box{width:256px;height:256px;margin:18px auto 14px}
+#spin-canvas{width:256px;height:256px;border:0;box-shadow:0 0 34px #ffc63a66,0 0 70px #2ce8dc33}
+.wheel-arrow{top:-9px;width:28px;height:30px;border:0;background:linear-gradient(#fff3b0,#ff9d00);clip-path:polygon(0 0,100% 0,50% 100%);filter:drop-shadow(0 3px 2px #0009)}
+#spin-timer-info{color:#bcd9ff!important}
+.spin-action-btn{border:3px solid var(--gold-rim);border-radius:16px;box-shadow:0 5px 0 var(--gold-lo),0 0 18px #ffc63a55;font:800 18px var(--display);color:#fff;padding:12px 30px;text-shadow:0 1px 1px #0008;background:linear-gradient(#54d95c,#159338)!important}
+.spin-action-btn.ad{background:linear-gradient(#ffb52e,#d96a00)!important}
+
+/* game over, pause, rewards */
+#lbl-go-title{color:#fff!important;text-shadow:0 3px 0 #b3142e,0 0 22px #ff4d6d99}
+#gameover-modal>p{color:#cfe6ff!important}
+#gameover-modal #go-jackpot-hint{background:#0b1f62!important;border:1.5px solid var(--gold-rim)!important;border-radius:14px!important;color:#ffe58a!important}
+.revive-btn,.restart-btn,.modern-modal .play-btn,#custom-msg-modal .play-btn,#jackpot-win-modal .play-btn,#no-internet-modal .play-btn{border:3px solid var(--gold-rim);border-radius:16px;box-shadow:inset 0 2px 0 #ffffff66,0 5px 0 var(--gold-lo);color:#fff;font:800 17px var(--display);text-shadow:0 1px 1px #0009}
+.revive-btn{background:linear-gradient(#ffb52e,#d96a00)}
+.restart-btn{background:linear-gradient(#54d95c,#159338)}
+#custom-msg-modal .play-btn,#jackpot-win-modal .play-btn,#no-internet-modal .play-btn{background:linear-gradient(#3fa4ff,#1250c0)}
+.ghost-btn{border:2px solid #4fc4ff;border-radius:14px;background:linear-gradient(#153c9e,#0b1f62);color:#fff;font:800 13px var(--display)}
+#custom-msg-text{color:#fff!important;font-weight:600}
+
+/* ---------- in the tower ---------- */
+.hud-panel{border:2px solid #4fc4ff;border-bottom:3px solid var(--gold-rim);border-radius:14px;background:linear-gradient(135deg,#123c9ef0,#0a1a58f0);box-shadow:0 4px 16px #0008,inset 0 1px 0 #bfe9ff55}
+.btn-top{border:1px solid #4fc4ff;border-radius:7px;background:linear-gradient(#2a6fe0,#123a9c);color:#fff;font-weight:700}
+.modern-pause{border:2px solid var(--gold-rim);border-radius:12px;background:linear-gradient(#2f86ff,#0d3aa8);box-shadow:0 3px 0 var(--gold-lo)}
+.jackpot-txt{background:#0a1a58e6;color:#cfe6ff;border:1px solid #2f62c0}
+.ctrl-btn{padding-left:6px;padding-right:6px;border-radius:16px;text-shadow:0 2px 1px #0007}
+.btn-move{border:2px solid var(--gold-rim);background:linear-gradient(#41a8ff,#1a5ad0 55%,#0e3696);box-shadow:inset 0 2px 0 #cbeaff88,0 5px 0 var(--gold-lo),0 8px 18px #0008;color:#fff}
+.btn-jump-main{border:2px solid var(--gold-rim);background:linear-gradient(#8cff74,#2fbd45 55%,#12802f);box-shadow:inset 0 2px 0 #e2ffd9,0 5px 0 var(--gold-lo),0 8px 18px #0008;color:#fff}
+#modern-toast{background:#0a1a58f2;border:2px solid var(--gold-rim);border-radius:14px;color:#fff;font-weight:700}
+#yx-loader{background:#040b28}

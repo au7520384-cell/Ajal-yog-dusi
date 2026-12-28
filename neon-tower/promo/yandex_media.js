@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'dist-yandex');
 const OUT = path.join(__dirname, '..', 'dist-yandex-media');
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.json': 'application/json', '.wav': 'audio/wav', '.ogg': 'audio/ogg' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.json': 'application/json', '.webp': 'image/webp', '.wav': 'audio/wav', '.ogg': 'audio/ogg' };
 
 const SDK = lang => `window.YaGames={init:async()=>({environment:{i18n:{lang:'${lang}'}},getStorage:async()=>localStorage})};`;
 
@@ -45,7 +45,7 @@ async function openGame(browser, lang, options) {
     if (localStorage.getItem('yx_demo')) return;
     localStorage.setItem('yx_demo', '1');
     localStorage.setItem('icyTowerOnboardSeen', '1');
-    localStorage.setItem('it_owned_heroes', JSON.stringify([...Array(40).keys()]));
+    localStorage.setItem('it_owned_heroes', JSON.stringify([0, 1, 2, 3, 4, 5]));
     localStorage.setItem('it_coins', '38450');
   });
   const page = await context.newPage();
@@ -80,7 +80,7 @@ async function screenshots(browser) {
     await shot('1-menu');
     await climb(page, 14); await page.waitForTimeout(120); await shot('2-game');
     await useHero(page, 3); await climb(page, 24); await page.waitForTimeout(120); await shot('3-game-ninja');
-    await useHero(page, 12); await page.click('#btn-menu-shop'); await page.waitForTimeout(700); await shot('4-heroes');
+    await useHero(page, 5); await page.click('#btn-menu-shop'); await page.click('[data-hero="6"]'); await page.waitForTimeout(700); await shot('4-heroes');
     await page.click('#btn-close-shop'); await page.click('#btn-menu-spin'); await page.waitForTimeout(500); await shot('5-wheel');
     await context.close();
   }
@@ -136,7 +136,7 @@ async function video(browser) {
   await page.waitForTimeout(1500);
   await climb(page, 0); await page.waitForTimeout(8000);
   await useHero(page, 3); await climb(page, 0); await page.waitForTimeout(6500);
-  await useHero(page, 12); await page.click('#btn-menu-shop'); await page.waitForTimeout(800);
+  await useHero(page, 5); await page.click('#btn-menu-shop'); await page.waitForTimeout(800);
   for (const id of [6, 8, 20, 39]) { await page.click(`[data-hero="${id}"]`); await page.waitForTimeout(900); }
   const clip = page.video();
   await context.close();
