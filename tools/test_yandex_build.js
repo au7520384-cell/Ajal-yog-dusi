@@ -104,7 +104,7 @@ const MIME = { ".html": "text/html", ".js": "text/javascript", ".webp": "image/w
     // ---- what the moderators wrote about the owner's other game (Icy Tower, 7 remarks): 1.15 an empty box in place of a new emoji, 1.6.1.8 / 1.6.2.7 a picture dragged as a ghost, the browser's menu, 3.5 another shop's name, 8.2.3 a word inside a picture, 1.10 a word or a wheel that is cut
     async marks() {
       const names = /Google|App ?Store|Play Market|Playgama|\bY8\b|CrazyGames|Telegram|Facebook|https?:|www\./i, named = [];
-      const NEW = "[\\u{1FA70}-\\u{1FAFF}\\u{1F970}-\\u{1F97A}\\u{1F6D5}-\\u{1F6DF}\\u{1F7E0}-\\u{1F7FF}\\u{1F90C}-\\u{1F90F}\\u{1F93F}\\u{1F94D}-\\u{1F94F}\\u{1F96C}-\\u{1F96F}\\u{1F998}-\\u{1F9BF}\\u{1F9C0}-\\u{1F9FF}]";   // Unicode 11 (2018) and later: Windows 10 and older phones have no picture for them
+      const NEW = "[\\u{1FA70}-\\u{1FAFF}\\u{1F970}-\\u{1F97F}\\u{1F6D5}-\\u{1F6DF}\\u{1F7E0}-\\u{1F7FF}\\u{1F90C}-\\u{1F90F}\\u{1F93F}\\u{1F94D}-\\u{1F94F}\\u{1F96C}-\\u{1F96F}\\u{1F998}-\\u{1F9BF}\\u{1F9C0}-\\u{1F9FF}]";   // Unicode 11 (2018) and later: Windows 10 and older phones have no picture for them
       const SCR = ["home", "cities", "tourScr", "shop", "mini", "freeScr", "eventsScr", "profileScr", "settingsScr", "roadScr", "passScr", "rewards", "wheelScr"];
       const one = async (l, w, h, touch) => { const p = await open({ prof: VET, lang: l, w, h, touch }), box = [], menu = [], cut = [];
         await p.evaluate(() => { window.__E = []; for (const t of ["dragstart", "contextmenu", "selectstart"]) document.addEventListener(t, e => setTimeout(() => { if (!e.defaultPrevented) __E.push(t + " " + e.target.nodeName + "." + e.target.className); }, 0), true); });

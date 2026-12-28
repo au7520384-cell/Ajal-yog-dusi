@@ -10,7 +10,6 @@ import portal_html, portal_pause, y8_page
 NAME = "Royal Billiard 8"   # the name in the Yandex draft: the same everywhere (requirement 5.1)
 NO_CITY = ["ist", "tas", "cas", "rio", "mos", "bkk", "jak", "mex", "lis"]   # their pictures show mosques, temples, churches, a statue of Christ (3.4.5: no religious images)
 NO_AV = [309, 326, 329, 337, 363, 373, 424, 436, 447, 448, 454, 459, 462, 464, 465]   # avatars that are not offered here: religious clothes, skulls, a wizard and a goddess, two that look like known characters (3.4.5, 3.5)
-NEW_EMOJI = ["🪙", "🥷", "🪑", "🧊", "🟢", "🟡", "🥰", "🥳", "🥶", "🥺", "🥿", "🧁", "🧩", "🧱", "🧹", "🧾", "🧿", "♟️"]   # the signs of 2018 and later that the page uses (Emoji 11+)
 NO_GO = ["clubsScr", "friendsScr", "leader", "inbox", "liveScr", "openScr", "lbScr", "eloScr"]   # screens of the game server: nothing leads there
 
 
@@ -163,16 +162,10 @@ def patch(html):
         sub('"%s%d":"%s"' % (pre, i - base, pic(i).group(1)), '"%s%d":"%s"' % (pre, i - base, pic(ok).group(1)))
 
     patch_menu(sub, cut)
-    # ---- 1.15 (Icy Tower was refused for it: the coin on its keys was an empty box): a sign younger than the system's emoji font (Windows 10 has none after 2019, the coin is of 2020) is drawn as a picture, on every device.
-    #      The game's own stand-in for emoji (for Windows 7) does it, only for these signs; a text made by CSS cannot be replaced by it: the coin on a city's key becomes a background picture
-    more = json.loads(_read("emoji.json")); have = json.loads(re.search(r"const EMO_IMG = (\{.*?\});", html).group(1))
-    new = [e for e in [*have, *more] if e in NEW_EMOJI]; left = set(NEW_EMOJI) - set(new)
-    if left: raise SystemExit(f"tools/yandex_page.py: no picture for {left}")
-    sub('const EMO_IMG = {', 'const EMO_IMG = {' + json.dumps(more, ensure_ascii=False)[1:-1] + ",")
-    sub('if (EMO_ON) (function () {\n', '(function () {\n')
-    sub('(?:\\u200D\\p{Extended_Pictographic}(?:\\uFE0F|\\p{Emoji_Modifier})?)*/gu; } catch (e) { return; }', '(?:\\u200D\\p{Extended_Pictographic}(?:\\uFE0F|\\p{Emoji_Modifier})?)*/gu; if (!EMO_ON) RE = /' + "|".join(new) + '/gu; } catch (e) { return; }')
-    sub('  for (const k in EMO_IMG) { const im = new Image(); im.src = EMO_IMG[k];', '  for (const k in EMO_IMG) { RE.lastIndex = 0; if (!RE.test(k)) continue; const im = new Image(); im.src = EMO_IMG[k];')
-    sub('.city .cplay::after{content:" · 🪙 " attr(data-fee);', '.city .cplay::after{content:" · " attr(data-fee);padding-right:1.35em;background:url(' + have["🪙"] + ') right center/1.15em 1.15em no-repeat;', 2)
+    # ---- 1.15 (Icy Tower was refused for it: the coin on its keys was an empty box): the game itself draws the signs of 2018 and later (EMO_NEW in index.html) as pictures where the system
+    #      has none (Windows 10). Here they are pictures on every device, the pawn too: the package then looks the same for the moderator and for every player
+    sub('const EMO_NEW = ["🪙", ', 'const EMO_NEW = ["♟️", "🪙", ')
+    sub('const EMO_MISS = EMO_ON ? [] : (() => {\n', 'const EMO_MISS = EMO_ON ? [] : (() => {\n  return EMO_NEW;\n')
 
     # ---- the layer: after everything the game declares (a later function with the same name replaces the earlier one), before the lines that start the game
     layer = js_code(pause) + js_code(_read("layer.js"))
