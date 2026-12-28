@@ -71,7 +71,8 @@ async function climb(page, floor) {
 }
 
 async function screenshots(browser) {
-  const sizes = { mobile: { viewport: { width: 540, height: 960 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }, desktop: { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5 } };
+  const sizes = { mobile: { viewport: { width: 540, height: 960 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }, desktop: { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5 },
+    'mobile-horizontal': { viewport: { width: 960, height: 540 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true } };
   for (const lang of ['ru', 'en']) for (const [kind, options] of Object.entries(sizes)) {
     const dir = path.join(OUT, lang);
     fs.mkdirSync(dir, { recursive: true });
