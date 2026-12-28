@@ -16,9 +16,9 @@ for f, s in (("icon-512.png", (512, 512)), ("cover-800x470.png", (800, 470))):
 for d in ("desktop", "mobile"):
     fs = sorted(x for x in os.listdir(R) if x.startswith(d)); ok(len(fs) >= 2, f"{d}: 2 pictures or more", len(fs))
     for f in fs: im = Image.open(os.path.join(R, f)); ok(im.size == (1920, 1080), f"{f}: 1920 x 1080 (16:9, the long side 1280..2560)", im.size)
-v = os.path.join(R, "gameplay.mp4"); p = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", v], capture_output=True, text=True).stdout or "{}")
-if p:
-    s = next(x for x in p["streams"] if x["codec_type"] == "video"); ok(s["width"] * 9 == s["height"] * 16 and s["height"] >= 400, "gameplay.mp4: 16:9, 400 px high or more", (s["width"], s["height"]))
-    ok(float(p["format"]["duration"]) <= 28 and os.path.getsize(v) <= 100 * 1048576, "gameplay.mp4: 28 s, 100 MB at most", (p["format"]["duration"], os.path.getsize(v)))
-else: ok(False, "gameplay.mp4 is there")
+for name, a, b in (("gameplay.mp4", 16, 9), ("gameplay_vertical.mp4", 9, 16)):   # the upright one is optional in the draft (tools/make_yandex_vertical.py)
+    v = os.path.join(R, name); p = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", v], capture_output=True, text=True).stdout or "{}")
+    if not p.get("streams"): ok(False, name + " is there"); continue
+    s = next(x for x in p["streams"] if x["codec_type"] == "video"); ok(s["width"] * b == s["height"] * a and s["height"] >= 400, f"{name}: {a}:{b}, 400 px high or more", (s["width"], s["height"]))
+    ok(float(p["format"]["duration"]) <= 28 and os.path.getsize(v) <= 100 * 1048576, name + ": 28 s, 100 MB at most", (p["format"]["duration"], os.path.getsize(v)))
 print("FAILED" if bad else "all good", len(bad)); sys.exit(bool(bad))

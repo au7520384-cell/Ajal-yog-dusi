@@ -1,6 +1,7 @@
 // The Yandex Games draft's screenshots and gameplay video, all from real play in the built Yandex package:
 //   node tools/make_yandex_play.js <package dir> <out dir> shots <lang> <desktop|mobile> [scene ...]      1920 x 1080 JPEG
 //   node tools/make_yandex_play.js <package dir> <out dir> video <lang> <scene>                           numbered frames, 30 a second (the page's clock is moved by hand, so the film is smooth on any computer)
+//   TABLE=1 DSF=2 node tools/make_yandex_play.js ... video ...   the frames of the upright film (tools/make_yandex_vertical.py): 2560 x 1440, the table without the bars and keys around it
 // scenes: bil:<city>:<cue> (the film: the break alone) , pots:<city>:<cue> (the film: two pots) , nine:<city>:<cue> , shashka , chess , hockey , ludo
 const { chromium, ROOT, sleep, PAGE } = require("./y8_media_lib.js"), http = require("http"), fs = require("fs"), path = require("path");
 const [dir0, out, what, LANG, ...rest] = process.argv.slice(2), dir = path.resolve(dir0), MOBILE = what === "shots" && rest.shift() === "mobile", FPS = 30;
@@ -13,7 +14,7 @@ const NAME = ["Alex", "🤖 Max"];
     if (!f.startsWith(dir) || !fs.existsSync(f)) { s.writeHead(404); return s.end(); } s.writeHead(200, { "Content-Type": MIME[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(s); });
   await new Promise(r => srv.listen(0, r)); const b = await chromium.launch();
   for (const sc of rest) {
-    const [kind, city, cue] = sc.split(":"), vid = what === "video", v = MOBILE ? [854, 480.375, 2.24825] : [1280, 720, 1.5];
+    const [kind, city, cue] = sc.split(":"), vid = what === "video", v = MOBILE ? [854, 480.375, 2.24825] : [1280, 720, +process.env.DSF || 1.5];
     const ctx = await b.newContext({ viewport: { width: v[0], height: Math.round(v[1]) }, deviceScaleFactor: v[2], hasTouch: MOBILE, locale: "en-US" }), p = await ctx.newPage(); p.on("pageerror", e => console.log("PAGEERROR", e.message.slice(0, 200)));
     await p.clock.install();
     await p.addInitScript(d => { if (!localStorage.getItem("royalbilliard8")) localStorage.setItem("royalbilliard8", JSON.stringify({ t: Date.now(), d: { billiard8v2: d } })); },
@@ -26,9 +27,10 @@ const NAME = ["Alex", "🤖 Max"];
       if (dt) for (const a of document.getAnimations()) { try { if (a.__c === undefined) { a.__c = 0; a.pause(); } a.__c += dt; const e = a.effect.getComputedTiming().endTime; if (a.__c >= e) a.finish(); else a.currentTime = a.__c; } catch (x) {} }
     }, [vid ? 1000 / FPS : 0]);
     let fr = 0; const run = ms => p.clock.runFor(ms), film = async ms => { if (!vid) return run(ms); for (let t = 0; t < ms; t += 1000 / FPS) { await run(1000 / FPS); await clean(); await pic(`${id}_${String(fr++).padStart(4, "0")}`); } }, shot = async n => { if (!vid) { await clean(); await run(20); await pic(`${id}_${n}`); } };
-    await E(() => document.getElementById("modal").classList.remove("on")); await p.clock.pauseAt(await E(() => Date.now() + 50));
+    await E(() => document.getElementById("modal").classList.remove("on")); await p.clock.pauseAt(await E(() => Date.now() + 1500));
     if (kind === "bil" || kind === "nine" || kind === "pots") {
       await E(() => { const r = render; window.__draw = 0; render = () => { if (window.__draw) r(); }; }); const draw = v => E(v => { window.__draw = v; }, v); let br = null;   // (the table is drawn only while a picture is taken: the rest is computed at once)
+      if (process.env.TABLE) await E(() => { drawHUD = drawControls = drawTray = drawPill = drawBanner = () => {}; });
       const film0 = vid && kind === "bil";   // (the film "bil" is the break alone; the pictures, the film "pots" (two of them) and the 9-ball film start after it, from a table where a clean pot is there)
       const start = async () => { br = null; for (let t = 0; t < 14 && !br; t++) {
         await E(([k, n, name]) => { window.yxPaid = true; startMatch("ai", CITIES.find(c => c.id === k), { ...botPlayer(1, 21), name, avatar: 3, frame: 0 }, null, 1, n ? "nine" : undefined); }, [city, kind === "nine", NAME[1]]);
