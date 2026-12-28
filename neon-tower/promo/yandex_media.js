@@ -114,14 +114,16 @@ async function artwork(browser) {
     hero('hero-00-jump', 'left:100px;top:34px;height:420px') + '</div>');
   await render('en', 512, 512, icon(1), path.join(OUT, 'icon-512.png'));
   await render('en', 512, 512, icon(0.8), path.join(OUT, 'icon-maskable-512.png'));
-  for (const [lang, first, second] of [['ru', 'НЕОНОВАЯ<br>БАШНЯ', '40 ГЕРОЕВ'], ['en', 'NEON<br>TOWER', '40 HEROES']]) {
-    const title = `<div style="position:absolute;left:34px;top:${lang === 'ru' ? 66 : 54}px;width:440px;font-family:'Barlow Condensed','Oswald',sans-serif;font-style:italic;font-weight:800;` +
-      `color:#dff7ff;line-height:1.02;font-size:${lang === 'ru' ? 92 : 128}px;text-shadow:0 0 26px #19b5ff,0 6px 0 #07476b,0 0 4px #000">${first}` +
-      `<div style="font-size:${lang === 'ru' ? 58 : 66}px;color:#ffd84d;text-shadow:0 0 18px #ff9d00,0 4px 0 #6b3b00;margin-top:12px">${second}</div></div>`;
+  // cover: no words either, so it cannot disagree with the name in any language
+  const coin = (x, y, size) => `<img src="art/coin.webp" style="position:absolute;left:${x}px;top:${y}px;width:${size}px;height:${size}px;filter:drop-shadow(0 0 12px #ffb52e)">`;
+  for (const lang of ['ru', 'en']) {
     await render(lang, 800, 470, frame(800, 470,
-      ledge(468, 424, 300, '#22b8ff') + ledge(384, 352, 118, '#b05cff') + ledge(690, 150, 130, '#ffb52e') +
-      hero('hero-06', 'left:396px;top:210px;height:150px') + hero('hero-12', 'left:676px;top:12px;height:146px') +
-      hero('hero-00-jump', 'left:490px;top:58px;height:382px') + hero('hero-03', 'left:700px;top:286px;height:142px') + title),
+      ledge(245, 424, 310, '#22b8ff') + ledge(36, 364, 176, '#b05cff') + ledge(590, 340, 176, '#ffb52e') +
+      ledge(84, 178, 132, '#22b8ff') + ledge(590, 166, 138, '#b05cff') +
+      coin(236, 56, 62) + coin(516, 88, 50) + coin(232, 252, 42) + coin(532, 250, 68) + coin(40, 52, 40) + coin(726, 40, 46) +
+      hero('hero-06', 'left:60px;top:204px;height:166px') + hero('hero-01', 'left:102px;top:32px;height:150px') +
+      hero('hero-12', 'left:612px;top:18px;height:152px') + hero('hero-03', 'left:628px;top:184px;height:160px') +
+      hero('hero-00-jump', 'left:272px;top:18px;height:420px')),
       path.join(OUT, lang, 'cover-800x470.png'));
   }
 }
