@@ -123,6 +123,19 @@ def patch_engine():
           "if (settings.music && audioCtx && audioCtx.state === 'suspended' && !window.__sdkAdPaused) audioCtx.resume();")
 
 
+def patch_hero_prices():
+    """The owner's choice: every hero costs ten times the price in web/."""
+    path = OUT / "engine.js"
+    text = path.read_text(encoding="utf-8")
+    block = re.search(r"const HEROES = \[.*?\n\];", text, re.S)
+    if not block:
+        sys.exit("engine.js: hero list not found")
+    heroes, found = re.subn(r"coins: (\d+)", lambda m: f"coins: {int(m[1]) * 10}", block[0])
+    if found != 40:
+        sys.exit(f"engine.js: expected 40 hero prices, found {found}")
+    path.write_text(text[:block.start()] + heroes + text[block.end():], encoding="utf-8")
+
+
 def patch_dragon_face():
     # the first boss was drawn without a face
     patch("engine.js", "cx.beginPath(); cx.moveTo(14, -22); cx.lineTo(20, -38); cx.lineTo(6, -24); cx.fill();\n",
@@ -253,6 +266,7 @@ if __name__ == "__main__":
     patch_html()
     patch_engine()
     patch_prize_numbers()
+    patch_hero_prices()
     patch_dragon_face()
     patch_ui()
     patch_css()
