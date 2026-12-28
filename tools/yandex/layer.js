@@ -20,7 +20,7 @@ function yandexInit() {
   }
   updateY8Ui();
   window.__YX.onPause = () => y8Tick();
-  setInterval(yxTick, 250);
+  setInterval(yxTick, 250); setInterval(yxSideArrows, 250);
 }
 var yxPlay = false, yxReady = false, yxBootAt = 0;
 function yxPlaying() { return y8Solo() && !y8Held && !y8AdOn && !document.hidden && !$("modal").classList.contains("on"); }
@@ -165,6 +165,28 @@ function buildProfile() {
   rm($("pCopy") && $("pCopy").closest(".pline")); rm($("pCountry") && $("pCountry").closest(".pline")); b.querySelectorAll(".pline").forEach(e => { if (/🛡/.test(e.textContent)) rm(e); });
   rm($("pVip")); rm($("pGifts")); const ch = new Set([T("Olingan olqishlar"), T("Yuborilgan olqishlar")]); b.querySelectorAll(".pst").forEach(e => { if (e.firstChild && ch.has(e.firstChild.textContent)) rm(e); });
 }
+// ---- 1.6.2, 2.2: a computer's mouse: the lists that go sideways (the cities, the road of prizes, the season pass) could be moved only with a finger. Now also with the wheel, by dragging, and with an arrow at each end
+var yxMouse = matchMedia("(hover:hover) and (pointer:fine)"), yxSideEl = null, yxArr = null;
+function yxSideOf(el, dy) {   // the sideways list under the mouse; null when something there still moves up / down by itself
+  for (let e = el; e && e.nodeType === 1 && e !== document.body; e = e.parentElement) { const s = getComputedStyle(e);
+    if (dy && /auto|scroll/.test(s.overflowY) && e.scrollHeight > e.clientHeight + 1 && (dy < 0 ? e.scrollTop > 0 : e.scrollTop + e.clientHeight < e.scrollHeight - 1)) return null;
+    if (/auto|scroll/.test(s.overflowX) && e.scrollWidth > e.clientWidth + 6) return e; }
+  return null;
+}
+function yxSideArrows() {
+  const scr = !$("modal").classList.contains("on") && document.querySelector(".screen.on:not(#modal)"), e = yxMouse.matches && scr && scr.querySelector("#cityList,.carousel,#rdTrack,.passwrap");
+  if (!yxArr) { yxArr = [-1, 1].map(d => { const b = document.createElement("button"); b.className = "yxarr"; b.textContent = d < 0 ? "‹" : "›"; b.onclick = () => { if (yxSideEl) { Snd.click(); yxSideEl.scrollBy({left: d * yxSideEl.clientWidth * 0.8, behavior: "smooth"}); } }; document.body.appendChild(b); return b; }); }
+  yxSideEl = e && e.clientWidth && e.scrollWidth > e.clientWidth + 6 ? e : null;
+  const r = yxSideEl && yxSideEl.getBoundingClientRect(), at = yxSideEl && [yxSideEl.scrollLeft > 4, yxSideEl.scrollLeft + yxSideEl.clientWidth < yxSideEl.scrollWidth - 4];
+  yxArr.forEach((b, i) => { const on = !!(at && at[i]); b.classList.toggle("on", on); if (on) { b.style.top = Math.round(r.top + r.height / 2 - 24) + "px"; b.style.left = Math.round(i ? Math.min(innerWidth - 42, r.right - 17) : Math.max(2, r.left - (yxSideEl.classList.contains("passwrap") ? 2 : 23))) + "px"; } });
+}
+addEventListener("wheel", e => { if (e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return; const q = yxSideOf(e.target, e.deltaY); if (!q) return; q.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1); }, {passive: true});
+(() => { let q = null, x0 = 0, s0 = 0, moved = false;
+  addEventListener("mousedown", e => { moved = false; q = e.button === 0 && yxMouse.matches && !(e.target.closest && e.target.closest("input,select,textarea,canvas")) ? yxSideOf(e.target, 0) : null; if (q) { x0 = e.clientX; s0 = q.scrollLeft; } }, true);
+  addEventListener("mousemove", e => { if (!q) return; if (!(e.buttons & 1)) { q = null; return; } if (Math.abs(e.clientX - x0) > 6) moved = true; if (moved) q.scrollLeft = s0 - (e.clientX - x0); }, true);
+  addEventListener("mouseup", () => { q = null; if (moved) setTimeout(() => { moved = false; }, 60); }, true);
+  addEventListener("click", e => { if (moved) { moved = false; e.preventDefault(); e.stopPropagation(); } }, true); })();   // (the end of a drag is not a press on a card)
+
 // ---- how to play (2.2): from the home screen, for a mouse and for a finger
 function yxGuide() {   // the steps of the first match's guide (TUT_STEPS), all on one page
   const pc = matchMedia("(hover:hover) and (pointer:fine)").matches, ic = {ball: "🎯", power: "💪", spin: "🌀", fine: "🔍", pockets: "🎱"};

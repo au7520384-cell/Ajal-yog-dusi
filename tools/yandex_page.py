@@ -284,6 +284,8 @@ def patch_menu(sub, cut):
     sub('ctx.fillText(G.type === "pvp" ? "VS" : G.type === "watch" || G.type === "spec" ? T("● JONLI") : T("MASHQ"), cx,', 'if (G.type === "practice") { const w = ctx.measureText(T("MASHQ")).width; if (w > 88) ctx.font = `${Math.floor(21 * 88 / w)}px ${FONT}`; }\nctx.fillText(G.type === "pvp" ? "VS" : G.type === "watch" || G.type === "spec" ? T("● JONLI") : T("MASHQ"), cx,')
     sub('ctx.save(); ctx.fillStyle = "#a7b2cc"; ctx.font = `20px ${FONT}`; ctx.textAlign = "left";', 'ctx.save(); ctx.fillStyle = "#fff"; ctx.shadowColor = "#000"; ctx.shadowBlur = 5; ctx.font = `20px ${FONT}`; ctx.textAlign = "left";')
     sub("const cleared = g && remaining(g) === 0;\nfor (let k = 0; k < 7; k++) {", 'const cleared = g && remaining(g) === 0;\nfor (let k = 0; k < (G.rule === "nine" ? 0 : 7); k++) {')
+    # ---- 1.10, the list of rewards after a match: the name of a box (two lines in Russian) lay on the frame of its row
+    sub('d.className = "rrow" + (r.neg ? " neg" : "");', 'd.className = "rrow" + (r.neg ? " neg" : "") + (/^[^<>]{9,}$/.test(r.t) ? " yxlong" : "");')
 
     # ---- the prize picture above the table was a gold disk with a notched edge: a casino chip (2.7: casino = 18+). The game's own smooth coin with a crown stands there
     sub('"coin":"img/73c75342e395b8.webp"', '"coin":"img/c109e5f0e7cf14.webp"')

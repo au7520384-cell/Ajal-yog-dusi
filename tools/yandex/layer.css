@@ -26,3 +26,10 @@ html,body{overscroll-behavior:none;-webkit-touch-callout:none;-webkit-tap-highli
 #zoomBox{bottom:max(3px,env(safe-area-inset-bottom))!important;gap:2px!important}
 #zoomBox .gbtn{width:calc(33px / var(--uiz,1))!important;height:calc(27px / var(--uiz,1))!important}
 }
+/* 1.10: the name of a box in the rewards after a match: one line inside its row */
+.resList .rrow.yxlong{padding-left:calc(var(--rh) * 1.32);padding-right:4px}.resList .rrow.yxlong span{font-size:max(.7em,10px);line-height:1.05;white-space:nowrap}
+/* 1.6.2: the sideways lists with a mouse (layer.js, yxSideArrows): no snapping back to a card, an arrow at each end */
+@media (hover:hover) and (pointer:fine){.carousel,#rdTrack,.passwrap{scroll-snap-type:none!important}}
+.yxarr{display:none;position:fixed;z-index:45;width:40px;height:48px;padding:0 0 5px;border-radius:12px;border:2px solid #e9b949;background:linear-gradient(#22479a,#0b1a45);color:#fff;font:800 34px/1 Nunito,sans-serif;text-align:center;cursor:pointer;box-shadow:0 3px 10px #000a}.yxarr.on{display:block}.yxarr:hover{filter:brightness(1.2)}
+/* 1.10: a closed city: the sentence of the lock lay on the sentence under it */
+.city:has(.lock) .ctip{visibility:hidden}.city .lock{padding:0 14px;box-sizing:border-box;text-align:center;line-height:1.2}
