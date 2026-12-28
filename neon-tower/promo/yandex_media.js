@@ -1,5 +1,5 @@
 // Store pictures and video for Yandex Games, made from the built game.
-// usage: python3 ../make_yandex_build.py && node yandex_media.js [images|video]
+// usage: python3 ../make_yandex_build.py && node yandex_media.js [images | video ru|en | vertical ru|en]
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', 'dist-yandex');
@@ -125,10 +125,11 @@ async function artwork(browser) {
   }
 }
 
-// A desktop play session, 16:9.
-async function video(browser) {
-  const size = { width: 1280, height: 720 }, raw = path.join(OUT, 'raw');
-  const { context, page } = await openGame(browser, 'en', { viewport: size, recordVideo: { dir: raw, size } });
+// A play session: desktop 16:9, or a phone held upright 9:16.
+async function video(browser, lang, upright) {
+  const size = upright ? { width: 720, height: 1280 } : { width: 1280, height: 720 };
+  const name = `${upright ? 'vertical' : 'horizontal'}-${lang}`, raw = path.join(OUT, 'raw-' + name);
+  const { context, page } = await openGame(browser, lang, { viewport: size, recordVideo: { dir: raw, size }, hasTouch: upright, isMobile: upright });
   const started = Date.now();
   await page.evaluate(() => { currentHeroId = 0; saveGameDataNow(); });
   await reload(page);
@@ -140,15 +141,15 @@ async function video(browser) {
   for (const id of [6, 8, 20, 39]) { await page.click(`[data-hero="${id}"]`); await page.waitForTimeout(900); }
   const clip = page.video();
   await context.close();
-  fs.copyFileSync(await clip.path(), path.join(OUT, 'raw.webm'));
-  fs.writeFileSync(path.join(OUT, 'trim.txt'), trim.toFixed(2));
+  fs.copyFileSync(await clip.path(), path.join(OUT, name + '.webm'));
+  fs.writeFileSync(path.join(OUT, name + '.trim'), trim.toFixed(2));
   fs.rmSync(raw, { recursive: true, force: true });
 }
 
 (async () => {
   const what = process.argv[2] || 'images';
   const browser = await chromium.launch();
-  if (what === 'video') await video(browser);
+  if (what === 'video' || what === 'vertical') await video(browser, process.argv[3] || 'ru', what === 'vertical');
   else { await artwork(browser); await screenshots(browser); }
   await browser.close();
   console.log('done:', OUT);
