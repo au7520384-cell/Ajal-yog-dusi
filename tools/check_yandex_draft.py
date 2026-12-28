@@ -13,10 +13,11 @@ for l, t in D.items():
 from PIL import Image
 for f, s in (("icon-512.png", (512, 512)), ("cover-800x470.png", (800, 470))):
     im = Image.open(os.path.join(R, f)); ok(im.size == s and im.format == "PNG" and im.mode == "RGB", f"{f}: {s}, PNG, no transparency", (im.size, im.mode))
-for d in ("desktop", "mobile"):
-    fs = sorted(x for x in os.listdir(R) if x.startswith(d)); ok(len(fs) >= 2, f"{d}: 2 pictures or more", len(fs))
+for l in ("", "en/", "tr/"):   # the words on the pictures are the game's own: a set for each language
+  for d in ("desktop", "mobile"):
+    fs = sorted(l + x for x in os.listdir(os.path.join(R, l)) if x.startswith(d)); ok(2 <= len(fs) <= 10, f"{l}{d}: 2 to 10 pictures", len(fs))
     for f in fs: im = Image.open(os.path.join(R, f)); ok(im.size == (1920, 1080), f"{f}: 1920 x 1080 (16:9, the long side 1280..2560)", im.size)
-for name, a, b in (("gameplay.mp4", 16, 9), ("gameplay_vertical.mp4", 9, 16)):   # the upright one is optional in the draft (tools/make_yandex_vertical.py)
+for name, a, b in (("gameplay.mp4", 16, 9), ("en/gameplay.mp4", 16, 9), ("tr/gameplay.mp4", 16, 9), ("gameplay_vertical.mp4", 9, 16)):   # the upright one is optional in the draft (tools/make_yandex_vertical.py)
     v = os.path.join(R, name); p = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", v], capture_output=True, text=True).stdout or "{}")
     if not p.get("streams"): ok(False, name + " is there"); continue
     s = next(x for x in p["streams"] if x["codec_type"] == "video"); ok(s["width"] * b == s["height"] * a and s["height"] >= 400, f"{name}: {a}:{b}, 400 px high or more", (s["width"], s["height"]))
