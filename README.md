@@ -2193,10 +2193,3 @@ The upright film (`gameplay_vertical.mp4`, 9:16, 16.7 s; the console asks for on
 In the console: platforms Desktop + Android + iOS (not TV), orientation horizontal, 16+, languages ru / en / tr, no outside domains, no purchases, no leaderboards.
 
 With Yandex's real SDK file in place of the stand-in the game opens too (outside Yandex, 1.7 s; the SDK finds no Yandex page around it and says so in the console). With Yandex's developer SDK (`yastatic.net/s3/games-static/sdk-dev/yandex-dev-adapter.js`, the one its local proxy gives) its test ads were watched: closed early = nothing, watched = the prize, the full-screen ad after the second match, a save read back after a reload, no error. Not checked here: the page inside Yandex itself (the real SDK answers only there). The console's own automatic check and "Открыть игру в каталоге" with `?debug-mode=16` are the first real run.
-
-### Dec 29: voice chat uses less data (the owner: "as little of the limit as possible")
-
-The TURN relay (Metered's free plan, 20 GB a month) is used only when two phones cannot connect directly, and the players pay their own megabytes either way. `thinVoice()` (`index.html`, next to `MicHub`)
-edits every offer / answer and every description that arrives, for all the calls at once: Opus `maxaveragebitrate=16000`, `usedtx=1` (next to nothing is sent in silence) and `a=ptime:60` (fewer packets, so
-fewer headers). Measured in Chromium with a noise signal, one direction with headers: talking 58 -> 23 kbit/s, digital silence 41 -> 4 kbit/s. A real microphone in a noisy place saves less in the pauses.
-Not listened to on real phones yet. A page without this change obeys the settings too, because they are in the offer / answer it receives. If the delay is ever felt, `ptime:40` costs about 4 kbit/s more.

@@ -13215,20 +13215,6 @@ if (document.body) go_(); else document.addEventListener("DOMContentLoaded", go_
 }
 // ---- ONE microphone for the whole app. The browser is asked once; the stream is then kept (switched off with track.enabled, never stopped) while the player is in a lobby or an online match,
 // so lobby -> match -> lobby never asks again. What the player chose is remembered (b8_voice): microphone on / muted / speaker off - it stays so until the player changes it.
-// Less voice data (the TURN relay has a monthly limit; the players pay their own megabytes): Opus at 16 kbit/s, nothing sent in silence (DTX), one packet per 60 ms.
-// Measured in Chromium, one direction with the packet headers: talking 58 -> 23 kbit/s, silent 41 -> 4. The settings go into every offer / answer (an older page at
-// the other end obeys them) and into the description that arrives (that one steers what WE send). One place for all the calls: match, lobby, rooms, watchers.
-function thinVoice(sdp) {
-const m = /a=rtpmap:(\d+) opus\/48000[^\r\n]*\r\n/i.exec(sdp || ""); if (!m) return sdp;
-const fmtp = new RegExp("a=fmtp:" + m[1] + " ([^\\r\\n]*)"), set = ["maxaveragebitrate=16000", "usedtx=1"];
-sdp = fmtp.test(sdp) ? sdp.replace(fmtp, (_, p) => "a=fmtp:" + m[1] + " " + p.split(";").filter(x => !/^(maxaveragebitrate|usedtx)=/.test(x)).concat(set).join(";")) : sdp.replace(m[0], m[0] + "a=fmtp:" + m[1] + " " + set.join(";") + "\r\n");
-return /a=ptime:/.test(sdp) ? sdp : sdp.replace(m[0], m[0] + "a=ptime:60\r\n");
-}
-if (window.RTCPeerConnection) {
-const P = RTCPeerConnection.prototype, thin = d => d && d.sdp ? {type: d.type, sdp: thinVoice(d.sdp)} : d;
-for (const k of ["createOffer", "createAnswer"]) { const o = P[k]; P[k] = function (...a) { return o.apply(this, a).then(thin); }; }
-const srd = P.setRemoteDescription; P.setRemoteDescription = function (d, ...a) { return srd.call(this, thin(d), ...a); };
-}
 const MicHub = (() => {
 const KEY = "b8_voice";
 let pref = {}; try { pref = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) {}
