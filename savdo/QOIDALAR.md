@@ -28,3 +28,15 @@ Bo'sh pul BIL (qisqa AQSh obligatsiyasi) da turadi. Bular AQSh fondlari, spot na
 3. Eng katta pasayish SPY nikidan kichik va 25% dan oshmaydi.
 4. Tasodifiy tanlovdan yaxshi: xuddi shu shart bilan bozorlarni tasodifiy tanlagan 1000 ta portfelning kamida 90% idan Sharpe yuqori (D uchun qo'llanmaydi).
 5. Xarajat ikki barobar oshsa ham 1 va 2 bajariladi.
+
+## 1-urinish natijasi
+O'rganish davrida **C** tanlandi. Yopiq tekshiruvda **o'tmadi**: 2, 4 va 5-shart bajarilmadi (`natija.json`).
+
+# 2-urinish (natijasi ko'rilishidan oldin yozilgan)
+1-urinishning saboqlari: 2 ta bozorga hamma pulni qo'yish pasayishni kattalashtirdi, bitta «kir/chiq» sharti keskin. Shuning uchun:
+- **E** 9 bozorning hammasi. Har biriga ulush 3, 6 va 12 oylikdan nechtasi BIL dan yuqoriligiga qarab: 0, 1/3, 2/3 yoki to'liq. Ulushlar tebranishga teskari (60 kun).
+- **F** kuchi tebranishiga nisbatan eng yuqori 4 ta bozor (kirish sharti bilan), ulushlar tebranishga teskari.
+- Ikkalasida ham portfel tebranishi yiliga 10% dan oshsa hajm kamayadi. Qarz va short yo'q.
+- Tanlash yana faqat o'rganish davridagi Sharpe bo'yicha. O'tish shartlari o'sha 5 ta (4-shart E uchun qo'llanmaydi).
+- Yopiq davr 1-urinishda ko'rilgani uchun endi to'liq «yopiq» emas. Shu sabab **6-shart** qo'shiladi: hech qachon ko'rilmagan boshqa 9 bozorda (EFA, EEM, EWJ, VNQ, IEF, LQD, DBA, DBB, FXA), 2008-06-02 – 2026-12-30, Sharpe shu bozorlarni teng ushlashdan yuqori bo'lishi kerak.
+- Bu ham o'tmasa, tarixda qidirish to'xtaydi. Keyingi dalil faqat demo savdodan olinadi.

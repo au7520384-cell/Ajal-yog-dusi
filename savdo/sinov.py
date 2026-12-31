@@ -1,4 +1,4 @@
-"""QOIDALAR.md bo'yicha sinov. Ishga tushirish: python3 sinov.py <narx papkasi> <natija.json>"""
+"""QOIDALAR.md bo'yicha sinov. Ishga tushirish: python3 sinov.py <narx papkasi> <natija.json> [ABCD|EF]"""
 import json
 import sys
 
@@ -9,6 +9,7 @@ import dvigatel as d
 ORGANISH = ("2008-06-02", "2018-12-31")
 YOPIQ = ("2019-01-01", "2026-12-30")
 TASODIF = 1000
+URINISH = sys.argv[3] if len(sys.argv) > 3 else "ABCD"
 
 o, c = d.oqi(sys.argv[1])
 pul = c[d.PUL]
@@ -25,12 +26,12 @@ def fond(t):
 
 teng = {int(i): np.array([1 / d.N] * d.N + [0.0]) for i in d.oy_oxiri(c.index)}
 solishtirish = {"SPY ushlash": fond("SPY"), "9 bozor teng": teng, "Pul (BIL)": fond("BIL")}
-variantlar = {v: d.ulushlar(c, v) for v in "ABCD"}
+variantlar = {v: d.ulushlar(c, v) for v in URINISH}
 
 natija = {"organish": {}, "yopiq": {}}
 for nom, m in {**variantlar, **solishtirish}.items():
     natija["organish"][nom] = bahola(m, ORGANISH)[0]
-tanlangan = max("ABCD", key=lambda v: natija["organish"][v]["sharpe"])
+tanlangan = max(URINISH, key=lambda v: natija["organish"][v]["sharpe"])
 natija["tanlangan"] = tanlangan
 
 chiziq = {}
@@ -46,11 +47,21 @@ shart = {
     "3 pasayish SPYdan kichik va <=25%": abs(y["pasayish"]) < min(abs(spy["pasayish"]), 0.25),
     "5 ikki barobar xarajatda ham": ikki["yillik"] > bil["yillik"] and ikki["sharpe"] > teng2["sharpe"],
 }
-if tanlangan != "D":
+if tanlangan not in "DE":
     rng = np.random.default_rng(2026)
     tas = np.array([bahola(d.ulushlar(c, tanlangan, rng), YOPIQ)[0]["sharpe"] for _ in range(TASODIF)])
     natija["tasodifdan_yaxshi"] = float((tas < y["sharpe"]).mean())
     shart["4 tasodifiydan yaxshi (>=90%)"] = natija["tasodifdan_yaxshi"] >= 0.9
+
+if URINISH == "EF":
+    o2, c2 = d.oqi(sys.argv[1], d.BOSHQA)
+    teng_2 = {int(i): np.array([1 / d.N] * d.N + [0.0]) for i in d.oy_oxiri(c2.index)}
+    boshqa = {}
+    for n, m in {tanlangan: d.ulushlar(c2, tanlangan), "9 bozor teng": teng_2}.items():
+        s2, *_ = d.hisobla(o2, c2, m, ORGANISH[0], YOPIQ[1])
+        boshqa[n] = d.olchov(s2, c2[d.PUL])
+    natija["boshqa_bozorlar"] = boshqa
+    shart["6 boshqa 9 bozorda ham"] = boshqa[tanlangan]["sharpe"] > boshqa["9 bozor teng"]["sharpe"]
 
 # Sharpe noaniqligi: 21 kunlik bloklar bilan qayta tanlash.
 r = (chiziq[tanlangan].pct_change() - pul.reindex(chiziq[tanlangan].index).pct_change()).dropna().to_numpy()
@@ -74,4 +85,5 @@ print("\ntanlangan (o'rganish davri bo'yicha):", tanlangan)
 print("Sharpe 90% oralig'i:", natija["sharpe_90"], "| tasodifdan yaxshi:", natija.get("tasodifdan_yaxshi"))
 for k, v in natija["shart"].items():
     print("  ", "HA  " if v else "YO'Q", k)
+print("boshqa bozorlar:", json.dumps(natija.get("boshqa_bozorlar")))
 print("XULOSA:", natija["xulosa"]); print(json.dumps(natija["yillar"]))

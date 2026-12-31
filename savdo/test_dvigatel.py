@@ -13,7 +13,7 @@ assert not {"BTC", "ETH", "IBIT"} & set(d.TIKERLAR), "kripto bo'lmasligi kerak"
 kes = 3000
 c2 = c.copy()
 c2.iloc[kes + 1:] *= np.random.default_rng(1).uniform(0.5, 2, c2.iloc[kes + 1:].shape)
-for v in "ABCD":
+for v in "ABCDEF":
     a, b = d.ulushlar(c, v), d.ulushlar(c2, v)
     assert all(np.allclose(a[i], b[i]) for i in a if i <= kes), v
     assert all(abs(w.sum() - 1) < 1e-9 and (w >= -1e-12).all() for w in a.values()), v
