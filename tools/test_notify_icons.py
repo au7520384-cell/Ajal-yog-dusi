@@ -81,15 +81,18 @@ for d, f in DENS.items():
 print("4  the large icon")
 im = load(os.path.join(RES, "drawable-nodpi", "rb8_notify_big.png"))
 al = im[..., 3]
-ok(im.shape[:2] == (256, 256), "256 x 256 px")
-ok(all(al[y, x] == 0 for y, x in ((0, 0), (0, 255), (255, 0), (255, 255), (20, 20), (235, 235))), "round: transparent corners")
-ok((al[60:196, 60:196] == 255).all(), "opaque inside")
+S = im.shape[0]
+q = lambda v: int(round(v * S / 256))   # the places below were measured on a 256 px ball
+ok(im.shape[:2] == (S, S) and S >= 144, "%d x %d px, square and sharp enough (Android shows it at 48 dp = 144 px on most phones)" % (S, S))
+ok(2 * S * S * 4 <= 260000, "small enough to be handed over: Android packs it twice into a waiting reminder, %d KB of at most about 508 KB (at 256 px it was 524 KB and no reminder ever arrived)" % (2 * S * S * 4 // 1000))
+ok(all(al[y, x] == 0 for y, x in ((0, 0), (0, S - 1), (S - 1, 0), (S - 1, S - 1), (q(20), q(20)), (q(235), q(235)))), "round: transparent corners")
+ok((al[q(60):q(196), q(60):q(196)] == 255).all(), "opaque inside")
 rim = im[(al == 255)][:, :3]
 r, g, b = rim[:, 0].mean(), rim[:, 1].mean(), rim[:, 2].mean()
 ok(r > 150 and r - b > 60 and g > b, "gold (mean R %d G %d B %d)" % (r, g, b))
-face = im[118:138, 84:96, :3].mean(axis=(0, 1))        # left of the 8, on the ivory face
+face = im[q(118):q(138), q(84):q(96), :3].mean(axis=(0, 1))        # left of the 8, on the ivory face
 ok(face.mean() > 200 and face.mean() > (r + g + b) / 3 + 30, "the light ivory face round the 8 (RGB %s)" % face.astype(int).tolist())
-gold8 = im[100:156, 118:138, :3].reshape(-1, 3)
+gold8 = im[q(100):q(156), q(118):q(138), :3].reshape(-1, 3)
 ok(((gold8[:, 0] - gold8[:, 2]) > 80).mean() > 0.25, "the gold 8 in the middle")
 
 print("5  the page, the app config, the workflow")

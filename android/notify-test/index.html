@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Reminders test</title></head><body style="background:#0b1030;color:#fff;font:16px sans-serif"><pre id="o">waiting</pre>
+<script>
+// Only for .github/workflows/notify-test.yml (never part of the game): three reminders, scheduled exactly as nfSync() in index.html does it. 1 = no picture, 2 = the gold ball at its size until Dec 31 (256 x 256), 3 = the ball the app ships now.
+(async () => {
+  const o = document.getElementById("o"), L = window.Capacitor.Plugins.LocalNotifications, N = [[8101, "plain", null, 20], [8102, "old 256", "rb8_notify_old", 45], [8103, "new", "rb8_notify_big", 70]], t = Date.now();
+  try {
+    const p = await L.checkPermissions();
+    await L.schedule({notifications: N.map(([id, name, big, s]) => ({id, title: "RB8TEST " + name, body: "Your daily gift is ready", schedule: {at: new Date(t + s * 1000), allowWhileIdle: true}, smallIcon: "ic_stat_rb8", ...(big ? {largeIcon: big} : {}), iconColor: "#E8B64A", autoCancel: true}))});
+    const q = await L.getPending(); o.textContent = "permission " + p.display + ", waiting " + q.notifications.length; console.log("RB8TEST scheduled " + q.notifications.length + " permission " + p.display);
+  } catch (e) { o.textContent = String(e); console.log("RB8TEST error " + e); }
+})();
+</script></body></html>
