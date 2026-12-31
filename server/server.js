@@ -114,7 +114,7 @@ function legalPage(res, which) {
 <li><b>On your device:</b> the game stores settings and a copy of your progress in your browser's local storage.</li></ul>
 <h2>How we use it</h2><p>To run the game: log you in, save progress, show leaderboards, friends, clubs and live matches, match you with opponents, deliver purchases, and prevent cheating and abuse.</p>
 <h2>What other players see</h2><p>Your name, avatar (your Google / Telegram profile picture, if you chose it), country, level and club are visible to other players, in leaderboards and in the live-matches list. You can limit who can add you as a friend and whether your online status is shown in Settings.</p>
-<h2>Services we use</h2><p>Hosting (Render), database (Neon), payments (Stripe), voice relay (Metered), and sign-in (Google, Facebook, Telegram). They process data only to provide their service to us. Hosting providers may keep standard technical server logs. We do not sell your data.</p>
+<h2>Services we use</h2><p>Hosting (Render), database (Neon), payments (Stripe), voice relay (Cloudflare, Metered), and sign-in (Google, Facebook, Telegram). They process data only to provide their service to us. Hosting providers may keep standard technical server logs. We do not sell your data.</p>
 <h2>Ads</h2><p>The Android app (and the Telegram / portal versions, through their own ad networks) shows short video ads (optional "watch a video for a reward" buttons, now and then a short ad between games, and an ad when the app is opened), served by Google AdMob and its partner network Unity Ads. To show and measure ads, Google, Unity and Google's other ad partners process your device's advertising ID, IP address, approximate location and basic device and ad-interaction data under their own privacy policies. Where the law asks for it, the app first shows a consent screen. Where such a choice is required (Europe, some US states), you can change it at any time in the Android app: Settings → Ad privacy choices. You can reset or turn off personalised ads in your phone's settings (Google → Ads). Paid items such as "Ad-Free Forever" (where sold) switch the ads off.</p>
 <h2>Keeping and deleting data</h2><p>We keep your account while it is in use. To ask for your data to be deleted, contact ${contact}; we will delete your account and progress.</p>
 <h2>Children</h2><p>The game is not directed to children under 13 and we do not knowingly collect their data.</p>
@@ -129,12 +129,13 @@ function legalPage(res, which) {
 <h2>No warranty</h2><p>The game is provided "as is" without warranties. To the extent allowed by law we are not liable for losses caused by using the game or by downtime.</p>
 <h2>Privacy and contact</h2><p>See the <a href="/privacy">Privacy Policy</a> and the <a href="/refund">Refund Policy</a>. Contact: ${contact}.</p>
 <hr><p class="u"><b>Shartlar (qisqacha):</b> aldamang, boshqalarni haqorat qilmang. O'yindagi tanga va buyumlar haqiqiy pul qiymatiga ega emas. O'yin "borligicha" taqdim etiladi.</p>`;
-  const refund = `<h1>Refund Policy — Royal Billiard 8</h1><p class="u">Last updated: October 2026</p>
+  const refund = `<h1>Refund Policy — Royal Billiard 8</h1><p class="u">Last updated: January 2027</p>
 <p>Royal Billiard 8 sells digital items (coins, diamonds, cues, avatars, frames, tables and similar). They are delivered to your account immediately after payment.</p>
 <h2>Refunds</h2><ul>
 <li>If you were charged but the item did not arrive, or you were charged twice, contact us and we will deliver the item or refund the payment.</li>
 <li>You may ask for a refund within 14 days of the purchase if the purchased item has not been used or spent. Items that have already been used or spent are not refundable, except where the law of your country says otherwise.</li>
-<li>Refunds go back to the original payment method through our payment provider. It can take several business days to appear.</li></ul>
+<li>Refunds go back to the original payment method through our payment provider. It can take several business days to appear.</li>
+<li>When a payment is refunded, what it gave (diamonds, table coins, the ad-free pass, VIP points) is taken back. If it has already been spent, the missing part is taken from your next purchase.</li></ul>
 <h2>How to ask</h2><p>Write to ${contact} with your player ID (Settings), the date of the purchase and what you bought.</p>
 <h2>Virtual items</h2><p>Virtual items have no real-world monetary value and cannot be exchanged for money. See the <a href="/terms">Terms of Service</a>.</p>`;
   const del = `<h1>Delete your data — Royal Billiard 8</h1><p class="u">Last updated: October 2026</p>
@@ -283,23 +284,34 @@ const CITY_PRIZE = {mad: 2000, bue: 50000, mex: 320000, sin: 1400000, ams: 60000
 // ---------------------------------------------------------------- storage
 const store = createStore({databaseUrl: process.env.DATABASE_URL, dataDir: DATA_DIR});
 let db = {users: {}, codes: {}, purchases: {}, meta: {}, clubs: {}, dms: {}, p2p: {}, replays: {}};
-let dirty = false, saving = null;
+let dirty = false, saving = null, rev = 0, savedRev = 0;   // rev: the number of the newest change, savedRev: the newest change that is in the database for certain
 // How often a change reaches the database. The free Neon plan counts the hours its compute runs (100 CU-hours a month) and the compute sleeps only after 5 minutes
 // WITHOUT a query: saving 2 s after every change kept it awake day and night, the quota ran out on Nov 26 and no new server could start ("exceeded the quota").
 // So with Postgres the changes go in batches, at most one batch per SAVE_EVERY_MS (default 15 min: the compute sleeps in between); money (fulfill, Google Play refunds)
 // and a shutdown (SIGTERM: a deploy, Render's spin-down) are saved at once (flush(true)). SAVE_EVERY_MS=2000 is the old behaviour (a paid database); a file store keeps 2 s.
 const SAVE_EVERY_MS = process.env.SAVE_EVERY_MS !== undefined && process.env.SAVE_EVERY_MS !== "" ? Math.max(0, +process.env.SAVE_EVERY_MS || 0) : (store.kind === "postgres" ? 15 * 60e3 : 0);
 let lastSave = 0, lastSaveOk = null, lastSaveErr = "", lastSaveAt = 0;
-const markDirty = () => { dirty = true; };
+const markDirty = () => { dirty = true; rev++; };
 function flush(force) {   // force: now, whatever SAVE_EVERY_MS says
   if (!dirty || saving) return saving || Promise.resolve();
   if (!force && SAVE_EVERY_MS && Date.now() - lastSave < SAVE_EVERY_MS) return Promise.resolve();
-  dirty = false; lastSave = Date.now();
+  dirty = false; lastSave = Date.now(); const upTo = rev;
   saving = store.save(db)
-    .then(() => { lastSaveOk = true; lastSaveErr = ""; lastSaveAt = Date.now(); })
+    .then(() => { savedRev = Math.max(savedRev, upTo); lastSaveOk = true; lastSaveErr = ""; lastSaveAt = Date.now(); })
     .catch(e => { dirty = true; lastSaveOk = false; lastSaveErr = String((e && e.message) || e).slice(0, 160); lastSave = Date.now() - Math.max(0, SAVE_EVERY_MS - 60e3); console.error("save failed:", e.message); })   // tried again in about a minute (the next 2 s tick with the old setting)
     .finally(() => { saving = null; });
   return saving;
+}
+// Money: writes everything down NOW and says whether what was changed before this call is in the database. (Until Jan 1 fulfill() asked "is nothing waiting to be saved?" instead: any other player's change
+// during the save made it answer "not saved", the app got an error for a purchase that WAS saved, and Google refunds a purchase nobody confirms.) A save that fails is tried once more.
+async function saveNow() {
+  const want = rev;
+  for (let i = 0, bad = 0; i < 6 && savedRev < want; i++) {
+    await (saving || flush(true));   // (a save that began before the change does not count, so the next one is waited for too)
+    if (savedRev >= want) break;
+    if (lastSaveOk === false) { if (++bad > 1) break; await new Promise(r => setTimeout(r, 400)); }
+  }
+  return savedRev >= want;
 }
 setInterval(() => flush(), 2000);
 for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, async () => {
@@ -1182,14 +1194,40 @@ function admobCfg() {
   const e = process.env, rewarded = e.ADMOB_REWARDED_ID || ADMOB_DEF.rewarded;
   return rewarded ? {rewarded, interstitial: e.ADMOB_INTERSTITIAL_ID || ADMOB_DEF.interstitial, appOpen: e.ADMOB_APP_OPEN_ID || ADMOB_DEF.appOpen, banner: e.ADMOB_BANNER_ID || ADMOB_DEF.banner} : null;
 }
+// ---------------------------------------------------------------- Cloudflare's TURN relay (voice chat; 1 000 GB a month free)
+// TURN_KEY_ID + TURN_KEY_API_TOKEN (Render -> Environment; never in the repo): the server asks Cloudflare for a login that ends by itself after 48 hours (the most Cloudflare allows) and gives that to the phones, so the
+// key never leaves the server. One login serves everybody and is changed every 6 hours: the phones do not wait for Cloudflare, and a call that has just begun has at least 40 hours. When Cloudflare does not answer, the last login is
+// used while it is good for 6 more hours, then /api/ice falls back to the relay of TURN_URLS.
+const CFT = {id: (process.env.TURN_KEY_ID || "").trim(), key: (process.env.TURN_KEY_API_TOKEN || "").trim(), base: process.env.TURN_API_BASE || "https://rtc.live.cloudflare.com", ttl: 48 * 3600, fresh: +process.env.TURN_FRESH_MS || 6 * 3600e3, srv: null, at: 0, bad: 0, err: "", job: null};
+function cfTurnAsk() {   // asks Cloudflare for a new login (one question at a time)
+  return CFT.job = CFT.job || (async () => {
+    try {
+      const r = await fetch(`${CFT.base}/v1/turn/keys/${encodeURIComponent(CFT.id)}/credentials/generate-ice-servers`, {method: "POST", headers: {Authorization: "Bearer " + CFT.key, "Content-Type": "application/json"}, body: JSON.stringify({ttl: CFT.ttl}), signal: AbortSignal.timeout(4000)});
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const t = [].concat((await r.json()).iceServers || []).find(x => x && x.username && x.credential && [].concat(x.urls).some(v => /^turns?:/.test(v)));
+      if (!t) throw new Error("no TURN server in the answer");
+      CFT.srv = {urls: [].concat(t.urls).filter(v => /^turns?:/.test(v) && !/:53(\?|$)/.test(v)), username: t.username, credential: t.credential}; CFT.at = Date.now(); CFT.bad = 0; CFT.err = "";   // (port 53: browsers refuse it and wait for nothing)
+    } catch (e) { CFT.bad = Date.now(); const m = String(e.message || e).slice(0, 80); if (m !== CFT.err) console.error("cloudflare turn: " + m + (/ 40[134]$/.test(m) ? " (check TURN_KEY_ID and TURN_KEY_API_TOKEN)" : "")); CFT.err = m; }
+    finally { CFT.job = null; }
+  })();
+}
+async function cfTurn() {
+  if (!CFT.id || !CFT.key) return null;
+  const age = Date.now() - CFT.at, good = CFT.srv && age < (CFT.ttl - 6 * 3600) * 1000;
+  if ((!CFT.srv || age > CFT.fresh) && Date.now() - CFT.bad > 60e3) { const j = cfTurnAsk(); if (!good) await j; }   // (after a failure: not asked again for a minute)
+  return CFT.srv && Date.now() - CFT.at < (CFT.ttl - 6 * 3600) * 1000 ? CFT.srv : null;
+}
+if (CFT.id && CFT.key) cfTurnAsk();
 const routes = {
-  "GET /api/health": () => ({ok: true, players: Object.keys(db.users).length, online: clients.size, payments: PAYMENTS, build: BUILD, web: WEB_OK, node: process.version, memMB: Math.round(process.memoryUsage().rss / 1048576), stakes: BR_RULES.ok, db: {kind: store.kind, everyMs: SAVE_EVERY_MS, pending: dirty, lastOk: lastSaveOk, ageSec: lastSaveAt ? Math.round((Date.now() - lastSaveAt) / 1000) : null, err: lastSaveErr}, turn: !!process.env.TURN_URLS, tg: !!TG_BOT_TOKEN, stars: !!TG_BOT_TOKEN, tgBot: TG_ME.user, tgErr: TG_ME.err,
+  "GET /api/health": () => ({ok: true, players: Object.keys(db.users).length, online: clients.size, payments: PAYMENTS, build: BUILD, web: WEB_OK, node: process.version, memMB: Math.round(process.memoryUsage().rss / 1048576), stakes: BR_RULES.ok, db: {kind: store.kind, everyMs: SAVE_EVERY_MS, pending: dirty, lastOk: lastSaveOk, ageSec: lastSaveAt ? Math.round((Date.now() - lastSaveAt) / 1000) : null, err: lastSaveErr}, turn: !!process.env.TURN_URLS, turnCf: CFT.id && CFT.key ? (CFT.srv ? "ok" : CFT.err || "asking") : "off", tg: !!TG_BOT_TOKEN, stars: !!TG_BOT_TOKEN, tgBot: TG_ME.user, tgErr: TG_ME.err,
     play: {on: PLAY.configured(), refundChecks: ((db.meta || {}).playvoid || {}).runs | 0, refunded: ((db.meta || {}).playvoid || {}).taken | 0, lastCheck: ((db.meta || {}).playvoid || {}).at || 0, err: ((db.meta || {}).playvoid || {}).err || ""},
     p2p: {cards: P2P_CARDS.length, auto: p2pModes(true).auto, atm: p2pModes(true).atm, key: !!P2P_KEY, admin: P2P_ADMIN, smsCount: ((db.meta || {}).p2pn || {}).n | 0, lastSms: ((db.meta || {}).p2pn || {}).last || 0, open: Object.values(db.p2p || {}).filter(o => o.st === "pending").length}}),
-  // ICE servers for voice chat: public STUN always, plus your own TURN relay when TURN_URLS is set (needed for some mobile networks)
-  "GET /api/ice": () => {
-    const iceServers = [{urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"]}];
-    if (process.env.TURN_URLS) iceServers.push({urls: process.env.TURN_URLS.split(",").map(x => x.trim()), username: process.env.TURN_USER || "", credential: process.env.TURN_PASS || ""});
+  // ICE servers for voice chat: public STUN always, plus a TURN relay (needed for some mobile networks): Cloudflare's when it is set up and answers, else the one of TURN_URLS.
+  // ?all=1: a phone whose call could not connect asks for both.
+  async "GET /api/ice"(req) {
+    const iceServers = [{urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"]}], cf = await cfTurn();
+    if (cf) iceServers.push(cf);
+    if (process.env.TURN_URLS && (!cf || new URL(req.url, "http://x").searchParams.get("all") === "1")) iceServers.push({urls: process.env.TURN_URLS.split(",").map(x => x.trim()), username: process.env.TURN_USER || "", credential: process.env.TURN_PASS || ""});
     return {iceServers};
   },
   "GET /api/skus": () => ({skus: Object.fromEntries(Object.entries(SKUS).filter(([, s]) => !s.legacy)), payments: PAYMENTS, referral: REFERRAL}),
@@ -1850,7 +1888,7 @@ const routes = {
     if (!playSkus().includes(skuId) || !/^[A-Za-z0-9._-]{16,2000}$/.test(token)) return [400, {error: "bad_request"}];
     if (limited(req, "playv", 60)) return [429, {error: "slow_down"}];
     const sku = SKUS[skuId], payId = "gp_" + crypto.createHash("sha256").update(token).digest("hex").slice(0, 40);   // one purchase token = one payment id: the same token can never pay twice
-    let rec = db.purchases[payId], again = !!rec;
+    let rec = db.purchases[payId], again = !!rec && !payUnsaved.has(payId);
     if (rec && rec.user !== u.id) return [403, {error: "other_account"}];   // already delivered to another player
     if (!rec) {
       let g; try { g = await PLAY.lookup(skuId, token); } catch (e) { console.error("play lookup:", e.message); return [502, {error: "play_down", detail: String(e.message).slice(0, 120)}]; }
@@ -1859,15 +1897,16 @@ const routes = {
       if (g.state !== "purchased") return [402, {error: "canceled"}];
       if (g.account && g.account !== PLAY.accountTag(u.id)) return [403, {error: "other_account"}];   // the purchase was made for another player's account
       if (db.purchases[payId] && db.purchases[payId].user !== u.id) return [403, {error: "other_account"}];   // someone else's request for this token finished while we were asking Google
+      again = !!db.purchases[payId];   // (or this player's own second request)
       if (!await fulfill(payId, u.id, skuId, Math.round((sku.play || sku.usd) * 100))) return [500, {error: "save_failed"}];   // the app asks again
-      rec = db.purchases[payId]; again = false;
+      rec = db.purchases[payId];
       if (rec) { rec.gp = g.orderId; if (g.consumed) rec.fin = "consumed"; else if (g.acked && PLAY_KEEP.has(skuId)) rec.fin = "acked"; markDirty(); }
-      console.log(`google play: ${u.id} bought ${skuId} (${g.orderId}${g.test ? ", test purchase" : ""})`);
-    }
+      if (!again) console.log(`google play: ${u.id} bought ${skuId} (${g.orderId}${g.test ? ", test purchase" : ""})`);
+    } else if (!await paySaved(payId)) return [500, {error: "save_failed"}];   // (delivered, but the database did not answer then and does not now: Google is not told "done" for something a restart could lose)
     const keep = PLAY_KEEP.has(skuId);   // "adfree": acknowledged only (the player keeps it); a 💎 / 💵 pack: consumed (else at least acknowledged)
     if (keep && rec && rec.void) return [402, {error: "refunded"}];   // Google refunded it: it is not this player's any more
     if (rec && rec.fin !== "consumed" && !(keep && rec.fin === "acked")) { const f = await PLAY.finish(skuId, token, keep); if (f) { rec.fin = f; markDirty(); } }   // a purchase that stays unconsumed blocks the next purchase of the pack, an unacknowledged one is refunded after 3 days
-    return {ok: true, sku: skuId, gems: sku.gems, again, fin: (rec && rec.fin) || ""};
+    return {ok: true, sku: skuId, gems: sku.gems, again, fin: (rec && rec.fin) || "", ...(rec && rec.owe ? {owe: rec.owe} : {})};   // (owe: table coins of this pack that paid off a refunded one)
   },
 
   // Telegram Payments with a card provider: same shape as the Stars invoice, paid in TG_PAY_CUR through the provider token
@@ -2062,12 +2101,12 @@ async function playVoidSweep() {
           st.taken = (st.taken | 0) + 1;
           console.log(`google play: refund of ${rec.sku} (${it.orderId}) from ${u.id}: ad-free${vipT} taken back, reason ${PLAY_VOID_WHY[it.reason] || it.reason}`);
           if (ADMIN_TG && TG_BOT_TOKEN) tgApi("sendMessage", {chat_id: ADMIN_TG, text: `↩️ Google Play pulni qaytardi\n👤 ${String(u.name || "").slice(0, 30)}\n🛒 ${sku.name} (reklama yana chiqadi${vipT})\n📝 ${PLAY_VOID_WHY[it.reason] || it.reason}\n🧾 ${it.orderId}`}).catch(() => {});
-        } else if (u && sku && sku.tc) {   // table coins refunded: what is left of them is taken back (never below 0; they live here, not in the phone's save)
-          const back = Math.min(tcOf(u), sku.tc); if (back > 0) tcAdd(u, -back, "back");
-          if (sku.vip) grant(u, {kind: "refund", take: 0, ...vip, from: sku.name});
+        } else if (u && sku && sku.tc) {   // table coins refunded: what is left of them is taken back (never below 0; they live here, not in the phone's save), the rest is owed (tcRefund)
+          const {back, owe} = tcRefund(u, sku.tc), oweT = owe ? `, ${owe} qarz bo'lib qoldi: keyingi xariddan ushlanadi` : "";
+          if (sku.vip) grant(u, {kind: "refund", take: 0, ...vip, from: sku.name, tcBack: back, ...(owe ? {tcOwe: owe} : {})});   // (tcBack / tcOwe: only what the player is told; the coins are here)
           st.taken = (st.taken | 0) + 1;
-          console.log(`google play: refund of ${rec.sku} (${it.orderId}) from ${u.id}: ${back} table coins${vipT} taken back, reason ${PLAY_VOID_WHY[it.reason] || it.reason}`);
-          if (ADMIN_TG && TG_BOT_TOKEN) tgApi("sendMessage", {chat_id: ADMIN_TG, text: `↩️ Google Play pulni qaytardi\n👤 ${String(u.name || "").slice(0, 30)}\n🛒 ${sku.name} (${back} stol tangasi${vipT} olindi)\n📝 ${PLAY_VOID_WHY[it.reason] || it.reason}\n🧾 ${it.orderId}`}).catch(() => {});
+          console.log(`google play: refund of ${rec.sku} (${it.orderId}) from ${u.id}: ${back} table coins${vipT} taken back${owe ? `, ${owe} owed` : ""}, reason ${PLAY_VOID_WHY[it.reason] || it.reason}`);
+          if (ADMIN_TG && TG_BOT_TOKEN) tgApi("sendMessage", {chat_id: ADMIN_TG, text: `↩️ Google Play pulni qaytardi\n👤 ${String(u.name || "").slice(0, 30)}\n🛒 ${sku.name} (${back} stol tangasi${vipT} olindi${oweT})\n📝 ${PLAY_VOID_WHY[it.reason] || it.reason}\n🧾 ${it.orderId}`}).catch(() => {});
         } else if (u && sku) {
           const what = [sku.gems && sku.gems + " 💎", sku.cash && sku.cash + " 💵"].filter(Boolean).join(" ");
           grant(u, {kind: "refund", take: sku.gems || 0, ...(sku.cash ? {takeCash: sku.cash} : {}), ...vip, from: sku.name});   // (take / takeCash / takeVip, not gems / cash / vip: nothing but fulfill() may hand them out; what the player's app does not know yet waits, see refundSplit)
@@ -2079,7 +2118,7 @@ async function playVoidSweep() {
       page = r.next; if (!page) break;
     }
     st.t = newest; st.runs = (st.runs | 0) + 1; st.at = Date.now(); st.err = "";
-    markDirty(); if (n) await flush(true);
+    markDirty(); if (n) await saveNow();
   } catch (e) { console.error("play refunds:", e.message); }
   finally { playVoidBusy = false; }
 }
@@ -2183,9 +2222,13 @@ async function tgWebhook(req, res) {
   send(res, 200, {ok: true});
 }
 // A confirmed payment (from any provider): hand the purchase to the player once. Returns false when it could not be saved (the provider will retry).
+const payUnsaved = new Set();   // purchases handed over in memory whose save has failed so far: asked again, they are saved first (only then may the provider be told "done")
+async function paySaved(payId) { if (!payUnsaved.has(payId)) return true; markDirty(); if (!await saveNow()) return false; payUnsaved.delete(payId); return true; }
 async function fulfill(payId, userId, skuId, amount) {
   const u = db.users[userId], sku = SKUS[skuId];
-  if (!u || !sku || db.purchases[payId]) return true;
+  if (!u || !sku) return true;
+  if (db.purchases[payId]) return paySaved(payId);   // handed over already: once is enough
+  payUnsaved.add(payId);
   db.purchases[payId] = {user: u.id, sku: skuId, at: Date.now(), amount};
   let items = sku.items || null, refund = 0;
   const dia = sku.legacy ? Math.round((sku.cash || 0) * 2.5 + (sku.gems || 0) * 0.25) : (sku.gems || 0), cash = sku.legacy ? 0 : (sku.cash || 0);   // 💎 of this order (an old gem order: old gems x 0.25) and its 💵 cash
@@ -2197,10 +2240,8 @@ async function fulfill(payId, userId, skuId, amount) {
   }
   grant(u, {coins: sku.coins || 0, cash, gems: dia + refund, dm: 1, vip: sku.vip || 0, items, kind: "purchase", from: sku.name});   // dm:1 = the gems are today's 💎 diamonds (the game scales an older grant)
   u.bought = {...(u.bought || {}), [skuId]: (u.bought && u.bought[skuId] || 0) + 1};
-  if (sku.tc) { (u.tcBuy = u.tcBuy || []).push({at: Date.now(), c: sku.tc}); tcAdd(u, sku.tc, "buy"); }   // table coins live on the server (the stake of a match is held here), not in the grants the phone applies
-  if (saving) await saving;
-  await flush(true);   // money: write it down before telling the provider we got it (at once, not with the next batch)
-  return !dirty;
+  if (sku.tc) { (u.tcBuy = u.tcBuy || []).push({at: Date.now(), c: sku.tc}); tcAdd(u, sku.tc, "buy"); const paid = tcRepay(u, sku.tc); if (paid) db.purchases[payId].owe = paid; }   // table coins live on the server (the stake of a match is held here), not in the grants the phone applies
+  return paySaved(payId);   // money: write it down before telling the provider we got it (at once, not with the next batch)
 }
 
 async function stripeWebhook(req, res) {
@@ -2900,17 +2941,33 @@ function tcAdd(u, n, k, g) { u.tc = tcOf(u) + n; tcNote(u, n, k, g); markDirty()
 function tcHold(u, key, n) { if (!u || !(n > 0) || tcOf(u) < n) return false; u.tc -= n; (u.tcHold = u.tcHold || {})[key] = n; markDirty(); tcPush(u); return true; }
 function tcSettle(u, key, payout, k, g) {   // the hold of a match is over: `payout` goes to the balance; the history says the net result
   const h = u && u.tcHold && u.tcHold[key]; if (!h) return 0;
-  delete u.tcHold[key]; u.tc = tcOf(u) + payout; if (payout - h) tcNote(u, payout - h, k, g); markDirty(); tcPush(u); return h;
+  delete u.tcHold[key]; u.tc = tcOf(u) + payout; if (payout - h) tcNote(u, payout - h, k, g); tcOweHold(u, key, payout, true); markDirty(); tcPush(u); return h;
 }
-function tcGiveBack(u, key, n) { const h = u && u.tcHold && u.tcHold[key]; if (!h || n <= 0 || n > h) return; u.tcHold[key] = h - n; u.tc = tcOf(u) + n; markDirty(); tcPush(u); }   // (a part of a hold goes back at once: the citizens of Mafia hold 3 stakes until the roles are dealt)
-function tcRecover() { let n = 0; for (const u of Object.values(db.users)) if (u.tcHold && Object.keys(u.tcHold).length) { for (const h of Object.values(u.tcHold)) { u.tc = tcOf(u) + h; n += h; } u.tcHold = {}; markDirty(); } if (n) console.log(`table coins: ${n} coins held by matches that the restart ended were given back`); }
+function tcGiveBack(u, key, n) { const h = u && u.tcHold && u.tcHold[key]; if (!h || n <= 0 || n > h) return; u.tcHold[key] = h - n; u.tc = tcOf(u) + n; tcOweHold(u, key, n); markDirty(); tcPush(u); }   // (a part of a hold goes back at once: the citizens of Mafia hold 3 stakes until the roles are dealt)
+// A refunded pack of table coins (the owner, Dec 27: what was refunded must not stay with the player). What is left of it is taken back at once. The rest is OWED (u.tcOwe): coins that were in a match at that moment
+// (u.tcOweK: its holds) are taken when they come back from it, and what is still missing (played away) comes off the next pack bought. Coins won, given or earned by videos later are the player's own.
+function tcRefund(u, n) {
+  const back = Math.min(tcOf(u), n), owe = n - back; if (back > 0) tcAdd(u, -back, "back");
+  if (owe > 0) { u.tcOwe = (u.tcOwe | 0) + owe; const held = Object.keys(u.tcHold || {}); if (held.length) u.tcOweK = [...new Set([...(u.tcOweK || []), ...held])]; markDirty(); }
+  return {back, owe};
+}
+function tcRepay(u, got) {   // `got` coins have just come in: as many as are owed go
+  const n = Math.min(u.tcOwe | 0, got, Math.max(0, tcOf(u))); if (!(n > 0)) return 0;
+  u.tcOwe -= n; if (!u.tcOwe) { delete u.tcOwe; delete u.tcOweK; } tcAdd(u, -n, "back"); return n;
+}
+function tcOweHold(u, key, got, over) {
+  if (!u.tcOweK || !u.tcOweK.includes(key)) return;
+  if (over) { u.tcOweK = u.tcOweK.filter(x => x !== key); if (!u.tcOweK.length) delete u.tcOweK; }
+  tcRepay(u, got);
+}
+function tcRecover() { let n = 0; for (const u of Object.values(db.users)) if (u.tcHold && Object.keys(u.tcHold).length) { for (const [key, h] of Object.entries(u.tcHold)) { u.tc = tcOf(u) + h; n += h; tcOweHold(u, key, h, true); } u.tcHold = {}; markDirty(); } if (n) console.log(`table coins: ${n} coins held by matches that the restart ended were given back`); }
 function tcBuyLeft(u) { const now = Date.now(); u.tcBuy = (u.tcBuy || []).filter(x => now - x.at < 864e5); return Math.max(0, TC_BUY_DAY - u.tcBuy.reduce((a, x) => a + x.c, 0)); }
 const tcDay = () => new Date().toISOString().slice(0, 10);
 function tcAdState(u) { const a = u.tcAd && u.tcAd.d === tcDay() ? u.tcAd : {d: tcDay(), n: 0, at: (u.tcAd || {}).at || 0}; return a; }
 Object.assign(routes, {
   "GET /api/tc"(req, u) {
     const a = tcAdState(u), now = Date.now();
-    return {tc: tcOf(u), hold: tcHeld(u), log: (u.tcLog || []).slice(-20), tiers: TC_TIERS, fee: TC_FEE, min: TC_TIERS[0], max: TC_MAXBET, ads: {left: Math.max(0, TC_AD_DAY - a.n), day: TC_AD_DAY, wait: Math.max(0, TC_AD_GAP - (now - a.at))}, buy: {left: tcBuyLeft(u), day: TC_BUY_DAY, skus: ["tc_2k", "tc_4k", "tc_10k"].map(id => ({id, tc: SKUS[id].tc, usd: SKUS[id].usd}))}, stakes: BR_RULES.ok};
+    return {tc: tcOf(u), hold: tcHeld(u), owe: u.tcOwe | 0, log: (u.tcLog || []).slice(-20), tiers: TC_TIERS, fee: TC_FEE, min: TC_TIERS[0], max: TC_MAXBET, ads: {left: Math.max(0, TC_AD_DAY - a.n), day: TC_AD_DAY, wait: Math.max(0, TC_AD_GAP - (now - a.at))}, buy: {left: tcBuyLeft(u), day: TC_BUY_DAY, skus: ["tc_2k", "tc_4k", "tc_10k"].map(id => ({id, tc: SKUS[id].tc, usd: SKUS[id].usd}))}, stakes: BR_RULES.ok};
   },
   "GET /api/tc/admin"(req) {   // ?key=ADMIN_KEY (or x-admin-key): the table coins in circulation, and who wins / loses most (a pair of accounts that pass coins by losing on purpose shows here)
     const k = req.headers["x-admin-key"] || new URL(req.url, "http://x").searchParams.get("key") || "";

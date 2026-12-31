@@ -129,7 +129,7 @@ Q127|Qual rei, por conselho dos médicos, jogava bilhar como exercício e o pôs
 Q128|O que o compositor Wolfgang Amadeus Mozart tinha em sua casa em Viena?|Um estábulo;Uma mesa de bilhar;Uma piscina na biblioteca;Um ringue de boxe|
 Q129|Diz-se que o bilhar nasceu de que tipo de jogo?|Jogos de bola na grama;Luta;Natação;Xadrez|
 Q130|De qual língua vem a palavra «bilhar»?|Árabe;Espanhol;Alemão;Francês|
-Q131|A que a palavra «pool» se referia originalmente?|O feltro da mesa;A piscina;Um tipo de taco;Um bolo comum de apostas|
+Q131|De que cor é a bola número 3 em um jogo padrão de 8 bolas?|Amarela;Verde;Azul;Vermelha|
 Q132|Antes do século XIX, de que eram feitas as bolas de bilhar?|Aço;Madeira pintada;Marfim;Vidro|
 Q133|De que são feitas, em geral, as bolas de bilhar profissionais modernas?|Resina fenólica;Borracha;Metal;Pedra natural|
 Q134|De que costuma ser feita a ponta do taco?|Metal;Couro;Plástico;Vidro|

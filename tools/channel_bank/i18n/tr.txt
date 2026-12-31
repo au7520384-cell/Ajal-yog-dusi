@@ -129,7 +129,7 @@ Q127|Hangi kral doktorlarının tavsiyesiyle egzersiz için bilardo oynadı ve o
 Q128|Besteci Wolfgang Amadeus Mozart'ın Viyana'daki evinde ne vardı?|Ahır;Bilardo masası;Kütüphanede havuz;Boks ringi|
 Q129|Bilardonun hangi tür oyunlardan doğduğu söylenir?|Çimde oynanan top oyunları;Güreş;Yüzme;Satranç|
 Q130|«Bilardo» sözcüğü hangi dilden gelir?|Arapça;İspanyolca;Almanca;Fransızca|
-Q131|«Pool» sözcüğü aslen neyi ifade ederdi?|Masa çuhasını;Havuzu;Bir ıstaka türünü;Ortak bahis havuzunu|
+Q131|Standart bir 8 top setinde 3 numaralı top hangi renktir?|Sarı;Yeşil;Mavi;Kırmızı|
 Q132|19. yüzyıldan önce bilardo topları neyden yapılırdı?|Çelik;Boyalı ahşap;Fildişi;Cam|
 Q133|Modern profesyonel bilardo topları çoğunlukla neyden yapılır?|Fenolik reçine;Kauçuk;Metal;Doğal taş|
 Q134|Istaka ucu genellikle neyden yapılır?|Metal;Deri;Plastik;Cam|

@@ -101,8 +101,8 @@ uz: 📖 Viktorina: Lev Tolstoy 1855-yilda qaysi o'yin haqida hikoya yozgan: «B
 en: Quiz: Leo Tolstoy wrote the 1855 story "A Billiard-Marker's Notes". About which game?
 o: Shaxmat | Bilyard / Billiards | Shashka / Draughts | Karta / Cards
 c: 1
-xu: Bilyard haqida. Hikoyada marker qimor o'ynovchi yosh zodagonni kuzatadi.
-xe: About billiards: a marker watches a young nobleman gamble.
+xu: Bilyard haqida. Hikoyani bilyardxona markeri o'z tilidan aytib beradi.
+xe: About billiards: the story is told by the marker of a billiard room.
 
 ## quiz history
 uz: 🎭 Viktorina: Shekspirning qaysi pyesasida bilyard tilga olinadi?
@@ -145,12 +145,12 @@ xu: Frantsuzcha «billart» (kiy) yoki «bille» (shar) so'zidan.
 xe: From French "billart" (cue) or "bille" (ball).
 
 ## quiz terms
-uz: 💰 Viktorina: inglizcha «pool» so'zi dastlab nimani bildirgan?
-en: Quiz: what did the word "pool" originally refer to?
-o: Umumiy garov puli | Suv havzasi | Stol matosi | Kiy turi
+uz: 🔴 Viktorina: standart 8-ball to'plamida 3-shar qanday rangda?
+en: Quiz: what colour is ball number 3 in a standard 8-ball set?
+o: Qizil / Red | Yashil / Green | Ko'k / Blue | Sariq / Yellow
 c: 0
-xu: Umumiy garov puli. «Poolroom»: garovli o'yin joyi.
-xe: A shared betting pot. A "poolroom" was a betting parlour.
+xu: 3-shar qizil, 11-shar esa qizil yo'lli.
+xe: Ball 3 is solid red; ball 11 is the red stripe.
 
 ## quiz gear
 uz: 🦷 Viktorina: XIX asrgacha bilyard sharlari qanday materialdan yasalgan?

@@ -61,14 +61,18 @@ function pgStore(url) {
       return db;
     },
     async save(db) {
-      let wrote = 0, deleted = 0; const t0 = Date.now();
+      let wrote = 0, deleted = 0; const t0 = Date.now(), work = [];
+      // What has changed is collected for ALL tables first, in one moment, and written after that. (Collected table by table, a purchase that arrived while the players were being written had its own row in the
+      // database but not yet what the player got for it; a server stopped just then would have lost it.)
       for (const table of TABLES) {
         const changed = [];
         for (const [id, obj] of Object.entries(db[table] || {})) {
           const s = sig(obj);
           if (saved[table].get(id) !== s) changed.push([id, JSON.stringify(obj), s]);   // the row is written in full, with the exact lastSeen
         }
-        const gone = [...saved[table].keys()].filter(id => !(db[table] || {})[id]);
+        work.push([table, changed, [...saved[table].keys()].filter(id => !(db[table] || {})[id])]);
+      }
+      for (const [table, changed, gone] of work) {
         if (gone.length) { await pool.query(`DELETE FROM ${table} WHERE id = ANY($1)`, [gone]); gone.forEach(id => saved[table].delete(id)); deleted += gone.length; }
         if (!changed.length) continue;
         await upsert(table, changed.map(([id, json]) => [id, json]));

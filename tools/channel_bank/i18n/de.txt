@@ -129,7 +129,7 @@ Q127|Welcher König spielte auf Rat seiner Ärzte zur Bewegung Billard und macht
 Q128|Was hatte der Komponist Wolfgang Amadeus Mozart in seinem Haus in Wien?|Einen Pferdestall;Einen Billardtisch;Ein Becken in der Bibliothek;Einen Boxring|
 Q129|Aus welcher Art von Spielen soll sich das Billard entwickelt haben?|Ballspielen auf dem Rasen;Ringen;Schwimmen;Schach|
 Q130|Aus welcher Sprache stammt das Wort «Billard»?|Arabisch;Spanisch;Deutsch;Französisch|
-Q131|Worauf bezog sich das Wort «Pool» ursprünglich?|Das Tischtuch;Das Schwimmbecken;Eine Queue-Art;Einen gemeinsamen Wetttopf|
+Q131|Welche Farbe hat die Kugel Nummer 3 in einem Standard-8-Ball-Set?|Gelb;Grün;Blau;Rot|
 Q132|Woraus waren Billardkugeln vor dem 19. Jahrhundert?|Stahl;Bemaltes Holz;Elfenbein;Glas|
 Q133|Woraus bestehen moderne Profi-Billardkugeln meist?|Phenolharz;Gummi;Metall;Naturstein|
 Q134|Woraus besteht die Queue-Spitze meist?|Metall;Leder;Kunststoff;Glas|

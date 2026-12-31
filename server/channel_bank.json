@@ -2962,8 +2962,8 @@
    ],
    "correct": 3,
    "explanation": {
-    "uz": "Bilyard haqida. Hikoyada marker qimor o'ynovchi yosh zodagonni kuzatadi.",
-    "en": "About billiards: a marker watches a young nobleman gamble."
+    "uz": "Bilyard haqida. Hikoyani bilyardxona markeri o'z tilidan aytib beradi.",
+    "en": "About billiards: the story is told by the marker of a billiard room."
    }
   }
  },
@@ -3072,18 +3072,18 @@
   "cat": "quiz",
   "tag": "terms",
   "quiz": {
-   "uz": "💰 Viktorina: inglizcha «pool» so'zi dastlab nimani bildirgan?",
-   "en": "Quiz: what did the word \"pool\" originally refer to?",
+   "uz": "🔴 Viktorina: standart 8-ball to'plamida 3-shar qanday rangda?",
+   "en": "Quiz: what colour is ball number 3 in a standard 8-ball set?",
    "options": [
-    "Stol matosi",
-    "Suv havzasi",
-    "Kiy turi",
-    "Umumiy garov puli"
+    "Sariq / Yellow",
+    "Yashil / Green",
+    "Ko'k / Blue",
+    "Qizil / Red"
    ],
    "correct": 3,
    "explanation": {
-    "uz": "Umumiy garov puli. «Poolroom»: garovli o'yin joyi.",
-    "en": "A shared betting pot. A \"poolroom\" was a betting parlour."
+    "uz": "3-shar qizil, 11-shar esa qizil yo'lli.",
+    "en": "Ball 3 is solid red; ball 11 is the red stripe."
    }
   }
  },

@@ -51,6 +51,12 @@ async function unit() {
   back.users.a.lastSeen += 3 * 60e3; back.users.a.inbox = [{ t: "x" }];
   fakePg.reset(); await s2.save(back);
   ok(fakePg.stats.rows.users === 1 && fakePg.tables.users.get("a").inbox.length === 1, "after the restart a real change is written as usual", fakePg.stats);
+  // a purchase that arrives while a save is under way: its row must not reach the database before what the player got for it (a server stopped in between would have lost it)
+  back.users.b.xp = 5; process.env.FAKE_PG_SLOW_MS = "60"; const run = s2.save(back); await sleep(20);
+  back.users.a.grants = [{ kind: "purchase", gems: 100 }]; back.purchases.p1 = { user: "a", sku: "gems_100" }; await run;
+  ok(!fakePg.tables.purchases.has("p1") && !fakePg.tables.users.get("a").grants && fakePg.tables.users.get("b").xp === 5, "a save writes one moment: a purchase that came during it is not half there", [...fakePg.tables.purchases.keys()]);
+  await s2.save(back); delete process.env.FAKE_PG_SLOW_MS;
+  ok(fakePg.tables.purchases.has("p1") && fakePg.tables.users.get("a").grants.length === 1, "...the next save writes both", [...fakePg.tables.purchases.keys()]);
 }
 
 async function retries() {

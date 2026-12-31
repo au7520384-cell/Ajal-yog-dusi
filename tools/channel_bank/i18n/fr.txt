@@ -129,7 +129,7 @@ Q127|Quel roi, sur conseil de ses médecins, jouait au billard pour s'exercer et
 Q128|Qu'avait le compositeur Wolfgang Amadeus Mozart dans sa maison de Vienne ?|Une écurie;Une table de billard;Une piscine dans la bibliothèque;Un ring de boxe|
 Q129|On dit que le billard est né de quel type de jeux ?|Jeux de balle sur l'herbe;Lutte;Natation;Échecs|
 Q130|De quelle langue vient le mot « billard » ?|Arabe;Espagnol;Allemand;Français|
-Q131|À quoi le mot « pool » faisait-il d'abord référence ?|Le tapis de la table;La piscine;Un type de queue;Une cagnotte de paris|
+Q131|De quelle couleur est la bille numéro 3 dans un jeu standard à 8 billes ?|Jaune;Verte;Bleue;Rouge|
 Q132|Avant le XIXe siècle, en quoi les billes de billard étaient-elles faites ?|Acier;Bois peint;Ivoire;Verre|
 Q133|En quoi les billes de billard professionnelles modernes sont-elles surtout faites ?|Résine phénolique;Caoutchouc;Métal;Pierre naturelle|
 Q134|En quoi le procédé d'une queue est-il généralement fait ?|Métal;Cuir;Plastique;Verre|

@@ -129,7 +129,7 @@ Q127|Raja mana yang, atas saran dokternya, bermain biliar untuk olahraga dan mem
 Q128|Apa yang ada di rumah komponis Wolfgang Amadeus Mozart di Wina?|Kandang kuda;Meja biliar;Kolam di perpustakaan;Ring tinju|
 Q129|Biliar konon berkembang dari jenis permainan apa?|Permainan bola di rumput;Gulat;Renang;Catur|
 Q130|Dari bahasa apa kata «biliar» berasal?|Arab;Spanyol;Jerman;Prancis|
-Q131|Apa arti awal kata «pool»?|Kain meja;Kolam renang;Jenis stik;Kumpulan taruhan bersama|
+Q131|Bola nomor 3 pada set 8 bola standar berwarna apa?|Kuning;Hijau;Biru;Merah|
 Q132|Sebelum abad ke-19, dari apa bola biliar dibuat?|Baja;Kayu dicat;Gading;Kaca|
 Q133|Dari apa bola biliar profesional modern sebagian besar dibuat?|Resin fenolik;Karet;Logam;Batu alam|
 Q134|Dari apa ujung stik biasanya dibuat?|Logam;Kulit;Plastik;Kaca|
