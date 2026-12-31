@@ -29,7 +29,7 @@ adb uninstall $P > /dev/null
 echo "==== 2. the game"
 adb shell setprop persist.sys.timezone Asia/Tashkent; clock 011315002027.00; adb logcat -c
 adb install -r apk/game.apk > /dev/null; adb shell am start -W -n $P/.MainActivity | grep -E "Status|TotalTime"
-ASK=0; for i in $(seq 1 80); do sleep 4; adb shell dumpsys activity activities | grep -E "ResumedActivity" | grep -q "GrantPermissions" && { ASK=1; break; }; done; echo "Android's question came after about $((i*4)) s: $ASK"; shot "$API-1-question"
+ASK=0; for i in $(seq 1 80); do sleep 4; adb get-state > /dev/null 2>&1 || { echo "RESULT API $API the emulator itself stopped (not the app): nothing said about the game"; exit 1; }; adb shell dumpsys activity activities | grep -E "ResumedActivity" | grep -q "GrantPermissions" && { ASK=1; break; }; done; echo "Android's question came after about $((i*4)) s: $ASK"; shot "$API-1-question"
 if [ $ASK = 1 ]; then
   adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; XY=$(adb shell cat /sdcard/u.xml | tr '>' '\n' | grep "permission_allow_button" | grep -o 'bounds="[^"]*"' | grep -o '[0-9]*' | tr '\n' ' '); set -- $XY
   [ $# -ge 4 ] && adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)) || adb shell pm grant $P android.permission.POST_NOTIFICATIONS

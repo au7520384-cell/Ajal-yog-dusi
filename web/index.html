@@ -13903,7 +13903,7 @@ let nfAsking = 0, nfOut = false;   // the phone's "allow notifications?" window 
 const nfAskOpen = () => nfAsking > 0 && Date.now() - nfAsking < 60e3;   // (never longer than a minute: a lost answer must not hold the ads back)
 async function appAdsInit() {
   const np = adNP(); if (!np || Y8.app || appAdsBusy) return;
-  if (nfAskOpen()) { setTimeout(appAdsInit, 1000); return; }   // one window after the other: Google's consent form (Europe) waits for the answer about notifications
+  if (nfAskOpen() || nfAskT) { setTimeout(appAdsInit, 1000); return; }   // one window after the other: Google's consent form (Europe) waits for the answer about notifications (and for the question itself, when a slow phone is still loading the game: nfAskT, two minutes at most)
   appAdsBusy = true;
   try {
     const c = await Net.api("/api/auth/config?app=2"), a = c && c.admob; if (!a || !a.rewarded) return;   // no AdMob ad units set up (yet): no ads, no ad buttons
@@ -14145,14 +14145,15 @@ async function nfAsk() {   // a tap in Settings while the phone does not let the
 let nfAskTries = 0, nfAskT = 0;
 const nfAsked = () => { const a = store.get("rb8nfAsk"); return a && typeof a === "object" ? a : {n: 0, at: 0}; };   // kept on this phone, like the permission itself (a new phone or a new install is asked again)
 function nfMaybeAsk() {   // Android's window by itself: right when the game has opened, at most twice, a week apart; never in a match, over an ad, the payment window or the sign-in browser
-  clearTimeout(nfAskT);
+  clearTimeout(nfAskT); nfAskT = 0;
   const np = nfNP(), a = nfAsked(); if (!np || !opt("pushRem") || a.n >= 2 || Date.now() - a.at < 7 * DAY_MS || nfAskOpen()) return;
   if ($("boot") || mode !== "menu" || document.hidden || Y8.busy || playBusy || appLoginBusy) { if (++nfAskTries < 240) nfAskT = setTimeout(nfMaybeAsk, 500); return; }
+  nfAskT = 1;
   np.checkPermissions().then(p => {
-    nfPerm = String(p && p.display || ""); if (!nfPerm.startsWith("prompt")) return;
+    nfAskT = 0; nfPerm = String(p && p.display || ""); if (!nfPerm.startsWith("prompt")) return;
     store.set("rb8nfAsk", {n: (a.n | 0) + 1, at: Date.now()});
     return nfRequest(false);
-  }).catch(() => {});
+  }).catch(() => { nfAskT = 0; });
 }
 function nfOpen(scr) {   // a tapped reminder: its screen, once the game is on the main menu (a cold start loads first)
   if (!scr) return; let n = 0;

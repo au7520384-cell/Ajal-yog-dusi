@@ -25,8 +25,8 @@ GOLD_BOX = (1010, 130, 1660, 780)   # the gold ball
 GOLD_EDGE = (324, 290, 298, 288)    # its outer gold rim in GOLD_BOX: centre x, y, radius x, y (measured on the picture and drawn over it; its glow makes a fit by colour miss the top)
 DENS = {"mdpi": 1.0, "hdpi": 1.5, "xhdpi": 2.0, "xxhdpi": 3.0, "xxxhdpi": 4.0}
 SMALL_DP, FACE_DP = 24, 22          # the small icon's canvas, the ball's diameter on it
-SIZE = 160                          # px, the large icon. Never bigger than 176: Android packs it TWICE into a waiting reminder (4 bytes a pixel, not compressed) and hands over at most about 508 KB when its time comes:
-                                    # at 256 (until Dec 31) it was 524 KB, so no reminder ever arrived, without any message (README, "Dec 31"; .github/workflows/notify-test.yml)
+SIZE = 160                          # px, the large icon (shown about 64 dp big). Keep it small: Android packs it TWICE into a waiting reminder (4 bytes a pixel, not compressed), and a message between programs may hold about 1 MB at most;
+                                    # at 256 (until Dec 31) that was 524 KB, now 205 KB. (The 256 px one DID arrive on Android 13, 14 and 15: it was not why the owner saw no reminders. README, "Dec 31"; .github/workflows/notify-test.yml)
 HI = 960                            # px, the small icon is drawn this big first, then made smaller
 
 

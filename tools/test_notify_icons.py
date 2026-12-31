@@ -84,7 +84,7 @@ al = im[..., 3]
 S = im.shape[0]
 q = lambda v: int(round(v * S / 256))   # the places below were measured on a 256 px ball
 ok(im.shape[:2] == (S, S) and S >= 144, "%d x %d px, square and sharp enough (Android shows it at 48 dp = 144 px on most phones)" % (S, S))
-ok(2 * S * S * 4 <= 260000, "small enough to be handed over: Android packs it twice into a waiting reminder, %d KB of at most about 508 KB (at 256 px it was 524 KB and no reminder ever arrived)" % (2 * S * S * 4 // 1000))
+ok(2 * S * S * 4 <= 260000, "light: Android packs it twice into a waiting reminder, %d KB (at 256 px it was 524 KB)" % (2 * S * S * 4 // 1000))
 ok(all(al[y, x] == 0 for y, x in ((0, 0), (0, S - 1), (S - 1, 0), (S - 1, S - 1), (q(20), q(20)), (q(235), q(235)))), "round: transparent corners")
 ok((al[q(60):q(196), q(60):q(196)] == 255).all(), "opaque inside")
 rim = im[(al == 255)][:, :3]

@@ -28,11 +28,11 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     await p.evaluate(() => { try { toMenuQuiet(); } catch (e) {} window.__rec = false; window.__ft = []; }); await sleep(400);
     await p.evaluate(start); await sleep(900); if (after) { await p.evaluate(after); await sleep(300); }
     await p.evaluate(() => { window.__ft = []; window.__rec = true; }); await sleep(500);
-    return await p.evaluate(() => { window.__rec = false; const g = game; return { type: g && g.type, team: !!(g && g.team), over: !!(g && g.over), texts: window.__ft.filter(f => /^(Potted|Tushirilgan): \d+ \/ \d+$/.test(f.t)), centre: typeof W !== "undefined" ? W / 2 : null, n: window.__ft.length }; });
+    return await p.evaluate(() => { window.__rec = false; const g = game; return { type: g && g.type, team: !!(g && g.team), over: !!(g && g.over), texts: window.__ft.filter(f => /^(Potted|Tushirilgan): \d+ \/ \d+$/.test(f.t)), centre: typeof W !== "undefined" ? W / 2 : null, half: hudMid(g).half, n: window.__ft.length }; });
   };
   try {
     const prac = await count("practice", () => startMatch("practice", CITIES[0]));
-    ok(prac.type === "practice" && prac.n > 5 && prac.texts.length >= 1 && prac.texts.every(t => t.t === "Potted: 0 / 15" && t.x === prac.centre + 70 && t.a === "left"), "practice draws the count of potted balls, right of the centre box where it always was (no second player is there)", prac);
+    ok(prac.type === "practice" && prac.n > 5 && prac.texts.length >= 1 && prac.texts.every(t => t.t === "Potted: 0 / 15" && t.x === prac.centre + prac.half + 20 && t.a === "left"), "practice draws the count of potted balls, 20 to the right of the centre box as always (the box is as wide as its word since Dec 31; no second player is there)", prac);
     const pvp = await count("pvp", () => startMatch("pvp", CITIES[1]));
     ok(pvp.type === "pvp" && pvp.n > 5 && pvp.texts.length === 0, "two on one phone: no count over the 2nd player's avatar", pvp);
     const team = await count("team", () => { toMenu("proScr"); proStartTeam("bot"); });
