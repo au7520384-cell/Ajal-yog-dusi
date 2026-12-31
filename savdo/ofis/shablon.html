@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="uz"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Savdo ofisi</title>
+<meta name="claude:search" content="Virtual pixel-art office of seven trading agents, in Uzbek. Tap an agent to see what it did today. Below: a strength ranking of nine non-crypto markets, three demo accounts with virtual money, and the results of two historical strategy tests that did not pass. Dusk-purple night office look. Also: trading dashboard, demo trading, savdo agentlari.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=Pixelify+Sans:wght@600&display=swap">
+<style>
+:root{--bg:#1c1830;--past:#262040;--chiz:#443a6b;--ink:#f4effc;--sust:#b9aed6;--chiroq:#ffcf7a;--shom:#f0906f;--yax:#3fd197;--ogoh:#ffb52e;--xato:#ff7272;--kut:#a9a3bf;--SPY:#338ced;--C:#e76624;--T:#00a888;--F:#d28e05}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.ich{max-width:1160px;margin:auto;padding:0 max(16px,3vw)}
+header{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:end;justify-content:space-between;padding-top:22px;padding-bottom:16px}
+h1{font:600 clamp(34px,6vw,50px)/1 "Pixelify Sans",Manrope,sans-serif;margin:0;font-variant-ligatures:none}
+h2{font-size:clamp(24px,3.4vw,32px);line-height:1.12;font-weight:800;margin:0 0 8px;text-wrap:balance}
+h3{font-size:17px;margin:0 0 8px}
+p{margin:0 0 14px;max-width:66ch}.s{color:var(--sust)}
+header p{margin:0;font-size:15px}
+.ofis{display:grid;gap:0;background:var(--past)}
+.sahna{position:relative;background:#2f2952}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+.sahna button{position:absolute;padding:0;border:0;background:none;color:inherit;font:600 14px/1 Manrope,sans-serif;cursor:pointer;display:flex;align-items:end;justify-content:center;border-radius:10px}
+.sahna button span{display:inline-flex;gap:7px;align-items:center;background:#15112a;border:1px solid var(--chiz);border-radius:8px;padding:7px 9px;white-space:nowrap}
+.sahna button[aria-pressed=true] span{border-color:var(--chiroq);color:var(--chiroq)}
+button:focus-visible{outline:3px solid var(--chiroq);outline-offset:-3px}
+i.b{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%;background:var(--kut)}
+i.faol{background:var(--yax)}i.ogoh{background:var(--ogoh);border-radius:2px}i.xato{background:var(--xato);border-radius:0;rotate:45deg}i.kutish{background:none;border:2px solid var(--kut)}
+.panel{padding:18px max(16px,3vw) 22px}
+.panel h2{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:24px}
+.panel h2 small{font-size:14px;font-weight:600;color:var(--sust);display:inline-flex;gap:7px;align-items:center}
+.panel b{display:block;font-size:18px;margin-bottom:6px}
+.panel ul{margin:0;padding-left:20px;color:var(--sust)}
+.jur{margin-top:16px;font-size:14px}.jur summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--chiroq);font-weight:600}
+.jur ol{list-style:none;margin:0;padding:0}.jur li{display:flex;gap:10px;padding:3px 0}.jur time{color:var(--sust);font-variant-numeric:tabular-nums}
+section{padding:clamp(34px,5vw,60px) 0 0}
+.q{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.6fr) 62px;gap:4px 14px;align-items:center;padding:11px 0;border-top:1px solid var(--chiz)}
+.q strong{line-height:1.25}.q small{display:block;font-size:13px;color:var(--sust);font-weight:400}
+.q .y{position:relative;height:18px}.q .y::before{content:"";position:absolute;left:var(--nol);top:-6px;bottom:-6px;width:1px;background:var(--sust)}
+.q .y i{position:absolute;top:0;height:18px;background:#9887ef;border-radius:0 4px 4px 0}.q .y i.m{background:#8b7f9f;border-radius:4px 0 0 4px}
+.q span{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.uch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.uch article{background:var(--past);border-radius:12px;padding:16px 18px}
+.uch b{display:block;font-size:30px;line-height:1.2;font-weight:800;font-variant-numeric:tabular-nums}
+.uch p{margin:6px 0 0;font-size:15px}
+.kalit{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin:4px 0 8px}.kalit span{display:inline-flex;gap:7px;align-items:center}.kalit i{width:16px;height:3px;border-radius:2px}
+.graf{position:relative}svg{display:block;width:100%;height:300px;touch-action:pan-y}
+svg text{fill:var(--sust);font:13px Manrope,sans-serif}
+.tip{position:absolute;top:6px;pointer-events:none;background:#15112a;border:1px solid var(--chiz);border-radius:8px;padding:8px 10px;font-size:13px;display:none;white-space:nowrap}
+.tip div{display:flex;gap:7px;align-items:center;justify-content:space-between}.tip i{width:10px;height:3px}
+table{width:100%;border-collapse:collapse;margin-top:16px;font-variant-numeric:tabular-nums}
+th,td{padding:10px 6px;border-top:1px solid var(--chiz);text-align:right;vertical-align:top}th{border:0;font-size:13px;font-weight:600;color:var(--sust);line-height:1.25}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+.ikki{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 40px;margin-top:26px}
+.ikki ul{list-style:none;padding:0;margin:0}.ikki li{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--chiz);font-size:15px}
+.ikki svg{width:18px;height:18px;flex:none;margin-top:3px}
+footer{margin-top:clamp(34px,5vw,60px);background:#15112a;padding:26px 0 34px;font-size:14px;color:var(--sust)}footer p{max-width:80ch}
+@media(min-width:900px){.ofis{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}.panel{padding:26px 28px}}
+@media(max-width:640px){.uch,.ikki{grid-template-columns:minmax(0,1fr)}table{font-size:14px}.q{grid-template-columns:minmax(0,1fr) 62px}.q .y{grid-column:1/-1;order:3}.sahna button{font-size:13px}.sahna button span{padding:7px 8px;gap:5px}svg{height:250px}}
+</style></head><body>
+<div class="ich"><header><h1>Savdo ofisi</h1><p class="s" id="vaqt"></p></header></div>
+<div class="ich" style="padding-inline:0"><div class="ofis">
+<div class="sahna" id="sahna"><canvas id="cv" width="300" height="236" aria-hidden="true"></canvas></div>
+<div class="panel" aria-live="polite"><div id="agent"></div>
+<details class="jur"><summary>Bugungi ish tartibi</summary><ol id="jurnal"></ol></details></div>
+</div></div>
+<main class="ich">
+<section><h2 id="bz"></h2><p class="s">Kuch: 3, 6 va 12 oylik daromadning oʻrtachasi. Kirish uchun bozor puldan kuchli va narxi 200 kunlik oʻrtachadan baland boʻlishi kerak.</p><div id="reyting"></div></section>
+<section><h2 id="dh"></h2><p class="s">Pul virtual. Uchinchi hisob taqqoslash uchun: agentlar shuni ortda qoldira olmasa, ularning keragi yoʻq.</p><div class="uch" id="hisob"></div></section>
+<section><h2>Tarixiy sinov: agentlar oddiy S&amp;P 500 ni ortda qoldira olmadi</h2><p class="s">2019–2026 yillarda $10 000 nima boʻlardi. Savdo xarajati hisobga olingan, bu oʻtmish, kelajak vaʼdasi emas.</p>
+<div class="kalit" id="kalit"></div><div class="graf"><svg id="graf" role="img" aria-label="Toʻrtta usulning 2019–2026 yillardagi kapital chizigʻi, qiymatlar pastdagi jadvalda"></svg><div class="tip" id="tip"></div></div>
+<table><thead><tr><th>Usul</th><th>Yakunda</th><th>Yiliga</th><th>Eng katta pasayish</th></tr></thead><tbody id="jadval"></tbody></table>
+<div class="ikki" id="shart"></div></section>
+</main>
+<footer><div class="ich"><p>Narx manbasi: Yahoo Finance, kunlik yopilish. Bozorlar AQSh fondlari orqali kuzatiladi (masalan, oltin GLD, neft USO), bu spot narx yoki valyuta juftligining oʻzi emas. Kripto yoʻq.</p><p>Bu sahifa oʻzi yangilanmaydi: unda oxirgi ishga tushirish natijasi turadi. Moliyaviy maslahat emas.</p></div></footer>
+<script>
+{
+const H=/*HOLAT*/null;
+const $=i=>document.getElementById(i),u=s=>String(s).replace(/([oOgG])'/g,'$1ʻ').replace(/'/g,'ʼ'),e=s=>u(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const f=(x,n=1)=>(x>0?'+':x<0?'−':'')+(Math.abs(x)*100).toFixed(n).replace('.',',')+'%',pul=x=>'$'+Math.round(x).toString().replace(/\B(?=(\d{3})+$)/g,' ');
+const NOM={SPY:"S&P 500 ni ushlash",C:"Kuchli ikkita",T:"9 bozor teng",F:"Barqaror to'rtta"},HOL={faol:'Faol',kutish:'Kutmoqda',ogoh:'Ogohlantirish',xato:'Toʻxtagan'};
+$('vaqt').textContent=`Yangilandi: ${H.vaqt} · narxlar ${H.narx_kuni} kuni yopilgan`;
+
+// Ofis: joylar mantiqiy piksellarda (300×236)
+const JOY=[["Direktor",150,42,'#2b2033','#f1c19a','#f4effc',1,0],["Ma'lumot",50,112,'#3a2430','#c98a5e','#3f9c93',0,1],["Bozor",150,112,'#7a3f2a','#f1c19a','#8a5bd0',0,0],["Strategiya",250,112,'#d98a45','#f3c9a4','#d99a34',1,0],["Sinov",50,180,'#2b2033','#e6b088','#b5527a',0,0],["Xavf",150,180,'#4a4660','#f3c9a4','#3d8a5a',0,1],["Savdo",250,180,'#a03a2c','#d79a70','#4f74c9',0,1]];
+const cx=$('cv').getContext('2d'),R=(c,x,y,w,h)=>{cx.fillStyle=c;cx.fillRect(x|0,y|0,w|0,h|0)};
+const shovqin=n=>{const x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)};
+const spy=H.sinov.chiziq.SPY;
+function deraza(x,w,t){
+ ['#3b2a63','#5a3673','#84477c','#b55d78','#dd7d6e','#f0a070'].forEach((c,i)=>R(c,x,6+i*9,w,9));
+ for(let i=0;i<7;i++)if(shovqin(x+i)>.35)R('#e9ddff',x+shovqin(i+x*3)*w,8+shovqin(i*7+x)*16,1,1);
+ for(let i=0,p=x;p<x+w;i++){const b=7+shovqin(i+x)*9|0,h=12+shovqin(i*5+x)*24|0,q=Math.min(b,x+w-p);R(i%2?'#33264f':'#2a2044',p,60-h,q,h);
+  for(let a=p+2;a<p+q-2;a+=3)for(let z=62-h;z<57;z+=4)if(shovqin(a*z+(t/40|0)*(shovqin(a+z)>.93))>.62)R('#ffcf7a',a,z,1,2);p+=b}
+ R('#1f1838',x-2,4,w+4,2);R('#1f1838',x-2,60,w+4,3);R('#1f1838',x+w/2,4,2,57);R('#1f1838',x-2,4,2,58);R('#1f1838',x+w,4,2,58)}
+function osma(x){R('#1f1838',x,0,1,9);R('#e3a04f',x-6,9,13,3);R('#ffe2a3',x-4,12,9,1);cx.globalAlpha=.1;for(let i=0;i<5;i++)R('#ffcf7a',x-7-i*3,13+i*7,15+i*6,7);cx.globalAlpha=1}
+function osimlik(x,y){R('#b98a6a',x-3,y,7,6);R('#8d6350',x-3,y+4,7,2);[[-5,-6],[-1,-10],[3,-7],[-3,-3],[2,-3]].forEach(([a,b],i)=>R(i%2?'#2f8a66':'#45a87a',x+a,y+b,4,5))}
+function javon(x){R('#6b4436',x,18,26,44);for(let r=0;r<3;r++){R('#38243a',x+2,20+r*14,22,11);for(let i=0;i<6;i++){const h=6+shovqin(i+r*9+x)*4|0;R(['#7d6bd6','#d9765a','#4f9bb0','#e0b060','#a8557f'][(i+r*2+x)%5],x+3+i*3.4,31+r*14-h,3,h)}}}
+function monitor(x,y,t,k,tr){R('#120e24',x,y,20,13);R('#1c3350',x+1,y+1,18,11);
+ if(tr)for(let i=0;i<4;i++)R(i%2?'#63d6c0':'#9887ef',x+3,y+3+i*2,3+shovqin(i+k+(t/9|0))*10,1);
+ else for(let i=0;i<14;i++)R('#63d6c0',x+3+i,y+9-shovqin((i+(t/7|0))*3+k)*6,1,1);
+ R('#120e24',x+8,y+13,4,2)}
+function odam([nom,x,y,soch,teri,kiyim,koz,quloq],k,t){const h=H.agentlar[nom].holat,uxl=h=='kutish',b=uxl?1:((t+k*5)%24<12?0:1);
+ cx.globalAlpha=.25;R('#0c0820',x-38,y+27,76,7);cx.globalAlpha=1;
+ R('#4a3a6e',x-9,y+6,18,20);R(kiyim,x-8,y+15+b,16,11);R('#fff',x-2,y+15+b,4,2);
+ R(teri,x-6,y+3+b,12,12);R(soch,x-7,y-1+b,14,5);R(soch,x-7,y+3+b,2,5);R(soch,x+5,y+3+b,2,5);R(soch,x-4,y-2+b,9,1);
+ const yum=uxl||(t+k*17)%50<2;R('#2a1a2a',x-4,y+(yum?9:8)+b,2,yum?1:2);R('#2a1a2a',x+2,y+(yum?9:8)+b,2,yum?1:2);
+ if(koz){R('#15112a',x-5,y+7+b,4,1);R('#15112a',x+1,y+7+b,4,1);R('#15112a',x-1,y+8+b,2,1)}
+ if(quloq){R('#8f86ff',x-9,y+5+b,3,6);R('#8f86ff',x+6,y+5+b,3,6);R('#6a60d8',x-7,y-3+b,14,2)}
+ R('#c07c50',x-36,y+25,72,4);R('#e0a070',x-36,y+24,72,1);R('#8a5238',x-36,y+29,72,3);R('#5e3630',x-33,y+32,4,3);R('#5e3630',x+29,y+32,4,3);
+ monitor(x-29,y+9,uxl?0:t,k,1);monitor(x+9,y+9,uxl?0:t,k+4,0);
+ R('#ffe2a3',x-35,y+20,4,4);if(uxl&&t%16<8)R('#cfc6e6',x-34,y+16,1,2);R('#f4effc',x+31,y+22,4,2);
+ if(!uxl)R(teri,x-5+(t+k)%2,y+22,3,2),R(teri,x+2-(t+k)%2,y+22,3,2);
+ if(h=='ogoh'||h=='xato'){R(h=='ogoh'?'#ffb52e':'#ff7272',x+10,y-6,8,10);R('#15112a',x+13,y-4,2,4);R('#15112a',x+13,y+1,2,1)}}
+function chiz(t){
+ R('#332a58',0,0,300,66);deraza(6,80,t);deraza(214,80,t);
+ R('#271d45',92,0,116,66);R('#8f7bff',94,2,112,1);javon(97);javon(177);
+ R('#120e24',126,8,48,26);R('#16243f',127,9,46,24);
+ const n=22,m=Math.min(...spy),M=Math.max(...spy);for(let i=0;i<n;i++){const a=spy[i*(spy.length-1)/n|0],b=spy[(i+1)*(spy.length-1)/n|0],Y=v=>31-(v-m)/(M-m)*20;R(b>=a?'#3fd197':'#ff7272',129+i*2,Math.min(Y(a),Y(b)),1,Math.max(1,Math.abs(Y(a)-Y(b))))}
+ R('#3a3263',0,66,300,170);for(let y=66;y<236;y+=10)R('#332b59',0,y,300,1);for(let y=66,i=0;y<236;y+=10,i++)for(let x=i%2*25;x<300;x+=50)R('#332b59',x,y,1,10);
+ R('#4a4080',92,66,116,12);R('#2b2349',92,78,116,2);
+ [[20,'#7d5cae'],[228,'#7d5cae']].forEach(([x,c])=>{R('#5d4389',x,64,52,10);R(c,x+2,68,48,8);R('#f0906f',x+6,65,7,6);R('#3f9c93',x+39,65,7,6)});
+ for(const y of[104,172]){R('#2f2751',6,y,288,57);R('#544884',6,y,288,1);R('#544884',6,y+56,288,1)}
+ osma(46);osma(254);osma(113);osma(187);
+ [[100,135],[200,135],[100,203],[200,203],[84,70],[216,70]].forEach(p=>osimlik(...p));
+ JOY.forEach((j,k)=>odam(j,k,t))}
+let t=0;chiz(0);
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setInterval(()=>{if(!document.hidden)chiz(++t)},140);
+
+$('sahna').insertAdjacentHTML('beforeend',JOY.map(([n,x,y],k)=>`<button type="button" id="a${k}" style="left:${(x-49)/3}%;top:${(y-8)/2.36}%;width:${98/3}%;height:${(k?63:58)/2.36}%"><span><i class="b ${H.agentlar[n].holat}"></i>${e(n)}</span></button>`).join(''));
+function tanla(k){const n=JOY[k][0],a=H.agentlar[n];JOY.forEach((_,i)=>$('a'+i).setAttribute('aria-pressed',i==k));
+ $('agent').innerHTML=`<h2>${e(n)} <small><i class="b ${a.holat}"></i>${HOL[a.holat]}</small></h2><b>${e(a.qisqa)}</b><ul>${a.tafsilot.map(x=>`<li>${e(x)}</li>`).join('')}</ul>`}
+JOY.forEach((_,k)=>$('a'+k).addEventListener('click',()=>tanla(k)));tanla(0);
+if(innerWidth>=900)document.querySelector('.jur').open=true;
+$('jurnal').innerHTML=H.jurnal.map(j=>`<li><time>${j.vaqt}</time><span><strong>${e(j.agent)}</strong>: ${e(j.matn)}</span></li>`).join('');
+
+const ochiq=H.reyting.filter(x=>x.ochiq);
+$('bz').textContent=ochiq.length?`Bugun ${ochiq.length} ta bozorga kirish mumkin, eng kuchlisi ${u(ochiq[0].nom)}`:'Bugun birorta bozor kirish shartidan oʻtmadi, tizim pulda kutadi';
+const lo=Math.min(0,...H.reyting.map(x=>x.kuch)),hi=Math.max(0,...H.reyting.map(x=>x.kuch)),nol=-lo/(hi-lo)*100;
+$('reyting').innerHTML=H.reyting.map(x=>{const w=Math.abs(x.kuch)/(hi-lo)*100,sabab=x.ochiq?'Kirish mumkin':[x.kuch<=H.pul_kuch&&'puldan kuchsiz',x.ortacha<=0&&'200 kunlik oʻrtachadan past'].filter(Boolean).join(', ').replace(/^p/,'P');
+ return `<div class="q"><strong>${e(x.nom)}<small><i class="b ${x.ochiq?'faol':'kutish'}"></i> ${sabab}</small></strong><div class="y" style="--nol:${nol}%"><i class="${x.kuch<0?'m':''}" style="left:${x.kuch<0?nol-w:nol}%;width:${w}%"></i></div><span>${f(x.kuch)}</span></div>`}).join('');
+
+$('dh').textContent=H.demo_boshlandi?'Demo hisoblar':'Demo hisoblar 4-yanvarda bir vaqtda boshlanadi';
+$('hisob').innerHTML=H.hisob.map(h=>`<article><h3>${e(h.nom)}</h3><b>${pul(h.pul)}</b><p class="s">${H.demo_boshlandi?`${f(h.pul/1e4-1)} · ${h.savdolar} ta savdo${h.toxtagan?' · toʻxtatildi '+h.toxtagan:''}`:'Bugungi reja'}: ${H.rejalar[h.kod].map(x=>`${e(x.nom)} ${Math.round(x.ulush*100)}%`).join(', ')}</p></article>`).join('');
+
+const S=H.sinov,TART=['SPY','C','T','F'],rang=k=>`background:var(--${k})`;
+$('kalit').innerHTML=TART.map(k=>`<span><i style="${rang(k)}"></i>${e(NOM[k])}</span>`).join('');
+$('jadval').innerHTML=TART.map(k=>{const j=S.jadval[k];return`<tr><td>${e(NOM[k])}</td><td><strong>${pul(j.yakun*1e4)}</strong></td><td>${f(j.yillik)}</td><td>${f(j.pasayish)}</td></tr>`}).join('');
+const SH={'1':'Pulni shunchaki ushlashdan yuqori daromad','2':'9 bozorni teng ushlashdan yaxshi (xavfga nisbatan)','3':'Pasayish S&P 500 nikidan kichik, 25% dan oshmaydi','4':'Tasodifiy tanlovning 90% idan yaxshi','5':'Xarajat ikki barobar oshsa ham ishlaydi','6':'Boshqa, koʻrilmagan 9 bozorda ham ishlaydi'};
+$('shart').innerHTML=S.shartlar.map((s,i)=>{const v=Object.entries(s);return`<div><h3>${i+1}-urinish (${i?'Barqaror toʻrtta':'Kuchli ikkita'}): ${v.filter(x=>x[1]).length} / ${v.length} shart</h3><ul>${v.map(([k,ok])=>`<li><svg viewBox="0 0 18 18" role="img" aria-label="${ok?'bajarildi':'bajarilmadi'}"><path d="${ok?'M3 9l4 5 8-10':'M4 4l10 10M14 4L4 14'}" fill="none" stroke="${ok?'#3fd197':'#ff7272'}" stroke-width="2.5"/></svg>${SH[k[0]].replace('&','&amp;')}</li>`).join('')}</ul></div>`}).join('');
+
+const sv=$('graf'),K=S.kunlar,vaq=K.map(k=>+new Date(k+'T12:00')),V=S.chiziq;let X,Y,W,Q;
+function graf(){W=sv.clientWidth;Q=sv.clientHeight;const l=44,r=8,tp=10,b=24,mx=Math.max(...TART.flatMap(k=>V[k])),mn=5000;
+ X=v=>l+(v-vaq[0])/(vaq.at(-1)-vaq[0])*(W-l-r);Y=v=>Q-b-(v-mn)/(mx-mn)*(Q-b-tp);let g='';
+ for(let v=1e4;v<mx;v+=1e4)g+=`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#443a6b"/><text x="0" y="${Y(v)+4}">$${v/1000}k</text>`;
+ for(let y=2019;y<=2026;y+=W<520?2:1)g+=`<text x="${X(+new Date(y+'-01-02T12:00'))}" y="${Q-5}">${y}</text>`;
+ sv.innerHTML=g+[...TART].reverse().map(k=>`<polyline fill="none" stroke="var(--${k})" stroke-width="2" stroke-linejoin="round" points="${V[k].map((v,i)=>X(vaq[i]).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/>`).join('')+'<line id="xoch" y1="10" stroke="#b9aed6" visibility="hidden"/>'}
+const ro=new ResizeObserver(graf);ro.observe(sv);graf();
+sv.addEventListener('pointermove',ev=>{const x=ev.clientX-sv.getBoundingClientRect().left;let i=0,d=1e9;vaq.forEach((v,j)=>{const q=Math.abs(X(v)-x);if(q<d)d=q,i=j});
+ const l=$('xoch'),p=X(vaq[i]),T=$('tip');l.setAttribute('x1',p);l.setAttribute('x2',p);l.setAttribute('y2',Q-24);l.setAttribute('visibility','visible');
+ T.innerHTML=`<strong>${K[i].split('-').reverse().join('.')}</strong>`+TART.map(k=>`<div><i style="${rang(k)}"></i><span>${e(NOM[k])}</span><strong>${pul(V[k][i])}</strong></div>`).join('');T.style.display='block';T.style.left=(p>W/2?Math.max(0,p-T.offsetWidth-12):p+12)+'px'});
+sv.addEventListener('pointerleave',()=>{$('tip').style.display='none';$('xoch').setAttribute('visibility','hidden')});
+}
+</script></body></html>

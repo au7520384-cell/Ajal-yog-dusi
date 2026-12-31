@@ -72,15 +72,15 @@ def oy_oxiri(kunlar):
     return np.flatnonzero(oy[:-1] != oy[1:])
 
 
-def ulushlar(c, variant, rng=None):
-    """Har oy oxiridagi maqsad ulushlar: {kun o'rni: ulushlar massivi (oxirgisi pul)}."""
+def ulushlar(c, variant, rng=None, kunlar=None):
+    """Har oy oxiridagi (yoki berilgan kunlardagi) maqsad ulushlar: {kun o'rni: ulushlar, oxirgisi pul}."""
     b = [t for t in c if t != PUL]
     k, r = kuch(c)[b].to_numpy(), ruxsat(c).to_numpy()
     kunlik = c[b].pct_change().to_numpy()
     ovoz = sum((c / c.shift(m) - 1)[b].gt((c / c.shift(m) - 1)[PUL], axis=0) for m in MUDDATLAR).to_numpy() / 3
     nechta = {"A": 2, "B": 1, "C": 2, "D": N, "E": N, "F": 4}[variant]
     natija = {}
-    for i in oy_oxiri(c.index):
+    for i in oy_oxiri(c.index) if kunlar is None else kunlar:
         if i < max(MUDDATLAR):
             continue
         oyna = kunlik[i - 59:i + 1]
@@ -121,6 +121,18 @@ def hisobla(o, c, maqsad, bosh, oxir, xarajat=XARAJAT):
         dona = reja[t] * (jami - narxi) / O[t]
         kapital[t - b:keyin - b] = C[t:keyin] @ dona
     return pd.Series(kapital, index=c.index[b:e]), savdo, aylanma
+
+
+def himoyali(o, c, maqsad, bosh, oxir, chegara):
+    """hisobla, lekin cho'qqidan `chegara` ga tushsa ertasi kuni hammasi pulga o'tadi va savdo to'xtaydi."""
+    s, savdo, aylanma = hisobla(o, c, maqsad, bosh, oxir)
+    past = np.flatnonzero(s / np.maximum(s.cummax(), 1.0) - 1 <= -chegara)
+    if not len(past):
+        return s, savdo, None
+    j = c.index.get_loc(s.index[past[0]])
+    yangi = {i: w for i, w in maqsad.items() if i < j} | {j: np.eye(N + 1)[N]}
+    s, savdo, aylanma = hisobla(o, c, yangi, bosh, oxir)
+    return s, savdo, c.index[j]
 
 
 def olchov(s, pul):

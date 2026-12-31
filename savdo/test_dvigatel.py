@@ -39,4 +39,14 @@ assert abs(s.iloc[-1] - 0.999 * 0.998) < 1e-9
 assert c.index[d.oy_oxiri(c.index)[-1]].month != c.index[-1].month or c.index[-1].day > 31
 x = pd.Series([1, 2, 1.0, 3], index=c.index[:4])
 assert abs(d.olchov(x, x * 0 + 1)["pasayish"] + 0.5) < 1e-12
+
+# 6. To'xtatish himoyasi: chegaradan keyin portfel faqat pulda, undan oldin hech narsa o'zgarmaydi.
+m = d.ulushlar(c, "B")
+s0, *_ = d.hisobla(o, c, m, "2019-01-01", "2026-12-30")
+s1, _, kun1 = d.himoyali(o, c, m, "2019-01-01", "2026-12-30", 0.15)
+j = s1.index.get_loc(kun1)
+assert np.allclose(s0.iloc[:j + 1], s1.iloc[:j + 1])
+pul = c[d.PUL].reindex(s1.index).pct_change().iloc[j + 2:]
+assert np.allclose(s1.pct_change().iloc[j + 2:], pul)
+assert d.himoyali(o, c, m, "2019-01-01", "2026-12-30", 0.99)[2] is None
 print("hammasi o'tdi:", len(c), "kun,", c.index[0].date(), "-", c.index[-1].date())
