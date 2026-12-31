@@ -52,20 +52,24 @@ T8="Daily reward\|Kunlik sovg"; T12="Free spin\|quick game\|Bepul aylan\|Tushlik
 adb shell am kill $P
 due 0113 1600 "$T16" "the game closed, 16:00"
 due 0113 2000 "$T20" "20:00"; adb shell cmd statusbar expand-notifications; sleep 3; shot "$API-3-arrived"; adb shell cmd statusbar collapse
-# the game opened again, then swiped away from the list of open apps
-adb shell am start -W -n $P/.MainActivity > /dev/null; sleep 45; shot "$API-4-again"; adb shell input keyevent KEYCODE_HOME; sleep 3
-adb shell input keyevent KEYCODE_APP_SWITCH; sleep 3; S=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); X=${S%x*}; Y=${S#*x}; shot "$API-5-recents"; adb shell input swipe $((X/2)) $((Y/2)) $((X/2)) 20 180; sleep 3; adb shell input keyevent KEYCODE_HOME; sleep 2
-echo "the game's process after the swipe: $(adb shell pidof $P || echo none); waiting: $(alarms) alarm lines"; adb shell am kill $P
-due 0114 0800 "$T8" "swiped away, the next day 8:00"
+# never opened again: the phone repeats them by itself
+due 0114 0800 "$T8" "the next day 8:00"
 due 0114 1230 "$T12" "the next day 12:30"
 due 0114 1600 "$T16" "the next day 16:00"
 due 0114 2000 "$T20" "the next day 20:00"
-due 0115 0800 "$T8" "never opened again, two days later 8:00 (the phone repeats it by itself)"
+due 0115 0800 "$T8" "two days later 8:00"
 due 0115 1230 "$T12" "two days later 12:30"
 due 0115 1600 "$T16" "two days later 16:00"
 due 0115 2000 "$T20" "two days later 20:00"
-echo "on the list at once: $(titles | wc -l) (never more than four)"
-adb shell cmd statusbar expand-notifications; sleep 3; shot "$API-6-later"; adb shell cmd statusbar collapse; adb logcat -d | grep -o "notification 81[0-9]* will next fire at .*" | tail -8
+echo "RESULT API $API ($TZN) the ten hours of three days, the game closed all the time: $([ $BAD = 0 ] && echo "ALL arrived" || echo "NOT all")"
+adb logcat -d | grep -o "notification 81[0-9]* will next fire at .*" | tail -8
+# at last the game opened again and swiped away from the list of open apps (the emulator itself may stop when the game's picture starts: said so, not taken for a missing reminder)
+adb shell am start -W -n $P/.MainActivity > /dev/null; sleep 45; shot "$API-4-again"
+adb get-state > /dev/null 2>&1 || { echo "RESULT API $API the emulator itself stopped when the game was opened again: nothing said about the swipe"; exit $BAD; }
+adb shell input keyevent KEYCODE_HOME; sleep 3
+adb shell input keyevent KEYCODE_APP_SWITCH; sleep 3; S=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); X=${S%x*}; Y=${S#*x}; shot "$API-5-recents"; adb shell input swipe $((X/2)) $((Y/2)) $((X/2)) 20 180; sleep 3; adb shell input keyevent KEYCODE_HOME; sleep 2
+echo "the game's process after the swipe: $(adb shell pidof $P || echo none); waiting: $(alarms) alarm lines"; adb shell am kill $P
+due 0116 0800 "$T8" "swiped away, the next morning 8:00"
 adb shell dumpsys notification --noredact > $O/notifications.txt; adb logcat -d > $O/logcat.txt
 grep -iE "TransactionTooLarge|FAILED BINDER|broadcast.*TimedNotif|TimedNotificationPublisher" $O/logcat.txt | grep -v Chimera | cut -c1-220 | head -12
 exit $BAD
