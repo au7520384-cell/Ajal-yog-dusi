@@ -17,18 +17,27 @@ adb root; sleep 3; adb wait-for-device; adb logcat -G 16M
 adb shell svc wifi disable; adb shell svc data disable; adb shell settings put global auto_time 0; adb shell settings put secure immersive_mode_confirmations confirmed; adb shell settings put global auto_time_zone 0   # offline: nothing reaches the game's live server
 API=$(adb shell getprop ro.build.version.sdk); echo "==== Android API $API"
 
+case $API in 33) TZN=Asia/Tashkent;; 34) TZN=America/New_York;; *) TZN=Europe/Istanbul;; esac   # another country on every phone: 8:00, 12:30, 16:00 and 20:00 by its own clock
+adb shell setprop persist.sys.timezone $TZN; echo "the phone's country: $TZN";
+waitfor() { for i in $(seq 1 9); do sleep 8; titles | grep -q "$1" && { echo "arrived; the phone's clock: $(adb shell date +%H:%M:%S)"; return 0; }; done; return 1; }
+due() {   # due <MMDD> <HHMM> <text> <what>: clears the phone's list and moves the clock to 9 min 40 s after the hour. A reminder has to be there within 10 minutes (tools/patch_notify_plugin.py), so it must come in the next minute.
+  adb shell service call notification 1 > /dev/null; sleep 1; clock $1${2:0:2}$(printf %02d $((10#${2:2:2} + 9)))2027.40; waitfor "$3"; local D=$?; titles
+  echo "RESULT API $API ($TZN) $4: $([ $D = 0 ] && echo "arrived within 10 minutes" || echo NO)"; [ $D = 0 ] || { BAD=1; adb shell am get-standby-bucket $P; adb shell dumpsys alarm | grep -A1 "Alarm{.*$P" | cut -c1-170 | head -24; }; }
+
 echo "==== 1. the small app"
+clock 011012002027.00
 adb install -r apk/small.apk > /dev/null; adb shell pm grant $P android.permission.POST_NOTIFICATIONS; adb logcat -c
 adb shell am start -W -n $P/.MainActivity > /dev/null; sleep 12; adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell am kill $P   # as Android does with an app that is not on the screen (not "force stop": that would delete the alarms)
 for i in $(seq 1 20); do sleep 10; [ "$(titles | grep -c RB8TEST)" -ge 3 ] && break; done
 titles; adb logcat -d | grep -iE "TransactionTooLarge|FAILED BINDER|RB8TEST (sched|err)" | grep -v Chimera | cut -c1-200 | head
 A=$(titles | grep -c "RB8TEST plain"); B=$(titles | grep -c "RB8TEST old 256"); C=$(titles | grep -c "RB8TEST new")
 echo "RESULT API $API small app: without a picture $A, the old 256 x 256 ball $B, the ball the app ships now $C"; [ "$A" -gt 0 ] && [ "$C" -gt 0 ] || BAD=1
+due 0111 0800 "RB8TEST daily" "small app, closed: every day at 8:00, the first day"
+due 0112 0800 "RB8TEST daily" "small app, never opened again: every day at 8:00, the second day"
 adb uninstall $P > /dev/null
 
 echo "==== 2. the game"
-case $API in 33) TZN=Asia/Tashkent;; 34) TZN=America/New_York;; *) TZN=Europe/Istanbul;; esac   # another country on every phone: 8:00, 12:30, 16:00 and 20:00 by its own clock
-adb shell setprop persist.sys.timezone $TZN; echo "the phone's country: $TZN"; clock 011315002027.00; adb logcat -c
+clock 011315002027.00; adb logcat -c
 adb install -r apk/game.apk > /dev/null; adb shell am start -W -n $P/.MainActivity | grep -E "Status|TotalTime"
 ASK=0; for i in $(seq 1 80); do sleep 4; adb get-state > /dev/null 2>&1 || { echo "RESULT API $API the emulator itself stopped (not the app): nothing said about the game"; exit 1; }; adb shell dumpsys activity activities | grep -E "ResumedActivity" | grep -q "GrantPermissions" && { ASK=1; break; }; done; echo "Android's question came after about $((i*4)) s: $ASK"; shot "$API-1-question"
 if [ $ASK = 1 ]; then
@@ -40,11 +49,6 @@ adb shell input keyevent KEYCODE_HOME; sleep 4; echo "waiting on the phone: $(al
 adb shell dumpsys alarm | grep -B1 -A6 "TimedNotificationPublisher" | grep -E "origWhen|when=|window=|Alarm\{" | cut -c1-170 | head -12
 adb logcat -d | grep -E "methodName: (schedule|cancel|requestPermissions)" | grep LocalNotif | cut -c1-420 | tail -4
 T8="Daily reward\|Kunlik sovg"; T12="Free spin\|quick game\|Bepul aylan\|Tushlikda"; T16="table is waiting\|Stol sizni"; T20="Your rewards\|evening game\|Sovg.alaringiz\|Kechki"   # (the game speaks Uzbek or English here)
-waitfor() { for i in $(seq 1 8); do sleep 10; titles | grep -q "$1" && { echo "arrived after about $((i*10)) s"; return 0; }; done; return 1; }
-due() {   # due <MMDD> <HHMM> <text> <what>: clears the phone's list, moves the clock to the hour; Android may take up to an hour for an alarm that is not exact: the clock goes on by 59 minutes when nothing has come yet
-  adb shell service call notification 1 > /dev/null; sleep 1; clock $1$22027.10; waitfor "$3"; local D=$?
-  [ $D = 0 ] || { clock $1$(printf %02d%02d $((10#${2:0:2} + (10#${2:2:2} + 59) / 60)) $(((10#${2:2:2} + 59) % 60)))2027.40; waitfor "$3"; D=$?; }
-  titles; echo "RESULT API $API ($TZN) $4: $([ $D = 0 ] && echo arrived || echo NO)"; [ $D = 0 ] || BAD=1; }
 adb shell am kill $P
 due 0113 1600 "$T16" "the game closed, 16:00"
 due 0113 2000 "$T20" "20:00"; adb shell cmd statusbar expand-notifications; sleep 3; shot "$API-3-arrived"; adb shell cmd statusbar collapse
@@ -54,8 +58,12 @@ adb shell input keyevent KEYCODE_APP_SWITCH; sleep 3; S=$(adb shell wm size | gr
 echo "the game's process after the swipe: $(adb shell pidof $P || echo none); waiting: $(alarms) alarm lines"; adb shell am kill $P
 due 0114 0800 "$T8" "swiped away, the next day 8:00"
 due 0114 1230 "$T12" "the next day 12:30"
-due 0115 0800 "$T8" "never opened again, the day after 8:00 (the phone repeats it by itself)"
-due 0115 2000 "$T20" "never opened again, the day after 20:00"
+due 0114 1600 "$T16" "the next day 16:00"
+due 0114 2000 "$T20" "the next day 20:00"
+due 0115 0800 "$T8" "never opened again, two days later 8:00 (the phone repeats it by itself)"
+due 0115 1230 "$T12" "two days later 12:30"
+due 0115 1600 "$T16" "two days later 16:00"
+due 0115 2000 "$T20" "two days later 20:00"
 echo "on the list at once: $(titles | wc -l) (never more than four)"
 adb shell cmd statusbar expand-notifications; sleep 3; shot "$API-6-later"; adb shell cmd statusbar collapse; adb logcat -d | grep -o "notification 81[0-9]* will next fire at .*" | tail -8
 adb shell dumpsys notification --noredact > $O/notifications.txt; adb logcat -d > $O/logcat.txt

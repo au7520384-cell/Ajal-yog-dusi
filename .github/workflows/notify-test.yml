@@ -8,7 +8,7 @@ name: Reminders on a real Android (emulator test)
 on:
   workflow_dispatch:
   push:
-    paths: [".github/workflows/notify-test.yml", "android/notify-test/**", "android/res-notify/**", "android/package.json"]
+    paths: [".github/workflows/notify-test.yml", "android/notify-test/**", "android/res-notify/**", "android/package.json", "tools/patch_notify_plugin.py"]
 
 permissions:
   contents: read
@@ -32,6 +32,7 @@ jobs:
         run: |
           rm -rf www && mkdir www && cp notify-test/index.html www/
           npm install --no-audit --no-fund
+          python3 ../tools/patch_notify_plugin.py node_modules/@capacitor/local-notifications
           npx cap add android
           cp -r res-notify/. android/app/src/main/res/
           pip install --quiet pillow
@@ -51,7 +52,7 @@ jobs:
   phone:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     strategy: { fail-fast: false, matrix: { api: [33, 34, 35] } }
     steps:
       - uses: actions/checkout@v4

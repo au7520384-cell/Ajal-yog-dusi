@@ -14098,7 +14098,7 @@ function nfPlan(now) {   // what should be waiting on the phone right now: [{id,
     return {id, h, m, at, ...[g ? gift : table, w ? spin : {title: "🎱 " + T("Tushlikda bitta o'yin?"), body: play}, table, g && w ? both : g ? gift : w ? spin : {title: "🌙 " + T("Kechki o'yin vaqti!"), body: play}][i]};
   }).sort((a, b) => a.at - b.at);
 }
-const nfPut = (np, list) => np.schedule({notifications: list.map(x => ({id: x.id, title: x.title, body: x.body, extra: {go: x.go || ""}, schedule: x.h === undefined ? {at: new Date(x.at), allowWhileIdle: true} : {on: {hour: x.h, minute: x.m}, allowWhileIdle: true}, smallIcon: NF_ICON, largeIcon: NF_BIG, iconColor: NF_COLOR, autoCancel: true}))});
+const nfPut = (np, list) => np.schedule({notifications: list.map(x => ({id: x.id, title: x.title, body: x.body, extra: {go: x.go || ""}, schedule: x.h === undefined ? {at: new Date(x.at), allowWhileIdle: true} : {on: {hour: x.h, minute: x.m, second: 0}, allowWhileIdle: true}, smallIcon: NF_ICON, largeIcon: NF_BIG, iconColor: NF_COLOR, autoCancel: true}))});
 const NF_HI = 8105;   // the player switched the reminders on in Settings: a real one comes a few seconds later, the same way as all the others (the phone's own alarm, our icons), so he sees that they work on this phone
 function nfHi() { const np = nfNP(); if (np && opt("pushRem") && nfPerm === "granted") nfPut(np, [{id: NF_HI, at: Date.now() + 6000, title: "🔔 " + T("Eslatmalar yoqildi"), body: "Royal Billiard 8"}]).catch(() => {}); }
 let nfPerm = "", nfBusy = false, nfAgain = false, nfTimer = 0;

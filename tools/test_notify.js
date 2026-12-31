@@ -115,7 +115,7 @@ const NF_KEYS = ["Kunlik sovg'a tayyor!", "Kirib bugungi sovg'angizni oling", "T
     await p.waitForFunction(() => window.__nf.sched.length >= 1, null, { timeout: 30000 }).catch(() => {});
     let s = await last(p), c = await p.evaluate(() => window.__nf.cancel);
     ok(c.length >= 1 && JSON.stringify(c[0]) === "[8101,8102,8103,8104,8106]", "at start: scheduled first, then only the reminders of the older versions are taken off", c);
-    ok(s && s.length === 4 && s.every(n => n.smallIcon === "ic_stat_rb8" && n.largeIcon === "rb8_notify_big" && n.iconColor === "#E8B64A" && n.schedule && n.schedule.allowWhileIdle === true && !n.schedule.at && n.autoCancel === true) && s.map(n => [n.schedule.on.hour, n.schedule.on.minute].join(":")).sort().join() === "12:30,16:0,20:0,8:0", "then scheduled: 4 reminders that come every day at 8:00, 12:30, 16:00 and 20:00 by the phone's clock, our small and large icons and colour, allowed while the phone sleeps", s);
+    ok(s && s.length === 4 && s.every(n => n.smallIcon === "ic_stat_rb8" && n.largeIcon === "rb8_notify_big" && n.iconColor === "#E8B64A" && n.schedule && n.schedule.allowWhileIdle === true && !n.schedule.at && n.schedule.on.second === 0 && n.autoCancel === true) && s.map(n => [n.schedule.on.hour, n.schedule.on.minute].join(":")).sort().join() === "12:30,16:0,20:0,8:0", "then scheduled: 4 reminders that come every day at 8:00, 12:30, 16:00 and 20:00 by the phone's clock, our small and large icons and colour, allowed while the phone sleeps", s);
     ok(s && s.every(n => n.title && n.body && !/sovg'a|kutyapti|o'ynang|tayyor/.test(n.title + n.body)), "the texts are English on an English phone (no Uzbek key)", s && s.map(n => n.title));
     const n0 = (await p.evaluate(() => window.__nf.sched.length));
     await p.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" }); document.dispatchEvent(new Event("visibilitychange")); });
@@ -227,6 +227,7 @@ const NF_KEYS = ["Kunlik sovg'a tayyor!", "Kirib bugungi sovg'angizni oling", "T
     ok(await p.evaluate(() => profile.lastClaim === today() && typeof go === "function"), "a plugin that throws: the daily reward still works, the page keeps going");
     await p.context().close();
     ok(errs.length === 0, "no page error", errs.slice(0, 3));
+    ok(["android.yml", "notify-test.yml"].every(f => /npm install[^\n]*\n\s*python3 \.\.\/tools\/patch_notify_plugin\.py node_modules\/@capacitor\/local-notifications/.test(fs.readFileSync(path.join(ROOT, ".github", "workflows", f), "utf8"))), "the app is built with the punctual alarms (tools/patch_notify_plugin.py right after npm install)");
   } finally { await b.close(); srv.kill(); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 9, retryDelay: 200 }); } catch (e) {} }
   console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

@@ -36,6 +36,7 @@ jobs:
         working-directory: android
         run: |
           npm install
+          python3 ../tools/patch_notify_plugin.py node_modules/@capacitor/local-notifications   # the reminders within 10 minutes of their time instead of an hour, every day (no permission)
           npx cap add android
           # the launcher icon IS the Play listing's icon (Dec 4: Play rejected the update, "Misleading Claims policy - App store listing mismatch": the installed icon was Capacitor's default blue X). The resources are made from
           # store/play/icon-512.png by tools/make_android_icons.py, committed in android/res-icons/, copied over the template's, and tools/check_android_icons.py stops the build if anything else is left (README, "Android: the launcher icon")
