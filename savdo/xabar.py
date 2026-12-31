@@ -26,6 +26,8 @@ def signal(h):
     q += [f"✂️ <b>Yoping:</b> {x['yon']} {x['xm']} (hozir {pul(x['foyda'])})" for x in s["ochiq"] if x["yopiladi"]]
     if s["kir"]:
         q.append(f"<b>Yangi savdo</b>, kirish kuni {s['kirish_kuni']}" + (" (dastlabki, ungacha o'zgarishi mumkin)" if s["dastlabki"] else ""))
+    if s["kir"]:
+        q.append("❗️ <b>Lot faqat XM Micro hisob uchun.</b> Belgi nomi oxirida «micro» bo'lmasa (masalan, EURUSDmicro), bu lotni yozmang: 100 baravargacha katta bo'lib ketishi mumkin.")
     for x in s["kir"]:
         q.append(f"\n{'🟢' if x['yon'] == 'Buy' else '🔴'} <b>{x['yon']} {x['xm']}</b> ({e(x['nom'], False)}), ishonch {x['ishonch']:.0%}")
         if "lot" not in x:

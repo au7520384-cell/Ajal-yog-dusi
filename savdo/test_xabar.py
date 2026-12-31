@@ -72,7 +72,7 @@ assert "Bugun savdo qilinmaydi" in t and "Lot:" not in t, "xato bo'lsa buyruq ch
 h["agentlar"]["Direktor"]["holat"] = "ogoh"
 t = xabar.matn(h)
 assert "Sell GOLD</b> (Oltin), ishonch 67%" in t and "Lot: <b>0,7</b>" in t and "<b>141,34</b> yuqorida (−$100)" in t and "<b>141,34</b> pastda" in t
-assert t.count("kirmang") == 2 and "Stop 6,0%" in t and "S&amp;P" in t and "Faqat demoda" in t
+assert t.count("kirmang") == 2 and "Stop 6,0%" in t and "S&amp;P" in t and "Faqat demoda" in t and "Micro hisob uchun" in t
 assert "Yoping:</b> Sell EURUSD (hozir −$35)" in t and "Ushlab turamiz: Buy USDJPY $80" in t and "Stop ishladi: Sell SILVER, −$101" in t
 h2 = copy.deepcopy(h)
 h2["signal"].update(kir=[], ochiq=[], tugadi=[])
