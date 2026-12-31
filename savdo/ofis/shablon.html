@@ -2,10 +2,10 @@
 <html lang="uz"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Savdo ofisi</title>
-<meta name="claude:search" content="Virtual pixel-art office of eight trading agents, in Uzbek. Tap an agent to see what it did today. Below: a strength ranking of nine non-crypto markets, three demo accounts with virtual money, and the results of two historical strategy tests that did not pass. Dusk-purple night office look. Also: trading dashboard, demo trading, savdo agentlari.">
+<meta name="claude:search" content="Virtual pixel-art office of eight trading agents, in Uzbek. Tap an agent to see what it did today. Below: today's decision with the confidence for eight non-crypto markets, four demo accounts with virtual money, and the results of four historical strategy tests that did not pass. Dusk-purple night office look. Also: trading dashboard, demo trading, savdo agentlari.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=Pixelify+Sans:wght@600&display=swap">
 <style>
-:root{--bg:#1c1830;--past:#262040;--chiz:#443a6b;--ink:#f4effc;--sust:#b9aed6;--chiroq:#ffcf7a;--shom:#f0906f;--yax:#3fd197;--ogoh:#ffb52e;--xato:#ff7272;--kut:#a9a3bf;--SPY:#338ced;--C:#e76624;--T:#00a888;--F:#d28e05}
+:root{--bg:#1c1830;--past:#262040;--chiz:#443a6b;--ink:#f4effc;--sust:#b9aed6;--chiroq:#ffcf7a;--shom:#f0906f;--yax:#3fd197;--ogoh:#ffb52e;--xato:#ff7272;--kut:#a9a3bf;--SPY:#338ced;--C:#e76624;--T:#00a888;--F:#d28e05;--K:#b06be0}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
 .ich{max-width:1160px;margin:auto;padding:0 max(16px,3vw)}
@@ -30,14 +30,16 @@ i.faol{background:var(--yax)}i.ogoh{background:var(--ogoh);border-radius:2px}i.x
 .panel b{display:block;font-size:18px;margin-bottom:6px}
 .panel ul{margin:0;padding-left:20px;color:var(--sust)}
 .jur{margin-top:16px;font-size:14px}.jur summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--chiroq);font-weight:600}
-.jur ol{list-style:none;margin:0;padding:0}.jur li{display:flex;gap:10px;padding:3px 0}.jur time{color:var(--sust);font-variant-numeric:tabular-nums}
+.jur ol{list-style:none;margin:0;padding:0}.jur li{display:flex;gap:10px;padding:3px 0}.jur time{flex:none;color:var(--sust);font-variant-numeric:tabular-nums}
 section{padding:clamp(34px,5vw,60px) 0 0}
 .q{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.6fr) 62px;gap:4px 14px;align-items:center;padding:11px 0;border-top:1px solid var(--chiz)}
 .q strong{line-height:1.25}.q small{display:block;font-size:13px;color:var(--sust);font-weight:400}
 .q .y{position:relative;height:18px}.q .y::before{content:"";position:absolute;left:var(--nol);top:-6px;bottom:-6px;width:1px;background:var(--sust)}
 .q .y i{position:absolute;top:0;height:18px;background:#9887ef;border-radius:0 4px 4px 0}.q .y i.m{background:#8b7f9f;border-radius:4px 0 0 4px}
+.q .y i.t{background:var(--yax)}
+.buy{border-top:1px solid var(--chiz);padding:12px 0}.buy p{margin:2px 0 0}
 .q span{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
-.uch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.uch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .uch article{background:var(--past);border-radius:12px;padding:16px 18px}
 .uch b{display:block;font-size:30px;line-height:1.2;font-weight:800;font-variant-numeric:tabular-nums}
 .uch p{margin:6px 0 0;font-size:15px}
@@ -48,12 +50,14 @@ svg text{fill:var(--sust);font:13px Manrope,sans-serif}
 .tip div{display:flex;gap:7px;align-items:center;justify-content:space-between}.tip i{width:10px;height:3px}
 table{width:100%;border-collapse:collapse;margin-top:16px;font-variant-numeric:tabular-nums}
 th,td{padding:10px 6px;border-top:1px solid var(--chiz);text-align:right;vertical-align:top}th{border:0;font-size:13px;font-weight:600;color:var(--sust);line-height:1.25}
+td strong{white-space:nowrap}
 th:first-child,td:first-child{text-align:left;padding-left:0}
 .ikki{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 40px;margin-top:26px}
 .ikki ul{list-style:none;padding:0;margin:0}.ikki li{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--chiz);font-size:15px}
 .ikki svg{width:18px;height:18px;flex:none;margin-top:3px}
 footer{margin-top:clamp(34px,5vw,60px);background:#15112a;padding:26px 0 34px;font-size:14px;color:var(--sust)}footer p{max-width:80ch}
 @media(min-width:900px){.ofis{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}.panel{padding:26px 28px}}
+@media(max-width:1000px){.uch{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.uch,.ikki{grid-template-columns:minmax(0,1fr)}table{font-size:14px}.q{grid-template-columns:minmax(0,1fr) 62px}.q .y{grid-column:1/-1;order:3}.sahna button{font-size:13px}.sahna button span{padding:7px 8px;gap:5px}svg{height:250px}}
 </style></head><body>
 <div class="ich"><header><h1>Savdo ofisi</h1><p class="s" id="vaqt"></p></header></div>
@@ -63,27 +67,28 @@ footer{margin-top:clamp(34px,5vw,60px);background:#15112a;padding:26px 0 34px;fo
 <details class="jur"><summary>Bugungi ish tartibi</summary><ol id="jurnal"></ol></details></div>
 </div></div>
 <main class="ich">
-<section><h2 id="bz"></h2><p class="s">Kuch: 3, 6 va 12 oylik daromadning oʻrtachasi. Kirish uchun bozor puldan kuchli va narxi 200 kunlik oʻrtachadan baland boʻlishi kerak.</p><div id="reyting"></div></section>
-<section><h2 id="dh"></h2><p class="s">Pul virtual. Uchinchi hisob taqqoslash uchun: agentlar shuni ortda qoldira olmasa, ularning keragi yoʻq.</p><div class="uch" id="hisob"></div></section>
+<section><h2 id="qr"></h2><p class="s" id="qs"></p><div id="buy"></div><div id="ishonch"></div></section>
+<section><h2 id="bz"></h2><p class="s">Bu ikki taqqoslash hisobi uchun, ular oyda bir marta qaror qiladi. Kuch: 3, 6 va 12 oylik daromadning oʻrtachasi. Kirish uchun bozor puldan kuchli va narxi 200 kunlik oʻrtachadan baland boʻlishi kerak.</p><div id="reyting"></div></section>
+<section><h2 id="dh"></h2><p class="s">Pul virtual. Birinchi hisob har kuni qaror qiladi, qolganlari taqqoslash uchun. S&amp;P 500 ni ortda qoldira olmasa, agentlarning keragi yoʻq.</p><div class="uch" id="hisob"></div></section>
 <section><h2>Tarixiy sinov: agentlar oddiy S&amp;P 500 ni ortda qoldira olmadi</h2><p class="s">2019–2026 yillarda $10 000 nima boʻlardi. Savdo xarajati hisobga olingan, bu oʻtmish, kelajak vaʼdasi emas.</p>
-<div class="kalit" id="kalit"></div><div class="graf"><svg id="graf" role="img" aria-label="Toʻrtta usulning 2019–2026 yillardagi kapital chizigʻi, qiymatlar pastdagi jadvalda"></svg><div class="tip" id="tip"></div></div>
+<div class="kalit" id="kalit"></div><div class="graf"><svg id="graf" role="img" aria-label="Beshta usulning 2019–2026 yillardagi kapital chizigʻi, qiymatlar pastdagi jadvalda"></svg><div class="tip" id="tip"></div></div>
 <table><thead><tr><th>Usul</th><th>Yakunda</th><th>Yiliga</th><th>Eng katta pasayish</th></tr></thead><tbody id="jadval"></tbody></table>
 <div class="ikki" id="shart"></div></section>
 </main>
-<footer><div class="ich"><p>Narx manbasi: Yahoo Finance, kunlik yopilish. Bozorlar AQSh fondlari orqali kuzatiladi (masalan, oltin GLD, neft USO), bu spot narx yoki valyuta juftligining oʻzi emas. Kripto yoʻq.</p><p>Agentlar har AQSh savdo kunidan keyin, seshanbadan shanbagacha ertalab soat 7:40 atrofida (Toshkent) avtomatik ishlaydi. Sahifani qayta ochsangiz, yangi natija koʻrinadi. Moliyaviy maslahat emas.</p></div></footer>
+<footer><div class="ich"><p>Narx manbasi: Yahoo Finance, kunlik yopilish. Bozorlar AQSh fondlari orqali kuzatiladi (masalan, oltin GLD, neft USO), bu spot narx yoki valyuta juftligining oʻzi emas. Kripto yoʻq. XM dagi narx, lot va svop farq qilishi mumkin.</p><p>Agentlar har AQSh savdo kunidan keyin, seshanbadan shanbagacha ertalab soat 7:40 atrofida (Toshkent) avtomatik ishlaydi. Sahifani qayta ochsangiz, yangi natija koʻrinadi. Moliyaviy maslahat emas.</p></div></footer>
 <script>
 {
 const H=/*HOLAT*/null;
 const $=i=>document.getElementById(i),u=s=>String(s).replace(/([oOgG])'/g,'$1ʻ').replace(/'/g,'ʼ'),e=s=>u(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const f=(x,n=1)=>(x>0?'+':x<0?'−':'')+(Math.abs(x)*100).toFixed(n).replace('.',',')+'%',pul=x=>'$'+Math.round(x).toString().replace(/\B(?=(\d{3})+$)/g,' ');
-const NOM={SPY:"S&P 500 ni ushlash",C:"Kuchli ikkita",T:"9 bozor teng",F:"Barqaror to'rtta"},HOL={faol:'Faol',kutish:'Kutmoqda',ogoh:'Ogohlantirish',xato:'Toʻxtagan'};
+const NOM={SPY:"S&P 500 ni ushlash",C:"Kuchli ikkita",T:"9 bozor teng",F:"Barqaror to'rtta",K:"Kunlik",I:"Ishonch 65%"},HOL={faol:'Faol',kutish:'Kutmoqda',ogoh:'Ogohlantirish',xato:'Toʻxtagan'};
 $('vaqt').textContent=`Yangilandi: ${H.vaqt} · narxlar ${H.narx_kuni} kuni yopilgan`;
 
 // Ofis: joylar mantiqiy piksellarda (300×236)
 const JOY=[["Direktor",150,42,'#2b2033','#f1c19a','#f4effc',1,0],["Auditor",250,42,'#8a8fa6','#e6b088','#2f3550',1,0],["Ma'lumot",50,112,'#3a2430','#c98a5e','#3f9c93',0,1],["Bozor",150,112,'#7a3f2a','#f1c19a','#8a5bd0',0,0],["Strategiya",250,112,'#d98a45','#f3c9a4','#d99a34',1,0],["Sinov",50,180,'#2b2033','#e6b088','#b5527a',0,0],["Xavf",150,180,'#4a4660','#f3c9a4','#3d8a5a',0,1],["Savdo",250,180,'#a03a2c','#d79a70','#4f74c9',0,1]];
 const cx=$('cv').getContext('2d'),R=(c,x,y,w,h)=>{cx.fillStyle=c;cx.fillRect(x|0,y|0,w|0,h|0)};
 const shovqin=n=>{const x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)};
-const spy=H.sinov.chiziq.SPY;
+const spy=H.sinov.chiziq.SPY,S0=H.sinov.ishonch;
 function deraza(x,w,t){
  ['#3b2a63','#5a3673','#84477c','#b55d78','#dd7d6e','#f0a070'].forEach((c,i)=>R(c,x,6+i*9,w,9));
  for(let i=0;i<7;i++)if(shovqin(x+i)>.35)R('#e9ddff',x+shovqin(i+x*3)*w,8+shovqin(i*7+x)*16,1,1);
@@ -131,23 +136,30 @@ JOY.forEach((_,k)=>$('a'+k).addEventListener('click',()=>tanla(k)));tanla(0);
 if(innerWidth>=900)document.querySelector('.jur').open=true;
 $('jurnal').innerHTML=H.jurnal.map(j=>`<li><time>${j.vaqt}</time><span><strong>${e(j.agent)}</strong>: ${e(j.matn)}</span></li>`).join('');
 
+const G=H.signal,foz=x=>Math.round(x*100)+'%',toxta=H.agentlar.Direktor.holat=='xato',son=(x,k)=>x.toFixed(k).replace('.',',');
+$('qr').textContent=toxta?'Bugun savdo qilinmaydi, avval xato tuzatiladi':G.kir.length?`Bugungi signal: ${G.kir.map(x=>x.yon+' '+x.xm).join(', ')}`:'Bugun kirilmaydi: birorta bozorda ishonch 65% ga yetmadi';
+$('qs').textContent=`Ishonch: savdo xarajatdan keyin foydada tugash ehtimoli, stop va foyda maqsadi teng masofada. Chiziq ${foz(G.chegara)} ni bildiradi, undan past boʻlsa kutamiz. Lekin model oshirib aytadi: tarixda u 65% va undan yuqori degan kunlarda ${foz(S0.mos.haqiqiy)} i foydali chiqqan.`;
+$('buy').innerHTML=(toxta?[]:G.kir).map(x=>`<div class="buy"><strong>${x.yon} ${x.xm}</strong> (${e(x.nom)}), kirish kuni ${G.kirish_kuni}<p class="s">${x.lot?`Lot ${son(x.lot,1)} (Micro, Contract size ${x.contract} boʻlsa) · stop va foyda maqsadi kirish narxidan ${son(x.stop,x.narx>20?2:4)} uzoqda · stop ishlasa −${pul(x.xavf)}`:'Lot hisoblanmadi, kirilmaydi'}</p></div>`).join('')+G.ochiq.map(x=>`<div class="buy"><strong>${x.yon} ${x.xm}</strong> ochiq, ${x.kirdi} dan: ${x.foyda<0?'−':''}${pul(Math.abs(x.foyda))}${x.yopiladi?' · yopiladi':''}</div>`).join('');
+$('ishonch').innerHTML=G.kuzat.map(x=>`<div class="q"><strong>${e(x.nom)}<small>${x.yon} ${x.xm}</small></strong><div class="y" style="--nol:${G.chegara*100}%"><i class="${x.ishonch>=G.chegara?'t':''}" style="left:0;width:${x.ishonch*100}%"></i></div><span>${foz(x.ishonch)}</span></div>`).join('');
+
 const ochiq=H.reyting.filter(x=>x.ochiq);
-$('bz').textContent=ochiq.length?`Bugun ${ochiq.length} ta bozorga kirish mumkin, eng kuchlisi ${u(ochiq[0].nom)}`:'Bugun birorta bozor kirish shartidan oʻtmadi, tizim pulda kutadi';
+$('bz').textContent=ochiq.length?`Oylik usul: ${ochiq.length} ta bozorga kirish mumkin, eng kuchlisi ${u(ochiq[0].nom)}`:'Oylik usul: birorta bozor kirish shartidan oʻtmadi';
 const lo=Math.min(0,...H.reyting.map(x=>x.kuch)),hi=Math.max(0,...H.reyting.map(x=>x.kuch)),nol=-lo/(hi-lo)*100;
 $('reyting').innerHTML=H.reyting.map(x=>{const w=Math.abs(x.kuch)/(hi-lo)*100,sabab=x.ochiq?'Kirish mumkin':[x.kuch<=H.pul_kuch&&'puldan kuchsiz',x.ortacha<=0&&'200 kunlik oʻrtachadan past'].filter(Boolean).join(', ').replace(/^p/,'P');
  return `<div class="q"><strong>${e(x.nom)}<small><i class="b ${x.ochiq?'faol':'kutish'}"></i> ${sabab}</small></strong><div class="y" style="--nol:${nol}%"><i class="${x.kuch<0?'m':''}" style="left:${x.kuch<0?nol-w:nol}%;width:${w}%"></i></div><span>${f(x.kuch)}</span></div>`}).join('');
 
 $('dh').textContent=H.demo_boshlandi?'Demo hisoblar':'Demo hisoblar 4-yanvarda bir vaqtda boshlanadi';
-$('hisob').innerHTML=H.hisob.map(h=>`<article><h3>${e(h.nom)}</h3><b>${pul(h.pul)}</b><p class="s">${H.demo_boshlandi?`${f(h.pul/1e4-1)} · ${h.savdolar} ta savdo${h.toxtagan?' · toʻxtatildi '+h.toxtagan:''}`:'Bugungi reja'}: ${H.rejalar[h.kod].map(x=>`${e(x.nom)} ${Math.round(x.ulush*100)}%`).join(', ')}</p></article>`).join('');
+$('hisob').innerHTML=H.hisob.map(h=>`<article><h3>${e(h.nom)}</h3><b>${pul(h.pul)}</b><p class="s">${H.demo_boshlandi?`${f(h.pul/1e4-1)} · ${h.savdolar} ta savdo${h.toxtagan?' · toʻxtatildi '+h.toxtagan:''}`:'Bugungi reja'}: ${h.kod=='I'?(G.ochiq.map(x=>x.yon+' '+x.xm).join(', ')||'savdo yoʻq, kutamiz'):H.rejalar[h.kod].map(x=>`${e(x.nom)} ${Math.round(x.ulush*100)}%`).join(', ')}</p></article>`).join('');
 
-const S=H.sinov,TART=['SPY','C','T','F'],rang=k=>`background:var(--${k})`;
+const S=H.sinov,TART=['SPY','C','T','F','K'],rang=k=>`background:var(--${k})`;
 $('kalit').innerHTML=TART.map(k=>`<span><i style="${rang(k)}"></i>${e(NOM[k])}</span>`).join('');
-$('jadval').innerHTML=TART.map(k=>{const j=S.jadval[k];return`<tr><td>${e(NOM[k])}</td><td><strong>${pul(j.yakun*1e4)}</strong></td><td>${f(j.yillik)}</td><td>${f(j.pasayish)}</td></tr>`}).join('');
+$('jadval').innerHTML=[...TART.slice(0,4),'I','K'].map(k=>{const j=S.jadval[k];return`<tr><td>${e(NOM[k])}${k=='I'?'<br><small class="s">bu yillarda signal boʻlmagan</small>':''}</td><td><strong>${pul(j.yakun*1e4)}</strong></td><td>${f(j.yillik)}</td><td>${f(j.pasayish)}</td></tr>`}).join('');
 const SH={'1':'Pulni shunchaki ushlashdan yuqori daromad','2':'9 bozorni teng ushlashdan yaxshi (xavfga nisbatan)','3':'Pasayish S&P 500 nikidan kichik, 25% dan oshmaydi','4':'Tasodifiy tanlovning 90% idan yaxshi','5':'Xarajat ikki barobar oshsa ham ishlaydi','6':'Boshqa, koʻrilmagan 9 bozorda ham ishlaydi'};
-$('shart').innerHTML=S.shartlar.map((s,i)=>{const v=Object.entries(s);return`<div><h3>${i+1}-urinish (${i?'Barqaror toʻrtta':'Kuchli ikkita'}): ${v.filter(x=>x[1]).length} / ${v.length} shart</h3><ul>${v.map(([k,ok])=>`<li><svg viewBox="0 0 18 18" role="img" aria-label="${ok?'bajarildi':'bajarilmadi'}"><path d="${ok?'M3 9l4 5 8-10':'M4 4l10 10M14 4L4 14'}" fill="none" stroke="${ok?'#3fd197':'#ff7272'}" stroke-width="2.5"/></svg>${SH[k[0]].replace('&','&amp;')}</li>`).join('')}</ul></div>`}).join('');
+const SH3={2:{'1':'Pulni shunchaki ushlashdan yuqori daromad','2':'Pasayish 20% dan oshmaydi','3':'Tasodifiy kirishning 90% idan yaxshi','4':'Xarajat ikki barobar oshsa ham foydada','5':'Kamida 100 ta savdo'},3:{'1':'Kamida 50 ta savdo','2':'Kamida 60% i foydali','3':'Ikkala davrda ham foydada','4':'Pasayish 15% dan oshmaydi','5':'Xarajat ikki barobar oshsa ham foydada'}},UR=['Kuchli ikkita','Barqaror toʻrtta','Kunlik','Ishonch 65%'];
+$('shart').innerHTML=S.shartlar.map((s,i)=>{const v=Object.entries(s);return`<div><h3>${i+1}-urinish (${UR[i]}): ${v.filter(x=>x[1]).length} / ${v.length} shart</h3><ul>${v.map(([k,ok])=>`<li><svg viewBox="0 0 18 18" role="img" aria-label="${ok?'bajarildi':'bajarilmadi'}"><path d="${ok?'M3 9l4 5 8-10':'M4 4l10 10M14 4L4 14'}" fill="none" stroke="${ok?'#3fd197':'#ff7272'}" stroke-width="2.5"/></svg>${(SH3[i]||SH)[k[0]].replace('&','&amp;')}</li>`).join('')}</ul></div>`}).join('');
 
 const sv=$('graf'),K=S.kunlar,vaq=K.map(k=>+new Date(k+'T12:00')),V=S.chiziq;let X,Y,W,Q;
-function graf(){W=sv.clientWidth;Q=sv.clientHeight;const l=44,r=8,tp=10,b=24,mx=Math.max(...TART.flatMap(k=>V[k])),mn=5000;
+function graf(){W=sv.clientWidth;Q=sv.clientHeight;const l=44,r=8,tp=10,b=24,mx=Math.max(...TART.flatMap(k=>V[k])),mn=Math.min(5000,...V.K);
  X=v=>l+(v-vaq[0])/(vaq.at(-1)-vaq[0])*(W-l-r);Y=v=>Q-b-(v-mn)/(mx-mn)*(Q-b-tp);let g='';
  for(let v=1e4;v<mx;v+=1e4)g+=`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#443a6b"/><text x="0" y="${Y(v)+4}">$${v/1000}k</text>`;
  for(let y=2019;y<=2026;y+=W<520?2:1)g+=`<text x="${X(+new Date(y+'-01-02T12:00'))}" y="${Q-5}">${y}</text>`;

@@ -59,7 +59,24 @@ h["demo_boshlandi"] = True
 h["hisob"][0].update(pul=12345.6, toxtagan="2027-02-01")
 h["agentlar"]["Auditor"].update(holat="xato", qisqa="Xato topildi: <Demo> & narx")
 t = xabar.matn(h)
-assert "$12 346 ⛔" in t and "&lt;Demo&gt; &amp; narx" in t and "✅" not in t and t.index("Auditor") < t.index("Kirish")
+assert "$12 346 ⛔" in t and "&lt;Demo&gt; &amp; narx" in t and "✅" not in t and t.index("Auditor") < t.index("Demo hisoblar")
+h["agentlar"]["Direktor"]["holat"] = "xato"
+asos = {"tiker": "GLD", "nom": "Oltin", "xm": "GOLD", "yon": "Sell", "masofa": .04, "xavf": 100.0, "contract": 1, "ishonch": .67}
+h["signal"]["kir"] = [asos | {"narx": 3533.6, "stop": 141.34, "lot": 0.7},
+                      asos | {"nom": "S&P 500", "xm": "US500Cash", "yon": "Buy", "narx": 7300.0, "stop": 219.0, "lot": 0.0},
+                      asos | {"nom": "Neft", "xm": "OILCash", "yon": "Buy", "masofa": .06}]
+h["signal"]["ochiq"] = [{"xm": "EURUSD", "yon": "Sell", "yopiladi": True, "foyda": -35.2}, {"xm": "USDJPY", "yon": "Buy", "yopiladi": False, "foyda": 80.0}]
+h["signal"]["tugadi"] = [{"xm": "SILVER", "yon": "Sell", "sabab": "stop", "foyda": -101.4}]
+t = xabar.matn(h)
+assert "Bugun savdo qilinmaydi" in t and "Lot:" not in t, "xato bo'lsa buyruq chiqmaydi"
+h["agentlar"]["Direktor"]["holat"] = "ogoh"
+t = xabar.matn(h)
+assert "Sell GOLD</b> (Oltin), ishonch 67%" in t and "Lot: <b>0,7</b>" in t and "<b>141,34</b> yuqorida (−$100)" in t and "<b>141,34</b> pastda" in t
+assert t.count("kirmang") == 2 and "Stop 6,0%" in t and "S&amp;P" in t and "Faqat demoda" in t
+assert "Yoping:</b> Sell EURUSD (hozir −$35)" in t and "Ushlab turamiz: Buy USDJPY $80" in t and "Stop ishladi: Sell SILVER, −$101" in t
+h2 = copy.deepcopy(h)
+h2["signal"].update(kir=[], ochiq=[], tugadi=[])
+assert "kutamiz" in xabar.matn(h2) and "65% ga yetmadi" in xabar.matn(h2)
 with tempfile.TemporaryDirectory() as d:
     xabar.HOLAT = Path(d) / "yoq.json"
     assert "bajarilmadi" in xabar.matn(None)

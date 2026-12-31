@@ -1,4 +1,5 @@
 """Kunlik ish: 6 agent navbat bilan ishlaydi, Auditor ularni tekshiradi, Direktor xulosa qiladi, natija holat.json ga yoziladi.
+Asosiy hisob «Ishonch 65%» (ishonch.py): qaror har kuni. Qolgan ikki usul oyda bir marta, taqqoslash uchun.
 Faqat demo (virtual pul). Bu dasturda haqiqiy buyurtma yuboradigan kod yo'q.
 Ishga tushirish: python3 kunlik.py [--yuklamasdan]"""
 import datetime as dt
@@ -12,6 +13,8 @@ import pandas as pd
 
 import auditor
 import dvigatel as d
+import ishonch
+import xm
 
 BU = Path(__file__).parent
 DEMO_BOSH = "2027-01-04"
@@ -52,15 +55,40 @@ def malumot():
     return o, c, holat != "xato"
 
 
-def bozor(c):
+def signal(c):
+    """«Ishonch 65%» usuli: demo hisob, bugungi buyruqlar va 8 bozorning har birida Buy yoki Sell ishonchi."""
+    n = xm.oqi(BU / "narx", c.index)
+    b, _, _ = ishonch.belgilar(n)
+    r = xm.yurgiz(n, b, DEMO_BOSH, c.index[-1], toxtatish=TOXTATISH, muddat=ishonch.MUDDAT)
+    joriy = {} if "--yuklamasdan" in sys.argv else xm.narx_ol()
+    bir = float(r["chiziq"].iloc[-1]) if len(r["chiziq"]) else 1.0
+    C, P, tomon = n[3].iloc[-1], b["kuch"].iloc[-1], b["tomon"].iloc[-1]
+    yon = lambda t, y: {"tiker": t, "nom": xm.BOZOR[t][0], "xm": xm.BOZOR[t][2], "yon": "Buy" if (y > 0) != xm.BOZOR[t][4] else "Sell"}
+    # k["qiymat"] hisobning hozirgi puliga ko'paytirilgan bo'lib keladi
+    kir = [xm.buyruq(k, DEMO_PUL, joriy) | {"ishonch": round(float(P[k["tiker"]]), 3)} for k in r["kir"]]
+    ochiq = [yon(p["tiker"], p["yon"]) | {"kirdi": f"{p['kun']:%d.%m}", "yopiladi": p["tiker"] in r["chiq"], "foyda": round(DEMO_PUL * (
+             p["dona"] * (C[p["tiker"]] - p["kirish"]) - abs(p["dona"]) * p["kirish"] * xm.XARAJAT - p["svop"]), 2)} for p in r["ochiq"]]
+    tugadi = [yon(s["tiker"], s["yon"]) | {"sabab": s["sabab"], "foyda": round(s["foyda"] * DEMO_PUL, 2)}
+              for s in r["savdolar"] if s["sabab"] != "chiqish" and s["chiqdi"] == c.index[-1]]
+    kuzat = sorted((yon(t, tomon[t]) | {"ishonch": round(float(P[t]), 3)} for t in xm.TIK), key=lambda x: -x["ishonch"])
+    ertaga = pd.Timestamp(np.busday_offset(c.index[-1].date(), 1))
+    kuni = max(ertaga, pd.Timestamp(DEMO_BOSH))
+    return {"kir": kir, "ochiq": ochiq, "tugadi": tugadi, "kuzat": kuzat, "chegara": ishonch.CHEGARA, "muddat": ishonch.MUDDAT,
+            "kirish_kuni": f"{kuni:%d.%m}", "dastlabki": bool(np.busday_count(ertaga.date(), kuni.date()) > 1),
+            "pul": round(bir * DEMO_PUL, 2)}, r
+
+
+def bozor(c, sig):
     k, r = d.kuch(c).iloc[-1], d.ruxsat(c).iloc[-1]
     orta = (c / c.rolling(d.ORTACHA).mean() - 1).iloc[-1]
     q = [{"tiker": t, "nom": n, "kuch": round(float(k[t]), 4), "ortacha": round(float(orta[t]), 4),
           "ochiq": bool(r[t])} for t, n in d.BOZORLAR.items()]
     q.sort(key=lambda x: -x["kuch"])
     ochiq = [x["nom"] for x in q if x["ochiq"]]
-    yoz("Bozor", "faol" if ochiq else "kutish", f"Eng kuchlisi: {q[0]['nom']} ({foiz(q[0]['kuch'])})",
-        f"Kirish mumkin: {len(ochiq)} / {len(q)} bozor", "O'lchov: 3, 6 va 12 oylik daromad o'rtachasi")
+    kz, yet = sig["kuzat"], [x for x in sig["kuzat"] if x["ishonch"] >= sig["chegara"]]
+    yoz("Bozor", "faol" if yet else "kutish", f"{len(kz)} bozor tekshirildi, {len(yet)} tasida ishonch {sig['chegara']:.0%} dan yuqori",
+        "Eng yuqorisi: " + ", ".join(f"{x['yon']} {x['xm']} {x['ishonch']:.0%}" for x in kz[:3]),
+        f"Oylik usul bo'yicha kirish mumkin: {len(ochiq)} / {len(q)}")
     return q, float(k[d.PUL])
 
 
@@ -73,15 +101,18 @@ def reja(c, v, kun):
             for j in np.argsort(-w) if w[j] > 0.001]
 
 
-def strategiya(c):
+def strategiya(c, sig):
     rejalar = {v: reja(c, v, len(c) - 1) for v in DEMO}
     matn = [f"{DEMO[v]}: " + ", ".join(f"{x['nom']} {x['ulush']:.0%}" for x in rejalar[v]) for v in ("C", "F")]
-    yoz("Strategiya", "faol", "Bugungi narx bo'yicha 2 ta reja tuzildi", *matn, "Haqiqiy qaror oyning oxirgi savdo kuni olinadi")
+    yop = [x for x in sig["ochiq"] if x["yopiladi"]]
+    qaror = [f"{x['yon']} {x['xm']}" for x in sig["kir"]] + [f"{x['xm']} yopiladi" for x in yop]
+    yoz("Strategiya", "faol" if qaror else "kutish", "Bugungi qaror: " + ", ".join(qaror) if qaror else "Bugun kirilmaydi, kutamiz",
+        f"Qaror har savdo kuni olinadi. Ishonch {sig['chegara']:.0%} dan past bo'lsa kirilmaydi", *[f"Oylik {x}" for x in matn])
     return rejalar
 
 
 def sinov():
-    n = [json.loads((BU / f).read_text()) for f in ("natija.json", "natija2.json")]
+    n = [json.loads((BU / f).read_text()) for f in ("natija.json", "natija2.json", "natija3.json", "natija4.json")]
     otgan = sum(x["xulosa"] == "o'tdi" for x in n)
     yoz("Sinov", "faol" if otgan else "ogoh", f"{otgan} / {len(n)} urinish sinovdan o'tdi",
         *[f"{i}-urinish: {sum(x['shart'].values())} / {len(x['shart'])} shart bajarildi, {x['xulosa']}" for i, x in enumerate(n, 1)],
@@ -89,8 +120,11 @@ def sinov():
     return n, otgan
 
 
-def savdo(o, c):
-    hisob, boshlandi = [], c.index[-1] >= pd.Timestamp(DEMO_BOSH)
+def savdo(o, c, sig, r):
+    boshlandi, s = c.index[-1] >= pd.Timestamp(DEMO_BOSH), r["chiziq"]
+    hisob = [{"kod": "I", "nom": "Ishonch 65%", "pul": sig["pul"], "savdolar": len(r["savdolar"]) + len(r["ochiq"]),
+              "toxtagan": r["toxtagan"] and f"{r['toxtagan']:%d.%m.%Y}",
+              "chiziq": [[f"{i:%Y-%m-%d}", round(float(x) * DEMO_PUL)] for i, x in s.items()]}]
     for v, nom in DEMO.items():
         h = {"kod": v, "nom": nom, "pul": DEMO_PUL, "savdolar": 0, "toxtagan": None, "chiziq": []}
         if boshlandi:
@@ -104,12 +138,12 @@ def savdo(o, c):
     if boshlandi:
         yoz("Savdo", "faol", "Demo hisoblar yangilandi", *[f"{h['nom']}: ${h['pul']:,.0f}".replace(",", " ") for h in hisob])
     else:
-        yoz("Savdo", "kutish", "Demo 4-yanvarda boshlanadi", "3 ta virtual hisob, har birida $" + f"{DEMO_PUL:,}".replace(",", " "),
+        yoz("Savdo", "kutish", "Demo 4-yanvarda boshlanadi", "4 ta virtual hisob, har birida $" + f"{DEMO_PUL:,}".replace(",", " "),
             "Haqiqiy pul ulanmagan, buyurtma yuboradigan kod yo'q")
     return hisob, boshlandi
 
 
-def xavf(c, rejalar, hisob):
+def xavf(c, rejalar, hisob, sig):
     kunlik = c.pct_change().iloc[-60:]
     qator = []
     for v in ("C", "F"):
@@ -120,43 +154,49 @@ def xavf(c, rejalar, hisob):
     toxtagan = [h["nom"] for h in hisob if h["toxtagan"]]
     yoz("Xavf", "xato" if toxtagan else "faol",
         "To'xtatildi: " + ", ".join(toxtagan) if toxtagan else "Chegaralar joyida",
-        *qator, f"Hisob cho'qqidan {foiz(-TOXTATISH, 0)} tushsa, hammasi pulga o'tadi")
+        *[f"{x['yon']} {x['xm']}: stop {x['masofa']:.1%} uzoqda, ishlasa −${x['xavf']:.0f}" for x in sig["kir"]],
+        f"Ochiq savdolar: {len(sig['ochiq'])} / {xm.ENG_KOP}, har birida xavf hisobning {xm.XAVF:.0%} i", *qator, f"Hisob cho'qqidan {foiz(-TOXTATISH, 0)} tushsa, hammasi pulga o'tadi")
 
 
 def main():
     o, c, yangi = malumot()
-    reyting, pul_kuch = bozor(c)
-    rejalar = strategiya(c)
+    sig, r = signal(c)
+    reyting, pul_kuch = bozor(c, sig)
+    rejalar = strategiya(c, sig)
     natijalar, otgan = sinov()
-    hisob, boshlandi = savdo(o, c)
-    xavf(c, rejalar, hisob)
+    hisob, boshlandi = savdo(o, c, sig, r)
+    xavf(c, rejalar, hisob, sig)
     # Yopiq davr chizig'i (haftalik), natija fayllariga mosligini Auditor tekshiradi.
     bir = {0: np.eye(d.N + 1)[d.TIKERLAR.index("SPY")]}
     teng = {int(i): np.array([1 / d.N] * d.N + [0.0]) for i in d.oy_oxiri(c.index)}
     ch = pd.DataFrame({n: d.hisobla(o, c, m, "2019-01-01", "2026-12-30")[0] for n, m in
                        {"SPY": bir, "C": d.ulushlar(c, "C"), "T": teng, "F": d.ulushlar(c, "F")}.items()})
+    n = xm.oqi(BU / "narx", c.index)
+    ch["K"] = xm.yurgiz(n, xm.belgilar(*n), "2019-01-01", "2026-12-30")["chiziq"]
     ch = pd.concat([ch.iloc[:1], ch.iloc[4::5], ch.iloc[-1:]])
     ch = ch[~ch.index.duplicated()]
 
     try:
         audit = auditor.tekshir(BU / "narx", c.index[-1].date(), DEMO_SHART, rejalar, hisob, boshlandi,
-                               {v: float(ch[v].iloc[-1]) for v in DEMO})
+                               {v: float(ch[v].iloc[-1]) for v in ("K", *DEMO)}, sig)
     except Exception as x:  # tekshira olmagan auditor "hammasi joyida" demasligi kerak
         audit = ("xato", "Tekshiruv bajarilmadi", [f"{type(x).__name__}: {x}"])
     yoz("Auditor", audit[0], audit[1], *audit[2])
     buzuq = audit[0] == "xato"
     yoz("Direktor", "xato" if not yangi or buzuq else "ogoh" if not otgan else "faol",
         "Auditor xato topdi, natijaga ishonmang" if buzuq else "Ma'lumot eskirgan, savdo yo'q" if not yangi else "Haqiqiy pul yopiq, faqat demo" if not otgan else "Demo davom etadi",
-        "Sabab: strategiya tarixiy sinovdan o'tmadi" if not otgan else "Strategiya sinovdan o'tgan",
+        "Sabab: birorta usul tarixiy sinovdan o'tmadi" if not otgan else "Strategiya sinovdan o'tgan",
         "Demo yurmoqda" if boshlandi else "Demo 4-yanvarda ochiladi")
 
     q = lambda n, k: {x: round(n["yopiq"][k][x], 6) for x in ("yillik", "sharpe", "pasayish", "savdolar", "yakun")}
     holat = {
         "vaqt": dt.datetime.now(TOSHKENT).strftime("%d.%m.%Y %H:%M"), "narx_kuni": f"{c.index[-1]:%d.%m.%Y}",
         "agentlar": agentlar, "jurnal": jurnal, "reyting": reyting, "pul_kuch": round(pul_kuch, 4),
-        "rejalar": rejalar, "hisob": hisob, "demo_boshlandi": boshlandi,
+        "rejalar": rejalar, "signal": sig, "hisob": hisob, "demo_boshlandi": boshlandi,
         "sinov": {"jadval": {"SPY": q(natijalar[0], "SPY ushlash"), "C": q(natijalar[0], "C"),
-                             "T": q(natijalar[0], "9 bozor teng"), "F": q(natijalar[1], "F")},
+                             "T": q(natijalar[0], "9 bozor teng"), "F": q(natijalar[1], "F"), "K": q(natijalar[2], "Kunlik"),
+                             "I": {x: natijalar[3]["ikkinchi"].get(x, 0.0) for x in ("yillik", "pasayish", "savdolar", "yakun")}},
+                  "ishonch": {x: natijalar[3]["butun"][x] for x in ("savdolar", "yutuq", "yakun", "pasayish")} | {"mos": natijalar[3]["mos"][-1]},
                   "shartlar": [n["shart"] for n in natijalar],
                   "kunlar": [f"{i:%Y-%m-%d}" for i in ch.index],
                   "chiziq": {n: [round(x * DEMO_PUL) for x in ch[n]] for n in ch}},

@@ -1,4 +1,4 @@
-"""holat.json dan qisqa xulosa tuzib, Telegram botga yuboradi. Savdo qilmaydi va buyruq qabul qilmaydi.
+"""holat.json dan qisqa xulosa va kunlik signal (nima, qancha lot, stop qayerda) tuzib, Telegram botga yuboradi. Savdo qilmaydi va buyruq qabul qilmaydi.
 Kerak: SAVDO_BOT_TOKEN va SAVDO_CHAT_ID (muhit sozlamasida, kodda emas). Ko'rish: python3 xabar.py --korish"""
 import html
 import json
@@ -13,6 +13,40 @@ OFIS = "https://claude.ai/artifact/YELC3ogyh75chFfovy8QLW"
 HOLAT = Path(__file__).parent / "holat.json"
 
 
+def pul(x):
+    return ("−" if x < 0 else "") + f"${abs(x):,.0f}".replace(",", " ")
+
+
+def signal(h):
+    """Bugungi buyruqlar. Direktor to'xtatgan bo'lsa (Auditor xatosi, eski narx) buyruq ko'rsatilmaydi."""
+    s, e, n = h["signal"], html.escape, lambda x, k: f"{x:.{k}f}".replace(".", ",")
+    if h["agentlar"]["Direktor"]["holat"] == "xato":
+        return ["⛔ <b>Bugun savdo qilinmaydi</b>, avval xato tuzatiladi."]
+    q = [f"{'🔔 Stop ishladi' if x['sabab'] == 'stop' else '🎯 Maqsadga yetdi'}: {x['yon']} {x['xm']}, {pul(x['foyda'])}" for x in s["tugadi"]]
+    q += [f"✂️ <b>Yoping:</b> {x['yon']} {x['xm']} (hozir {pul(x['foyda'])})" for x in s["ochiq"] if x["yopiladi"]]
+    if s["kir"]:
+        q.append(f"<b>Yangi savdo</b>, kirish kuni {s['kirish_kuni']}" + (" (dastlabki, ungacha o'zgarishi mumkin)" if s["dastlabki"] else ""))
+    for x in s["kir"]:
+        q.append(f"\n{'🟢' if x['yon'] == 'Buy' else '🔴'} <b>{x['yon']} {x['xm']}</b> ({e(x['nom'], False)}), ishonch {x['ishonch']:.0%}")
+        if "lot" not in x:
+            q.append(f"Stop {n(x['masofa'] * 100, 1)}% uzoqda. Joriy narx olinmadi, lot hisoblanmadi, kirmang.")
+        elif not x["lot"]:
+            q.append("Hajm 0,1 lotdan kam chiqdi, kirmang.")
+        else:
+            m, buy = n(x["stop"], 2 if x["narx"] > 20 else 4), x["yon"] == "Buy"
+            q.append(f"Lot: <b>{n(x['lot'], 1)}</b> (Micro, Contract size {x['contract']} bo'lsa)")
+            q.append(f"Stop: kirish narxidan <b>{m}</b> {'pastda' if buy else 'yuqorida'} (−{pul(x['xavf'])})")
+            q.append(f"Foyda maqsadi: <b>{m}</b> {'yuqorida' if buy else 'pastda'}")
+    if s["kir"]:
+        t = h["sinov"]["ishonch"]
+        q.append(f"\n⚠️ Faqat demoda. Tarixda bunday {t['savdolar']} ta savdoning {t['yutuq']:.0%} i foydali bo'lgan, hammasi birga {n((t['yakun'] - 1) * 100, 1).replace('-', '−')}%.")
+    else:
+        q.append(f"<b>{'Yangi savdo yo‘q' if s['ochiq'] else 'Bugun kirilmaydi, kutamiz'}.</b> Ishonch {s['chegara']:.0%} ga yetmadi:")
+        q += [f"{x['yon']} {x['xm']}: {x['ishonch']:.0%}" for x in s["kuzat"][:3]]
+    ushla = [f"{x['yon']} {x['xm']} {pul(x['foyda'])}" for x in s["ochiq"] if not x["yopiladi"]]
+    return q + (["\nUshlab turamiz: " + ", ".join(ushla)] if ushla else [])
+
+
 def matn(h):
     """h = holat.json yoki None (kunlik ish yiqilgan bo'lsa)."""
     if not h:
@@ -24,16 +58,11 @@ def matn(h):
     if q:
         q.append("")
     q.insert(0, f"📊 <b>Savdo ofisi</b> · narxlar {h['narx_kuni']}")
-    r = h["reyting"]
-    q.append(f"Kirish mumkin: <b>{sum(x['ochiq'] for x in r)} / {len(r)}</b> bozor")
-    b = max(r, key=lambda x: x["kuch"])
-    q.append(f"Eng kuchlisi: {e(b['nom'], False)} ({b['kuch']:+.1%}), " + ("kirish sharti bajarilgan" if b["ochiq"] else "lekin kirish sharti bajarilmagan"))
-    q.append("")
+    q += [*signal(h), ""]
     if h["demo_boshlandi"]:
         q.append("<b>Demo hisoblar</b> (virtual pul)")
         for x in h["hisob"]:
-            pul = f"{x['pul']:,.0f}".replace(",", " ")
-            q.append(f"{e(x['nom'], False)}: ${pul}" + (" ⛔ to'xtatilgan" if x["toxtagan"] else ""))
+            q.append(f"{e(x['nom'], False)}: {pul(x['pul'])}" + (" ⛔ to'xtatilgan" if x["toxtagan"] else ""))
     else:
         q.append(e(a["Savdo"]["qisqa"], False))
     if a["Auditor"]["holat"] == "faol":

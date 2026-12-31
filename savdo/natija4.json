@@ -1,0 +1,162 @@
+{
+ "butun": {
+  "yillik": -0.0005562592718055814,
+  "tebranish": 0.011903306608894769,
+  "sharpe": -1.3294875765028795,
+  "pasayish": -0.040724667636590994,
+  "yakun": 0.9916941875036829,
+  "savdolar": 21,
+  "yutuq": 0.5714285714285714,
+  "nisbat": 0.6951066626894812,
+  "stop": 9,
+  "savdo_yoq_kun": 0.9686919607322897,
+  "bozorlar": {
+   "Oltin": 0.0119,
+   "Kumush": 0.0194,
+   "Neft": 0,
+   "Yevro": 0,
+   "Funt": 0,
+   "Iyena": -0.0396,
+   "S&P 500": 0,
+   "Nasdaq 100": 0
+  }
+ },
+ "butun, xarajat x2": {
+  "yillik": -0.0025164723042988557,
+  "tebranish": 0.011989802551065586,
+  "sharpe": -1.4814457773068488,
+  "pasayish": -0.054513767908079824,
+  "yakun": 0.9629355553818257,
+  "savdolar": 21,
+  "yutuq": 0.5714285714285714,
+  "nisbat": 0.5321265031678453,
+  "stop": 9,
+  "savdo_yoq_kun": 0.9686919607322897,
+  "bozorlar": {
+   "Oltin": 0.0047,
+   "Kumush": 0.0182,
+   "Neft": 0,
+   "Yevro": 0,
+   "Funt": 0,
+   "Iyena": -0.06,
+   "S&P 500": 0,
+   "Nasdaq 100": 0
+  }
+ },
+ "birinchi": {
+  "yillik": -0.0011920715630354684,
+  "tebranish": 0.017426572784668068,
+  "sharpe": -0.2393598774346404,
+  "pasayish": -0.040724667636590994,
+  "yakun": 0.9916941875036829,
+  "savdolar": 21,
+  "yutuq": 0.5714285714285714,
+  "nisbat": 0.6951066626894812,
+  "stop": 9,
+  "savdo_yoq_kun": 0.9329164297896532,
+  "bozorlar": {
+   "Oltin": 0.0119,
+   "Kumush": 0.0194,
+   "Neft": 0,
+   "Yevro": 0,
+   "Funt": 0,
+   "Iyena": -0.0396,
+   "S&P 500": 0,
+   "Nasdaq 100": 0
+  }
+ },
+ "birinchi, xarajat x2": {
+  "yillik": -0.005386789983561346,
+  "tebranish": 0.017551603543263516,
+  "sharpe": -0.4751973041934288,
+  "pasayish": -0.054513767908079824,
+  "yakun": 0.9629355553818257,
+  "savdolar": 21,
+  "yutuq": 0.5714285714285714,
+  "nisbat": 0.5321265031678453,
+  "stop": 9,
+  "savdo_yoq_kun": 0.9329164297896532,
+  "bozorlar": {
+   "Oltin": 0.0047,
+   "Kumush": 0.0182,
+   "Neft": 0,
+   "Yevro": 0,
+   "Funt": 0,
+   "Iyena": -0.06,
+   "S&P 500": 0,
+   "Nasdaq 100": 0
+  }
+ },
+ "ikkinchi": {
+  "yakun": 1.0,
+  "savdolar": 0,
+  "yutuq": 0.0,
+  "pasayish": 0.0
+ },
+ "ikkinchi, xarajat x2": {
+  "yakun": 1.0,
+  "savdolar": 0,
+  "yutuq": 0.0,
+  "pasayish": 0.0
+ },
+ "mos": [
+  {
+   "dan": 0,
+   "gacha": 0.4,
+   "aytilgan": 0.3816988067966989,
+   "haqiqiy": 0.4942857142857143,
+   "kuzatuv": 1750
+  },
+  {
+   "dan": 0.4,
+   "gacha": 0.45,
+   "aytilgan": 0.42894797236768456,
+   "haqiqiy": 0.46679167077864403,
+   "kuzatuv": 10133
+  },
+  {
+   "dan": 0.45,
+   "gacha": 0.5,
+   "aytilgan": 0.47752638724995233,
+   "haqiqiy": 0.4837908554703091,
+   "kuzatuv": 22549
+  },
+  {
+   "dan": 0.5,
+   "gacha": 0.55,
+   "aytilgan": 0.521082795136355,
+   "haqiqiy": 0.49493139176701206,
+   "kuzatuv": 17855
+  },
+  {
+   "dan": 0.55,
+   "gacha": 0.6,
+   "aytilgan": 0.5707454398314603,
+   "haqiqiy": 0.5315859225445443,
+   "kuzatuv": 6791
+  },
+  {
+   "dan": 0.6,
+   "gacha": 0.65,
+   "aytilgan": 0.6164505532962015,
+   "haqiqiy": 0.4910358565737052,
+   "kuzatuv": 1004
+  },
+  {
+   "dan": 0.65,
+   "gacha": 1,
+   "aytilgan": 0.6598953179528888,
+   "haqiqiy": 0.525,
+   "kuzatuv": 80
+  }
+ ],
+ "eng_yuqori": 0.6858895347945296,
+ "shart": {
+  "1 kamida 50 savdo": false,
+  "2 kamida 60% foydali": false,
+  "3 ikkala davr foydada": false,
+  "4 pasayish 15% dan kam": true,
+  "5 xarajat x2 da foydada": false
+ },
+ "xulosa": "o'tmadi"
+}
