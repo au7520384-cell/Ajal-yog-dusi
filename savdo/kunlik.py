@@ -1,4 +1,4 @@
-"""Kunlik ish: 6 agent navbat bilan ishlaydi, Direktor xulosa qiladi, natija holat.json ga yoziladi.
+"""Kunlik ish: 6 agent navbat bilan ishlaydi, Auditor ularni tekshiradi, Direktor xulosa qiladi, natija holat.json ga yoziladi.
 Faqat demo (virtual pul). Bu dasturda haqiqiy buyurtma yuboradigan kod yo'q.
 Ishga tushirish: python3 kunlik.py [--yuklamasdan]"""
 import datetime as dt
@@ -10,12 +10,14 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 
+import auditor
 import dvigatel as d
 
 BU = Path(__file__).parent
 DEMO_BOSH = "2027-01-04"
 DEMO_PUL = 10_000
 TOXTATISH = 0.15
+DEMO_SHART = {"bosh": DEMO_BOSH, "pul": DEMO_PUL, "toxtatish": TOXTATISH}
 DEMO = {"C": "Kuchli ikkita", "F": "Barqaror to'rtta", "SPY": "S&P 500 ni shunchaki ushlash"}
 TOSHKENT = ZoneInfo("Asia/Tashkent")
 
@@ -128,20 +130,25 @@ def main():
     natijalar, otgan = sinov()
     hisob, boshlandi = savdo(o, c)
     xavf(c, rejalar, hisob)
-    yoz("Direktor", "xato" if not yangi else "ogoh" if not otgan else "faol",
-        "Ma'lumot eskirgan, savdo yo'q" if not yangi else "Haqiqiy pul yopiq, faqat demo" if not otgan else "Demo davom etadi",
-        "Sabab: strategiya tarixiy sinovdan o'tmadi" if not otgan else "Strategiya sinovdan o'tgan",
-        "Demo yurmoqda" if boshlandi else "Demo 4-yanvarda ochiladi")
-
-    # Yopiq davr chizig'i (haftalik), sinov.py dagi bilan bir xil hisob.
+    # Yopiq davr chizig'i (haftalik), natija fayllariga mosligini Auditor tekshiradi.
     bir = {0: np.eye(d.N + 1)[d.TIKERLAR.index("SPY")]}
     teng = {int(i): np.array([1 / d.N] * d.N + [0.0]) for i in d.oy_oxiri(c.index)}
     ch = pd.DataFrame({n: d.hisobla(o, c, m, "2019-01-01", "2026-12-30")[0] for n, m in
                        {"SPY": bir, "C": d.ulushlar(c, "C"), "T": teng, "F": d.ulushlar(c, "F")}.items()})
     ch = pd.concat([ch.iloc[:1], ch.iloc[4::5], ch.iloc[-1:]])
     ch = ch[~ch.index.duplicated()]
-    for v, n in (("C", natijalar[0]), ("F", natijalar[1])):
-        assert abs(ch[v].iloc[-1] - n["yopiq"][v]["yakun"]) < 0.02 * ch[v].iloc[-1], "chiziq sinov natijasiga mos emas"
+
+    try:
+        audit = auditor.tekshir(BU / "narx", c.index[-1].date(), DEMO_SHART, rejalar, hisob, boshlandi,
+                               {v: float(ch[v].iloc[-1]) for v in DEMO})
+    except Exception as x:  # tekshira olmagan auditor "hammasi joyida" demasligi kerak
+        audit = ("xato", "Tekshiruv bajarilmadi", [f"{type(x).__name__}: {x}"])
+    yoz("Auditor", audit[0], audit[1], *audit[2])
+    buzuq = audit[0] == "xato"
+    yoz("Direktor", "xato" if not yangi or buzuq else "ogoh" if not otgan else "faol",
+        "Auditor xato topdi, natijaga ishonmang" if buzuq else "Ma'lumot eskirgan, savdo yo'q" if not yangi else "Haqiqiy pul yopiq, faqat demo" if not otgan else "Demo davom etadi",
+        "Sabab: strategiya tarixiy sinovdan o'tmadi" if not otgan else "Strategiya sinovdan o'tgan",
+        "Demo yurmoqda" if boshlandi else "Demo 4-yanvarda ochiladi")
 
     q = lambda n, k: {x: round(n["yopiq"][k][x], 6) for x in ("yillik", "sharpe", "pasayish", "savdolar", "yakun")}
     holat = {

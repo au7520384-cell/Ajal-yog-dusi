@@ -2,7 +2,7 @@
 <html lang="uz"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Savdo ofisi</title>
-<meta name="claude:search" content="Virtual pixel-art office of seven trading agents, in Uzbek. Tap an agent to see what it did today. Below: a strength ranking of nine non-crypto markets, three demo accounts with virtual money, and the results of two historical strategy tests that did not pass. Dusk-purple night office look. Also: trading dashboard, demo trading, savdo agentlari.">
+<meta name="claude:search" content="Virtual pixel-art office of eight trading agents, in Uzbek. Tap an agent to see what it did today. Below: a strength ranking of nine non-crypto markets, three demo accounts with virtual money, and the results of two historical strategy tests that did not pass. Dusk-purple night office look. Also: trading dashboard, demo trading, savdo agentlari.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=Pixelify+Sans:wght@600&display=swap">
 <style>
 :root{--bg:#1c1830;--past:#262040;--chiz:#443a6b;--ink:#f4effc;--sust:#b9aed6;--chiroq:#ffcf7a;--shom:#f0906f;--yax:#3fd197;--ogoh:#ffb52e;--xato:#ff7272;--kut:#a9a3bf;--SPY:#338ced;--C:#e76624;--T:#00a888;--F:#d28e05}
@@ -80,7 +80,7 @@ const NOM={SPY:"S&P 500 ni ushlash",C:"Kuchli ikkita",T:"9 bozor teng",F:"Barqar
 $('vaqt').textContent=`Yangilandi: ${H.vaqt} · narxlar ${H.narx_kuni} kuni yopilgan`;
 
 // Ofis: joylar mantiqiy piksellarda (300×236)
-const JOY=[["Direktor",150,42,'#2b2033','#f1c19a','#f4effc',1,0],["Ma'lumot",50,112,'#3a2430','#c98a5e','#3f9c93',0,1],["Bozor",150,112,'#7a3f2a','#f1c19a','#8a5bd0',0,0],["Strategiya",250,112,'#d98a45','#f3c9a4','#d99a34',1,0],["Sinov",50,180,'#2b2033','#e6b088','#b5527a',0,0],["Xavf",150,180,'#4a4660','#f3c9a4','#3d8a5a',0,1],["Savdo",250,180,'#a03a2c','#d79a70','#4f74c9',0,1]];
+const JOY=[["Direktor",150,42,'#2b2033','#f1c19a','#f4effc',1,0],["Auditor",250,42,'#8a8fa6','#e6b088','#2f3550',1,0],["Ma'lumot",50,112,'#3a2430','#c98a5e','#3f9c93',0,1],["Bozor",150,112,'#7a3f2a','#f1c19a','#8a5bd0',0,0],["Strategiya",250,112,'#d98a45','#f3c9a4','#d99a34',1,0],["Sinov",50,180,'#2b2033','#e6b088','#b5527a',0,0],["Xavf",150,180,'#4a4660','#f3c9a4','#3d8a5a',0,1],["Savdo",250,180,'#a03a2c','#d79a70','#4f74c9',0,1]];
 const cx=$('cv').getContext('2d'),R=(c,x,y,w,h)=>{cx.fillStyle=c;cx.fillRect(x|0,y|0,w|0,h|0)};
 const shovqin=n=>{const x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)};
 const spy=H.sinov.chiziq.SPY;
@@ -116,15 +116,15 @@ function chiz(t){
  const n=22,m=Math.min(...spy),M=Math.max(...spy);for(let i=0;i<n;i++){const a=spy[i*(spy.length-1)/n|0],b=spy[(i+1)*(spy.length-1)/n|0],Y=v=>31-(v-m)/(M-m)*20;R(b>=a?'#3fd197':'#ff7272',129+i*2,Math.min(Y(a),Y(b)),1,Math.max(1,Math.abs(Y(a)-Y(b))))}
  R('#3a3263',0,66,300,170);for(let y=66;y<236;y+=10)R('#332b59',0,y,300,1);for(let y=66,i=0;y<236;y+=10,i++)for(let x=i%2*25;x<300;x+=50)R('#332b59',x,y,1,10);
  R('#4a4080',92,66,116,12);R('#2b2349',92,78,116,2);
- [[20,'#7d5cae'],[228,'#7d5cae']].forEach(([x,c])=>{R('#5d4389',x,64,52,10);R(c,x+2,68,48,8);R('#f0906f',x+6,65,7,6);R('#3f9c93',x+39,65,7,6)});
+ [[20,'#7d5cae']].forEach(([x,c])=>{R('#5d4389',x,64,52,10);R(c,x+2,68,48,8);R('#f0906f',x+6,65,7,6);R('#3f9c93',x+39,65,7,6)});
  for(const y of[104,172]){R('#2f2751',6,y,288,57);R('#544884',6,y,288,1);R('#544884',6,y+56,288,1)}
  osma(46);osma(254);osma(113);osma(187);
- [[100,135],[200,135],[100,203],[200,203],[84,70],[216,70]].forEach(p=>osimlik(...p));
+ [[100,135],[200,135],[100,203],[200,203],[84,70]].forEach(p=>osimlik(...p));
  JOY.forEach((j,k)=>odam(j,k,t))}
 let t=0;chiz(0);
 if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setInterval(()=>{if(!document.hidden)chiz(++t)},140);
 
-$('sahna').insertAdjacentHTML('beforeend',JOY.map(([n,x,y],k)=>`<button type="button" id="a${k}" style="left:${(x-49)/3}%;top:${(y-8)/2.36}%;width:${98/3}%;height:${(k?63:58)/2.36}%"><span><i class="b ${H.agentlar[n].holat}"></i>${e(n)}</span></button>`).join(''));
+$('sahna').insertAdjacentHTML('beforeend',JOY.map(([n,x,y],k)=>`<button type="button" id="a${k}" style="left:${(x-49)/3}%;top:${(y-8)/2.36}%;width:${98/3}%;height:${(k>1?63:58)/2.36}%"><span><i class="b ${H.agentlar[n].holat}"></i>${e(n)}</span></button>`).join(''));
 function tanla(k){const n=JOY[k][0],a=H.agentlar[n];JOY.forEach((_,i)=>$('a'+i).setAttribute('aria-pressed',i==k));
  $('agent').innerHTML=`<h2>${e(n)} <small><i class="b ${a.holat}"></i>${HOL[a.holat]}</small></h2><b>${e(a.qisqa)}</b><ul>${a.tafsilot.map(x=>`<li>${e(x)}</li>`).join('')}</ul>`}
 JOY.forEach((_,k)=>$('a'+k).addEventListener('click',()=>tanla(k)));tanla(0);

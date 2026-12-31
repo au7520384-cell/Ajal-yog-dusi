@@ -1,0 +1,26 @@
+{
+ "kun": "2026-12-31",
+ "fayllar": {
+  "QOIDALAR.md": "ad7ebd3dc8c43959f5903984090220a40f5a0c7254eeb331e237904154e3a3ad",
+  "dvigatel.py": "a5d7b88b137ef49123c19e57621a2a72547c0c783314061e8c79b8466d734387",
+  "natija.json": "68c08b3ecc6bcc028255fdd97f81a4615e7ad2216ee87c19c5e333e214b6c152",
+  "natija2.json": "64871d9e95940ab3904acc57c819465995f97a86dd655187134ff5e4644b0755"
+ },
+ "demo": {
+  "bosh": "2027-01-04",
+  "pul": 10000,
+  "toxtatish": 0.15
+ },
+ "narx": {
+  "GLD": 322.23,
+  "SLV": 36.42,
+  "USO": 130.31,
+  "FXE": 97.81,
+  "FXB": 122.2,
+  "FXY": 56.4,
+  "SPY": 729.61,
+  "QQQ": 669.63,
+  "TLT": 79.17,
+  "BIL": 91.37
+ }
+}
