@@ -27,7 +27,8 @@ echo "RESULT API $API small app: without a picture $A, the old 256 x 256 ball $B
 adb uninstall $P > /dev/null
 
 echo "==== 2. the game"
-adb shell setprop persist.sys.timezone Asia/Tashkent; clock 011315002027.00; adb logcat -c
+case $API in 33) TZN=Asia/Tashkent;; 34) TZN=America/New_York;; *) TZN=Europe/Istanbul;; esac   # another country on every phone: 8:00, 12:30, 16:00 and 20:00 by its own clock
+adb shell setprop persist.sys.timezone $TZN; echo "the phone's country: $TZN"; clock 011315002027.00; adb logcat -c
 adb install -r apk/game.apk > /dev/null; adb shell am start -W -n $P/.MainActivity | grep -E "Status|TotalTime"
 ASK=0; for i in $(seq 1 80); do sleep 4; adb get-state > /dev/null 2>&1 || { echo "RESULT API $API the emulator itself stopped (not the app): nothing said about the game"; exit 1; }; adb shell dumpsys activity activities | grep -E "ResumedActivity" | grep -q "GrantPermissions" && { ASK=1; break; }; done; echo "Android's question came after about $((i*4)) s: $ASK"; shot "$API-1-question"
 if [ $ASK = 1 ]; then
@@ -38,18 +39,25 @@ sleep 15; shot "$API-2-game"; adb shell dumpsys package $P | grep "POST_NOTIFICA
 adb shell input keyevent KEYCODE_HOME; sleep 4; echo "waiting on the phone: $(alarms) alarm lines"
 adb shell dumpsys alarm | grep -B1 -A6 "TimedNotificationPublisher" | grep -E "origWhen|when=|window=|Alarm\{" | cut -c1-170 | head -12
 adb logcat -d | grep -E "methodName: (schedule|cancel|requestPermissions)" | grep LocalNotif | cut -c1-420 | tail -4
-adb shell am kill $P; clock 011319002027.10
-DAILY="Daily reward\|Kunlik sovg"; TABLE="table is waiting\|Stol sizni"   # (a phone in Tashkent: the game may speak Uzbek)
-waitfor() { for i in $(seq 1 9); do sleep 10; titles | grep -q "$1" && { echo "arrived after about $((i*10)) s"; return 0; }; done; return 1; }
-waitfor "$DAILY"; D=$?; [ $D = 0 ] || { clock 011320002027.10; waitfor "$DAILY"; D=$?; }; titles; adb shell cmd statusbar expand-notifications; sleep 3; shot "$API-3-arrived"; adb shell cmd statusbar collapse
-echo "RESULT API $API the game, closed: the daily reminder of 19:00 arrived (Android may take up to an hour for one that is not exact): $([ $D = 0 ] && echo yes || echo NO)"; [ $D = 0 ] || BAD=1
+T8="Daily reward\|Kunlik sovg"; T12="Free spin\|quick game\|Bepul aylan\|Tushlikda"; T16="table is waiting\|Stol sizni"; T20="Your rewards\|evening game\|Sovg.alaringiz\|Kechki"   # (the game speaks Uzbek or English here)
+waitfor() { for i in $(seq 1 8); do sleep 10; titles | grep -q "$1" && { echo "arrived after about $((i*10)) s"; return 0; }; done; return 1; }
+due() {   # due <MMDD> <HHMM> <text> <what>: clears the phone's list, moves the clock to the hour; Android may take up to an hour for an alarm that is not exact: the clock goes on by 59 minutes when nothing has come yet
+  adb shell service call notification 1 > /dev/null; sleep 1; clock $1$22027.10; waitfor "$3"; local D=$?
+  [ $D = 0 ] || { clock $1$(printf %02d%02d $((10#${2:0:2} + (10#${2:2:2} + 59) / 60)) $(((10#${2:2:2} + 59) % 60)))2027.40; waitfor "$3"; D=$?; }
+  titles; echo "RESULT API $API ($TZN) $4: $([ $D = 0 ] && echo arrived || echo NO)"; [ $D = 0 ] || BAD=1; }
+adb shell am kill $P
+due 0113 1600 "$T16" "the game closed, 16:00"
+due 0113 2000 "$T20" "20:00"; adb shell cmd statusbar expand-notifications; sleep 3; shot "$API-3-arrived"; adb shell cmd statusbar collapse
 # the game opened again, then swiped away from the list of open apps
-adb shell am start -W -n $P/.MainActivity > /dev/null; sleep 45; shot "$API-4-again"; adb shell input keyevent KEYCODE_HOME; sleep 3; echo "opened again: shown now: $(titles | wc -l)"
+adb shell am start -W -n $P/.MainActivity > /dev/null; sleep 45; shot "$API-4-again"; adb shell input keyevent KEYCODE_HOME; sleep 3
 adb shell input keyevent KEYCODE_APP_SWITCH; sleep 3; S=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); X=${S%x*}; Y=${S#*x}; shot "$API-5-recents"; adb shell input swipe $((X/2)) $((Y/2)) $((X/2)) 20 180; sleep 3; adb shell input keyevent KEYCODE_HOME; sleep 2
 echo "the game's process after the swipe: $(adb shell pidof $P || echo none); waiting: $(alarms) alarm lines"; adb shell am kill $P
-clock 011411002027.10; waitfor "$DAILY"; D=$?; titles; adb shell cmd statusbar expand-notifications; sleep 3; shot "$API-6-next-day"; adb shell cmd statusbar collapse
-echo "RESULT API $API the game, swiped away: the daily reminder of 10:00 the next day arrived: $([ $D = 0 ] && echo yes || echo NO)"; [ $D = 0 ] || BAD=1
-clock 011519002027.10; waitfor "$TABLE"; echo "RESULT API $API two days later 'your table is waiting' arrived: $([ $? = 0 ] && echo yes || echo NO)"
+due 0114 0800 "$T8" "swiped away, the next day 8:00"
+due 0114 1230 "$T12" "the next day 12:30"
+due 0115 0800 "$T8" "never opened again, the day after 8:00 (the phone repeats it by itself)"
+due 0115 2000 "$T20" "never opened again, the day after 20:00"
+echo "on the list at once: $(titles | wc -l) (never more than four)"
+adb shell cmd statusbar expand-notifications; sleep 3; shot "$API-6-later"; adb shell cmd statusbar collapse; adb logcat -d | grep -o "notification 81[0-9]* will next fire at .*" | tail -8
 adb shell dumpsys notification --noredact > $O/notifications.txt; adb logcat -d > $O/logcat.txt
 grep -iE "TransactionTooLarge|FAILED BINDER|broadcast.*TimedNotif|TimedNotificationPublisher" $O/logcat.txt | grep -v Chimera | cut -c1-220 | head -12
 exit $BAD

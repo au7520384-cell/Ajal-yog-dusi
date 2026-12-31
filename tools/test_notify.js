@@ -2,12 +2,11 @@
 // Reminders on the phone (the Android app only), seen from the page: the real server + a browser with a fake plugin "LocalNotifications":  node tools/test_notify.js   (~2.5 min)
 // The Java side is the official @capacitor/local-notifications 8.2.1 (android/package.json); the workflow proves it is in the app with our small icon and without an exact-alarm permission.
 // Checks:
-//  1) nfPlan (what should wait on the phone), on a fixed clock in Tashkent time: the daily reward today 19:00 / tomorrow 10:00, the streak line only while the streak would go on, the free wheel
-//     24 h after the last free spin (moved out of the night, left out next to the daily one), the evening of a day whose reward is taken (19:00), come back after 2 and 5 days at 18:00; over 96 starting times x 4 profiles: never 22:00-09:00,
-//     never in the past, no id twice; the switch off = nothing; every text in en, ru and the 13 other languages (not the Uzbek key)
+//  1) nfPlan (what should wait on the phone), on a fixed clock: four a day at 8:00, 12:30, 16:00 and 20:00 by the phone's own clock (the owner, Dec 31), in 8 time zones; the texts promise only what is true then (the daily
+//     reward, the free wheel, both), and still true every later day while the game is not opened; over 96 starting times x 4 profiles: always the four, never in the past; the switch off = nothing; every text in en, ru and the 13 other languages (not the Uzbek key)
 //  2) outside the app (website, Telegram, Y8, Playgama): the plugin is never called, Settings has no "Notifications" row
 //  3) the app, permission granted: at start ours are scheduled again and only the left-over ids cancelled, never a moment without them (our ids, our small icon, the colour, allowWhileIdle), again when the page is hidden, after the daily reward
-//     (it moves to tomorrow) and after a free spin; the Settings switch off cancels and schedules nothing, on schedules again and sends one real reminder a few seconds later; a tapped reminder opens the wheel / the rewards
+//     (the evening text no longer offers it) and after a free spin; the Settings switch off cancels and schedules nothing, on schedules again and sends one real reminder a few seconds later; a tapped reminder opens the wheel / the rewards
 //  4) the app, Android 13+, a first start (a new player, the sign-in screen still up): Android's own window comes by itself within seconds, with no window of ours before it; allowed = scheduled at once; not again within
 //     a week, a second time after it, never a third; never in a match, over an ad, or while the loading picture is up; Google's consent form (the ads) waits for the answer
 //  5) refused: no nagging text at the first refusal; in Settings the switch is OFF, a tap on the row, the text under it or the switch opens the phone's notification settings (RbApp.notifySettings); back from there with the
@@ -15,9 +14,9 @@
 const { chromium } = require("playwright"), { spawn } = require("child_process"), path = require("path"), fs = require("fs"), os = require("os");
 const sleep = ms => new Promise(r => setTimeout(r, ms)), ROOT = path.resolve(__dirname, ".."), P = 8671;
 let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; console.log("FAIL:", m, x !== undefined ? JSON.stringify(x).slice(0, 600) : ""); } };
-const NF_KEYS = ["Kunlik sovg'a tayyor!", "Kirib bugungi sovg'angizni oling", "{0} kunlik seriyangiz uzilmasin: kirib sovg'ani oling", "Bepul aylantirish tayyor!", "Omad g'ildiragini bepul aylantiring va sovrin yuting",
+const NF_KEYS = ["Kunlik sovg'a tayyor!", "Kirib bugungi sovg'angizni oling", "Tushlikda bitta o'yin?", "Kechki o'yin vaqti!", "Do'stingizni chaqiring yoki yangi raqib toping", "Bepul aylantirish tayyor!", "Omad g'ildiragini bepul aylantiring va sovrin yuting",
   "Stol sizni kutyapti!", "Bitta o'yin o'ynang: bugun g'alaba sizniki bo'lishi mumkin", "Sovg'alaringiz kutyapti", "Kunlik sovg'a va bepul Omad g'ildiragi tayyor", "Eslatmalar yoqildi",
-  "Telefon sozlamalarida bildirishnomalarga ruxsat bering", "Bildirishnomalar", "Kunlik sovg'a va bepul aylantirish tayyor bo'lganda telefoningizga xabar keladi"];
+  "Telefon sozlamalarida bildirishnomalarga ruxsat bering", "Bildirishnomalar", "Har kuni 8:00, 12:30, 16:00 va 20:00 da telefoningizga eslatma keladi"];
 (async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "b8nf-"));
   const srv = spawn("node", [path.join(ROOT, "server", "server.js")], { env: { ...process.env, PORT: String(P), DATA_DIR: tmp }, stdio: "ignore" });
@@ -30,8 +29,8 @@ const NF_KEYS = ["Kunlik sovg'a tayyor!", "Kirib bugungi sovg'angizni oling", "{
       const C = window.__nf = { sched: [], hi: [], alarms: {}, bare: 0, cancel: [], req: 0, perm, answer: o.answer || "granted", on: {}, mode, set: 0, hold: null, reqAt: 0, seen: null, adInit: 0, adInitAt: 0, toasts: [] };
       document.addEventListener("DOMContentLoaded", () => new MutationObserver(l => l.forEach(m => m.addedNodes.forEach(n => { const t = n.textContent || ""; if (t.length < 200 && /reminders|notifications|eslatmalar|напоминания/i.test(t)) C.toasts.push(t); }))).observe(document.body, { childList: true, subtree: true }));
       const ln = {
-        async schedule(o) { if (C.mode === "throw") throw new Error("boom"); const l = JSON.parse(JSON.stringify(o.notifications)); l.forEach(n => C.alarms[n.id] = n.schedule.at); (l[0].id === 8105 ? C.hi : C.sched).push(l); return { notifications: o.notifications.map(n => ({ id: n.id })) }; },
-        async cancel(o) { C.cancel.push(o.notifications.map(n => n.id)); if (C.mode === "throw") throw new Error("boom"); o.notifications.forEach(n => delete C.alarms[n.id]); if (C.sched.length && !C.alarms[8102]) C.bare++; },
+        async schedule(o) { if (C.mode === "throw") throw new Error("boom"); const l = JSON.parse(JSON.stringify(o.notifications)); l.forEach(n => C.alarms[n.id] = n.schedule.at || `${n.schedule.on.hour}:${String(n.schedule.on.minute).padStart(2, "0")}`); (l[0].id === 8105 ? C.hi : C.sched).push(l); return { notifications: o.notifications.map(n => ({ id: n.id })) }; },
+        async cancel(o) { C.cancel.push(o.notifications.map(n => n.id)); if (C.mode === "throw") throw new Error("boom"); o.notifications.forEach(n => delete C.alarms[n.id]); if (C.sched.length && !C.alarms[8111]) C.bare++; },
         async checkPermissions() { if (C.mode === "throw") throw new Error("boom"); return { display: C.perm }; },
         async requestPermissions() {
           C.req++; C.reqAt = Date.now(); C.seen = { boot: !!document.getElementById("boot"), modal: document.getElementById("modal").classList.contains("on") ? document.getElementById("modal").textContent : "", login: !!document.getElementById("loginSplash"), mode: mode2() };
@@ -63,53 +62,47 @@ const NF_KEYS = ["Kunlik sovg'a tayyor!", "Kirib bugungi sovg'angizni oling", "{
       const plan = (now, set) => { const keep = JSON.parse(JSON.stringify(profile)); Object.assign(profile, set); const x = nfPlan(now).map(n => ({ ...n, w: hm(n.at) })); for (const k of Object.keys(profile)) if (!(k in keep)) delete profile[k]; Object.assign(profile, keep); return x; };
       const now = at(2026, 12, 19, 10);
       out.fresh = plan(now, { lastClaim: "", streak: 0, freeT: {} });
-      out.claimed = plan(now, { lastClaim: "2026-12-19", streak: 3, freeT: {} });
-      out.late = plan(at(2026, 12, 19, 20), { lastClaim: "2026-12-18", streak: 5, freeT: {} });
-      out.streak = plan(now, { lastClaim: "2026-12-18", streak: 4, freeT: {} });
-      out.broken = plan(now, { lastClaim: "2026-12-16", streak: 4, freeT: {} });
-      out.wheelDay = plan(now, { lastClaim: "2026-12-19", streak: 1, freeT: { wheel: at(2026, 12, 19, 9, 30) } });     // ready tomorrow 9:30 -> next to the daily 10:00: left out
-      out.wheelEve = plan(now, { lastClaim: "2026-12-19", streak: 1, freeT: { wheel: at(2026, 12, 19, 15) } });        // ready tomorrow 15:00
-      out.wheelNight = plan(now, { lastClaim: "2026-12-19", streak: 1, freeT: { wheel: at(2026, 12, 18, 23, 40) } });  // ready tonight 23:40 -> tomorrow 10:00 = the daily: left out
-      out.wheelNight2 = plan(now, { lastClaim: "2026-12-18", streak: 1, freeT: { wheel: at(2026, 12, 19, 1) } });   // ready tomorrow 01:00 -> 10:00 (the daily one is today 19:00)
-      out.eve16 = plan(at(2026, 12, 19, 16), { lastClaim: "2026-12-19", streak: 1, freeT: {} });
-      out.eveWheel = plan(now, { lastClaim: "2026-12-19", streak: 1, freeT: { wheel: at(2026, 12, 18, 18) } });
+      out.claimed = plan(now, { lastClaim: "2026-12-19", streak: 3, freeT: { wheel: at(2026, 12, 19, 9, 30) } });   // the reward taken today, the wheel spun at 9:30 (ready tomorrow 9:30)
+      out.noWheel = plan(now, { lastClaim: "", streak: 0, freeT: { wheel: at(2026, 12, 19, 9, 30) } });
+      out.wheelOnly = plan(now, { lastClaim: "2026-12-19", streak: 1, freeT: { wheel: at(2026, 12, 18, 15) } });       // ready today 15:00
+      out.early = plan(at(2026, 12, 20, 0, 30), { lastClaim: "2026-12-20", streak: 1, freeT: {} });                    // taken half an hour after midnight
+      out.exact = plan(at(2026, 12, 19, 12, 30), { lastClaim: "", streak: 0, freeT: {} });                             // opened at 12:30 sharp
       out.off = plan(now, { set: { ...(profile.set || {}), pushRem: false } });
-      // over many starting times and profiles: never at night, never in the past, ids once
-      const bad = []; let n = 0;
+      // over many starting times and profiles: always the four, never in the past, and every promise is true then and on every later day
+      const bad = [], HM = { 8111: "8:0", 8112: "12:30", 8113: "16:0", 8114: "20:0" }; let n = 0;
       for (let k = 0; k < 96; k++) for (const s of [{ lastClaim: "", streak: 0, freeT: {} }, { lastClaim: "2026-12-19", streak: 2, freeT: { wheel: at(2026, 12, 19, 0) + k * 0.5 * H } },
-        { lastClaim: "2026-12-18", streak: 9, freeT: { wheel: at(2026, 12, 18, 13) + k * 0.25 * H } }, { lastClaim: "2026-12-20", streak: 1, freeT: { wheel: at(2026, 12, 19, 7) + k * 0.5 * H, lucky: 5 } }]) {
+        { lastClaim: "2026-12-18", streak: 9, freeT: { wheel: at(2026, 12, 18, 13) + k * 0.25 * H } }, { lastClaim: k < 48 ? "2026-12-19" : "2026-12-20", streak: 1, freeT: { wheel: at(2026, 12, 19, 7) + k * 0.5 * H, lucky: 5 } }]) {
         const t0 = at(2026, 12, 19, 0) + k * 0.5 * H, x = plan(t0, s); n += x.length;
-        for (const e of x) { const h = new Date(e.at).getHours(); if (h < 9 || h >= 22 || e.at <= t0) bad.push([hm(t0), e.id, e.w]); }
-        if (new Set(x.map(e => e.id)).size !== x.length || x.some(e => ![8101, 8102, 8103, 8104, 8106].includes(e.id))) bad.push([hm(t0), "ids", x.map(e => e.id)]);
-        if (!x.some(e => e.id === 8102) || !x.some(e => e.id === 8103) || !x.some(e => e.id === 8104)) bad.push([hm(t0), "missing", x.map(e => e.id)]);
+        if (x.map(e => e.id).sort().join() !== "8111,8112,8113,8114") bad.push([hm(t0), "ids", x.map(e => e.id)]);
+        for (const e of x) {
+          const d = new Date(e.at); if (`${d.getHours()}:${d.getMinutes()}` !== HM[e.id] || `${e.h}:${e.m}` !== HM[e.id] || e.at <= t0 || e.at > t0 + 24 * H) bad.push([hm(t0), e.id, e.w]);
+          for (let q = 0; q < 9; q++) { const t = e.at + q * 24 * H, dd = new Date(t), day = `${dd.getFullYear()}-${dd.getMonth() + 1}-${dd.getDate()}`; if (/Daily reward|Your rewards/.test(e.title) && s.lastClaim === day || /Free spin|Your rewards/.test(e.title) && (s.freeT.wheel || 0) + 24 * H > t) bad.push([hm(t0), e.id, e.title, "not true", q]); }
+        }
       }
       out.bad = bad; out.n = n;
       return out;
     });
-    const ids = x => x.map(e => e.id), find = (x, id) => x.find(e => e.id === id) || {};
-    ok(JSON.stringify(ids(r.fresh)) === JSON.stringify([8102, 8103, 8104]) && find(r.fresh, 8102).w === "19 19:00", "not taken today, 10:00: the daily reward reminder today 19:00 (no wheel: it was never spun)", r.fresh.map(e => [e.id, e.w]));
-    ok(find(r.fresh, 8103).w === "21 18:00" && find(r.fresh, 8104).w === "24 18:00", "come back after 2 and 5 days at 18:00", r.fresh.map(e => [e.id, e.w]));
-    ok(find(r.claimed, 8102).w === "20 10:00", "taken today: the next one tomorrow 10:00", find(r.claimed, 8102));
-    ok(find(r.claimed, 8106).w === "19 19:00" && find(r.claimed, 8106).title === "🎱 Your table is waiting!", "taken today, 10:00: the evening reminder today 19:00", find(r.claimed, 8106));
-    ok(![r.fresh, r.late, r.streak, r.wheelNight2].some(x => x.some(e => e.id === 8106)), "not taken yet: no evening one besides the daily one");
-    ok(r.eve16.length && !r.eve16.some(e => e.id === 8106) && !r.eveWheel.some(e => e.id === 8106) && r.eveWheel.some(e => e.id === 8101), "the game open at 16:00 or later, or a free spin ready near 19:00: no evening one", [r.eve16.map(e => [e.id, e.w]), r.eveWheel.map(e => [e.id, e.w])]);
-    ok(find(r.late, 8102).w === "20 10:00", "not taken, but already 20:00: tomorrow 10:00 (never in the evening rush or at night)", find(r.late, 8102));
-    ok(/🔥/.test(find(r.claimed, 8102).body) && /\b3\b/.test(find(r.claimed, 8102).body), "a streak that goes on tomorrow: 'do not break your 3-day streak'", find(r.claimed, 8102).body);
-    ok(/🔥/.test(find(r.streak, 8102).body) && /\b4\b/.test(find(r.streak, 8102).body), "taken yesterday, not yet today: the streak line (4 days)", find(r.streak, 8102).body);
-    ok(!/🔥/.test(find(r.broken, 8102).body) && find(r.broken, 8102).body === "Come in and collect today's reward", "a broken streak: the plain line, no streak promised", find(r.broken, 8102).body);
-    ok(find(r.fresh, 8102).title === "🎁 Daily reward is ready!" && find(r.fresh, 8103).title === "🎱 Your table is waiting!" && find(r.fresh, 8104).title === "🎁 Your rewards are waiting", "the titles (English page)", r.fresh.map(e => e.title));
-    ok(!r.wheelDay.some(e => e.id === 8101), "the free wheel ready 30 min before the daily reminder: left out (one message, not two)", r.wheelDay.map(e => [e.id, e.w]));
-    ok(find(r.wheelEve, 8101).w === "20 15:00" && find(r.wheelEve, 8101).title === "🎡 Free spin is ready!" && find(r.wheelEve, 8101).body === "Spin the Lucky wheel for free and win a prize", "the free wheel: exactly 24 h after the last free spin", find(r.wheelEve, 8101));
-    ok(!r.wheelNight.some(e => e.id === 8101), "ready at 23:40: moved to 10:00, where the daily one already is: left out", r.wheelNight.map(e => [e.id, e.w]));
-    ok(find(r.wheelNight2, 8101).w === "20 10:00" && find(r.wheelNight2, 8102).w === "19 19:00", "the free wheel ready at 01:00: moved to 10:00 (never at night)", r.wheelNight2.map(e => [e.id, e.w]));
+    const find = (x, id) => x.find(e => e.id === id) || {}, tt = x => [8111, 8112, 8113, 8114].map(id => find(x, id).title), ws = x => [8111, 8112, 8113, 8114].map(id => find(x, id).w).join(" | ");
+    ok(ws(r.fresh) === "20 8:00 | 19 12:30 | 19 16:00 | 19 20:00", "opened at 10:00: today 12:30, 16:00, 20:00 and tomorrow 8:00", ws(r.fresh));
+    ok(ws(r.exact) === "20 8:00 | 20 12:30 | 19 16:00 | 19 20:00", "opened at 12:30 sharp: that one is for tomorrow", ws(r.exact));
+    ok(JSON.stringify(tt(r.fresh)) === JSON.stringify(["🎁 Daily reward is ready!", "🎡 Free spin is ready!", "🎱 Your table is waiting!", "🎁 Your rewards are waiting"]), "nothing taken yet: four different texts (reward, free spin, table, both)", tt(r.fresh));
+    ok(JSON.stringify(tt(r.claimed)) === JSON.stringify(["🎁 Daily reward is ready!", "🎱 A quick game at lunch?", "🎱 Your table is waiting!", "🌙 Time for an evening game!"]), "all taken today: the rest of the day only invites to play, tomorrow 8:00 the reward", tt(r.claimed));
+    ok(tt(r.noWheel)[3] === "🎁 Daily reward is ready!" && tt(r.wheelOnly)[1] === "🎱 A quick game at lunch?" && tt(r.wheelOnly)[3] === "🎡 Free spin is ready!" && tt(r.early)[0] === "🎱 Your table is waiting!", "20:00 says what is still there to take; a spin ready at 15:00 is not promised at 12:30; a reward taken after midnight is not promised at 8:00", [tt(r.noWheel), tt(r.wheelOnly), tt(r.early)]);
+    ok([r.fresh, r.claimed].every(x => find(x, 8111).go === "rewards" && !find(x, 8113).go) && find(r.fresh, 8112).go === "wheelScr" && !find(r.claimed, 8112).go && find(r.fresh, 8114).go === "rewards", "a tap opens the rewards / the wheel / just the game", r.fresh.map(e => [e.id, e.go]));
     ok(r.off.length === 0, "the switch off: nothing is planned", r.off);
-    ok(r.bad.length === 0 && r.n > 900, "96 starting times x 4 profiles: never 22:00-09:00, never in the past, our ids once, the three always there", { bad: r.bad.slice(0, 5), n: r.n });
+    ok(r.bad.length === 0 && r.n === 96 * 4 * 4, "96 starting times x 4 profiles: always the four at their hours, within a day, and what they promise is true then and for the next 8 days without opening the game", { bad: r.bad.slice(0, 5), n: r.n });
+    // every country by its own clock
+    const zones = {}; for (const z of ["Asia/Tashkent", "Europe/Moscow", "Europe/Istanbul", "America/New_York", "America/Sao_Paulo", "Asia/Kolkata", "Asia/Tokyo", "Australia/Sydney"]) {
+      const c = await b.newContext({ timezoneId: z }), q = await c.newPage(); await q.goto("about:blank");
+      zones[z] = await q.evaluate(([next, src]) => { const f = eval(`(${src})`), now = Date.UTC(2026, 11, 19, 5, 7); return [[8, 0], [12, 30], [16, 0], [20, 0]].map(([h, m]) => { const t = f(now, h, m), d = new Date(t); return d.getHours() === h && d.getMinutes() === m && t > now && t - now <= 864e5; }).every(x => x); }, [0, await p.evaluate(() => nfNext.toString())]); await c.close();
+    }
+    ok(Object.values(zones).every(x => x), "8 countries: 8:00, 12:30, 16:00 and 20:00 by the clock of each", zones);
     // every text in every language
     const tr = await p.evaluate(keys => { const keep = LANG, out = {}; for (const l of ["en", "ru", ...XT_LANGS]) { LANG = l; out[l] = keys.map(k => T(k)); } LANG = keep; return { ready: XT_READY, out }; }, NF_KEYS);
     const miss = []; for (const [l, v] of Object.entries(tr.out)) v.forEach((t, i) => { if (!t || t === NF_KEYS[i] || (NF_KEYS[i].includes("{0}") && !t.includes("{0}"))) miss.push([l, NF_KEYS[i]]); });
     ok(tr.ready && Object.keys(tr.out).length === 15 && miss.length === 0, "every reminder text exists in en, ru and the 13 other languages (16 with Uzbek)", miss.slice(0, 6));
     const ruPlan = await p.evaluate(() => { const keep = LANG; LANG = "ru"; const x = nfPlan(new Date(2026, 11, 19, 10).getTime()); LANG = keep; return x; });
-    ok(ruPlan[0].title === "🎁 Ежедневная награда готова!", "the reminder is written in the player's language when it is scheduled", ruPlan[0].title);
+    ok(ruPlan.find(e => e.id === 8111).title === "🎁 Ежедневная награда готова!", "the reminder is written in the player's language when it is scheduled", ruPlan.map(e => e.title));
     // ---- 2) outside the app
     await sleep(7000);
     ok(await p.evaluate(() => typeof nfNP === "function" && nfNP() === null && window.__nf.sched.length + window.__nf.cancel.length === 0), "outside the app nothing is scheduled (website, Telegram, Y8, Playgama)");
@@ -121,14 +114,14 @@ const NF_KEYS = ["Kunlik sovg'a tayyor!", "Kirib bugungi sovg'angizni oling", "{
     p = await phone(true, "granted", { lastClaim: "", streak: 0, freeT: {} });
     await p.waitForFunction(() => window.__nf.sched.length >= 1, null, { timeout: 30000 }).catch(() => {});
     let s = await last(p), c = await p.evaluate(() => window.__nf.cancel);
-    ok(c.length >= 1 && JSON.stringify(c[0]) === "[8101,8106]", "at start: scheduled first, then only the left-over ids are cancelled (the free spin and the evening, not planned now)", c);
-    ok(s && s.length === 3 && s.every(n => n.smallIcon === "ic_stat_rb8" && n.largeIcon === "rb8_notify_big" && n.iconColor === "#E8B64A" && n.schedule && n.schedule.allowWhileIdle === true && Date.parse(n.schedule.at) > Date.now() && n.autoCancel === true), "then scheduled: 3 reminders, our small and large icons and colour, allowed while the phone sleeps, in the future", s);
+    ok(c.length >= 1 && JSON.stringify(c[0]) === "[8101,8102,8103,8104,8106]", "at start: scheduled first, then only the reminders of the older versions are taken off", c);
+    ok(s && s.length === 4 && s.every(n => n.smallIcon === "ic_stat_rb8" && n.largeIcon === "rb8_notify_big" && n.iconColor === "#E8B64A" && n.schedule && n.schedule.allowWhileIdle === true && !n.schedule.at && n.autoCancel === true) && s.map(n => [n.schedule.on.hour, n.schedule.on.minute].join(":")).sort().join() === "12:30,16:0,20:0,8:0", "then scheduled: 4 reminders that come every day at 8:00, 12:30, 16:00 and 20:00 by the phone's clock, our small and large icons and colour, allowed while the phone sleeps", s);
     ok(s && s.every(n => n.title && n.body && !/sovg'a|kutyapti|o'ynang|tayyor/.test(n.title + n.body)), "the texts are English on an English phone (no Uzbek key)", s && s.map(n => n.title));
     const n0 = (await p.evaluate(() => window.__nf.sched.length));
     await p.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" }); document.dispatchEvent(new Event("visibilitychange")); });
     await sleep(800);
     ok(await p.evaluate(() => window.__nf.sched.length) === n0 + 1, "the game goes to the background: scheduled again from this moment");
-    ok(await p.evaluate(() => window.__nf.bare === 0 && Object.keys(window.__nf.alarms).join() === "8102,8103,8104"), "the phone is never without the daily reminder in between, and nothing else waits on it", await p.evaluate(() => [window.__nf.bare, window.__nf.alarms]));
+    ok(await p.evaluate(() => window.__nf.bare === 0 && Object.keys(window.__nf.alarms).join() === "8111,8112,8113,8114"), "the phone is never without the reminders in between, and nothing else waits on it", await p.evaluate(() => [window.__nf.bare, window.__nf.alarms]));
     ok(await p.evaluate(() => window.__nf.hi.length) === 0, "no 'reminders are on' message by itself (the player did not switch anything)");
     await p.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => false }); Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" }); document.dispatchEvent(new Event("visibilitychange")); });
     await sleep(800);
@@ -137,14 +130,14 @@ const NF_KEYS = ["Kunlik sovg'a tayyor!", "Kirib bugungi sovg'angizni oling", "{
     const had = await p.evaluate(() => !!document.querySelector("#routeList .rw.now"));
     await p.evaluate(() => document.querySelector("#routeList .rw.now").click()); await sleep(600); await closeModals(p); await sleep(3200);
     s = await last(p);
-    const d = s && s.find(n => n.id === 8102), tmr = await p.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(10, 0, 0, 0); return d.toISOString(); });
-    ok(had && d && d.schedule.at === tmr, "after the daily reward: the next reminder moves to tomorrow 10:00", { had, at: d && d.schedule.at, tmr });
+    const ev = s && s.find(n => n.id === 8114), was = await p.evaluate(() => { const l = window.__nf.sched[0].find(n => n.id === 8114); return l.title; }), h = await p.evaluate(() => new Date().getHours());
+    ok(had && ev && was === "🎁 Your rewards are waiting" && ev.title === (h < 20 ? "🎡 Free spin is ready!" : "🎁 Your rewards are waiting"), "after the daily reward: today's evening one no longer offers it (after 20:00 it is already tomorrow's)", { had, h, was, now: ev && ev.title });
     // a free wheel spin
     const n1 = await p.evaluate(() => window.__nf.sched.length);
     await p.evaluate(() => takeTry("wheel")); await sleep(3200);
     s = await last(p);
-    const w = s && s.find(n => n.id === 8101);
-    ok(await p.evaluate(() => window.__nf.sched.length) > n1 && (!w || Date.parse(w.schedule.at) > Date.now() + 20 * 36e5), "after a free spin: scheduled again, the wheel one about a day later (or merged into the daily one)", w);
+    const w = s && s.find(n => n.id === 8112), w2 = await p.evaluate(() => nfNext(Date.now(), 12, 30) >= Date.now() + 864e5 - 9e3);
+    ok(await p.evaluate(() => window.__nf.sched.length) > n1 && w && (w2 || w.title === "🎱 A quick game at lunch?"), "after a free spin: scheduled again, the next 12:30 does not promise a spin that is not there yet", w);
     // the switch in Settings
     await p.evaluate(() => go("settingsScr")); await sleep(1000);
     ok(await p.evaluate(() => { const t = document.querySelector('#setBody [data-t="pushRem"]'); return !!t && t.classList.contains("on") && /Notifications/.test(t.parentElement.textContent); }), "the app: Settings has the Notifications switch, on");
@@ -155,10 +148,10 @@ const NF_KEYS = ["Kunlik sovg'a tayyor!", "Kirib bugungi sovg'angizni oling", "{
     await p.evaluate(() => document.querySelector('#setBody [data-t="pushRem"]').click()); await sleep(1200);
     ok(await p.evaluate(() => window.__nf.sched.length) === n2 + 1 && await p.evaluate(() => window.__nf.req) === 0, "switched on again (permission already there): scheduled again, Android not asked");
     const hi = await p.evaluate(() => ({ hi: window.__nf.hi, now: Date.now() })), h0 = hi.hi.length === 1 && hi.hi[0][0], hd = h0 ? Date.parse(h0.schedule.at) - hi.now : 0;
-    ok(h0 && hd > 2000 && hd <= 6000 && h0.title === "🔔 Reminders are on" && h0.smallIcon === "ic_stat_rb8" && h0.largeIcon === "rb8_notify_big" && h0.schedule.allowWhileIdle === true, "and a real reminder comes a few seconds later, the same way as the others: the player sees that they work", { hi: hi.hi, hd });
+    ok(h0 && hd > 2000 && hd <= 6000 && h0.title === "🔔 Reminders are on" && h0.smallIcon === "ic_stat_rb8" && h0.largeIcon === "rb8_notify_big" && h0.schedule.allowWhileIdle === true && !h0.schedule.on, "and a real reminder comes a few seconds later, the same way as the others: the player sees that they work", { hi: hi.hi, hd });
     // a tapped reminder
     await p.evaluate(() => go("home")); await sleep(800);
-    await p.evaluate(() => window.__nf.on.localNotificationActionPerformed({ actionId: "tap", notification: { id: 8101 } })); await sleep(2500);
+    await p.evaluate(() => window.__nf.on.localNotificationActionPerformed({ actionId: "tap", notification: { id: 8112, extra: { go: "wheelScr" } } })); await sleep(2500);
     ok(await p.evaluate(() => document.querySelector(".screen.on").id) === "wheelScr", "tapping the free-spin reminder opens the Lucky wheel");
     await p.evaluate(() => go("home")); await sleep(800);
     await p.evaluate(() => window.__nf.on.localNotificationActionPerformed({ actionId: "tap", notification: { id: 8102 } })); await sleep(2500);

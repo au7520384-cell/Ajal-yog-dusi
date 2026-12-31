@@ -1460,12 +1460,7 @@ The owner (a screenshot of the world board, an arrow on a player's "60" star): *
 ### Dec 19: reminders on the phone (the Android app only)
 The owner: *"Bildirishnomalarni qo'sh"* (= "add notifications"). These are **local** notifications: the phone schedules them by itself, so they need no server, no Firebase and no internet. A push sent by the server (for example "your friend is online") would need Firebase Cloud Messaging. That is not done.
 - **Plugin:** the official `@capacitor/local-notifications` **pinned at 8.2.1** (`android/package.json`, lock file). 8.2.1 is the last Java version (8.3 was rewritten in Kotlin), and it does not ask for the exact-alarm permission (8.3.1 adds `SCHEDULE_EXACT_ALARM`). Without that permission it uses ordinary (inexact) alarms, which is enough for a reminder. Its manifest adds `POST_NOTIFICATIONS` (Android 13+ asks the player), `RECEIVE_BOOT_COMPLETED` (reminders survive a restart) and `WAKE_LOCK`.
-- **What the phone shows** (`nfPlan()` in `index.html`, ids 8101-8104; every text in all 16 languages, `tools/xt.txt`):
-  - **8102 "🎁 Daily reward is ready!"**: today at 19:00 if today's reward is not taken yet and it is before 18:00, otherwise tomorrow at 10:00. With a streak of 2+ days that is still alive, it says "🔥 Don't break your N-day streak". Tap: the rewards window.
-  - **8101 "🎡 Free spin is ready!"**: 24 h after the last free spin of the Lucky wheel. Tap: the wheel. It is left out if it falls within 2 h of the daily one (one message, not two).
-  - **8106 "🎱 Your table is waiting!"** (since Dec 31) today at 19:00, when today's reward is already taken and the game was last open before 16:00: who plays every day had nothing in the evening before.
-  - **8103 "🎱 Your table is waiting!"** after 2 days, **8104 "🎁 Your rewards are waiting"** after 5 days, at 18:00. The plan is made again from "now" every time the game starts, goes to the background or comes back, after the daily reward and after a free spin, so these two only come to a player who has not opened the game for 2 / 5 days.
-  - **Never at night:** a time between 22:00 and 09:00 moves to 10:00. Each id is replaced, never added twice.
+- **What the phone shows** (`nfPlan()` in `index.html`; every text in all 16 languages, `tools/xt.txt`): **since Dec 31 four a day, every day, at 8:00, 12:30, 16:00 and 20:00 by the phone's own clock** ("Dec 31 (2)" below). The first plan (ids 8101-8104, 8106: once a day at most, 10:00 or 19:00, after 2 and 5 days at 18:00) is gone; those ids are only taken off the phone (`NF_OLD`).
 - **Permission** (changed on Dec 27: "Dec 27 (8)", Android's own window at the first start): after the player's first daily reward, a short window of ours ("🔔 Turn on reminders?", Turn on / Later) and then Android's own question. It is asked at most twice, a week apart, only on a menu screen, never in a match or over another window (`nfMaybeAsk()`). **Settings → "🔔 Notifications"** (shown only in the app; `pushRem`, on by default) turns them off and on; if Android refused, the line under it says to allow them in the phone's settings.
 - **Icons: the owner's 8 balls.** He sent a picture of three glossy 8 balls (white, small white, gold; kept as `store/notify/8balls-owner.png`) and said *"Manashularni qoy"* (= "put these"). `python3 tools/make_notify_icons.py` cuts both icons out of it into `android/res-notify/`:
   - **Small icon** `ic_stat_rb8` (`drawable-mdpi` ... `drawable-xxxhdpi`, 24 dp PNGs): the status bar and the notification's header. Android draws this icon from its **alpha only**, in white (status bar) or in the notification's colour `#E8B64A` (`android/capacitor.config.json`, `plugins.LocalNotifications`), so no picture can be shown there in colour. It is the white ball's silhouette: its white ring and its white 8 are kept, its black disc is the hole, the face is made round and fills 22 of the 24 dp.
@@ -2180,6 +2175,22 @@ The owner, with seven pictures from the app (*"faqat play marketga chiqaraydigon
   - (e) On a slow phone Google's consent form (Europe) could start before Android's question: the ads now wait for it too (`nfAskT`, at most two minutes, only while the question is still to come).
   - **What the game cannot change:** they are not exact (Android may be up to an hour late), and a phone that "force stops" a swiped-away app (battery / auto-start settings of some makers) deletes them.
   - `node tools/test_notify.js`, `python3 tools/test_notify_icons.py`.
+
+## Dec 31 (2): four reminders a day (8:00, 12:30, 16:00, 20:00), by each country's own clock
+The owner: *"soat ertalab 8 da keladi abet 12 30da keladi 16.00 da keladi keyin 20.00da keladigon qil"* (= "make them come at 8 in the morning, at 12:30, at 16:00 and then at 20:00") and *"Hamma davlatni soatiga qarab keladi hopmi"* (= "they come by the clock of every country, all right?"). The Android app only, from 1.7.16.
+
+| id | phone's time | text | tap |
+| --- | --- | --- | --- |
+| 8111 | 8:00 | "Daily reward is ready!" ("Your table is waiting!" if it was taken after midnight) | the rewards |
+| 8112 | 12:30 | "Free spin is ready!" if it is ready by then, else "A quick game at lunch?" | the wheel / the game |
+| 8113 | 16:00 | "Your table is waiting!" | the game |
+| 8114 | 20:00 | what is still not taken: "Your rewards are waiting" (both), the reward or the spin; else "Time for an evening game!" | the rewards / the wheel / the game |
+
+- **Every day by itself.** Each is one alarm with `schedule: {on: {hour, minute}}`: the plugin sets it again for the next day when it has come, and again after a restart of the phone, in the time zone the phone has then. So they go on for a player who never opens the game; the same id takes the place of yesterday's message, so there are never more than four on the list.
+- **Nothing untrue.** The texts are chosen again at every opening and closing of the game, after the daily reward and after a free spin. A text promises only what will be there at its next time, and it stays true on every later day without opening the game. That is why the "N-day streak" line is gone.
+- Settings says the four times under the switch. The proof message after switching on (8105) stays.
+- They are not exact: Android may be some minutes, at most about an hour late, and from the second day without opening the game a sleeping phone shows a message when it next wakes up.
+- **Tests:** `node tools/test_notify.js` (the four hours in 8 time zones, 96 starting times x 4 profiles x 9 days: every promise true); `.github/workflows/notify-test.yml` puts the real game on Android phones set to Tashkent, New York and Istanbul, closes it, swipes it away and never opens it again, and reads the phone's list at 16:00, 20:00, 8:00, 12:30, and at 8:00 and 20:00 two days later.
 
 ## Yandex Games (Dec 28: "endi oʻyinimizni yandex gamesga moslashimiz kerak" = "now we need to adapt our game to Yandex Games")
 The owner's other game (Icy Tower) was refused there four times, so every clause of the platform's requirements (`https://yandex.ru/dev/games/doc/ru/concepts/requirements`, last changed Oct 27, 2026) was read first and the game was checked against each.
