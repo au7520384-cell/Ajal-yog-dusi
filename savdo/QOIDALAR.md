@@ -65,7 +65,7 @@ O'tish sharti (hammasi birga; davrlar 2008-06-02 – 2018-12-31 va 2019-01-01 �
 Natija qanday bo'lsa ham usul demoda yuradi va natija ochiq aytiladi.
 
 ## 3-urinish natijasi
-**O'tmadi** (5 shartdan 1 tasi, `natija3.json`): savdolarning 30% i foydali, 2019–2026 da $10 000 dan $5 970 qoldi. Xarajatsiz ham atigi $13 326. Egasining «50/50 da kirilmaydi» talabiga to'g'ri kelmaydi, shuning uchun demoga ham, signalga ham **ulanmaydi**.
+**O'tmadi** (5 shartdan 1 tasi, `natija3.json`): savdolarning 30% i foydali, 2019–2026 da $10 000 dan $5 981 qoldi. Xarajatsiz ham atigi $13 326 atrofida. (Birinchi hisobda $5 970 edi: narx chegaraga aynan teng kunlar yaxlitlash tufayli har xil sanalardi, tuzatildi, xulosa o'zgarmadi.) Egasining «50/50 da kirilmaydi» talabiga to'g'ri kelmaydi, shuning uchun demoga ham, signalga ham **ulanmaydi**.
 
 # 4-urinish: «Ishonch 65%» usuli (natijasi ko'rilishidan oldin yozilgan)
 Egasining talabi: ehtimol 50/50 bo'lsa kirilmaydi, kamida 65/35 bo'lsa kiriladi, yo'qotish kichik bo'lsin.

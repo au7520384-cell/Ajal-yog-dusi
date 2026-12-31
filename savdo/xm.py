@@ -23,6 +23,7 @@ GURUH = [b[1] for b in BOZOR.values()]
 KIRISH, CHIQISH, TREND, ATR_KUN, KUCH_KUN = 20, 10, 200, 20, 63
 STOP_ATR, XAVF, ENG_KATTA, ENG_KOP = 2.0, 0.01, 1.5, 4
 XARAJAT, SVOP = 0.0005, 0.05
+TENG = 1e-6  # narx chegaraga aynan teng bo'lsa «baland» emas; Yahoo yaxlitlashi buni o'zgartirmasligi uchun
 
 
 def oqi(papka, kunlar):
@@ -48,9 +49,9 @@ def belgilar(O, H, L, C):
     atr = tr.rolling(ATR_KUN).mean() / C
     orta = C.rolling(TREND).mean()
     tepa, tub = H.shift(1).rolling(KIRISH).max(), L.shift(1).rolling(KIRISH).min()
-    belgi = ((C > tepa) & (C > orta)).astype(int) - ((C < tub) & (C < orta)).astype(int)
+    belgi = ((C > tepa * (1 + TENG)) & (C > orta)).astype(int) - ((C < tub * (1 - TENG)) & (C < orta)).astype(int)
     return {"belgi": belgi, "atr": atr, "orta": orta, "tepa": tepa, "tub": tub,
-            "past10": L.shift(1).rolling(CHIQISH).min(), "yuqori10": H.shift(1).rolling(CHIQISH).max(),
+            "past10": L.shift(1).rolling(CHIQISH).min() * (1 - TENG), "yuqori10": H.shift(1).rolling(CHIQISH).max() * (1 + TENG),
             "kuch": (C / C.shift(KUCH_KUN) - 1).abs() / atr}
 
 
