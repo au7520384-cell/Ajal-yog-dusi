@@ -2,7 +2,7 @@
 name: savdo-xavf
 description: Trading project only. Calculates position size, planned loss, drawdown and stress cases from the numbers the user gives. Use before demo trading, or when a strategy needs loss limits.
 tools: Skill, Read, Bash
-model: haiku
+model: sonnet
 skills:
   - valuedge-trading-skills:trading-risk-management
   - valuedge-trading-skills:trading-position-sizing

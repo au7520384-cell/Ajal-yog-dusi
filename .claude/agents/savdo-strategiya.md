@@ -2,7 +2,7 @@
 name: savdo-strategiya
 description: Trading project only. Turns a trading idea into exact entry, exit and stop rules that can be tested, and compares finished tests. Use when a strategy has to be written, changed or compared.
 tools: Skill, ToolSearch, Read, mcp__Trading_Journal_Backtesting_by_ValuEdge__get_backtest_result, mcp__Trading_Journal_Backtesting_by_ValuEdge__list_saved_backtests
-model: haiku
+model: sonnet
 skills:
   - valuedge-trading-skills:trading-strategy-builder
   - valuedge-trading-skills:trading-plan-exit-rules

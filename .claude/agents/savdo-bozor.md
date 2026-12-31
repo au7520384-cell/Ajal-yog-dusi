@@ -2,7 +2,7 @@
 name: savdo-bozor
 description: Trading project only. Compares the dated state of the non-crypto markets (trend, momentum, volatility) and ranks them. Use when the user asks which market is in the best shape, or before a strategy is chosen or reviewed.
 tools: Skill, ToolSearch, Read, Bash, mcp__Stock_Market_News_Data__get_stock_news, mcp__Stock_Market_News_Data__get_historical_stock_prices
-model: haiku
+model: sonnet
 skills:
   - valuedge-trading-skills:trading-technical-analysis
   - valuedge-trading-skills:trading-market-regime-analysis

@@ -2,7 +2,7 @@
 name: savdo-sinov
 description: Trading project only. Prepares a historical test of a strategy and audits finished tests for misleading results. It cannot start a test. Use to preview a test or to judge a completed one.
 tools: Skill, ToolSearch, Read, mcp__Trading_Journal_Backtesting_by_ValuEdge__preview_backtest, mcp__Trading_Journal_Backtesting_by_ValuEdge__get_backtest_result, mcp__Trading_Journal_Backtesting_by_ValuEdge__search_securities
-model: haiku
+model: sonnet
 skills:
   - valuedge-trading-skills:trading-strategy-backtesting
   - valuedge-trading-skills:trading-backtest-audit
