@@ -88,3 +88,18 @@ Bitta model, bir marta sinaladi. 65% chegarasi natijaga qarab tushirilmaydi: imk
 ## 4-urinish natijasi
 **O'tmadi** (5 shartdan 1 tasi, `natija4.json`). 2012–2026 da 65% chegarasidan 21 ta savdo o'tdi, 57% i foydali, $10 000 dan $9 917 qoldi, eng katta pasayish 4%. Oxirgi signal 2013-yil 18-oktabrda bo'lgan, undan keyin birorta ham chiqmagan (2019 dan beri eng yuqori ishonch 63%). Model 65% va undan yuqori degan kunlarda haqiqiy natija 53% bo'lgan, ya'ni aytilgan ishonch oshirib ko'rsatilgan.
 Egasining talabiga («65% dan past bo'lsa kirilmaydi») mos bo'lgani va pulni asragani uchun demoda **shu usul** yuradi, chegarasi tushirilmaydi. Tarixda qidirish shu bilan tugadi.
+
+# 5-urinish: «Cheklovsiz» usuli (natijasi ko'rilishidan oldin yozilgan)
+Egasining qarori: 65% chegarasi olib tashlansin, chunki u bilan 2013 yildan beri signal chiqmagan. Shuning uchun «tarixda qidirish tugadi» qarori yana bir marta ochiladi. Model, savdo shakli, xarajat va hamma himoya 4-urinishdagidek qoladi, faqat kirish sharti o'zgaradi:
+
+- **Kirish:** har savdo kuni eng yuqori ishonchli savdolar olinadi. Raqamli chegara yo'q, faqat ishonch 50% dan past bo'lmasligi kerak (egasining «50/50 bo'lsa kirilmaydi» talabi).
+- O'zgarmaydi: ko'pi bilan 4 savdo, har guruhdan bittadan, 1% xavf, stop va maqsad 2 × ATR, 20 savdo kuni, demoda −15% to'xtatish, kripto yo'q, haqiqiy pul yopiq.
+
+O'tish sharti (hammasi birga, 2012-01-03 – 2026-12-30):
+1. Kamida 100 ta savdo.
+2. Ularning kamida 55% i foydada tugagan.
+3. 2012–2018 da ham, 2019–2026 da ham xarajatdan keyin foydada.
+4. Eng katta pasayish 15% dan oshmaydi.
+5. Xarajat va svop ikki barobar oshsa ham foydada.
+
+4-urinishda ko'rilgan ma'lumot: model 50–65% degan kunlarda haqiqiy natija 49–53% edi, shuning uchun kutilma past. Natija qanday chiqsa ham, demoda egasining qaroriga ko'ra **shu usul** yuradi va natijasi yashirilmaydi. Bitta sinov, natijaga qarab sozlanmaydi.
