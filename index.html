@@ -68,7 +68,7 @@ linear-gradient(180deg,rgba(20,14,6,.78),rgba(8,6,3,.9));
 #shade::before{content:"";position:absolute;inset:-50%;opacity:.35;
 background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,220,150,.22) 0deg 5deg,transparent 5deg 13deg);
 -webkit-mask:radial-gradient(circle at 50% 50%,#000 0%,transparent 45%);mask:radial-gradient(circle at 50% 50%,#000 0%,transparent 45%);
-animation:spinRays 60s linear infinite}
+animation:spinRays 60s linear var(--rd,0s) infinite}
 @keyframes spinRays{to{transform:rotate(360deg)}}
 .spark{position:absolute;width:4px;height:4px;border-radius:50%;background:#ffe7a8;box-shadow:0 0 8px #ffcf3d;
 opacity:0;animation:floatUp linear infinite}
@@ -125,6 +125,9 @@ html.bgm #nav *,html.bgm .screen:not(#modal) *{animation-play-state:paused!impor
    as it was open (Dec 24 (7): the owner's phone flickered when the window stood open) */
 html.brw #shade::before,html.brw #shade .spark,html.brw .dot{animation:none}
 html.brw #nav *,html.brw .screen:not(#modal) *{animation-play-state:paused!important}
+/* the same for the game's ordinary windows (#modal: daily tasks, the collection, prizes ...): see menuRest(). The rays keep the angle they had, so nothing jumps when a window opens or closes */
+#shade.still::before{animation:none;transform:rotate(var(--ra,0deg))}
+.anp,.anp::before,.anp::after{animation-play-state:paused!important}
 .screen.on{animation:none}   /* the owner: a tap opens the menu AT ONCE. The 0.24 s fade from transparent made every menu start empty, and its end (the big layer is painted again) showed 1-2 dark frames on his phone */
 @keyframes scrIn{from{opacity:0}to{opacity:1}}
 button:active:not(:disabled){filter:brightness(1.15)}
@@ -236,11 +239,12 @@ box-shadow:inset 0 2px 0 #ffffff22,0 20px 60px #000c;width:100%;max-width:1000px
 .avx{display:inline-block;border-radius:10px;overflow:hidden;flex:none;vertical-align:middle;background:#0003}
 .avx img{width:100%;height:100%;display:block}.avx.avw{position:relative}.avlc{position:absolute;left:0;top:0;width:100%;height:100%;z-index:0;pointer-events:none}   /* .avlc: the living picture of an avatar (VFX), over its still one */
 .avx.avp{position:relative;overflow:visible;background:none;margin:calc(var(--s,40px) * .2)}.avx.avp>img:first-child{border-radius:10px}   /* (a percentage margin is a share of the CONTAINER's width: in a wide row an avatar with a frame pushed the row to several times its height - the weekly results, the owner Nov 23. It is capped at the frame's own reserve: --s is the avatar's size, set by avHTML) */
-.avx.avp.avi.avj{margin:calc(var(--s,40px) * .36)}.avx.avp.avi.avj>img:first-child{border-radius:9%;clip-path:none}.avx.avp.avi.avj .avfr{left:-86%;top:-86%;width:272%;height:272%;animation:none}.avx.avp .avfc{position:absolute;left:-34.32%;top:-62.88%;width:168.64%;height:192.73%;pointer-events:none}   /* .avfc: the living picture of a VIP frame (VFX), over the part of .avfr that is painted */
-.avx.avp.avi>img:first-child{border-radius:0;clip-path:ellipse(35% 43% at 50% 50%)}.avx.avp.avi .avfr{left:-11.5%;top:-23.6%;width:123%;height:140%}
-.avx.avp .avfr{position:absolute;left:-19.5%;top:-19.5%;width:139%;height:139%;pointer-events:none;animation:fshine 2.6s ease-in-out infinite}
+.avx.avp.avi.avj{margin:calc(var(--s,40px) * .36)}.avx.avp.avi.avj>img:first-child{border-radius:9%;clip-path:none}.avx.avp.avi.avj .avfr,.avx.avp.avi.avj .avgl{left:-86%;top:-86%;width:272%;height:272%;filter:none}.avx.avp .avfc{position:absolute;left:-34.32%;top:-62.88%;width:168.64%;height:192.73%;pointer-events:none}   /* .avfc: the living picture of a VIP frame (VFX), over the part of .avfr that is painted */
+.avx.avp.avi>img:first-child{border-radius:0;clip-path:ellipse(35% 43% at 50% 50%)}.avx.avp.avi .avfr,.avx.avp.avi .avgl{left:-11.5%;top:-23.6%;width:123%;height:140%}
+.avx.avp .avfr,.avx.avp .avgl{position:absolute;left:-19.5%;top:-19.5%;width:139%;height:139%;pointer-events:none}.avx.avp .avfr{filter:drop-shadow(0 0 2px var(--fg))}.avx.avp .avgl{opacity:0;animation:fshine 2.6s ease-in-out infinite}.avx.avp .avgl img{filter:brightness(1.3) drop-shadow(0 0 7px var(--fg))}
+/* .avgl: the pulsing glow of a frame = a brighter copy of it that fades in and out. It used to be an animated filter: inside a window that made the phone paint the whole window and everything over the menu again in every frame (Dec 31: the collection window, 140 tiles a second while nobody touched it) */
 .avx.avp.avfa>img:first-child{transform:scale(var(--afs,.9))}
-@keyframes fshine{0%,100%{filter:brightness(1) drop-shadow(0 0 2px var(--fg))}50%{filter:brightness(1.3) drop-shadow(0 0 7px var(--fg))}}
+@keyframes fshine{50%{opacity:1}}
 .avgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
 .avcard{background:linear-gradient(#2d3a5e,#1b2440);border:2px solid #3e4f7c;border-radius:12px;padding:8px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
 .avcard.sel{border-color:var(--gold);box-shadow:0 0 16px #ffcf3d55}
@@ -485,7 +489,7 @@ background:linear-gradient(#31c24a,#12822a);border:3px solid #6ff08a;box-shadow:
 .lbr .avc{display:grid;place-items:center;width:calc(var(--lbav) + 8px);height:var(--lbav)}
 .lbr .avc .avx{width:var(--lbav)!important;height:var(--lbav)!important}
 .lbr .avc .avx.avp{transform:scale(.8);margin:0}
-.lbr .lvstar{width:var(--lbst);height:var(--lbst);font-size:calc(var(--lbst) * .4)}.lbr .lvstar.l3{font-size:calc(var(--lbst) * .29)}.lvstar.l3{font-size:9px;letter-spacing:-.04em}.lvs.l3{font-size:8.5px;letter-spacing:-.05em}.pc-star b.l3{font-size:7.5px;letter-spacing:-.05em}.wkstar[data-l3]{letter-spacing:-.04em}.lv999{animation:lvhue 5s linear infinite}@keyframes lvhue{to{filter:hue-rotate(360deg)}}.lvsh::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(115deg,#fff0 38%,#ffffffb3 50%,#fff0 62%) 110% 0/250% 100% no-repeat;animation:lvglint 3.4s ease-in-out infinite}.wkstar.lvsh{position:relative;isolation:isolate}.wkstar.lvsh::after{clip-path:polygon(50% 4.2%,63% 34.4%,94% 37.5%,71% 59.4%,78% 91.7%,50% 75%,22% 91.7%,29% 59.4%,6% 37.5%,37% 34.4%)}@keyframes lvglint{0%,35%{background-position:110% 0}75%,100%{background-position:-10% 0}}@media (prefers-reduced-motion:reduce){.lv999,.lvsh::after{animation:none}}.wk .wkstar[data-l3]{font-size:18px}@media (max-height:560px),(max-width:820px){.wk .wkstar[data-l3]{font-size:12px}}
+.lbr .lvstar{width:var(--lbst);height:var(--lbst);font-size:calc(var(--lbst) * .4)}.lbr .lvstar.l3{font-size:calc(var(--lbst) * .29)}.lvstar.l3{font-size:9px;letter-spacing:-.04em}.lvs.l3{font-size:8.5px;letter-spacing:-.05em}.pc-star b.l3{font-size:7.5px;letter-spacing:-.05em}.wkstar[data-l3]{letter-spacing:-.04em}.lv999{animation:lvhue 5s linear infinite}@keyframes lvhue{to{filter:hue-rotate(360deg)}}.lvsh::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(115deg,#fff0 38%,#ffffffb3 50%,#fff0 62%) 110% 0/250% 100% no-repeat;animation:lvglint 3.4s ease-in-out infinite}.wkstar.lvsh{position:relative;isolation:isolate}.wkstar.lvsh::after{clip-path:polygon(50% 4.2%,63% 34.4%,94% 37.5%,71% 59.4%,78% 91.7%,50% 75%,22% 91.7%,29% 59.4%,6% 37.5%,37% 34.4%)}@keyframes lvglint{0%,35%{background-position:110% 0}75%,100%{background-position:-10% 0}}.lvstar.lvsh::after{right:auto;width:250%;background-size:100% 100%;background-position:0 0;animation-name:lvglint2}@keyframes lvglint2{0%,35%{transform:translateX(-66%)}75%,100%{transform:translateX(6%)}}@media (prefers-reduced-motion:reduce){.lv999,.lvsh::after{animation:none}}.wk .wkstar[data-l3]{font-size:18px}@media (max-height:560px),(max-width:820px){.wk .wkstar[data-l3]{font-size:12px}}
 .lbr .flag{height:var(--lbfl)!important}
 .lbr .nm{display:block;min-width:0}
 .lbr .nm>div{display:flex;align-items:center;gap:clamp(3px,.8vw,8px);min-width:0;line-height:1.1;white-space:nowrap}
@@ -545,15 +549,16 @@ clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,
 .match .me{background:#3b2f0866}
 .match .bye{color:#6b7694;font-style:italic}
 .tourhead2{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px}.tmy{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center}.tmy>span{font-family:var(--fh);color:var(--gold);font-size:18px}.tmy .match.big{margin:0;max-width:none}.tmy .match.big>div{font-size:13px;padding:3px 8px;min-height:0;white-space:nowrap}.tmy .match.big .vs{flex:0 0 34px}.tmy .btn{font-size:16px;padding:4px 18px}.tmy>span{font-size:15px!important}.tourhead2{margin-bottom:3px}
-@keyframes brRun{to{background-position:0 0,300% 0}}@keyframes brPulse{50%{box-shadow:0 0 14px #ffcf3dcc,inset 0 0 8px #ffcf3d55}}@keyframes brLine{to{background-position:-200% 0}}
+@keyframes brRun{to{background-position:0 0,300% 0}}/* the bracket's lights breathe by their opacity only: a pulsing box-shadow / drop-shadow repainted the whole tournament screen in every frame (Dec 31) */
+@keyframes brPulse{50%{opacity:1}}.brg{position:relative}.brg::before,.brg::after{content:"";position:absolute;inset:0;border-radius:6px;pointer-events:none;opacity:0;animation:brPulse 1.6s ease-in-out infinite}.brg::before{box-shadow:0 0 14px #ffcf3d88}.brg::after{inset:1px;border-radius:5px;box-shadow:inset 0 0 8px #ffcf3d55}.brc.fin .brg::before,.brc.fin .brg::after{animation-duration:2s}.brc.fin .brg::before{box-shadow:0 0 14px #ffcf3d66}
 .bracket{padding:2px 6px 6px!important}
 .bracket{display:flex;align-items:stretch;gap:calc(4px*var(--bks,1));margin:0 auto;overflow:auto;max-height:calc(100vh - 128px);max-width:min(calc(900px*var(--bks,1)),calc(98vw/var(--uiz,1)));padding:2px 2px 6px;-webkit-overflow-scrolling:touch}   /* --bks (set in resize()) grows the whole bracket on big screens; phones keep 1 */
 .brc{display:flex;flex-direction:column;flex:1 1 0;min-width:0}.brc small{text-align:center;color:#d9b562;text-shadow:0 1px 0 #000;font-size:calc(9px*var(--bks,1));margin-bottom:1px;white-space:nowrap}.brb{display:flex;flex-direction:column;justify-content:space-around;flex:1;gap:2px}
-.brm{background:linear-gradient(#123a9a,#0a1f66);border:1px solid #d9a93a;border-radius:6px;box-shadow:0 0 6px #ffb30055;overflow:hidden;position:relative}.brm.mine{border-color:#ffe27a;box-shadow:0 0 10px #ffcf3d99;animation:brPulse 1.6s ease-in-out infinite}
+.brm{background:linear-gradient(#123a9a,#0a1f66);border:1px solid #d9a93a;border-radius:6px;box-shadow:0 0 6px #ffb30055;overflow:hidden;position:relative}.brm.mine{border-color:#ffe27a;box-shadow:0 0 10px #ffcf3d99}
 .brm>div{display:flex;gap:4px;align-items:center;padding:0 calc(4px*var(--bks,1));font-size:calc(9.5px*var(--bks,1));line-height:calc(11px*var(--bks,1));min-height:calc(12px*var(--bks,1));overflow:hidden}.brm>div img.flag{display:none}.brm>div span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.brm>div+div{border-top:1px solid #26314f}
 .brm .w{color:#8dff9a;font-weight:800}.brm .l{color:#6b7694}.brm .me{background:#3b2f0866;color:#ffe27a}.brm .bre{color:#46517a;justify-content:center}
-.brc.l .brm::after,.brc.r .brm::before{content:"";position:absolute;top:50%;width:5px;height:2px;margin-top:-1px;background:linear-gradient(90deg,#6b4308,#ffe27a,#6b4308) 0 0/200% 100%;animation:brLine 1.4s linear infinite}.brc.r .brm::before{animation-direction:reverse}.brc.l .brm::after{right:-6px}.brc.r .brm::before{left:-6px}
-.brc.fin{flex:1.3;min-width:0}.brc.fin .brm{border-color:#ffe27a;background:linear-gradient(#3a2a08,#1a1204);box-shadow:0 0 14px #ffcf3d99;animation:brPulse 2s ease-in-out infinite}@keyframes brGlow{50%{filter:drop-shadow(0 0 9px #ffcf3dcc) drop-shadow(0 2px 4px #000a)}}.brtro img{animation:brGlow 2.4s ease-in-out infinite}.brtro{text-align:center;line-height:1}.brtro img{display:block;margin:0 auto 2px;height:calc(84px*var(--bks,1));max-width:100%;object-fit:contain;filter:drop-shadow(0 2px 4px #000a)}.brtro b{display:block;font-size:calc(12px*var(--bks,1));color:var(--gold);font-family:var(--fh)}.brc.fin .brb{justify-content:center;flex:0 0 auto;margin-top:2px}
+.brc.l .brm::after,.brc.r .brm::before{content:"";position:absolute;top:50%;width:5px;height:2px;margin-top:-1px;background:linear-gradient(90deg,#6b4308,#ffe27a,#6b4308) 0 0/200% 100%}.brc.l .brm::after{right:-6px}.brc.r .brm::before{left:-6px}
+.brc.fin{flex:1.3;min-width:0}.brc.fin .brm{border-color:#ffe27a;background:linear-gradient(#3a2a08,#1a1204);box-shadow:0 0 14px #ffcf3d99}.brcup{position:relative}.brtro img.brcg{position:absolute;left:0;right:0;top:0;filter:drop-shadow(0 0 9px #ffcf3dcc) drop-shadow(0 2px 4px #000a);opacity:0;animation:brPulse 2.4s ease-in-out infinite}.brtro{text-align:center;line-height:1}.brtro img{display:block;margin:0 auto 2px;height:calc(84px*var(--bks,1));max-width:100%;object-fit:contain;filter:drop-shadow(0 2px 4px #000a)}.brtro b{display:block;font-size:calc(12px*var(--bks,1));color:var(--gold);font-family:var(--fh)}.brc.fin .brb{justify-content:center;flex:0 0 auto;margin-top:2px}
 #tourScr.tbr{background-size:cover;background-position:center top;background-repeat:no-repeat;padding-top:64px!important}
 #tourScr.tbr .head .back{width:32px;height:32px;font-size:20px;min-width:0}#tourScr.tbr .head{position:absolute;left:4px;top:62px;z-index:3;margin:0;padding:0;background:none;border:0;box-shadow:none;width:auto}#tourScr.tbr .head h2,#tourScr.tbr .head .cabbtn{display:none}
 #tourScr.tbr .tourhead2{margin-bottom:0;padding-left:46px;zoom:var(--bks,1)}
@@ -1389,6 +1394,8 @@ html.nosoc .chanonly{display:none!important}   /* the Telegram channel row and t
 .hci{font-size:30px;height:54px;display:grid;place-items:center}.hcol small{color:#cfd8ee;font-size:11px;font-weight:800}.hcol b{color:var(--acc);font-family:var(--fh);font-size:14px;line-height:1.1;word-break:break-word}
 .hbuy{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:auto}.hrib{background:linear-gradient(#e8483a,#a01a14);color:#fff;font-weight:900;padding:8px 18px 8px 12px;clip-path:polygon(0 0,100% 0,88% 50%,100% 100%,0 100%);font-size:15px;letter-spacing:1px}
 .hend{color:#fff;font-weight:800}.hnav{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:8px}.hdots{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;max-width:70%}.hdots i{width:9px;height:9px;border-radius:50%;background:#556}.hdots i.on{background:#fff}.hnav .btn{padding:4px 16px}
+.nadp{width:clamp(150px,24vw,250px);height:300px}.nadr{justify-content:center;align-items:center;text-align:center}.nadr p{margin:0;color:#fff;font-weight:800;font-size:19px;line-height:1.35;max-width:520px}.nadr .hbuy{margin-top:4px}.nadv{display:flex;align-items:center;gap:8px;color:var(--acc);font-weight:900;font-size:17px;background:#0007;border:1px solid #ffe27a66;border-radius:12px;padding:5px 14px}.nadv img{height:26px}.hsmall .nadp{width:200px;height:212px}.nadp svg{height:auto!important}.hsmall .nadp svg{max-height:200px}.hsmall .nadr p{font-size:16px}.hsmall .nadr .hbuy .btn{font-size:19px!important;padding:7px 28px!important}
+.vgad{grid-column:1/-1;flex-direction:row;justify-content:center;gap:10px}.vgad span{display:block;width:30px;height:30px}.vgad b{color:#8dff9a;font-size:13px}
 .hsmall .hlogo{font-size:26px;margin:0 40px 2px}.hsmall .hci{font-size:22px;height:34px}.hsmall .hci img,.hsmall .hci .avx{transform:scale(.7)}.hsmall .hcol{padding:3px 2px}.hsmall .hcols{grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:4px}.hsmall .hcol b{font-size:12px}.hsmall .hstat{padding:3px 8px}.hsmall .hbr{font-size:10px}.hsmall .hbr i{height:6px}.hsmall .hbuy .btn{font-size:16px!important;padding:6px 14px!important}.hsmall .hrib{font-size:12px;padding:5px 12px}.hsmall .hcues{min-height:0}.hsmall .hnav{margin-top:2px}.hsmall .hbody{gap:6px}.hsmall .hright{gap:4px}
 .hsmall{padding:6px 10px 6px}.hsmall .hlogo{font-size:22px;margin:0 40px 0}.hsmall .hx{width:28px;height:28px;font-size:15px;top:4px;right:6px}.hsmall .hcues canvas{height:212px!important;width:106px!important}.hsmall .hcols{grid-template-columns:repeat(7,1fr)!important;gap:3px}.hsmall .hci{height:26px;font-size:18px}.hsmall .hci img,.hsmall .hci .avx{transform:scale(.5)}.hsmall .hci .coin,.hsmall .hci .cash{transform:scale(.6)}.hsmall .hcol small{font-size:9px}.hsmall .hcol b{font-size:10px}.hsmall .hstat{max-width:240px}.hsmall .hbuy{gap:6px}.hsmall .hnav .btn{padding:2px 12px;font-size:14px}.hsmall .hnav{margin-top:0;gap:6px}
 /* VIP window, the icon row of a bundle tile (the owner's screenshot: the "Ramka" tile's picture lay ON the label). Three causes, all fixed here:
@@ -1579,7 +1586,12 @@ h1,h2,h3,.btn,.tab,b{letter-spacing:.2px}
 .mic{height:62px;width:auto;filter:drop-shadow(0 0 10px #ffb30088)}
 #modal .panel:has(.dmlist) .mic{height:42px;vertical-align:middle}
 @media (max-height:460px){ #modal .btn{min-height:34px;padding:2px 10px!important;border-width:8px!important;border-image-width:16px!important} .mic{height:38px} #modal .panel:has(.dmlist) .mic{height:30px} }
-#modal .panel:not(:has(.hwin)){outline:2px solid #e3aa2f;outline-offset:-9px;box-shadow:0 0 0 1px #5a3a08,0 0 24px #ffb30077,inset 0 0 30px #1a3a9a55,0 14px 46px #000c}
+#modal .panel:not(:has(.hwin)){box-shadow:0 0 0 1px #5a3a08,0 0 24px #ffb30077,inset 0 0 30px #1a3a9a55,0 14px 46px #000c}
+/* the thin gold line on the frame. It was an `outline` of the panel (2px, offset -9px): the browser paints an outline over the window's content, in one layer with everything above it, and while ANYTHING moved inside
+   the window (a progress bar, a shine, a button) it painted that layer and the whole screen again in every frame: 650 tiles in 1.2 s in the daily tasks window, 0 with the same line as a box of its own (the owner,
+   Dec 31: "the screen flickers when I press the menus"). Never put an `outline` back on the panel. tools/test_quiet_windows.js */
+#modal .panel:not(:has(.hwin))::before{display:block;left:-9px;right:-9px;top:-9px;bottom:-9px;width:auto;height:auto;transform:none;background:none;box-shadow:none;border:2px solid #e3aa2f;border-radius:15px;z-index:auto}
+@media (max-height:460px){#modal .panel:not(:has(.hwin))::before{left:-5px;right:-5px;top:-5px;bottom:-5px}}   /* (the frame is 12px wide there, not 16: the line stays 7px inside its edge) */
 
 /* club emblems */
 .cemb{position:relative;display:inline-block;width:var(--s,48px);aspect-ratio:88/81;isolation:isolate;flex:none}.cemb.big{--s:100px}
@@ -1689,7 +1701,7 @@ box-shadow:0 0 12px rgba(255,190,70,.55),inset 0 2px 0 rgba(255,255,255,.6),inse
 #cueTabs .stic{display:grid;place-items:center;width:44px;height:44px;flex:none;filter:drop-shadow(0 3px 3px #000a)}#cueTabs .stic img{max-width:100%;max-height:100%;object-fit:contain}#cueTabs .stic img.rnd{border-radius:12px;width:40px;height:40px;object-fit:cover}#cueTabs .stic img.tbl{border-radius:6px;width:44px;height:auto}#cueTabs .stic .stem{font-size:30px}#cueTabs .stfr{transform:scale(.95)}
 #cueTabs .tab.on .stic{filter:drop-shadow(0 0 6px #ffe27a)}
 @media (max-height:460px){#cueTabs .stic{width:30px;height:30px}#cueTabs .stic img.rnd{width:28px;height:28px}#cueTabs .tab{font-size:13px;padding:3px 6px;gap:4px}#cueTabs .stfr{transform:scale(.65)}}
-.bsh{position:absolute;inset:0 auto 0 0;width:40%;pointer-events:none;background:linear-gradient(90deg,transparent,#ffffffcc,transparent);border-radius:inherit}
+.bsh{position:absolute;inset:0 auto 0 0;width:40%;pointer-events:none;background:linear-gradient(90deg,transparent,#ffffffcc,transparent);border-radius:inherit}.bsh.bfl{width:100%;background:#fff;opacity:0}
 .cpmk{position:absolute;left:0;bottom:-6px;width:96px;z-index:6;pointer-events:none;display:flex;flex-direction:column;align-items:center;will-change:transform}
 .cpmk i{border:7px solid transparent;border-bottom:9px solid #ffcf3d;border-top:0}
 .cpmk div{display:flex;align-items:center;gap:6px;background:linear-gradient(#2a1a5a,#120a2c);border:2px solid #ffcf3d;border-radius:12px;padding:3px 10px 3px 4px;box-shadow:0 0 14px #ffb30088}
@@ -1913,7 +1925,7 @@ html.mh460 .ibmd .ibd-ban{height:23%}html.mh460 .ibmd h3{margin-top:.9cqw}
 .route .rw .rb{background:#0b1230aa;border:2px solid #ffffff2a;border-radius:14px;height:36px;display:grid;place-items:center;font-size:18px}
 .route .rw.lockd{background:var(--rcf) center/100% 100% no-repeat}.route .rw.lockd .ri img{filter:drop-shadow(0 6px 6px #000a)}
 .route .rw.now .rb{background:linear-gradient(#ffe27a,#f0a010);color:#3a2000;border:2px solid #fff3b0;font-size:22px;font-weight:900;text-shadow:0 1px 0 #fff8}
-.route .rw.now{animation:rwglow 1.2s ease-in-out infinite alternate}@keyframes rwglow{from{filter:drop-shadow(0 0 2px #ffcf3d)}to{filter:drop-shadow(0 0 16px #ffcf3d)}}
+.route .rw.now{animation:none;isolation:isolate}.route .rw.now::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--rcf) center/100% 100% no-repeat;filter:drop-shadow(0 0 16px #ffcf3d);animation:rwglow 1.2s ease-in-out infinite alternate}@keyframes rwglow{from{opacity:.12}to{opacity:1}}
 .route .rw.done{filter:saturate(.6) brightness(.7)}
 .route .dayn{top:-12px;background:linear-gradient(#222a52,#0c1230);border:2px solid #d8b450;color:#fff;font-family:Philosopher,var(--fh);font-weight:700;font-size:15px;padding:1px 16px;border-radius:14px}
 .route{gap:22px 14px;max-width:1000px}
@@ -1947,7 +1959,7 @@ html.mh460 .ibmd .ibd-ban{height:23%}html.mh460 .ibmd h3{margin-top:.9cqw}
 .chc{background:var(--chcard) center/100% 100% no-repeat!important;border:0!important;box-shadow:0 6px 14px #0008!important;border-radius:0!important;padding:22px 16px 14px!important}
 .chrib{top:-10px!important}
 #modal .panel:has(.chbox){border:0!important;border-image:none!important;background:var(--chframe) center/100% 100% no-repeat!important;box-shadow:0 0 30px #000a!important;border-radius:0!important;padding:34px 38px 30px!important}
-#modal .panel:has(.chbox)::before,#modal .panel:has(.chbox)::after{display:none!important}
+#modal .panel:has(.chbox)::after{display:none!important}#modal .panel:has(.chbox)::before{left:7px;right:7px;top:7px;bottom:7px;border-radius:0}   /* (this window has no border of its own: the gold line keeps its place 7px inside the frame) */
 .chtime{background:linear-gradient(#0d2562,#061236)!important;border:2px solid #d8a83a!important;border-radius:6px!important;box-shadow:inset 0 0 0 1px #0008,0 0 12px #ffb30044!important}
 @media (max-height:460px){#modal .panel:has(.chbox){padding:20px 26px 12px!important}.chbox{max-height:calc(100vh - 70px);overflow-y:auto;scrollbar-width:thin}.chc{width:132px!important;padding:16px 10px 10px!important}.chc .chbadge{width:56px!important;height:56px!important}.chhero b{font-size:24px!important}.chhero .chheroR{display:block!important}.chhero .chheroR img{width:44px!important;height:44px!important}.chh.chh1,.chh.chh2{height:36px}}
 .stkgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 10px}
@@ -1956,11 +1968,11 @@ html.mh460 .ibmd .ibd-ban{height:23%}html.mh460 .ibmd h3{margin-top:.9cqw}
 .stk3{transition:transform .15s}.stk3:hover{transform:translateY(-3px) scale(1.06)}
 #chatPanel .citems.s button{border-radius:50%;background:radial-gradient(circle at 50% 40%,#5a78d8,#1d2f78 62%,#0b1438);box-shadow:inset 0 -4px 6px #0009,inset 0 2px 4px #ffffff55,0 3px 6px #000a,0 0 0 2px #d8a83a99;font-size:28px;aspect-ratio:1}
 @media (max-height:460px){.stk3{font-size:22px}.stkgrid{gap:5px;margin:4px 0}}
-.avx.fxp{animation:fxpulse 2.4s ease-in-out infinite}@keyframes fxpulse{0%,100%{filter:drop-shadow(0 0 1px var(--fc))}50%{filter:drop-shadow(0 0 7px var(--fc)) drop-shadow(0 0 2px var(--fc))}}
+.avx.fxp{filter:drop-shadow(0 0 1px var(--fc))}.avx.avp.fxp .avgl{animation-duration:2.4s}.avx.avp.fxp .avgl img{filter:drop-shadow(0 0 7px var(--fc)) drop-shadow(0 0 2px var(--fc))}
 .avfx{position:absolute;left:-19.5%;top:-19.5%;width:139%;height:139%;pointer-events:none}
 .avfx .eye{position:absolute;width:7%;height:3.4%;margin:-1.7% 0 0 -3.5%;border-radius:50%;background:radial-gradient(#fff 0 18%,#ffd0a0 22%,#ff2a1a 55%,transparent 75%);box-shadow:0 0 6px 2px #ff2a1a,0 0 12px 4px #ff2a1a88;animation:eyeburn 1.8s ease-in-out infinite}
 @keyframes eyeburn{0%,100%{opacity:.55;transform:scale(.8)}45%{opacity:1;transform:scale(1.25)}52%{opacity:.2}58%{opacity:1}}
-@media (prefers-reduced-motion:reduce){.avx.fxp,.avfx .eye{animation:none}}
+@media (prefers-reduced-motion:reduce){.avx.avp.fxp .avgl,.avfx .eye{animation:none}}
 #shop{background:var(--shopbg) center/cover no-repeat}
 #shop #cueTabs .tab{background:linear-gradient(#1b1d26,#0a0b10 60%,#050609);border:2px solid #7d6c4c;border-radius:14px;box-shadow:inset 0 1px 0 #ffffff33,inset 0 -3px 8px #000a,0 3px 8px #000a;color:#f3e6c8}
 #shop #cueTabs .tab.on{background:linear-gradient(#2a2208,#0c0903 70%);border-color:#ffc83a;box-shadow:0 0 0 1px #fff3b0aa,0 0 16px #ffb300cc,inset 0 0 14px #ffb30055;color:#ffe9a8;text-shadow:0 0 8px #ffb30088}
@@ -1980,7 +1992,7 @@ html.mh460 .ibmd .ibd-ban{height:23%}html.mh460 .ibmd h3{margin-top:.9cqw}
 .stkcard .btn.purple,.stkcard .btn.blue{background:linear-gradient(#14301c,#07140c)!important;border:2px solid #c8a24a!important;border-radius:12px!important;box-shadow:inset 0 1px 0 #ffffff33,0 3px 6px #000a!important;color:#fff!important;margin:0!important;font-size:17px;font-size:5.4cqw;padding:1.6cqw 4.6cqw!important;min-width:0}
 .stkcard .stkown{text-align:center;color:#8dff9a;font-weight:800;font-size:5.4cqw}
 /* weekly results (end-of-week recap, like the reference) */
-#modal .panel.wkp{max-width:min(940px,96vw);width:min(940px,96vw);padding:0!important;background:none!important;border:0!important;border-image:none!important;box-shadow:none!important;outline:0!important;position:relative;overflow:visible}
+#modal .panel.wkp{max-width:min(940px,96vw);width:min(940px,96vw);padding:0!important;background:none!important;border:0!important;border-image:none!important;box-shadow:none!important;position:relative;overflow:visible}
 #modal .panel.wkp::before,#modal .panel.wkp::after{display:none!important}
 #modal .panel.wkp #mIcon,#modal .panel.wkp #mTitle,#modal .panel.wkp #mText,#modal .panel.wkp #mBtns{display:none}
 #modal .panel.wkp #mExtra{overflow:visible}
@@ -3129,10 +3141,10 @@ fs_0: {c: "#ff2a2a", eyes: [[50.8, 10.8], [52, 91.5]]},
 fs_1: {c: "#ff5a1a", eyes: [[8.9, 12], [90, 12], [49, 9], [9, 83.5], [89, 83.5], [49, 92]]},
 fs_2: {c: "#b05aff"}, fs_3: {c: "#ff2ad8"}, fs_4: {c: "#ff7a1a", flick: 1}, fs_5: {c: "#9fe8ff"}, fs_6: {c: "#7aff2a"}, fs_7: {c: "#ff1a3a"},
 };
-function avHTML(i, frame = 0, size = 44, live = size >= 54) {   // live: a VIP frame and a living avatar in it move (VFX); small ones in lists and the chat stand still
+function avHTML(i, frame = 0, size = 44, live = size >= 54, glow = live) {   // live: a VIP frame and a living avatar in it move (VFX); small ones in lists and the chat stand still
 const f = FRAMES[frame | 0] || FRAMES[0], la = live && isLiveAv(i), im = `<img${la ? ` class="avl" data-av="${i - GA}"` : ""} src="${avatarURL(i)}" alt=""`;
 if (f.prem || f.art || f.fj) { const fx = FRAME_FX[f.id]; const fav = f.art && !f.fimg && !f.fj && FA_AVS[f.art];   // a frame drawn from the fa* pictures: the avatar is drawn a little smaller so that it fills the window of the picture
-return `<span class="avx avp${la ? " avw" : ""}${f.fimg ? " avi" : ""}${f.fj ? " avj" : ""}${fav ? " avfa" : ""}${fx ? " fxp" : ""}${live && f.vip && f.fj ? ` avv" data-vf="${f.id}` : ""}" style="width:${size}px;height:${size}px;--s:${size}px;--fg:${f.glow}${fav ? `;--afs:${fav}` : ""}${fx ? `;--fc:${fx.c}` : ""}">${im}${FRHULL[f.id] ? ` style="clip-path:polygon(${FRHULL[f.id].map(([x, y]) => `${(x * 100).toFixed(1)}% ${(y * 100).toFixed(1)}%`).join(",")})"` : ""}><img class="avfr" src="${frameArtURL(f)}" alt="">${fx && fx.eyes ? `<span class="avfx">${fx.eyes.map(([x, y], k) => `<i class="eye" style="left:${x}%;top:${y}%;animation-delay:${(k * 0.37).toFixed(2)}s"></i>`).join("")}</span>` : ""}</span>`; }
+return `<span class="avx avp${la ? " avw" : ""}${f.fimg ? " avi" : ""}${f.fj ? " avj" : ""}${fav ? " avfa" : ""}${fx ? " fxp" : ""}${live && f.vip && f.fj ? ` avv" data-vf="${f.id}` : ""}" style="width:${size}px;height:${size}px;--s:${size}px;--fg:${f.glow}${fav ? `;--afs:${fav}` : ""}${fx ? `;--fc:${fx.c}` : ""}">${im}${FRHULL[f.id] ? ` style="clip-path:polygon(${FRHULL[f.id].map(([x, y]) => `${(x * 100).toFixed(1)}% ${(y * 100).toFixed(1)}%`).join(",")})"` : ""}><img class="avfr" src="${frameArtURL(f)}" alt="">${glow && (fx || !f.fj) ? `<i class="avgl"><img src="${frameArtURL(f)}" alt=""></i>` : ""}${fx && fx.eyes ? `<span class="avfx">${fx.eyes.map(([x, y], k) => `<i class="eye" style="left:${x}%;top:${y}%;animation-delay:${(k * 0.37).toFixed(2)}s"></i>`).join("")}</span>` : ""}</span>`; }
 const border = f.c ? `border:3px solid ${f.c[1]};box-shadow:0 0 0 2px ${f.c[2]}${f.glow ? `,0 0 12px ${f.glow}` : ""}` : "border:2px solid #0006";
 return `<span class="avx${la ? " avw" : ""}" style="width:${size}px;height:${size}px;${border}">${im}></span>`;
 }
@@ -9966,9 +9978,21 @@ ctx.restore();
 }
 const cbImgs = {};
 function cbImage(i) { i = Math.max(0, Math.min(49, i | 0)); if (!cbImgs[i]) { const im = new Image(); im.src = CLUB_EMB[i]; cbImgs[i] = im; } return cbImgs[i]; }
+// the middle of the panel above the table: the plate with the word (or the pot), and how far from the middle of the table the two portraits stand. The plate was always 100 wide and the portraits always 66 from the
+// middle, so a long word ("ТРЕНИРОВКА" 132, "ANTRENMAN" 125) lay under the frame of the left portrait and touched the right one (the owner, Dec 31: "move them both apart a little, by the same amount"). Now the plate
+// is as wide as its text (100 ... 144, a still longer text gets smaller letters) and both portraits, their names and the 👍 stand 36 from its edges: a frame's ornaments reach 20 ... 41 out of the portrait, the letters begin 6 inside the plate (tools/test_match_header.js measures every frame).
+const HUDM = {k: "", at: 0, half: 50, px: 21, gap: 86};
+function hudMid(G) {
+const txt = G.pot ? fmt(G.pot) : G.type === "pvp" ? "VS" : G.type === "watch" || G.type === "spec" ? T("● JONLI") : T("MASHQ"), px = G.pot ? 20 : G.type === "pvp" ? 28 : 21, k = px + txt, now = performance.now();
+if (HUDM.k !== k || now - HUDM.at > 1000) {   // (measured again once a second: the game's font may arrive after the first match has begun)
+ctx.save(); ctx.font = `${px}px ${FONT}`; const w = ctx.measureText(txt).width; ctx.restore();
+HUDM.k = k; HUDM.at = now; HUDM.txt = txt; HUDM.half = clamp(Math.ceil(w / 2) + 9, 50, 72); const room = HUDM.half * 2 - 12; HUDM.px = w > room ? Math.floor(px * room / w * 2) / 2 : px; HUDM.gap = HUDM.half + 36;
+}
+return HUDM;
+}
 function drawPanel(G, i, side) {
 const pl = G.players[i], active = G.cur === i && !G.over, s = 70;   // the shooter keeps the green frame through the stroke and the rolling, until the turn passes
-const ax = side < 0 ? W / 2 - 66 - s : W / 2 + 66, ay = 12;
+const gap = hudMid(G).gap, ax = side < 0 ? W / 2 - gap - s : W / 2 + gap, ay = 12;
 let frac = active ? 1 : undefined;
 if (active && !G.moving && !pl.isAI && (timed() || G.type === "spec") && G.turnLimit) frac = clamp(1 - (performance.now() - G.turnStart) / (G.turnLimit * 1000), 0, 1);
 drawAvatar(ax, ay, s, pl, active, frac); if (HUDP === 1) return;
@@ -10025,7 +10049,7 @@ if (n !== null) drawBall(iconBall(n), sx, sy, 0.92);
 }
 }
 function drawBubble(G, i, side) {   // a sticker or a speech bubble beside a player's picture (it moves: always painted live, over the panel)
-const s = 70, ax = side < 0 ? W / 2 - 66 - s : W / 2 + 66, ay = 12, bb = G.bubbles[i];
+const s = 70, gap = hudMid(G).gap, ax = side < 0 ? W / 2 - gap - s : W / 2 + gap, ay = 12, bb = G.bubbles[i];
 if (bb && performance.now() < bb.until && stkEl(bb.text)) {   // an illustrated sticker: it pops in with a bounce and fades out, no speech bubble
 const t = performance.now() - (bb.t0 || bb.until - 2600), k = Math.min(1, t / 260), pop = 1 + 0.25 * Math.sin(Math.min(1, t / 260) * Math.PI) * (1 - k * 0.2), fade = Math.min(1, (bb.until - performance.now()) / 400), im = stkEl(bb.text);
 if (im.complete) { const mv = STK_VOX[bb.text] ? stkMove(bb.text, performance.now() - (bb.t0 || bb.until - 2600)) : null;   // (a voiced sticker: it shakes / jumps with the loudness of its sound, rings of sound go out of the loud ones)
@@ -10063,20 +10087,20 @@ ctx.restore();
 }
 function drawHUD(G) {
 if (G.type === "lucky") return drawLuckyHUD();
-const cx = W / 2;
-hudPart(G, "mid", cx - 80, -10, cx + 80, 116, 1000, [G.pot, G.viewers, G.type].join(), () => {
+const cx = W / 2, {half, px: midPx, gap} = hudMid(G);
+hudPart(G, "mid", cx - 80, -10, cx + 80, 116, 1000, [G.pot, G.viewers, G.type, half, midPx].join(), () => {
 ctx.save(); ctx.translate(0, -9);   // the player bar sits a little higher so it never touches the table rail
 const bg = ctx.createLinearGradient(0, 10, 0, 92);
 bg.addColorStop(0, "#26314f"); bg.addColorStop(1, "#10172a");
-ctx.fillStyle = bg; rr(cx - 50, 12, 100, 74, 12); ctx.fill();
+ctx.fillStyle = bg; rr(cx - half, 12, half * 2, 74, 12); ctx.fill();
 ctx.strokeStyle = "#3b4a74"; ctx.lineWidth = 2; ctx.stroke();
 ctx.textAlign = "center"; ctx.textBaseline = "middle";
 if (G.pot) {
 for (let i = 0; i < 4; i++) drawCoin(cx - 11 + (i % 2) * 22, 46 - (i >> 1) * 9 + (i % 2) * 4, 13);
-ctx.fillStyle = "#ffe27a"; ctx.font = `20px ${FONT}`; ctx.fillText(fmt(G.pot), cx, 74);
+ctx.fillStyle = "#ffe27a"; ctx.font = `${midPx}px ${FONT}`; ctx.fillText(fmt(G.pot), cx, 74);
 if (G.net && G.viewers > 0) { ctx.fillStyle = "#cfe0ff"; ctx.font = `14px ${FONT}`; ctx.fillText("👁 " + G.viewers, cx, 96); }
 } else {
-ctx.fillStyle = G.type === "watch" ? "#ff4b3e" : "#ffcf3d"; ctx.font = `${G.type === "pvp" ? 28 : 21}px ${FONT}`;
+ctx.fillStyle = G.type === "watch" ? "#ff4b3e" : "#ffcf3d"; ctx.font = `${midPx}px ${FONT}`;
 ctx.fillText(G.type === "pvp" ? "VS" : G.type === "watch" || G.type === "spec" ? T("● JONLI") : T("MASHQ"), cx, G.type === "spec" ? 40 : 49);
 if (G.type === "spec") { ctx.fillStyle = "#cfe0ff"; ctx.font = `18px ${FONT}`; ctx.fillText("👁 " + (G.viewers | 0), cx, 68); }
 }
@@ -10085,10 +10109,10 @@ ctx.restore();
 hudPanel(G, 0, -1);
 if (G.type !== "practice") hudPanel(G, 1, 1);
 if (giftsOn(G)) giftBtns(G).forEach((b, i) => hudPart(G, "gift" + i, b.x - 32, b.y - 32, b.x + 32, b.y + 32, 100, "", () => { ctx.save(); ctx.translate(0, -9); drawGiftBtn1(b); ctx.restore(); }));
-else if (G.type === "practice") hudPart(G, "count", cx + 60, 10, cx + 400, 70, 1000, hudOut(G), () => {
+else if (G.type === "practice") hudPart(G, "count", cx + 60, 10, cx + 400, 70, 1000, hudOut(G) + "," + half, () => {
 ctx.save(); ctx.translate(0, -9);   // the count of potted balls sits where the 2nd player's panel would be: in practice there is none. In every other match without gifts (two on a phone, a 2v2 team, watching, the end of a match) that place is the 2nd player's AVATAR and the count was drawn over it (the owner, Nov 28: a screenshot of a 2v2 match, an arrow at "Tushirilgan: 3 / 15" lying on the avatar)
 ctx.save(); ctx.fillStyle = "#a7b2cc"; ctx.font = `20px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
-ctx.fillText(`${T("Tushirilgan")}: ${G.balls.filter(b => b.out && b.n).length} / ${G.rule === "nine" ? 9 : 15}`, cx + 70, 48); ctx.restore();
+ctx.fillText(`${T("Tushirilgan")}: ${G.balls.filter(b => b.out && b.n).length} / ${G.rule === "nine" ? 9 : 15}`, cx + half + 20, 48); ctx.restore();
 ctx.restore();
 });
 hudPart(G, "spin", SPIN_BTN.x - 60, -10, W + 30, CUE_BTN.y + 50, 1000, [G.spin.x, G.spin.y, G.type, hudImg("ball").complete, hudImg("cue").complete].join(), () => {
@@ -10107,9 +10131,9 @@ if (ki.complete && ki.naturalWidth) { ctx.save(); ctx.shadowColor = "rgba(0,0,0,
 });
 }
 function hudPanel(G, i, side) {
-const pl = G.players[i], bb = G.bubbles[i], all = () => { ctx.save(); ctx.translate(0, -9); drawPanel(G, i, side); ctx.restore(); }; if (!pl) return all();
-const fr = FRAMES[pl.frame | 0] || FRAMES[0], alive = !!(fr.fj && fr.vip && (G.moving || G.strike) && mode === "game" && !G.demo && VFX.hud(fr.id, (side < 0 ? W / 2 - 66 - 70 : W / 2 + 66) | 0, G.moving));
-hudPart(G, "p" + i, side < 0 ? 165 : W / 2 - 10, -80, side < 0 ? W / 2 + 10 : W - 165, 150, fr.prem || fr.fj || pl.tbl || G.strike || DEV_GFX === "high" && isLiveAv(pl.avatar) ? 100 : 1000, [G.cur, G.cur === i && G.moving, G.over, G.groups[i], hudOut(G), pl.name, pl.avatar, pl.frame, pl.level, pl.elo, pl.tbl, pl.isAI, alive].join(), all, alive);
+const gap = hudMid(G).gap, pl = G.players[i], bb = G.bubbles[i], all = () => { ctx.save(); ctx.translate(0, -9); drawPanel(G, i, side); ctx.restore(); }; if (!pl) return all();
+const fr = FRAMES[pl.frame | 0] || FRAMES[0], alive = !!(fr.fj && fr.vip && (G.moving || G.strike) && mode === "game" && !G.demo && VFX.hud(fr.id, (side < 0 ? W / 2 - gap - 70 : W / 2 + gap) | 0, G.moving));
+hudPart(G, "p" + i, side < 0 ? 165 : W / 2 - 10, -80, side < 0 ? W / 2 + 10 : W - 165, 150, fr.prem || fr.fj || pl.tbl || G.strike || DEV_GFX === "high" && isLiveAv(pl.avatar) ? 100 : 1000, [G.cur, G.cur === i && G.moving, G.over, G.groups[i], hudOut(G), pl.name, pl.avatar, pl.frame, pl.level, pl.elo, pl.tbl, pl.isAI, alive, gap].join(), all, alive);
 if (bb) { ctx.save(); ctx.translate(0, -9); drawBubble(G, i, side); ctx.restore(); }
 }
 function drawLuckyHUD() {
@@ -10124,7 +10148,17 @@ ctx.fillStyle = "#0d1426cc"; rr(W - 250, 26, 200, 40, 10); ctx.fill();
 drawCoin(W - 228, 46, 12); ctx.fillStyle = "#ffe27a"; ctx.fillText(fmt(profile.coins), W - 64, 47);
 ctx.restore();
 }
-function drawControls(G, show) { hudPart(G, "ctl", -45, 150, 150, 632, 1000, [show, input.power, G.angle, G.moving, opt("fine"), (barCue(G) || {}).id || barCue(G)].join(), () => paintControls(G, show)); }
+// the owner, Dec 31: "a little more space between the FINE strip and the POWER strip". The fine strip stands up to FINE_GAP further left, on screens with free room beside the table (every phone wider than 16:9):
+// never past the screen's edge and never over the zoom + / - buttons in the bottom left corner. With the power strip on the right hand the two strips are on different sides: nothing moves.
+const FINE_GAP = 20; let fineKey = "";
+function placeFine() {
+const right = opt("power") === "right", k = [right, scale, offX, offY, vw, vh, mode].join(); if (k === fineKey) return; fineKey = k;
+if (right) { FINE.x = 52; return; }
+let room = offX / scale - 3; const z = $("zoomBox");   // the panel's left edge is at x = 0 when nothing moves
+if (z && z.offsetWidth) { const q = rotated ? {left: z.offsetLeft, top: z.offsetTop} : (b => ({left: b.left - insL, top: b.top - insT}))(z.getBoundingClientRect()); if (offY + (FINE.y + FINE.h + 16) * scale > q.top - 2) room = Math.min(room, (offX - q.left - z.offsetWidth) / scale - 4); }
+FINE.x = 6 - Math.round(clamp(room, 0, FINE_GAP));
+}
+function drawControls(G, show) { placeFine(); hudPart(G, "ctl", -45, 150, 150, 632, 1000, [FINE.x, show, input.power, G.angle, G.moving, opt("fine"), (barCue(G) || {}).id || barCue(G)].join(), () => paintControls(G, show)); }
 function paintControls(G, show) {
 const {x, y, w, h} = POWER_BAR, power = input.power;
 ctx.save();
@@ -10684,6 +10718,9 @@ try { el.parentElement.animate([{transform: "scale(1)"}, {transform: "scale(1.16
 // ---- progress bars: every bar fills smoothly (from where it was last seen, or from zero), a light sweep runs along it and a full bar flashes
 const BAR_SEL = ".mbar>i,.dmb>i,.chbar>i,.vcb>i,.pbar>i,.sbar>i,.dmb i";
 const barPrev = new Map();
+// a number that counts up: only the letters of its text node change, and only when the number really changes. `textContent =` takes the node out and puts a new one in: with the page's `body:has(...)` rules every such write
+// restyles the whole page, in every frame while the marker of the pass / collection / road walks (Dec 31).
+const putNum = (el, v) => { v = String(v); const n = el.firstChild; if (n && n.nodeType === 3 && !n.nextSibling) { if (n.data !== v) n.data = v; } else if (el.textContent !== v) el.textContent = v; };
 function animBars(root) {
 if (!root || !root.querySelectorAll) return;
 const list = root.matches && root.matches(BAR_SEL) ? [root] : [...root.querySelectorAll(BAR_SEL)];
@@ -10693,10 +10730,10 @@ const card = b.closest(".mission,.dm,.acc,.acx,.card,.vcbar,.chrow") || b.parent
 const from = barPrev.has(key) ? barPrev.get(key) : 0; barPrev.set(key, w);
 if (from === w) return;
 const dur = Math.min(1500, 500 + Math.abs(w - from) * 12);
-b.animate([{width: from + "%"}, {width: w + "%"}], {duration: dur, delay: 120 + n * 60, easing: "cubic-bezier(.25,.8,.3,1)", fill: "backwards"});
+if (w > 0) { b.style.transformOrigin = "0 50%"; b.animate([{transform: `scaleX(${Math.max(from / w, 0.001)})`}, {transform: "scaleX(1)"}], {duration: dur, delay: 120 + n * 60, easing: "cubic-bezier(.25,.8,.3,1)", fill: "backwards"}); }   // (not its width: that laid out and painted the whole window or screen again in every frame, for about a second after each tap - Dec 31, the owner's phone flickered)
 const sh = document.createElement("u"); sh.className = "bsh"; if (getComputedStyle(b).position === "static") b.style.position = "relative"; b.appendChild(sh);
 sh.animate([{transform: "translateX(-120%)", opacity: 0.9}, {transform: "translateX(260%)", opacity: 0}], {duration: dur + 300, delay: 120 + n * 60, easing: "ease-out"}).onfinish = () => sh.remove();
-if (w >= 99.5) setTimeout(() => { try { b.animate([{filter: "brightness(1)"}, {filter: "brightness(1.9)"}, {filter: "brightness(1)"}], {duration: 650, iterations: 2}); Snd.pop(); } catch (e) {} }, 120 + n * 60 + dur);
+if (w >= 99.5) setTimeout(() => { try { const fl = document.createElement("u"); fl.className = "bsh bfl"; b.appendChild(fl); fl.animate([{opacity: 0}, {opacity: 0.5}, {opacity: 0}], {duration: 650, iterations: 2}).onfinish = () => fl.remove(); Snd.pop(); } catch (e) {} }, 120 + n * 60 + dur);
 });
 }
 function animMyRow(root) {
@@ -11219,11 +11256,11 @@ const cur = tour.rounds[R], mine = cur.find(m => m[0] === 0 || m[1] === 0) || [0
 const cell = (i, w) => i === null || i === undefined ? `<div class="bre">·</div>` : `<div class="${i === 0 ? "me " : ""}${w === undefined || w === null ? "" : w === i ? "w" : "l"}">${flagHTML(P[i].country, 11)}<span>${esc(P[i].name)}</span></div>`;
 // every round as a list of matches; rounds not played yet are empty boxes, so the whole cup is visible at once (both halves meet in the final in the middle)
 const cols = []; for (let r = 0; r < total; r++) cols.push(r <= R ? tour.rounds[r] : Array.from({length: 2 ** (total - 1 - r)}, () => [null, null, null]));
-const mbox = (m, r) => `<div class="brm${m === mine && r === R ? " mine" : ""}">${cell(m[0], r < R ? m[2] : undefined)}${cell(m[1], r < R ? m[2] : undefined)}</div>`;
+const mbox = (m, r) => { const me = m === mine && r === R, b = `<div class="brm${me ? " mine" : ""}">${cell(m[0], r < R ? m[2] : undefined)}${cell(m[1], r < R ? m[2] : undefined)}</div>`; return me || r === total - 1 ? `<div class="brg">${b}</div>` : b; };
 const half = (r, side) => { const L = cols[r], h = L.length / 2; return side === 0 ? L.slice(0, h) : L.slice(h); };
 let br = "";
 for (let r = 0; r < total - 1; r++) br += `<div class="brc l"><small>${roundName(total - r)}</small><div class="brb">${half(r, 0).map(m => mbox(m, r)).join("")}</div></div>`;
-br += `<div class="brc fin"><div class="brtro">${cupImg(c) ? `<img src="${cupImg(c)}" alt="">` : `<span style="font-size:34px">${c.icon}</span>`}<b><span class="coin"></span> ${fmt(c.prize)}</b></div><small>${roundName(1)}</small><div class="brb">${mbox(cols[total - 1][0], total - 1)}</div></div>`;
+br += `<div class="brc fin"><div class="brtro">${cupImg(c) ? `<div class="brcup"><img src="${cupImg(c)}" alt=""><img class="brcg" src="${cupImg(c)}" alt=""></div>` : `<span style="font-size:34px">${c.icon}</span>`}<b><span class="coin"></span> ${fmt(c.prize)}</b></div><small>${roundName(1)}</small><div class="brb">${mbox(cols[total - 1][0], total - 1)}</div></div>`;
 for (let r = total - 2; r >= 0; r--) br += `<div class="brc r"><small>${roundName(total - r)}</small><div class="brb">${half(r, 1).map(m => mbox(m, r)).join("")}</div></div>`;
 const sv = tour.srv, gath = !!sv && sv.state === "gather", done = !gath && !!mine && mine[2] !== undefined && mine[2] !== null, vsCell = gath ? `<div class="bre">?</div>` : cell(opp);
 const realOpp = !!sv && !gath && opp !== null && opp !== undefined && !P[opp].isAI;
@@ -13506,7 +13543,7 @@ const HEART_SVG = '<svg viewBox="0 0 128 128"><defs><radialGradient id="hg" cx="
 const giftIcon = g => { const it = GIFT_BY_G[g]; if (it && it.art === "heart") return HEART_SVG; if (it && it.art && IMG["gi_" + it.art]) return `<img src="${IMG["gi_" + it.art]}" alt="">`; return `<span>${CHEER_GIFTS[g][0]}</span>`; };
 const giftInv = () => { const d = today(); if (!profile.cheerInv || profile.cheerInv.d !== d) profile.cheerInv = {d, own: {10: 1, 9: 1}, heart: 5}; return profile.cheerInv; };   // every day: 1 free clover, 1 free chocolate, 5 hearts
 const giftsOn = G => !!G && mode === "game" && !G.over && !G.demo && !!G.players[1] && !["pvp", "practice", "lucky", "watch"].includes(G.type);
-const giftBtns = G => G && G.net && G.net.spec ? [{...GIFT_BTN, x: W - GIFT_BTN.x, to: 0}, {...GIFT_BTN, to: 1}] : [{...GIFT_BTN, to: 1}];   // spectators get a 👍 next to each player
+const giftBtns = G => { const x = GIFT_BTN.x + (G ? hudMid(G).gap - 66 : 0); return G && G.net && G.net.spec ? [{...GIFT_BTN, x: W - x, to: 0}, {...GIFT_BTN, x, to: 1}] : [{...GIFT_BTN, x, to: 1}]; };   // spectators get a 👍 next to each player
 const GIFT_BTN = {x: 1046, y: 55, r: 15};   // the 👍 button beside the opponent's ball tray (canvas coordinates, after the HUD lift)
 const HUD_OPP = {x: 955, y: 50}, HUD_ME = {x: 440, y: 46};
 const toScreen = p => ({x: offX + p.x * scale, y: offY + p.y * scale});
@@ -13810,7 +13847,7 @@ async function playClaim(tx, quiet) {   // hand one Google purchase to the serve
     if (done) playRetryN = 0; else playRetry();
     if (keep && r.ok && !profile.adfree) { profile.adfree = 1; save(); }   // the server said this account owns it (also a restore whose grant came long ago)
     await Net.sync(); if (tc) { await tcLoad(true); const k = (TCX.buy.skus || []).find(x => x.id === sku); if (!r.again && k) toast("🎲", "+" + fmt(k.tc), T("Stol tangalari")); }
-    if (keep && profile.adfree) document.querySelectorAll('[data-sku="adfree"]').forEach(b => { const c = b.closest(".card"); if (c) c.remove(); });   // the ad-free card goes away
+    if (keep && profile.adfree) document.querySelectorAll('[data-sku="adfree"]').forEach(b => { const c = b.closest(".card"); if (c) c.remove(); else if (b.id === "hAdfree" && $("modal").classList.contains("on")) vipOffers(); });   // the ad-free card goes away; its page in the VIP window gives way to the next cue
     return true;
   } catch (e) {
     if (![400, 402, 403].includes(e && e.status | 0)) playRetry();
@@ -14061,17 +14098,20 @@ function nfPlan(now) {   // what should be waiting on the phone right now: [{id,
   out.push({id: 8104, at: nfAt(now, 5, 18), title: "🎁 " + T("Sovg'alaringiz kutyapti"), body: T("Kunlik sovg'a va bepul Omad g'ildiragi tayyor")});
   return out.filter(x => x.at > now + 60e3).sort((a, b) => a.at - b.at);
 }
+const nfPut = (np, list) => np.schedule({notifications: list.map(x => ({id: x.id, title: x.title, body: x.body, schedule: {at: new Date(x.at), allowWhileIdle: true}, smallIcon: NF_ICON, largeIcon: NF_BIG, iconColor: NF_COLOR, autoCancel: true}))});
+const NF_HI = 8105;   // the player switched the reminders on in Settings: a real one comes a few seconds later, the same way as all the others (the phone's own alarm, our icons), so he sees that they work on this phone
+function nfHi() { const np = nfNP(); if (np && opt("pushRem") && nfPerm === "granted") nfPut(np, [{id: NF_HI, at: Date.now() + 6000, title: "🔔 " + T("Eslatmalar yoqildi"), body: "Royal Billiard 8"}]).catch(() => {}); }
 let nfPerm = "", nfBusy = false, nfAgain = false, nfTimer = 0;
-async function nfSync() {   // cancel ours, then schedule the plan again (only with Android's permission)
+async function nfSync() {   // schedule the plan again (the same id replaces its old alarm and takes an old message off the phone's list), then cancel only what is left over: the phone is never without its reminders in between (Dec 31; it used to cancel all four first)
   const np = nfNP(); if (!np) return;
   if (nfBusy) { nfAgain = true; return; } nfBusy = true;
   try {
-    try { await np.cancel({notifications: NF_IDS.map(id => ({id}))}); } catch (e) {}
-    const was = nfPerm;
+    const was = nfPerm; let left = opt("pushRem") ? NF_IDS : [...NF_IDS, NF_HI];
     try { const p = await np.checkPermissions(); nfPerm = String(p && p.display || ""); } catch (e) {}
     if (nfPerm !== was) nfRow();
     const want = nfPlan(Date.now());
-    if (want.length && nfPerm === "granted") await np.schedule({notifications: want.map(x => ({id: x.id, title: x.title, body: x.body, schedule: {at: new Date(x.at), allowWhileIdle: true}, smallIcon: NF_ICON, largeIcon: NF_BIG, iconColor: NF_COLOR, autoCancel: true}))});
+    if (want.length && nfPerm === "granted") { left = []; await nfPut(np, want); left = NF_IDS.filter(id => !want.some(x => x.id === id)); }
+    if (left.length) await np.cancel({notifications: left.map(id => ({id}))});
   } catch (e) {}
   nfBusy = false; if (nfAgain) { nfAgain = false; nfSync(); }
 }
@@ -14086,7 +14126,7 @@ async function nfRequest(tap) {   // Android's own window "allow notifications?"
   try { const p = await np.requestPermissions(); nfPerm = String(p && p.display || ""); } catch (e) {} finally { nfAsking = 0; }
   if (nfPerm === "granted") toast("🔔", T("Eslatmalar yoqildi"), "");
   else if (tap && nfNo()) toast("🔕", T("Telefon sozlamalarida bildirishnomalarga ruxsat bering"), "");
-  nfSync(); nfRow();
+  nfSync().then(() => { if (tap) nfHi(); }); nfRow();
 }
 async function nfPhone() {   // the phone's own page "Royal Billiard 8 -> notifications" (android/native/RbAppPlugin.java: notifySettings); false = it did not open
   const a = rbApp(); if (!a) return false;
@@ -14121,7 +14161,7 @@ if (nfNP()) {
   setTimeout(nfSync, 6000); setTimeout(nfMaybeAsk, 800);
   document.addEventListener("visibilitychange", async () => {
     const back = nfOut && !document.hidden; if (back) nfOut = false;
-    await nfSync(); if (back && nfPerm === "granted") toast("🔔", T("Eslatmalar yoqildi"), "");   // (back from the phone's settings)
+    await nfSync(); if (back && nfPerm === "granted") { toast("🔔", T("Eslatmalar yoqildi"), ""); nfHi(); }   // (back from the phone's settings)
   });   // hidden: from the moment the player left; visible: the reminders move on while he plays
 }
 
@@ -14532,7 +14572,7 @@ function homeGoals() {
     mk("msn" + m.i, 90, w, m.c / d.n, "🎯", `${T(d.d)} ${m.c}/${d.n}`, () => go({tour: "tourScr", round: "tourScr", lucky: "mini", club: "clubsScr"}[d.k] || "cities")); });
   { const need = [...Array.from({length: ROAD_N}, (_, k) => roadAt(k)), ...CITIES.filter(c => UNLOCK_TP[c.id] > 0).map(c => UNLOCK_TP[c.id])].sort((a, b) => a - b), nxt = need.find(a => a > tp);
     if (nxt !== undefined) { const prev = need.filter(a => a <= tp).pop() || 0; mk("road", 80, Math.ceil((nxt - tp) / Math.max(1, trophyOf(city)[0])), (tp - prev) / (nxt - prev), "🏆", TT("Kubok yo'li: yana {0} 🏆", nxt - tp), () => go("roadScr")); } }
-  if (tier < PASS_TIERS) { const into = p.pts % PASS_STEP; mk("pass", 70, Math.ceil((PASS_STEP - into) / passOf(city)), into / PASS_STEP, "♞", TT("Mavsum passi: {1}-darajagacha {0} ♞", PASS_STEP - into, tier + 1), () => go("passScr")); }
+  if (tier < PASS_TIERS) { const into = p.pts % PASS_STEP, need = passShow(PASS_STEP - into); mk("pass", 70, Math.ceil(need / passOf(city)), into / PASS_STEP, "♞", TT("Mavsum passi: {1}-darajagacha {0} ♞", need, tier + 1), () => go("passScr")); }
   return g.sort((a, b) => (b.pri >= 200) - (a.pri >= 200) || (b.pri >= 200 ? b.pri - a.pri : a.wins - b.wins || b.frac - a.frac || b.pri - a.pri));
 }
 setInterval(() => { try { if ($("home").classList.contains("on")) updateHomeGoal(); if ($("cities").classList.contains("on")) updateGoldenChip(); } catch (e) {} }, 15000);
@@ -14796,7 +14836,7 @@ let last = x0;
 const step = now => {
 if (!tr.isConnected) return;
 const u = cl01((now - t0) / dur), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2, x = x0 + (x1 - x0) * e;
-put(x); nb.textContent = fmt(Math.round(seen + (tp - seen) * e)); tr.scrollLeft += (Math.max(0, x - tr.clientWidth / 2) - tr.scrollLeft) * 0.18;
+put(x); putNum(nb, fmt(Math.round(seen + (tp - seen) * e))); tr.scrollLeft += (Math.max(0, x - tr.clientWidth / 2) - tr.scrollLeft) * 0.18;
 nodes.forEach((n, i) => { const c = cx(i); if (n.classList.contains("pend") && ((x1 >= x0 && c <= x) || (x1 < x0 && c >= x))) { n.classList.remove("pend"); n.classList.add("pop"); try { Snd.coin(1); vib(10); } catch (er) {} setTimeout(() => n.classList.remove("pop"), 600); } });
 if (u < 1) requestAnimationFrame(step); else { put(x1); nb.textContent = fmt(tp); done(); try { Snd.pop(); } catch (er) {} }
 };
@@ -16064,7 +16104,7 @@ function collectionTrack() {
     const nb = mk.querySelector("b"), seen = profile.cpSeen === undefined ? pw : profile.cpSeen, x0 = posAt(seen), x1 = posAt(pw), t0 = performance.now() + 400, dur = seen === pw ? 1 : 1800;
     const put = x => { mk.style.transform = `translateX(${x - 48}px)`; };
     put(x0);
-    const step = now => { if (!mk.isConnected) return; const u = clamp((now - t0) / dur, 0, 1), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; put(x0 + (x1 - x0) * e); nb.textContent = fmt(Math.round(seen + (pw - seen) * e));
+    const step = now => { if (!mk.isConnected) return; const u = clamp((now - t0) / dur, 0, 1), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; put(x0 + (x1 - x0) * e); putNum(nb, fmt(Math.round(seen + (pw - seen) * e)));
       if (seen !== pw) tr.scrollLeft += (Math.max(0, x0 + (x1 - x0) * e - tr.clientWidth / 2) - tr.scrollLeft) * 0.15;
       if (u < 1) requestAnimationFrame(step); else { profile.cpSeen = pw; try { save(); } catch (er) {} } };
     requestAnimationFrame(step); }
@@ -17588,9 +17628,30 @@ tiers: ZODIAC.map((z, i) => ({sku: "zod_" + i, usd: 24.99, cue: "vip_z" + i, ava
 ];
 const VO = () => [...horrorWeek(), ...VIP_OFFERS0];
 let vipPage = 0, vipSel = {sport: 1, atom: 1, zodiac: new Date().getMonth()}, vipPaged = false;
+// "Ad-Free Forever" among the VIP cues (the owner, Dec 31: "it stays where it is AND comes up between the VIP cues when you go through them"): its own page after the 3rd cue and then after every 10th one, only where it can be
+// bought (the Android app) and until it is bought. It is not counted in "32 / 82" and VOP() does not know it.
+let vipAd = false;
+const vipAdAfter = p => playOn() && !profile.adfree && p % 10 === 2;
+function vipStep(d) {   // the arrows ‹ › of the VIP window
+  const n = VOP().length, p = vipPage % n;
+  if (vipAd) { vipAd = false; if (d > 0) vipPage = (p + 1) % n; }
+  else if (d > 0) { if (vipAdAfter(p)) vipAd = true; else vipPage = (p + 1) % n; }
+  else { vipPage = (p + n - 1) % n; vipAd = vipAdAfter(vipPage); }
+  vipOffers();
+}
+const NOADS_PIC = `<svg viewBox="0 0 120 120" style="width:100%;height:100%;display:block"><defs><linearGradient id="nag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b8"/><stop offset=".5" stop-color="#e9b838"/><stop offset="1" stop-color="#8a5a0e"/></linearGradient><linearGradient id="nar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6a5a"/><stop offset="1" stop-color="#a80f12"/></linearGradient><linearGradient id="nab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a58c8"/><stop offset="1" stop-color="#0a1a4a"/></linearGradient></defs><rect x="22" y="32" width="76" height="50" rx="8" fill="url(#nab)" stroke="url(#nag)" stroke-width="4"/><path d="M46 92h28M60 82v10" stroke="url(#nag)" stroke-width="5" stroke-linecap="round"/><path d="M53 45l19 12-19 12z" fill="#fff"/><circle cx="60" cy="60" r="50" fill="none" stroke="#0008" stroke-width="13"/><circle cx="60" cy="60" r="50" fill="none" stroke="url(#nar)" stroke-width="10"/><path d="M26 26l68 68" stroke="#0008" stroke-width="13"/><path d="M26 26l68 68" stroke="url(#nar)" stroke-width="10"/><circle cx="60" cy="60" r="56" fill="none" stroke="url(#nag)" stroke-width="2"/></svg>`;
+const adfreePrice = () => playPrice.adfree || usdTxt(SKUS.adfree.play || SKUS.adfree.usd);
+function adfreeOffer() {
+  openModal({icon: "", title: "", text: "", extra: `<div class="hwin nadw${vh < 560 ? " hsmall" : ""}" style="width:${Math.min(960, vw * 0.97)}px;--acc:#ffe27a;--hg:#b05aff;background:radial-gradient(ellipse at 24% 46%,#8a3ad8aa,transparent 46%),radial-gradient(ellipse at 100% 0,#ffb30044,transparent 50%),linear-gradient(135deg,#3a1260,#12041f 70%)">
+    <button class="hx" id="hClose">✕</button><div class="hlogo">${esc(T("Reklamasiz — abadiy"))}</div>
+    <div class="hbody"><div class="hcues nadp">${NOADS_PIC}</div><div class="hright nadr"><p>${esc(T("Bir marta to'lang: o'yinlar orasida reklama chiqmaydi, video mukofotlar videosiz beriladi"))}</p><div class="nadv"><img src="${IMG.vip}" alt="">+${SKUS.adfree.vip} ${T("VIP ochko")}</div>
+      <div class="hbuy"><button class="btn green" data-sku="adfree" id="hAdfree" style="font-size:22px;padding:10px 26px">${esc(adfreePrice())}</button></div></div></div>
+    <div class="hnav"><button class="btn gray" id="hPrev">‹</button><span class="hdots" style="color:#fff;font-weight:800">♛ VIP</span><button class="btn gray" id="hNext">›</button><button class="btn blue" id="hAll">▦ ${T("Hammasi")} (${VOP().length})</button></div></div>`, buttons: []});
+  $("hClose").onclick = () => $("modal").classList.remove("on"); $("hAll").onclick = vipGallery; $("hPrev").onclick = () => vipStep(-1); $("hNext").onclick = () => vipStep(1); $("hAdfree").onclick = () => Net.checkout("adfree", $("hAdfree"));
+}
 function vipOpen() {   // the VIP window: the first time of a visit it starts on the page of the day, after that where the player left it (the launch window and the home VIP tile both come here)
 if (!vipPaged) { vipPaged = true; vipPage = new Date().getDate() % VO().length; }
-vipOffers();
+vipAd = false; vipOffers();
 }
 // ---- the Android app sells a VIP pack for 💎 diamonds (the owner: "abbdayam olmosda sotib olaydigon qilib qo'y"): there are no card payments in the app (Google Play wants Play Billing; the 💎 packs are bought that way)
 // and the window used to say "Tez orada". The price is the pack's dollar price x 50 (the same value as the card price, like every other premium thing in the app); the pack gives what the card order gives (server: fulfill()).
@@ -17620,8 +17681,9 @@ function vipBuyGems(o, t) {
 let vipShownSession = false, vipWarm = null;   // (vipWarm: the colouring of the launch VIP window's table, begun in slices while the home screen comes up; see buildHome)
 function vipGallery() {                                // every VIP cue on one page: tap a cue to open its window
   const cells = VOP().map(o => { const cd = cueDef(o.tiers[0].cue), c = document.createElement("canvas"); c.width = 220; c.height = 14; const g = c.getContext("2d"); g.translate(5, 7); drawCueStick(g, 208, cd, 0.4); return `<button class="vgc" data-vg="${o.id}"><img src="${c.toDataURL()}" alt=""><small>${esc(T(o.horror ? o.title : cd.name))}</small></button>`; }).join("");
-  openModal({icon: "", title: "VIP to'plamlar", text: "", extra: `<div class="vgrid">${cells}</div>`, buttons: [{label: T("Yopish"), cls: "gray", fn: () => {}}]});
+  openModal({icon: "", title: "VIP to'plamlar", text: "", extra: `<div class="vgrid">${playOn() && !profile.adfree ? `<button class="vgc vgad" id="vgAd"><span>${NOADS_PIC}</span><small>${esc(T("Reklamasiz — abadiy"))}</small><b>${esc(adfreePrice())}</b></button>` : ""}${cells}</div>`, buttons: [{label: T("Yopish"), cls: "gray", fn: () => {}}]});
   document.querySelectorAll("[data-vg]").forEach(b => b.onclick = () => { vipOffers(b.dataset.vg); });
+  if ($("vgAd")) $("vgAd").onclick = () => { vipAd = true; vipOffers(); };
 }
 function themeScene(o, t) {                        // cinematic backdrop for the sport / atom / zodiac sets (same size & role as horrorScene)
   const key = "th:" + o.id; if (HSCENE[key]) return HSCENE[key];
@@ -17690,12 +17752,14 @@ function horrorOfferModal(o, t) {
   vipCueShow(cue, $("hCue"));
   $("hClose").onclick = () => $("modal").classList.remove("on");
   $("hAll").onclick = vipGallery;
-  $("hPrev").onclick = () => { vipPage = (vipPage + offers.length - 1) % offers.length; vipOffers(); };
-  $("hNext").onclick = () => { vipPage = (vipPage + 1) % offers.length; vipOffers(); };
+  $("hPrev").onclick = () => vipStep(-1);
+  $("hNext").onclick = () => vipStep(1);
   if ($("hBuy")) $("hBuy").onclick = () => Net.checkout(t.sku, $("hBuy"));
   if ($("hBuyD")) $("hBuyD").onclick = () => vipBuyGems(o, t);   // the Android app: the pack for 💎 diamonds
 }
 function vipOffers(start) {
+if (vipAd && start === undefined && playOn() && !profile.adfree) return adfreeOffer();
+vipAd = false;
 if (typeof start === "string") { const P = VOP(); let k = P.findIndex(o => o.id === start); if (k < 0) k = P.findIndex(o => o.id === start + "#" + (start === "zodiac" ? vipSel.zodiac : (vipSel[start] | 0))); vipPage = Math.max(0, k); }
 const offers = VOP(), o = offers[vipPage % offers.length], t = o.tiers[(vipSel[o.id] | 0) % o.tiers.length];
   if (o.horror || o.flat) return horrorOfferModal(o, t);
@@ -17714,8 +17778,8 @@ ${item('<img src="' + IMG.vip + '" style="height:30px">', "VIP ochko", fmt(t.vip
 <div class="vipnav"><button class="btn gray" id="vPrev">‹</button>${offers.map((x, i) => `<i class="${i === vipPage ? "on" : ""}"></i>`).join("")}<button class="btn gray" id="vNext">›</button></div>
 </div>`, buttons: [{label: T("Yopish"), cls: "gray", fn: () => {}}]});
 vipCueShow(cue, $("vipCv"));
-$("vPrev").onclick = () => { vipPage = (vipPage + offers.length - 1) % offers.length; vipOffers(); };
-$("vNext").onclick = () => { vipPage = (vipPage + 1) % offers.length; vipOffers(); };
+$("vPrev").onclick = () => vipStep(-1);
+$("vNext").onclick = () => vipStep(1);
 document.querySelectorAll("[data-vt]").forEach(b => b.onclick = () => { vipSel[o.id] = +b.dataset.vt; vipOffers(); });
 if ($("zPrev")) { $("zPrev").onclick = () => { vipSel.zodiac = (vipSel.zodiac + 11) % 12; vipOffers(); }; $("zNext").onclick = () => { vipSel.zodiac = (vipSel.zodiac + 1) % 12; vipOffers(); }; }
 if ($("vipBuy")) $("vipBuy").onclick = () => Net.checkout(t.sku, $("vipBuy"));
@@ -18272,7 +18336,7 @@ function applySettings() {
 const right = opt("power") === "right", sm = opt("btnSz") === "small";
 SPIN_BTN.r = sm ? 22 : 30; CUE_BTN.r = sm ? 18 : 24;
 try { Snd.setMuted(!!profile.muted); } catch (e) {}
-POWER_BAR.x = right ? 1300 : 76; FINE.x = right ? 52 : 6; FINE.y = right ? 240 : 200; FINE.h = right ? 350 : 390; TRAY.x = right ? 9 : 1287;
+POWER_BAR.x = right ? 1300 : 76; FINE.x = right ? 52 : 6; FINE.y = right ? 240 : 200; FINE.h = right ? 350 : 390; TRAY.x = right ? 9 : 1287; fineKey = "";
 }
 function openSoundLab() {   // listen to every recorded hit used by the game and mark it good / bad
 let ov = document.getElementById("soundLab"); if (ov) ov.remove();
@@ -18390,7 +18454,7 @@ const k = b.dataset.t;
 if (k === "sound") toggleMute(); else if (!(k === "pushRem" && opt(k) && !nfOn())) setOpt(k, !opt(k));   // (reminders shown off only because the phone has not allowed them: keep the choice and ask)
 if (k === "vib" && opt("vib")) vib(40);
 if (k === "notifyTg") tgNotifySet(opt(k));
-if (k === "pushRem") { if (opt(k) && nfPerm !== "granted") nfAsk(); else nfSync(); }   // switched on without Android's permission yet: ask for it
+if (k === "pushRem") { if (opt(k) && nfPerm !== "granted") nfAsk(); else nfSync().then(nfHi); }   // switched on without Android's permission yet: ask for it
 Snd.click(); buildSettings();
 });
 $("setBody").querySelectorAll("[data-s]").forEach(b => b.onclick = () => { setOpt(b.dataset.s, JSON.parse(b.dataset.v)); Snd.click(); buildSettings(); });
@@ -18522,6 +18586,10 @@ Net.api("/api/clubs/mine").then(x => { if (x.club && $("clubChat")) { const atEn
 }, 4000);
 }
 }
+// the owner, Dec 31: "it gives too many presents, for playing one game". A level took 60 ♞ and one match with its missions gave up to five of them; now it takes 240 ♞ (PASS_STEP x PASS_SLOW), so one match is an eighth of a
+// level in London and never more than one level anywhere. What a win, a loss, a round and a mission give did not change. profile.pass.pts is still kept in the old units (60 a level): nobody's level moves with the
+// update, and an older version of the game that opens the same account reads the same level.
+const PASS_SLOW = 4, passShow = v => Math.round(v * PASS_SLOW);
 const PASS_TIERS = 400, PASS_STEP = 60, PASS_GEMS = diaOfGems(2800);   // the premium pass costs 💎 700 ($14), and ONLY 💎 (the owner, Dec 22: never 💵)
 const seasonId = () => new Date().toISOString().slice(0, 7);
 const seasonEnds = () => { const d = new Date(); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); };
@@ -18591,7 +18659,7 @@ if (changed) { if (rolling()) saveSoon(); else save(); }
 }
 function passPoints(n) {
 const p = passState(), before = Math.floor(p.pts / PASS_STEP);
-p.pts = Math.min(PASS_TIERS * PASS_STEP, p.pts + n); save();
+p.pts = Math.min(PASS_TIERS * PASS_STEP, p.pts + n / PASS_SLOW); save();
 if (Math.floor(p.pts / PASS_STEP) > before) toast("♞", `${T("Pass darajasi")} ${Math.floor(p.pts / PASS_STEP)}`, T("Mukofot tayyor!"));
 updatePassDot();
 }
@@ -18628,7 +18696,7 @@ return `<div class="dm msn${m.done && !m.claimed ? " rdy" : ""}${m.claimed ? " c
 <span class="rchip"><i class="ric">♞</i>+${d.pts}</span><span class="rchip"><span class="coin"></span>+${fmtS(d.pts * 4)}</span>
 ${m.claimed ? `<div class="dmd">✅</div>` : m.done ? `<button class="btn green" data-mcl="${k}">${T("Olish")}</button>` : `<button class="btn blue" data-mpl="1">${T("O'ynash")}</button>`}</div>`; }).join("");
 const fl = Math.max(0, (profile.freeAt || 0) + FREE_EVERY - Date.now());
-openModal({icon: "img:target", title: "Kundalik missiyalar", text: "", extra: `<div style="display:flex;gap:8px;justify-content:center;margin-bottom:8px;flex-wrap:wrap">${fl ? `<button class="btn red" disabled>⏱ ${hms(fl)} 🪙</button>` : `<button class="btn green" id="mFree">🪙 ${T("Bepul tanga")} 50!</button>`}<button class="btn green" id="mVid">🪙 ${fmt(VID_COINS)} 📺</button><button class="btn green" id="mCash">💵 1 📺</button></div><div class="dmlist">${rows}</div><p class="muted" style="margin:8px 0 0">${T("G'alaba: +30 ♞ · Mag'lubiyat: +10 ♞ · Turnir raundi: +25 ♞")}</p>`, buttons: [{label: T("Yopish"), cls: "gray", fn: () => buildPass()}]});
+openModal({icon: "img:target", title: "Kundalik missiyalar", text: "", extra: `<div style="display:flex;gap:8px;justify-content:center;margin-bottom:8px;flex-wrap:wrap">${fl ? `<button class="btn red" disabled>⏱ ${hms(fl)} 🪙</button>` : `<button class="btn green" id="mFree">🪙 ${T("Bepul tanga")} 50!</button>`}<button class="btn green" id="mVid">🪙 ${fmt(VID_COINS)} 📺</button><button class="btn green" id="mCash">💵 1 📺</button></div><div class="dmlist">${rows}</div><p class="muted" style="margin:8px 0 0">${T("G'alaba: +30 ♞ · Mag'lubiyat: +10 ♞ · Turnir raundi: +25 ♞")}</p>`, buttons: [{label: T("Yopish"), cls: "gray", fn: () => { if (buildPass.key !== passKey()) buildPass(); }}]});   // (nothing taken, nothing won: the pass under the window is as it was; building its 400 tiers again made the screen blink)
 if ($("mFree")) $("mFree").onclick = () => { profile.freeAt = Date.now(); addCoins(50); Snd.coin(6); toast("🪙", "+50", T("Bepul tanga")); updateHomeDots(); passMissionsModal(); };
 $("mVid").onclick = () => y8Rewarded("free-coins", () => { addCoins(VID_COINS); toast("🪙", "+" + fmt(VID_COINS), T("Rahmat!")); });
 $("mCash").onclick = () => y8Rewarded("bank-cash", () => { profile.cash = (profile.cash || 0) + 1; save(); updateNav(); toast("💵", "+1", T("Rahmat!")); });
@@ -18669,8 +18737,9 @@ function passArtFill(wrap, cell, onBtn) {   // the tiers far from the player's p
   const queue = () => { if (!queued) { queued = 1; requestAnimationFrame(run); } };
   wrap.addEventListener("scroll", queue, {passive: true}); queue();
 }
+const passKey = () => { const p = passState(); return [LANG, p.season, p.pts, p.prem ? 1 : 0, Object.keys(p.got).length, p.ms.map(m => m.i + (m.done ? "d" : "") + (m.claimed ? "c" : "")).join()].join("|"); };   // what the pass screen shows
 function buildPass(keep) {   // keep: the scroll place to come back to (after a prize was taken): the tiers there are complete at once, so nothing blinks
-const p = passState(), tier = Math.min(PASS_TIERS, Math.floor(p.pts / PASS_STEP)), box = $("passBody"), th = seasonTheme(), ft = keep === undefined ? tier : Math.round(keep / 126) + 3;
+buildPass.key = passKey(); const p = passState(), tier = Math.min(PASS_TIERS, Math.floor(p.pts / PASS_STEP)), box = $("passBody"), th = seasonTheme(), ft = keep === undefined ? tier : Math.round(keep / 126) + 3;
 $("passTitle").textContent = `♞ ${T("Mavsum passi")}`;
 const cell = (t, prem) => {
 const r = passRew(t, prem), [ico, qty] = rewIcon(r), key = t + (prem ? "p" : "f"), got = p.got[key], open = tier >= t && (!prem || p.prem), big = t % 25 === 0;
@@ -18688,7 +18757,7 @@ box.innerHTML = `<div class="pass2" style="--p1:${th.c1};--p2:${th.c2};--pa:${th
 <div class="p2r"><button class="btn orange" id="passPast">${T("O'tgan mavsum mukofotlari!")}</button><button class="btn green" id="passMis">${T("Missiyalar")}${unclaimed ? `<i class="dot">${unclaimed}</i>` : ""}</button></div></div>
 <div class="p2main"><div class="p2side">
 <div class="p2free"><img src="${RWIC.shield || ""}" alt=""><b>${T("Bepul")}</b></div>
-<div class="p2lvl"><span>${p.pts % PASS_STEP}/${PASS_STEP}</span><em>${tier}</em></div>
+<div class="p2lvl"><span>${passShow(p.pts % PASS_STEP)}/${passShow(PASS_STEP)}</span><em>${tier}</em></div>
 <div class="p2prem"><div class="pplogo">POOL<br><small>PASS</small></div>${p.prem ? `<b style="color:#ffe27a">👑 ${T("Premium")}</b>` : `<button class="btn green" id="passBuy">${T("Pass olish")}<br><small><span class="gem"></span> ${fmt(PASS_GEMS)}</small></button>`}</div></div>
 <div class="passwrap"><div class="passgrid">${Array.from({length: PASS_TIERS}, (_, i) => { const t = i + 1, nr = Math.abs(t - tier) <= 9 || Math.abs(t - ft) <= 9; return (nr ? cell(t, false) : farCell(t, false)) + bars[i] + (nr ? cell(t, true) : farCell(t, true)); }).join("")}</div></div></div>
 <p class="muted" style="text-align:center;margin:6px 0 0">${p.prem ? "" : T("Premium mukofotlarni ochish uchun Pass oling.")}</p></div>`;
@@ -18697,7 +18766,7 @@ const wrap = box.querySelector(".passwrap"); wrap.scrollLeft = keep === undefine
   const seen = p.ptsSeen === undefined ? p.pts : p.ptsSeen, posAt = v => { const i = clamp(Math.floor(v / PASS_STEP), 0, bs.length - 1), b = bs[i], f = clamp((v - i * PASS_STEP) / PASS_STEP, 0, 1); return b.offsetLeft + b.offsetWidth * f; };
   const mk = document.createElement("div"); mk.className = "cpmk"; mk.style.top = "50%"; mk.style.bottom = "auto"; mk.innerHTML = `<i></i><div><span class="av" style="background-image:url(${avatarURL(profile.avatar)})"></span><b>${Math.floor(seen / PASS_STEP)}</b></div>`; g.appendChild(mk);
   const x0 = posAt(seen), x1 = posAt(p.pts), t0 = performance.now() + 400, dur = seen === p.pts ? 1 : 1800, nb = mk.querySelector("b"), put = x => { mk.style.transform = `translate(${x - 48}px,-50%)`; }; put(x0);
-  const stp = now => { if (!mk.isConnected) return; const u = clamp((now - t0) / dur, 0, 1), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2, x = x0 + (x1 - x0) * e; put(x); nb.textContent = Math.floor((seen + (p.pts - seen) * e) / PASS_STEP);
+  const stp = now => { if (!mk.isConnected) return; const u = clamp((now - t0) / dur, 0, 1), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2, x = x0 + (x1 - x0) * e; put(x); putNum(nb, Math.floor((seen + (p.pts - seen) * e) / PASS_STEP));
     if (seen !== p.pts) wrap.scrollLeft += (Math.max(0, x - wrap.clientWidth / 2) - wrap.scrollLeft) * 0.15; if (u < 1) requestAnimationFrame(stp); else { p.ptsSeen = p.pts; try { save(); } catch (er) {} } };
   requestAnimationFrame(stp); } }
 const claimBtn = b => b.onclick = () => {
@@ -20302,6 +20371,23 @@ function bgmWatch(ov) {   // html.bgm and html.brw (see the page's CSS) follow t
   const sync = () => { const c = document.documentElement.classList; c.toggle("bgm", !!document.querySelector(BGM_SCR)); c.toggle("brw", !!document.querySelector(BRW_SCR)); };
   new MutationObserver(sync).observe(ov, {attributes: true, attributeFilter: ["class"]}); sync();
 }
+const menuRest = (() => {   // an ordinary window (#modal) stands over the menu: the menu behind it rests. Its rays (a layer of 4 screens), sparks and dots moved on behind every window: layers and frames for the phone that nobody looks at (Dec 31, "the screen flickers when I press a menu"; the online rooms' windows do it since Dec 24: html.brw)
+  let held = null;
+  const rest = on => {
+    if (on === !!held) return;
+    const sh = $("shade");
+    if (!on) { held.forEach(t => t.classList.remove("anp")); held = null; sh.classList.remove("still"); return; }
+    held = new Set();
+    for (const a of document.getAnimations()) {
+      const t = a.effect && a.effect.target; if (!t || !a.animationName || a.playState !== "running" || !t.closest("#shade,#nav,.screen:not(#modal)")) continue;
+      if (a.animationName === "spinRays") { const at = (a.currentTime || 0) % 6e4; sh.style.setProperty("--ra", (at / 6e4 * 360).toFixed(2) + "deg"); sh.style.setProperty("--rd", -Math.round(at) + "ms"); }
+      else held.add(t);
+    }
+    held.forEach(t => t.classList.add("anp")); sh.classList.add("still");
+  };
+  new MutationObserver(() => { try { rest(mode === "menu" && $("modal").classList.contains("on")); } catch (e) {} }).observe($("modal"), {attributes: true, attributeFilter: ["class"]});
+  return rest;
+})();
 function shEnsure() {
   let ov = $("shScr"); if (ov) return ov;
   ov = document.createElement("div"); ov.id = "shScr";

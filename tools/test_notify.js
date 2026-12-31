@@ -6,8 +6,8 @@
 //     24 h after the last free spin (moved out of the night, left out next to the daily one), come back after 2 and 5 days at 18:00; over 96 starting times x 4 profiles: never 22:00-09:00,
 //     never in the past, no id twice; the switch off = nothing; every text in en, ru and the 13 other languages (not the Uzbek key)
 //  2) outside the app (website, Telegram, Y8, Playgama): the plugin is never called, Settings has no "Notifications" row
-//  3) the app, permission granted: at start ours are cancelled and scheduled again (our ids, our small icon, the colour, allowWhileIdle), again when the page is hidden, after the daily reward
-//     (it moves to tomorrow) and after a free spin; the Settings switch off cancels and schedules nothing, on schedules again; a tapped reminder opens the wheel / the rewards
+//  3) the app, permission granted: at start ours are scheduled again and only the left-over ids cancelled, never a moment without them (our ids, our small icon, the colour, allowWhileIdle), again when the page is hidden, after the daily reward
+//     (it moves to tomorrow) and after a free spin; the Settings switch off cancels and schedules nothing, on schedules again and sends one real reminder a few seconds later; a tapped reminder opens the wheel / the rewards
 //  4) the app, Android 13+, a first start (a new player, the sign-in screen still up): Android's own window comes by itself within seconds, with no window of ours before it; allowed = scheduled at once; not again within
 //     a week, a second time after it, never a third; never in a match, over an ad, or while the loading picture is up; Google's consent form (the ads) waits for the answer
 //  5) refused: no nagging text at the first refusal; in Settings the switch is OFF, a tap on the row, the text under it or the switch opens the phone's notification settings (RbApp.notifySettings); back from there with the
@@ -27,11 +27,11 @@ const NF_KEYS = ["Kunlik sovg'a tayyor!", "Kirib bugungi sovg'angizni oling", "{
     const ctx = await b.newContext({ viewport: { width: 1100, height: 520 }, locale: "en-US", timezoneId: "Asia/Tashkent", serviceWorkers: "block" }), p = await ctx.newPage();
     p.on("pageerror", e => errs.push(e.message.slice(0, 160)));
     await p.addInitScript(([app, perm, seed, mode, o]) => {
-      const C = window.__nf = { sched: [], cancel: [], req: 0, perm, answer: o.answer || "granted", on: {}, mode, set: 0, hold: null, reqAt: 0, seen: null, adInit: 0, adInitAt: 0, toasts: [] };
+      const C = window.__nf = { sched: [], hi: [], alarms: {}, bare: 0, cancel: [], req: 0, perm, answer: o.answer || "granted", on: {}, mode, set: 0, hold: null, reqAt: 0, seen: null, adInit: 0, adInitAt: 0, toasts: [] };
       document.addEventListener("DOMContentLoaded", () => new MutationObserver(l => l.forEach(m => m.addedNodes.forEach(n => { const t = n.textContent || ""; if (t.length < 200 && /reminders|notifications|eslatmalar|напоминания/i.test(t)) C.toasts.push(t); }))).observe(document.body, { childList: true, subtree: true }));
       const ln = {
-        async schedule(o) { if (C.mode === "throw") throw new Error("boom"); C.sched.push(JSON.parse(JSON.stringify(o.notifications))); return { notifications: o.notifications.map(n => ({ id: n.id })) }; },
-        async cancel(o) { C.cancel.push(o.notifications.map(n => n.id)); if (C.mode === "throw") throw new Error("boom"); },
+        async schedule(o) { if (C.mode === "throw") throw new Error("boom"); const l = JSON.parse(JSON.stringify(o.notifications)); l.forEach(n => C.alarms[n.id] = n.schedule.at); (l[0].id === 8105 ? C.hi : C.sched).push(l); return { notifications: o.notifications.map(n => ({ id: n.id })) }; },
+        async cancel(o) { C.cancel.push(o.notifications.map(n => n.id)); if (C.mode === "throw") throw new Error("boom"); o.notifications.forEach(n => delete C.alarms[n.id]); if (C.sched.length && !C.alarms[8102]) C.bare++; },
         async checkPermissions() { if (C.mode === "throw") throw new Error("boom"); return { display: C.perm }; },
         async requestPermissions() {
           C.req++; C.reqAt = Date.now(); C.seen = { boot: !!document.getElementById("boot"), modal: document.getElementById("modal").classList.contains("on") ? document.getElementById("modal").textContent : "", login: !!document.getElementById("loginSplash"), mode: mode2() };
@@ -116,13 +116,15 @@ const NF_KEYS = ["Kunlik sovg'a tayyor!", "Kirib bugungi sovg'angizni oling", "{
     p = await phone(true, "granted", { lastClaim: "", streak: 0, freeT: {} });
     await p.waitForFunction(() => window.__nf.sched.length >= 1, null, { timeout: 30000 }).catch(() => {});
     let s = await last(p), c = await p.evaluate(() => window.__nf.cancel);
-    ok(c.length >= 1 && JSON.stringify(c[0].sort()) === "[8101,8102,8103,8104]", "at start our four ids are cancelled first", c);
+    ok(c.length >= 1 && JSON.stringify(c[0]) === "[8101]", "at start: scheduled first, then only the left-over id is cancelled (the free spin that is not planned)", c);
     ok(s && s.length === 3 && s.every(n => n.smallIcon === "ic_stat_rb8" && n.largeIcon === "rb8_notify_big" && n.iconColor === "#E8B64A" && n.schedule && n.schedule.allowWhileIdle === true && Date.parse(n.schedule.at) > Date.now() && n.autoCancel === true), "then scheduled: 3 reminders, our small and large icons and colour, allowed while the phone sleeps, in the future", s);
     ok(s && s.every(n => n.title && n.body && !/sovg'a|kutyapti|o'ynang|tayyor/.test(n.title + n.body)), "the texts are English on an English phone (no Uzbek key)", s && s.map(n => n.title));
     const n0 = (await p.evaluate(() => window.__nf.sched.length));
     await p.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" }); document.dispatchEvent(new Event("visibilitychange")); });
     await sleep(800);
     ok(await p.evaluate(() => window.__nf.sched.length) === n0 + 1, "the game goes to the background: scheduled again from this moment");
+    ok(await p.evaluate(() => window.__nf.bare === 0 && Object.keys(window.__nf.alarms).join() === "8102,8103,8104"), "the phone is never without the daily reminder in between, and nothing else waits on it", await p.evaluate(() => [window.__nf.bare, window.__nf.alarms]));
+    ok(await p.evaluate(() => window.__nf.hi.length) === 0, "no 'reminders are on' message by itself (the player did not switch anything)");
     await p.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => false }); Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" }); document.dispatchEvent(new Event("visibilitychange")); });
     await sleep(800);
     // the daily reward
@@ -144,8 +146,11 @@ const NF_KEYS = ["Kunlik sovg'a tayyor!", "Kirib bugungi sovg'angizni oling", "{
     const n2 = await p.evaluate(() => window.__nf.sched.length), c2 = (await p.evaluate(() => window.__nf.cancel.length));
     await p.evaluate(() => document.querySelector('#setBody [data-t="pushRem"]').click()); await sleep(1200);
     ok(await p.evaluate(() => window.__nf.sched.length) === n2 && await p.evaluate(() => window.__nf.cancel.length) > c2 && await p.evaluate(() => opt("pushRem") === false && !document.querySelector('#setBody [data-t="pushRem"]').classList.contains("on")), "switched off: ours are cancelled, nothing is scheduled");
+    ok(await p.evaluate(() => Object.keys(window.__nf.alarms).length) === 0, "switched off: nothing is left on the phone", await p.evaluate(() => window.__nf.alarms));
     await p.evaluate(() => document.querySelector('#setBody [data-t="pushRem"]').click()); await sleep(1200);
     ok(await p.evaluate(() => window.__nf.sched.length) === n2 + 1 && await p.evaluate(() => window.__nf.req) === 0, "switched on again (permission already there): scheduled again, Android not asked");
+    const hi = await p.evaluate(() => ({ hi: window.__nf.hi, now: Date.now() })), h0 = hi.hi.length === 1 && hi.hi[0][0], hd = h0 ? Date.parse(h0.schedule.at) - hi.now : 0;
+    ok(h0 && hd > 2000 && hd <= 6000 && h0.title === "🔔 Reminders are on" && h0.smallIcon === "ic_stat_rb8" && h0.largeIcon === "rb8_notify_big" && h0.schedule.allowWhileIdle === true, "and a real reminder comes a few seconds later, the same way as the others: the player sees that they work", { hi: hi.hi, hd });
     // a tapped reminder
     await p.evaluate(() => go("home")); await sleep(800);
     await p.evaluate(() => window.__nf.on.localNotificationActionPerformed({ actionId: "tap", notification: { id: 8101 } })); await sleep(2500);
@@ -195,6 +200,7 @@ const NF_KEYS = ["Kunlik sovg'a tayyor!", "Kirib bugungi sovg'angizni oling", "{
     await front(p, true); await sleep(500); await p.evaluate(() => { window.__nf.perm = "granted"; window.__nf.toasts.length = 0; }); await front(p, false); await sleep(1500);
     q = await st(p);
     ok(q.on && q.sched >= 1 && q.toasts.length > 0, "allowed there and back in the game: the switch is ON by itself, the reminders are scheduled, a short text says so", q);
+    ok(await p.evaluate(() => window.__nf.hi.length) === 1, "and one real reminder a few seconds later");
     await p.evaluate(() => { window.__nf.toasts.length = 0; }); await front(p, true); await sleep(400); await front(p, false); await sleep(900);
     ok(!(await st(p)).toasts.length, "an ordinary leaving and coming back shows no text");
     // allowed before, then switched off in the phone: the row itself and the text under it work too

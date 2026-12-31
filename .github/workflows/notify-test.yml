@@ -1,7 +1,9 @@
 name: Reminders on a real Android (emulator test)
 
-# Do the phone's reminders really arrive? A small app with the game's own plugin, icons and settings schedules three reminders on an Android emulator, the app is closed, and the phone's own list of notifications is read.
-# Dec 31: none of the game's reminders ever arrived: the gold ball was 256 x 256, Android packs it twice into the waiting reminder (524 KB) and can hand over at most about 508 KB, so it was dropped without a word.
+# Do the phone's reminders really arrive? On Android 13, 14 and 15 (emulators), read from the phone's own list of notifications:
+#  1. a small app with the game's own plugin and icons: three reminders (no picture, the gold ball as it was until Dec 31, the ball the app ships now)
+#  2. the game itself, put together exactly as .github/workflows/android.yml does it (its own step is run here) and offline (nothing reaches the live server): Android's question, the plan, the app closed, the clock moved to the
+#     reminder's time; then the app swiped away from the list of open apps and the clock moved again
 # README, "Dec 31". Makes nothing that can be put on a phone or sent to Play. Runs when the icons, the plugin's version or this test change, or by hand.
 on:
   workflow_dispatch:
@@ -12,16 +14,20 @@ permissions:
   contents: read
 
 jobs:
-  emulator:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy: { fail-fast: false, matrix: { app: [small, game] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
       - name: A small app with the game's plugin, icons and settings
+        if: matrix.app == 'small'
         working-directory: android
         run: |
           rm -rf www && mkdir www && cp notify-test/index.html www/
@@ -31,20 +37,42 @@ jobs:
           pip install --quiet pillow
           python3 -c "from PIL import Image; Image.open('res-notify/drawable-nodpi/rb8_notify_big.png').convert('RGBA').resize((256, 256)).save('android/app/src/main/res/drawable-nodpi/rb8_notify_old.png')"
           npx cap sync android
-          cd android && ./gradlew --no-daemon -q assembleDebug
-          ls -la app/build/outputs/apk/debug
+      - name: The game, put together by android.yml's own step
+        if: matrix.app == 'game'
+        run: |
+          APP_VER="test" bash tools/build_android.sh
+          pip install --quiet pyyaml
+          python3 -c "import yaml; s = [x for x in yaml.safe_load(open('.github/workflows/android.yml'))['jobs'].values()][0]['steps']; open('/tmp/shell.sh', 'w').write([x for x in s if x.get('name') == 'Capacitor + Android project'][0]['run'])"
+          cd android && bash -e /tmp/shell.sh > /tmp/shell.log 2>&1 || { tail -40 /tmp/shell.log; exit 1; }
+      - run: cd android/android && ./gradlew --no-daemon -q assembleDebug && mkdir -p ../../apk && cp app/build/outputs/apk/debug/app-debug.apk ../../apk/${{ matrix.app }}.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: "apk-${{ matrix.app }}", path: apk, retention-days: 1 }
+
+  phone:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy: { fail-fast: false, matrix: { api: [33, 34, 35] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "apk-*", path: apk, merge-multiple: true }
       - name: The emulator may use the machine's processor directly
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - name: Schedule, close the app, wait, read the phone's notifications
+          pip install --quiet pillow
+      - name: The small app, then the game
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
+          profile: pixel_5
+          cores: 4
+          ram-size: 4096M
           disable-animations: true
           script: bash android/notify-test/run.sh
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: notify-test, path: notify-out, if-no-files-found: warn }
+        with: { name: "notify-test-${{ matrix.api }}", path: notify-out, if-no-files-found: warn }

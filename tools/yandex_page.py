@@ -294,12 +294,10 @@ def patch_menu(sub, cut):
     sub('toast("♞", `+${pts} ${T("ochko")} · +${won ? 5 + ci : 1} ${T("token")}`', 'toast("♞", `♞ +${pts} · 🎟 +${won ? 5 + ci : 1}`')
     sub('<div class="pplogo">POOL<br><small>PASS</small></div>', '<div class="pplogo" style="font-size:20px">👑<br><small>${T("Premium")}</small></div>')
 
-    # ---- 1.10, the panel above the table: the word of the practice was wider than its box and lay on the avatar; in 9-ball the seven places for "my balls" (nobody has a group there) went under the strip of the nine balls
-    sub('ctx.fillText(G.type === "pvp" ? "VS" : G.type === "watch" || G.type === "spec" ? T("● JONLI") : T("MASHQ"), cx,', 'if (!/^(pvp|watch|spec)$/.test(G.type)) { const w = ctx.measureText(T("MASHQ")).width; if (w > 88) ctx.font = `${Math.floor(21 * 88 / w)}px ${FONT}`; }\nctx.fillText(G.type === "pvp" ? "VS" : G.type === "watch" || G.type === "spec" ? T("● JONLI") : T("MASHQ"), cx,')
-    # the plate stands above the two portraits: a wide frame covered the last letter of the word, and a prize of 9 figures was wider than the plate
+    # ---- 1.10, the panel above the table (the plate grows with its word and the portraits make room for it in the game itself since Dec 31: hudMid()); in 9-ball the seven places for "my balls" (nobody has a group there) went under the strip of the nine balls
+    # the plate stands above the two portraits
     sub('hudPanel(G, 0, -1);\nif (G.type !== "practice") hudPanel(G, 1, 1);\n', '')
     sub('hudPart(G, "mid", cx - 80, -10, cx + 80, 116, 1000,', 'hudPanel(G, 0, -1);\nif (G.type !== "practice") hudPanel(G, 1, 1);\nhudPart(G, "mid", cx - 80, -10, cx + 80, 116, 1000,')
-    sub('ctx.fillStyle = "#ffe27a"; ctx.font = `20px ${FONT}`; ctx.fillText(fmt(G.pot), cx, 74);', 'ctx.fillStyle = "#ffe27a"; ctx.font = `20px ${FONT}`; { const w = ctx.measureText(fmt(G.pot)).width; if (w > 92) ctx.font = `${Math.floor(20 * 92 / w)}px ${FONT}`; } ctx.fillText(fmt(G.pot), cx, 74);')
     sub('ctx.save(); ctx.fillStyle = "#a7b2cc"; ctx.font = `20px ${FONT}`; ctx.textAlign = "left";', 'ctx.save(); ctx.fillStyle = "#fff"; ctx.shadowColor = "#000"; ctx.shadowBlur = 5; ctx.font = `20px ${FONT}`; ctx.textAlign = "left";')
     sub("const cleared = g && remaining(g) === 0;\nfor (let k = 0; k < 7; k++) {", 'const cleared = g && remaining(g) === 0;\nfor (let k = 0; k < (G.rule === "nine" ? 0 : 7); k++) {')
     # ---- 1.10, the list of rewards after a match: the name of a box (two lines in Russian) lay on the frame of its row
