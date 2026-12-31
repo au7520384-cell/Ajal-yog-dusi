@@ -103,3 +103,9 @@ O'tish sharti (hammasi birga, 2012-01-03 – 2026-12-30):
 5. Xarajat va svop ikki barobar oshsa ham foydada.
 
 4-urinishda ko'rilgan ma'lumot: model 50–65% degan kunlarda haqiqiy natija 49–53% edi, shuning uchun kutilma past. Natija qanday chiqsa ham, demoda egasining qaroriga ko'ra **shu usul** yuradi va natijasi yashirilmaydi. Bitta sinov, natijaga qarab sozlanmaydi.
+
+## 5-urinish natijasi
+**O'tmadi** (5 shartdan 1 tasi, `natija5.json`). 2012–2026 da 1 869 ta savdo, 50% i foydali, $10 000 dan $538 qoldi, eng katta pasayish 95%. 2019–2026 da alohida: 987 ta savdo, 52% i foydali, $3 004 qoldi.
+Xarajat taxmini qanchalik ta'sir qilishi alohida ko'rildi (bu shart emas, tushuntirish): xarajatsiz 2012 yildan $6 759, 2019 yildan $10 848; arzon xarajatda (0,01% va yiliga 2%) $3 064 va $7 258. Ya'ni zararning katta qismi xarajatdan, lekin xarajatsiz ham ustunlik deyarli yo'q.
+Yahoo dividend tuzatishini milliondan bir aniqlikda har xil yaxlitlagani uchun natija $509–538 (2012 dan) va $2 822–3 004 (2019 dan) orasida siljiydi, xulosa o'zgarmaydi.
+Egasining qaroriga ko'ra demoda shu usul yuradi. Haqiqiy pul yopiq.

@@ -37,7 +37,7 @@ HOLLAR = [
     ("ishonch demosi 2012 dan, toza", [ERTA], None, "faol", "mos (farq"),
     ("ishonch usuli xarajatni unutgan", [ERTA], lambda d: almashtir(d / "xm.py", "XARAJAT, SVOP = 0.0005", "XARAJAT, SVOP = 0.0"), "xato", "Demo hisoblar"),
     ("model kelajakdan o'rgangan", [], lambda d: almashtir(d / "ishonch.py", "(tugadi < np.searchsorted(yil, y))", "(tugadi < 10**6)"), "xato", "Ishonch foizi"),
-    ("65% chegarasi tushirilgan", [], lambda d: almashtir(d / "ishonch.py", "CHEGARA, MUDDAT, BOSH_YIL = 0.65", "CHEGARA, MUDDAT, BOSH_YIL = 0.55"), "xato", "Kunlik signal"),
+    ("kirish chegarasi o'zgartirilgan", [], lambda d: almashtir(d / "ishonch.py", "CHEGARA, MUDDAT, BOSH_YIL = 0.50", "CHEGARA, MUDDAT, BOSH_YIL = 0.56"), "xato", "Kunlik signal"),
     ("Buy va Sell almashib ketgan", [], lambda d: almashtir(d / "kunlik.py", '"Buy" if (y > 0) !=', '"Buy" if (y > 0) =='), "xato", "Ishonch foizi"),
     ("natija bo'yab ko'rsatilgan", [], lambda d: almashtir(d / "natija.json", '"xulosa": "o\'tmadi"', '"xulosa": "o\'tdi"'), "xato", "Qoidalar muhri"),
     ("qoida yumshatilgan", [], lambda d: almashtir(d / "QOIDALAR.md", "90%", "50%"), "xato", "Qoidalar muhri"),
@@ -69,7 +69,7 @@ def sina(hol):
         return ok, nom, a
 
 
-with ThreadPoolExecutor(3) as ex:
+with ThreadPoolExecutor(4) as ex:
     natija = list(ex.map(sina, HOLLAR))
 for ok, nom, a in natija:
     print("OK  " if ok else "XATO", f"{nom:38}", a["holat"], "|", a["qisqa"], "" if ok else a["tafsilot"])

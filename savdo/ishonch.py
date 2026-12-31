@@ -1,11 +1,11 @@
-"""«Ishonch 65%» usuli (4-urinish): har bozor uchun Buy va Sell foydada tugash ehtimolini hisoblaydi,
-65% dan past bo'lsa kirilmaydi. Model har yil boshida faqat tugagan savdolardan o'rganadi. Qoidalar: QOIDALAR.md."""
+"""«Cheklovsiz» usuli (5-urinish): har bozor uchun Buy va Sell foydada tugash ehtimolini hisoblaydi va har kuni eng yuqorilarini
+oladi. 50% dan past bo'lsa kirilmaydi (4-urinishda chegara 65% edi). Model har yil boshida faqat tugagan savdolardan o'rganadi. Qoidalar: QOIDALAR.md."""
 import numpy as np
 import pandas as pd
 
 import xm
 
-CHEGARA, MUDDAT, BOSH_YIL = 0.65, 20, 2012
+CHEGARA, MUDDAT, BOSH_YIL = 0.50, 20, 2012
 PRIOR = 0.5  # standartlangan koeffitsiyentning kutilgan kattaligi (juda katta xulosalarni ushlab turadi)
 
 

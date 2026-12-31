@@ -76,7 +76,7 @@ assert t.count("kirmang") == 2 and "Stop 6,0%" in t and "S&amp;P" in t and "Faqa
 assert "Yoping:</b> Sell EURUSD (hozir −$35)" in t and "Ushlab turamiz: Buy USDJPY $80" in t and "Stop ishladi: Sell SILVER, −$101" in t
 h2 = copy.deepcopy(h)
 h2["signal"].update(kir=[], ochiq=[], tugadi=[])
-assert "kutamiz" in xabar.matn(h2) and "65% ga yetmadi" in xabar.matn(h2)
+assert "kutamiz" in xabar.matn(h2) and "Eng yuqori ishonch" in xabar.matn(h2)
 with tempfile.TemporaryDirectory() as d:
     xabar.HOLAT = Path(d) / "yoq.json"
     assert "bajarilmadi" in xabar.matn(None)

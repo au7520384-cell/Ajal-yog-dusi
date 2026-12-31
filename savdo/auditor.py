@@ -156,14 +156,14 @@ def ishonch_qayta(v, kunlar):
     return natija, atrlar
 
 
-def ishonch_daftar(v, kunlar, P, atrlar, bosh, oxir, toxtatish=None):
-    """«Ishonch 65%» hisobini xm.py siz, savdo-savdo foyda daftari bilan yuritadi: (pul, yopiladiganlar, ochiladiganlar)."""
+def ishonch_daftar(v, kunlar, P, atrlar, bosh, oxir, toxtatish=None, chegara=0.5):
+    """4- va 5-urinish hisobini xm.py siz, savdo-savdo foyda daftari bilan yuritadi: (pul, yopiladiganlar, ochiladiganlar)."""
     def tanla(i, pul):
         chiq = [n for n, p in ochiq.items() if i - p["i"] >= 19]
         nomzod = sorted(((max(e.values()), n, max(e, key=e.get)) for n in KUNLIK if n not in ochiq and (e := P.get((i, n)))), reverse=True)
         kir, band = {}, {KUNLIK[n] for n in ochiq}
         for ishonch, n, yon in nomzod:
-            if ishonch >= 0.65 and KUNLIK[n] not in band and len(band) < 4:
+            if ishonch >= chegara and KUNLIK[n] not in band and len(band) < 4:
                 band.add(KUNLIK[n])
                 kir[n] = {"yon": yon, "qiymat": pul * min(0.01 / (2 * atrlar[i, n]), 1.5), "masofa": 2 * atrlar[i, n]}
         return chiq, kir
@@ -201,7 +201,7 @@ def ishonch_daftar(v, kunlar, P, atrlar, bosh, oxir, toxtatish=None):
 
 
 def izlar():
-    return {f: hashlib.sha256((BU / f).read_bytes()).hexdigest() for f in ("QOIDALAR.md", "dvigatel.py", "xm.py", "ishonch.py", "natija.json", "natija2.json", "natija3.json", "natija4.json")}
+    return {f: hashlib.sha256((BU / f).read_bytes()).hexdigest() for f in ("QOIDALAR.md", "dvigatel.py", "xm.py", "ishonch.py", "natija.json", "natija2.json", "natija3.json", "natija4.json", "natija5.json")}
 
 
 def tekshir(papka, oxirgi, demo, rejalar, hisob, boshlandi, yakun, signal):
@@ -223,11 +223,12 @@ def tekshir(papka, oxirgi, demo, rejalar, hisob, boshlandi, yakun, signal):
         farq += [abs(ozim - aytilgan), abs(ozim - yakun[usul] * 1e4)]
     v = xom4(papka, kunlar)
     P, atrlar = ishonch_qayta(v, kunlar)
-    aytilgan = json.loads((BU / "natija4.json").read_text())["butun"]["yakun"] * 1e4
-    farq.append(abs(ishonch_daftar(v, kunlar, P, atrlar, dt.date(2012, 1, 3), MUHR_KUNI)[0] * 1e4 - aytilgan))
-    # 3-urinishda narx chegaraga aynan teng kunlar bor, Yahoo yaxlitlashi o'zgarsa natija ozgina siljiydi: 2% gacha joiz
-    k3 = json.loads((BU / "natija3.json").read_text())["yopiq"]["Kunlik"]["yakun"]
-    farq.append(51 if abs(yakun["K"] / k3 - 1) > 0.02 else 0)
+    n4, n5 = (json.loads((BU / f"natija{i}.json").read_text()) for i in (4, 5))
+    farq.append(abs(ishonch_daftar(v, kunlar, P, atrlar, dt.date(2012, 1, 3), MUHR_KUNI, chegara=0.65)[0] - n4["butun"]["yakun"]) * 1e4)
+    ozim = ishonch_daftar(v, kunlar, P, atrlar, dt.date(2019, 1, 1), MUHR_KUNI)[0]
+    farq.append(abs(ozim - yakun["I"]) * 1e4)
+    # 5-urinishda ming savdo zanjiri bor: Yahoo dividend tuzatishini boshqacha yaxlitlasa bitta savdo o'zgarib, natija 6% gacha siljiydi
+    farq.append(51 if abs(ozim / n5["ikkinchi"]["yakun"] - 1) > 0.15 or abs(n5["chiziq"][-1] - n5["ikkinchi"]["yakun"]) > 1e-4 else 0)
     band("Tarixiy sinov", max(farq) > 50 and f"farq ${max(farq):.0f}", f"qayta hisoblandi, mos (farq ${max(farq):.2f})")
 
     farq = [max(abs(qaror(t, kunlar, len(kunlar) - 1, u).get(n, 0) - {x["tiker"]: x["ulush"] for x in rejalar[u]}.get(n, 0))

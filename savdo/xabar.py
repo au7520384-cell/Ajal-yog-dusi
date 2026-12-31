@@ -39,9 +39,9 @@ def signal(h):
             q.append(f"Foyda maqsadi: <b>{m}</b> {'yuqorida' if buy else 'pastda'}")
     if s["kir"]:
         t = h["sinov"]["ishonch"]
-        q.append(f"\n⚠️ Faqat demoda. Tarixda bunday {t['savdolar']} ta savdoning {t['yutuq']:.0%} i foydali bo'lgan, hammasi birga {n((t['yakun'] - 1) * 100, 1).replace('-', '−')}%.")
+        q.append(f"\n⚠️ Faqat demoda. Tarixda bunday {t['savdolar']} ta savdoning {t['yutuq']:.0%} i foydali bo'lgan, {pul(10000)} dan {pul(t['yakun'] * 10000)} qolgan (2012–2026).")
     else:
-        q.append(f"<b>{'Yangi savdo yo‘q' if s['ochiq'] else 'Bugun kirilmaydi, kutamiz'}.</b> Ishonch {s['chegara']:.0%} ga yetmadi:")
+        q.append(f"<b>{'Bugun yangi savdo yo‘q' if s['ochiq'] else 'Bugun kirilmaydi, kutamiz'}.</b> Eng yuqori ishonch:")
         q += [f"{x['yon']} {x['xm']}: {x['ishonch']:.0%}" for x in s["kuzat"][:3]]
     ushla = [f"{x['yon']} {x['xm']} {pul(x['foyda'])}" for x in s["ochiq"] if not x["yopiladi"]]
     return q + (["\nUshlab turamiz: " + ", ".join(ushla)] if ushla else [])
