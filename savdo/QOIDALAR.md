@@ -63,3 +63,24 @@ O'tish sharti (hammasi birga; davrlar 2008-06-02 – 2018-12-31 va 2019-01-01 �
 5. Kamida 100 ta savdo.
 
 Natija qanday bo'lsa ham usul demoda yuradi va natija ochiq aytiladi.
+
+## 3-urinish natijasi
+**O'tmadi** (5 shartdan 1 tasi, `natija3.json`): savdolarning 30% i foydali, 2019–2026 da $10 000 dan $5 970 qoldi. Xarajatsiz ham atigi $13 326. Egasining «50/50 da kirilmaydi» talabiga to'g'ri kelmaydi, shuning uchun demoga ham, signalga ham **ulanmaydi**.
+
+# 4-urinish: «Ishonch 65%» usuli (natijasi ko'rilishidan oldin yozilgan)
+Egasining talabi: ehtimol 50/50 bo'lsa kirilmaydi, kamida 65/35 bo'lsa kiriladi, yo'qotish kichik bo'lsin.
+
+- Bozorlar, guruhlar, ko'pi bilan 4 savdo, 1% xavf, 1,5 barobar chegara, xarajat va svop 3-urinishdagidek.
+- **Savdo shakli:** keyingi kun ochilishida kirish, stop va foyda maqsadi **bir xil** masofada (2 × ATR), 20 savdo kunida ikkalasi ham bo'lmasa yopiladi. Masofa teng bo'lgani uchun 50% haqiqatan «tanga tashlash» degani. Bir kunda ikkalasiga ham tegsa, stop deb sanaladi.
+- **Ehtimol:** har bozor va har tomon (Buy, Sell) uchun «savdo xarajatdan keyin foydada tugaydi» ehtimoli logistik model bilan hisoblanadi. Kirish ma'lumotlari: 200 kunlik o'rtachadan uzoqlik, 63 va 252 kunlik harakat, oxirgi 5 kunlik harakat, 20 kunlik oraliqdagi o'rni, tebranish o'zgarishi, bozor va tomonning o'zi.
+- Model har yil boshida faqat o'sha kungacha **tugagan** savdolardan qayta o'rganadi. 2012 yildan boshlab har bir ehtimol model ko'rmagan kunlar uchun.
+- **Kirish:** ehtimol ≥ 65%. Undan past bo'lsa kutiladi.
+
+O'tish sharti (hammasi birga, 2012-01-03 – 2026-12-30):
+1. 65% va undan yuqori deyilgan savdolar kamida 50 ta.
+2. Ularning kamida 60% i haqiqatan foydada tugagan.
+3. 2012–2018 da ham, 2019–2026 da ham xarajatdan keyin foydada.
+4. Eng katta pasayish 15% dan oshmaydi.
+5. Xarajat va svop ikki barobar oshsa ham foydada.
+
+Bitta model, bir marta sinaladi. 65% chegarasi natijaga qarab tushirilmaydi: imkoniyat chiqmasa, tizim kutadi.

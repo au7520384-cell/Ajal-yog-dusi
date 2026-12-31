@@ -54,8 +54,9 @@ def belgilar(O, H, L, C):
             "kuch": (C / C.shift(KUCH_KUN) - 1).abs() / atr}
 
 
-def yurgiz(narx, b, bosh, oxir, belgi=None, xarajat=XARAJAT, svop=SVOP, toxtatish=None):
+def yurgiz(narx, b, bosh, oxir, belgi=None, xarajat=XARAJAT, svop=SVOP, toxtatish=None, muddat=None):
     """$1 dan boshlab kunma-kun hisob. Qaror yopilishda, savdo keyingi ochilishda.
+    muddat berilsa: foyda maqsadi stop bilan bir xil masofada va shuncha kundan keyin yopiladi.
     Qaytaradi: kapital chizig'i, tugagan savdolar, ochiq savdolar, ertangi buyruqlar, to'xtagan kun."""
     kunlar = narx[3].index
     i0, i1 = kunlar.searchsorted(pd.Timestamp(bosh)), kunlar.searchsorted(pd.Timestamp(oxir), "right")
@@ -75,7 +76,8 @@ def yurgiz(narx, b, bosh, oxir, belgi=None, xarajat=XARAJAT, svop=SVOP, toxtatis
 
     def qaror(i, kapital):
         """i-kun yopilgandagi buyruqlar: (yopiladiganlar, ochiladiganlar [(j, yon, ulush)])."""
-        chiq = [j for j, p in ochiq.items() if (C[i][j] < P[i][j] if p["yon"] > 0 else C[i][j] > Y[i][j])]
+        chiq = [j for j, p in ochiq.items() if (i - p["i"] + 1 >= muddat if muddat else
+                                                    C[i][j] < P[i][j] if p["yon"] > 0 else C[i][j] > Y[i][j])]
         band, joy, kir = {GURUH[j] for j in ochiq}, ENG_KOP - len(ochiq), []
         for j in sorted((j for j in range(len(TIK)) if S[i][j] and j not in ochiq and K[i][j] == K[i][j]), key=lambda j: -K[i][j]):
             if joy and GURUH[j] not in band:
@@ -95,13 +97,16 @@ def yurgiz(narx, b, bosh, oxir, belgi=None, xarajat=XARAJAT, svop=SVOP, toxtatis
         for j, yon, qiymat, masofa in kir:
             dona = yon * qiymat / O[i][j]
             naqd -= dona * O[i][j] + qiymat * xarajat
-            ochiq[j] = {"yon": yon, "dona": dona, "kirish": O[i][j], "stop": O[i][j] * (1 - yon * masofa), "kun": kunlar[i],
+            ochiq[j] = {"yon": yon, "dona": dona, "kirish": O[i][j], "stop": O[i][j] * (1 - yon * masofa), "kun": kunlar[i], "i": i,
+                        "maqsad": O[i][j] * (1 + yon * masofa),
                         "svop": 0.0, "hisob": qiymat, "masofa": masofa}
         for j, p in list(ochiq.items()):
             if p["yon"] > 0 and L[i][j] <= p["stop"]:
                 yop(j, min(O[i][j], p["stop"]), i, "stop")
             elif p["yon"] < 0 and H[i][j] >= p["stop"]:
                 yop(j, max(O[i][j], p["stop"]), i, "stop")
+            elif muddat and (H[i][j] >= p["maqsad"] if p["yon"] > 0 else L[i][j] <= p["maqsad"]):
+                yop(j, p["maqsad"], i, "maqsad")
         kapital = naqd + sum(p["dona"] * C[i][j] for j, p in ochiq.items())
         chiziq.append(kapital)
         choqqi = max(choqqi, kapital)
