@@ -3,7 +3,7 @@
 // The Java side is the official @capacitor/local-notifications 8.2.1 (android/package.json); the workflow proves it is in the app with our small icon and without an exact-alarm permission.
 // Checks:
 //  1) nfPlan (what should wait on the phone), on a fixed clock in Tashkent time: the daily reward today 19:00 / tomorrow 10:00, the streak line only while the streak would go on, the free wheel
-//     24 h after the last free spin (moved out of the night, left out next to the daily one), come back after 2 and 5 days at 18:00; over 96 starting times x 4 profiles: never 22:00-09:00,
+//     24 h after the last free spin (moved out of the night, left out next to the daily one), the evening of a day whose reward is taken (19:00), come back after 2 and 5 days at 18:00; over 96 starting times x 4 profiles: never 22:00-09:00,
 //     never in the past, no id twice; the switch off = nothing; every text in en, ru and the 13 other languages (not the Uzbek key)
 //  2) outside the app (website, Telegram, Y8, Playgama): the plugin is never called, Settings has no "Notifications" row
 //  3) the app, permission granted: at start ours are scheduled again and only the left-over ids cancelled, never a moment without them (our ids, our small icon, the colour, allowWhileIdle), again when the page is hidden, after the daily reward
@@ -71,6 +71,8 @@ const NF_KEYS = ["Kunlik sovg'a tayyor!", "Kirib bugungi sovg'angizni oling", "{
       out.wheelEve = plan(now, { lastClaim: "2026-12-19", streak: 1, freeT: { wheel: at(2026, 12, 19, 15) } });        // ready tomorrow 15:00
       out.wheelNight = plan(now, { lastClaim: "2026-12-19", streak: 1, freeT: { wheel: at(2026, 12, 18, 23, 40) } });  // ready tonight 23:40 -> tomorrow 10:00 = the daily: left out
       out.wheelNight2 = plan(now, { lastClaim: "2026-12-18", streak: 1, freeT: { wheel: at(2026, 12, 19, 1) } });   // ready tomorrow 01:00 -> 10:00 (the daily one is today 19:00)
+      out.eve16 = plan(at(2026, 12, 19, 16), { lastClaim: "2026-12-19", streak: 1, freeT: {} });
+      out.eveWheel = plan(now, { lastClaim: "2026-12-19", streak: 1, freeT: { wheel: at(2026, 12, 18, 18) } });
       out.off = plan(now, { set: { ...(profile.set || {}), pushRem: false } });
       // over many starting times and profiles: never at night, never in the past, ids once
       const bad = []; let n = 0;
@@ -78,7 +80,7 @@ const NF_KEYS = ["Kunlik sovg'a tayyor!", "Kirib bugungi sovg'angizni oling", "{
         { lastClaim: "2026-12-18", streak: 9, freeT: { wheel: at(2026, 12, 18, 13) + k * 0.25 * H } }, { lastClaim: "2026-12-20", streak: 1, freeT: { wheel: at(2026, 12, 19, 7) + k * 0.5 * H, lucky: 5 } }]) {
         const t0 = at(2026, 12, 19, 0) + k * 0.5 * H, x = plan(t0, s); n += x.length;
         for (const e of x) { const h = new Date(e.at).getHours(); if (h < 9 || h >= 22 || e.at <= t0) bad.push([hm(t0), e.id, e.w]); }
-        if (new Set(x.map(e => e.id)).size !== x.length || x.some(e => ![8101, 8102, 8103, 8104].includes(e.id))) bad.push([hm(t0), "ids", x.map(e => e.id)]);
+        if (new Set(x.map(e => e.id)).size !== x.length || x.some(e => ![8101, 8102, 8103, 8104, 8106].includes(e.id))) bad.push([hm(t0), "ids", x.map(e => e.id)]);
         if (!x.some(e => e.id === 8102) || !x.some(e => e.id === 8103) || !x.some(e => e.id === 8104)) bad.push([hm(t0), "missing", x.map(e => e.id)]);
       }
       out.bad = bad; out.n = n;
@@ -88,6 +90,9 @@ const NF_KEYS = ["Kunlik sovg'a tayyor!", "Kirib bugungi sovg'angizni oling", "{
     ok(JSON.stringify(ids(r.fresh)) === JSON.stringify([8102, 8103, 8104]) && find(r.fresh, 8102).w === "19 19:00", "not taken today, 10:00: the daily reward reminder today 19:00 (no wheel: it was never spun)", r.fresh.map(e => [e.id, e.w]));
     ok(find(r.fresh, 8103).w === "21 18:00" && find(r.fresh, 8104).w === "24 18:00", "come back after 2 and 5 days at 18:00", r.fresh.map(e => [e.id, e.w]));
     ok(find(r.claimed, 8102).w === "20 10:00", "taken today: the next one tomorrow 10:00", find(r.claimed, 8102));
+    ok(find(r.claimed, 8106).w === "19 19:00" && find(r.claimed, 8106).title === "🎱 Your table is waiting!", "taken today, 10:00: the evening reminder today 19:00", find(r.claimed, 8106));
+    ok(![r.fresh, r.late, r.streak, r.wheelNight2].some(x => x.some(e => e.id === 8106)), "not taken yet: no evening one besides the daily one");
+    ok(r.eve16.length && !r.eve16.some(e => e.id === 8106) && !r.eveWheel.some(e => e.id === 8106) && r.eveWheel.some(e => e.id === 8101), "the game open at 16:00 or later, or a free spin ready near 19:00: no evening one", [r.eve16.map(e => [e.id, e.w]), r.eveWheel.map(e => [e.id, e.w])]);
     ok(find(r.late, 8102).w === "20 10:00", "not taken, but already 20:00: tomorrow 10:00 (never in the evening rush or at night)", find(r.late, 8102));
     ok(/🔥/.test(find(r.claimed, 8102).body) && /\b3\b/.test(find(r.claimed, 8102).body), "a streak that goes on tomorrow: 'do not break your 3-day streak'", find(r.claimed, 8102).body);
     ok(/🔥/.test(find(r.streak, 8102).body) && /\b4\b/.test(find(r.streak, 8102).body), "taken yesterday, not yet today: the streak line (4 days)", find(r.streak, 8102).body);
@@ -116,7 +121,7 @@ const NF_KEYS = ["Kunlik sovg'a tayyor!", "Kirib bugungi sovg'angizni oling", "{
     p = await phone(true, "granted", { lastClaim: "", streak: 0, freeT: {} });
     await p.waitForFunction(() => window.__nf.sched.length >= 1, null, { timeout: 30000 }).catch(() => {});
     let s = await last(p), c = await p.evaluate(() => window.__nf.cancel);
-    ok(c.length >= 1 && JSON.stringify(c[0]) === "[8101]", "at start: scheduled first, then only the left-over id is cancelled (the free spin that is not planned)", c);
+    ok(c.length >= 1 && JSON.stringify(c[0]) === "[8101,8106]", "at start: scheduled first, then only the left-over ids are cancelled (the free spin and the evening, not planned now)", c);
     ok(s && s.length === 3 && s.every(n => n.smallIcon === "ic_stat_rb8" && n.largeIcon === "rb8_notify_big" && n.iconColor === "#E8B64A" && n.schedule && n.schedule.allowWhileIdle === true && Date.parse(n.schedule.at) > Date.now() && n.autoCancel === true), "then scheduled: 3 reminders, our small and large icons and colour, allowed while the phone sleeps, in the future", s);
     ok(s && s.every(n => n.title && n.body && !/sovg'a|kutyapti|o'ynang|tayyor/.test(n.title + n.body)), "the texts are English on an English phone (no Uzbek key)", s && s.map(n => n.title));
     const n0 = (await p.evaluate(() => window.__nf.sched.length));

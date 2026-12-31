@@ -12,7 +12,7 @@ const SETUPS = {   // each one is a player state; every state starts from "no mi
   streak: "profile.wstreak = 2; passState().ms = [{i:0,c:0,done:false}];",
   mission: "passState().ms = [{i:1,c:1,done:false}];",
   road: "profile.tp = 6;",
-  pass: "passState().pts = PASS_STEP - 20;",
+  pass: "passState().pts = PASS_STEP - 20 / PASS_SLOW;",
   keep: "profile.wstreak = 6;",
   msnReady: "passState().ms = [{i:2,c:3,done:true,claimed:false}];",
   passReady: "passState().pts = PASS_STEP * 2 + 5;",

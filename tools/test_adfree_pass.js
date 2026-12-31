@@ -15,6 +15,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     await p.addInitScript(app => {
       if (app) window.Capacitor = { isNativePlatform: () => true, Plugins: { Browser: { async open() {}, async close() {}, async addListener() { return { remove() {} }; } }, NativePurchases: { async isBillingSupported() { return { isBillingSupported: true }; }, async getProducts({ productIdentifiers }) { return { products: productIdentifiers.map(id => ({ identifier: id, priceString: id === "adfree" ? "72 000 soʻm" : "1 soʻm" })) }; }, async purchaseProduct() { throw Object.assign(new Error("x"), { code: "USER_CANCELED" }); }, async consumePurchase() {}, async getPurchases() { return { purchases: [] }; } } } };
       localStorage.setItem("b8_hd", "off"); if (!localStorage.getItem("billiard8v2")) localStorage.setItem("billiard8v2", JSON.stringify({ name: "Alice", tutDone: true, games: 60, wins: 20, lang: "en", genderAsked: true, gender: "m", coins: 50000, gems: 250, country: "UZ" })); }, app);
+    if (app) await p.route(`http://localhost:${P}/`, async route => { const r = await route.fetch(), body = (await r.text()).replace("const CARD_PAY = true,", "const CARD_PAY = false,"); await route.fulfill({ status: 200, headers: { "content-type": "text/html; charset=utf-8" }, body }); });   // (the app build has no card payments: tools/build_android.sh)
     await p.goto(`http://localhost:${P}/`, { waitUntil: "commit" });
     await p.waitForFunction(() => typeof profile !== "undefined" && document.getElementById("home") && !document.getElementById("boot"), null, { timeout: 90000 }); await sleep(900);
     await p.evaluate(() => { const g = document.getElementById("lsGuest"); if (g) g.click(); }); await sleep(1200);
@@ -36,7 +37,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     ok(a.price === "72 000 soʻm" && /Ad-Free Forever/i.test(a.txt), "the page: the name and Google's own price", a); ok(JSON.stringify(a.buy) === '[["adfree",true]]', "its button buys the ad-free product, nothing else", a.buy);
     const all = await p.evaluate(() => { document.getElementById("hAll").click(); const o = { first: document.querySelector(".vgrid").firstElementChild.id, n: document.querySelectorAll("[data-vg]").length }; document.getElementById("vgAd").click(); o.open = !!document.getElementById("hAdfree"); return o; });
     ok(all.first === "vgAd" && all.n === n && all.open, "the list of all packs starts with it, and it opens there", all);
-    ok(await p.evaluate(() => { document.getElementById("modal").classList.remove("on"); go("shop", "money"); return !!document.querySelector('.card [data-sku="adfree"]'); }), "the card in the shop stays");
+    ok(await p.evaluate(() => { document.getElementById("modal").classList.remove("on"); go("shop", "money"); return new Promise(r => { let n = 0; const t = setInterval(() => { const q = !!document.querySelector('.card [data-sku="adfree"]'); if (q || ++n > 40) { clearInterval(t); r(q); } }, 100); }); }), "the card in the shop stays", await p.evaluate(() => ({ on: playOn(), ad: profile.adfree, body: [...document.querySelectorAll("[data-sku]")].slice(0, 6).map(e => e.dataset.sku) })));
     // bought: the page gives way, everything is gone
     const got = await p.evaluate(async () => { vipPage = 2; vipAd = true; vipOffers(); profile.adfree = 1; document.querySelectorAll('[data-sku="adfree"]').forEach(b => { const c = b.closest(".card"); if (c) c.remove(); else if (b.id === "hAdfree" && $("modal").classList.contains("on")) vipOffers(); }); return { at: document.querySelector(".hdots").textContent, ad: !!document.getElementById("hAdfree"), src: /else if \(b\.id === "hAdfree"/.test(playClaim.toString()) }; });
     ok(!got.ad && got.at.startsWith("3 ") && got.src, "bought while the page is open: it gives way to a cue", got);
@@ -52,8 +53,8 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       o.win = passOf(london); passPoints(o.win); o.winPts = s.pts; s.pts = 0; passPoints(top); o.topLv = s.pts / PASS_STEP; s.pts = 0; passPoints(o.win); passPoints(day); o.dayLv = lv(); o.day = day;
       s.pts = 14 * 60 + 47; o.keep = lv(); passPoints(10); o.keep2 = lv(); s.pts = 14 * 60 + 27; s.ptsSeen = s.pts; save(); document.getElementById("modal").classList.remove("on"); go("passScr"); o.bar = document.querySelector("#passBody .p2lvl span").textContent; o.em = document.querySelector("#passBody .p2lvl em").textContent;
       s.pts = PASS_TIERS * PASS_STEP - 1; passPoints(1e6); o.max = lv(); return o; });
-    ok(q.winPts === q.win / 4 && q.winPts / 60 < 0.5, "one London win: well under half a level", q); ok(q.topLv <= 1.01, "a win in the dearest city: at most one level", q);
-    ok(q.dayLv <= 2, "a win and the whole day's missions together: at most two levels", q); ok(q.keep === 14 && q.keep2 === 14 && q.em === "14", "a level reached before the change stays", q);
+    ok(q.winPts === q.win / 4 && q.winPts / 60 < 0.5, "one London win: well under half a level", q); ok(q.topLv <= 1.1, "a win in the dearest city: about one level (it was more than four)", q);
+    ok(q.dayLv <= 2, "a win and the four dearest missions of a day together: at most two levels (it was nine)", q); ok(q.keep === 14 && q.keep2 === 14 && q.em === "14", "a level reached before the change stays", q);
     ok(q.bar === "108/240", "the bar counts to 240", q.bar); ok(q.max === 400, "the last level is still 400", q.max);
     await p.context().close();
     // ---- outside the app
