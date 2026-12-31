@@ -86,5 +86,5 @@ O'tish sharti (hammasi birga, 2012-01-03 – 2026-12-30):
 Bitta model, bir marta sinaladi. 65% chegarasi natijaga qarab tushirilmaydi: imkoniyat chiqmasa, tizim kutadi.
 
 ## 4-urinish natijasi
-**O'tmadi** (5 shartdan 1 tasi, `natija4.json`). 2012–2026 da 65% chegarasidan 21 ta savdo o'tdi, 57% i foydali, $10 000 dan $9 917 qoldi, eng katta pasayish 4%. 2018 dan keyin birorta ham signal chiqmagan. Model 65% va undan yuqori degan kunlarda haqiqiy natija 53% bo'lgan, ya'ni aytilgan ishonch oshirib ko'rsatilgan.
+**O'tmadi** (5 shartdan 1 tasi, `natija4.json`). 2012–2026 da 65% chegarasidan 21 ta savdo o'tdi, 57% i foydali, $10 000 dan $9 917 qoldi, eng katta pasayish 4%. Oxirgi signal 2013-yil 18-oktabrda bo'lgan, undan keyin birorta ham chiqmagan (2019 dan beri eng yuqori ishonch 63%). Model 65% va undan yuqori degan kunlarda haqiqiy natija 53% bo'lgan, ya'ni aytilgan ishonch oshirib ko'rsatilgan.
 Egasining talabiga («65% dan past bo'lsa kirilmaydi») mos bo'lgani va pulni asragani uchun demoda **shu usul** yuradi, chegarasi tushirilmaydi. Tarixda qidirish shu bilan tugadi.
