@@ -40,3 +40,26 @@ O'rganish davrida **C** tanlandi. Yopiq tekshiruvda **o'tmadi**: 2, 4 va 5-shart
 - Tanlash yana faqat o'rganish davridagi Sharpe bo'yicha. O'tish shartlari o'sha 5 ta (4-shart E uchun qo'llanmaydi).
 - Yopiq davr 1-urinishda ko'rilgani uchun endi to'liq «yopiq» emas. Shu sabab **6-shart** qo'shiladi: hech qachon ko'rilmagan boshqa 9 bozorda (EFA, EEM, EWJ, VNQ, IEF, LQD, DBA, DBB, FXA), 2008-06-02 – 2026-12-30, Sharpe shu bozorlarni teng ushlashdan yuqori bo'lishi kerak.
 - Bu ham o'tmasa, tarixda qidirish to'xtaydi. Keyingi dalil faqat demo savdodan olinadi.
+
+# 3-urinish: «Kunlik» usul (natijasi ko'rilishidan oldin yozilgan)
+Egasining so'rovi: qaror oyda bir marta emas, **har kuni** bozor holatiga qarab; hajm (lot) hisoblanadi; sharoit bo'lmasa kirilmaydi.
+2-urinishdagi «tarixda qidirish to'xtaydi» qarori saqlanadi: bu yerda bitta usul bor, bir marta sinaladi, natijaga qarab sozlanmaydi. Raqamlar (20 / 10 / 200 kun, 2 ATR, 1%) ko'pdan beri ma'lum bo'lgan odatiy qiymatlar.
+
+- Bozorlar: GLD oltin, SLV kumush, USO neft, FXE yevro, FXB funt, FXY iyena, SPY, QQQ. TLT yo'q (XM da topilmasligi mumkin). Kripto yo'q.
+- Har savdo kuni yopilganda tekshiriladi, savdo **keyingi kun ochilishida**. Buy ham, Sell ham mumkin.
+- **Buy:** yopilish oldingi 20 kunning eng yuqori narxidan baland va 200 kunlik o'rtachadan baland. **Sell:** aksi.
+- **Stop:** kirish narxidan 2 × ATR(20) foiz masofada, joyi o'zgarmaydi. Narx stopdan sakrab ochilsa, ochilish narxida yopiladi.
+- **Chiqish:** Buy uchun yopilish oldingi 10 kunning eng past narxidan past bo'lsa, Sell uchun aksi.
+- **Hajm:** stop ishlasa hisobning 1% i yo'qoladigan qilib. Bitta savdo qiymati hisobning 1,5 barobaridan oshmaydi.
+- Bir vaqtda ko'pi bilan 4 ta savdo va har guruhdan bittadan: metall (oltin, kumush), neft, yevro/funt, iyena, indeks. Bir nechta nomzod bo'lsa, 63 kunlik harakati ATR ga nisbatan kattasi olinadi.
+- Xarajat: har tomonga 0,05%, ochiq turgan savdoga yiliga 5% svop (Buy ga ham, Sell ga ham). XM ning aniq svopi tekshirilmagan, bu taxmin.
+- Demo: $10 000, 2027-01-04 dan, cho'qqidan 15% tushsa hammasi yopiladi va to'xtaydi.
+
+O'tish sharti (hammasi birga; davrlar 2008-06-02 – 2018-12-31 va 2019-01-01 – 2026-12-30):
+1. Ikkala davrda ham yillik daromad BIL dan yuqori.
+2. Ikkala davrda ham eng katta pasayish 20% dan oshmaydi.
+3. Butun davrda tasodifdan yaxshi: kirish kunlari tasodifiy surilgan 1000 ta sinovning kamida 90% idan yakuniy pul ko'p.
+4. Xarajat va svop ikki barobar oshsa ham ikkala davr foydada.
+5. Kamida 100 ta savdo.
+
+Natija qanday bo'lsa ham usul demoda yuradi va natija ochiq aytiladi.
