@@ -6,7 +6,7 @@ Kriptodan boshqa 8 bozorni dushanbadan jumagacha har soat tekshiradigan 11 agent
 |---|---|
 | `QOIDALAR.md` | Natijadan oldin yozilgan qoidalar va o'tish shartlari |
 | `TREDERLAR.md` | Kuchli trederlar (2022–2026), usullari, manbalari va bizdagi sinov natijasi |
-| `kuzatuv.py` | 24/5 kuzatuvchi: har soat narx, hisob, yangilik sarlavhalari va Telegram xabari |
+| `kuzatuv.py` | 24/5 kuzatuvchi: har soat narx, hisob, yangilik sarlavhalari va Telegram xabari; lot XM Standard hisob uchun, pul miqdori `MIJOZ_PUL` |
 | `treder.py`, `ustoz.py` | Soatlik dvigatel (M5–D1, indikatorlar, TP1/TP2) va trederlarning 5 usuli; `kalendar.json` Fed, CPI va NFP sanalari |
 | `sinov_treder.py`, `sinov_ustoz.py` | 6- va 7-urinish sinovi (`natija6.json`, `natija7.json`) |
 | `dvigatel.py` | Narx yuklash, bozor kuchi, ulushlar, hisob, −15% to'xtatish |

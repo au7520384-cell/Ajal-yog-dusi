@@ -26,8 +26,10 @@ PAPKA, KUTGAN = BU / "narx" / "soat", BU / "holat_soat.json"
 USUL, XAVF, DEMO_BOSH, DEMO_PUL, TOXTATISH = "P", 0.005, "2027-01-04", 10_000, 0.15  # usul: natija7.json, demo_usuli
 KECHIKISH = pd.Timedelta(minutes=12)  # Yahoo fyuchers narxini 10 daqiqa kech beradi
 TOSHKENT, KUN_YAKUNI = "Asia/Tashkent", 17  # 17:00 UTC = 22:00 Toshkent
-BIRLIK = {"GOLD": "untsiya", "SILVER": "untsiya", "OILCash": "barrel", "EURUSD": "yevro", "GBPUSD": "funt", "USDJPY": "dollar",
-          "US500Cash": "dona", "US100Cash": "dona"}
+# Egasining XM Standard hisobi: lot shu pulga hisoblanadi (virtual hisobga ta'sir qilmaydi)
+MIJOZ_PUL, MIJOZ_ENG = 100, 0.03  # eng kichik lotning zarari shu ulushdan oshsa, signal o'tkaziladi
+STANDART = {"GOLD": (100, 0.01), "SILVER": (5000, 0.01), "OILCash": (100, 0.01), "EURUSD": (100_000, 0.01), "GBPUSD": (100_000, 0.01),
+            "USDJPY": (100_000, 0.01), "US500Cash": (1, 0.1), "US100Cash": (1, 0.1)}  # 1 lot hajmi, eng kichik lot; neft va indekslarni XM'da tekshirish kerak
 QIDIR = {"GOLD": "GC=F", "SILVER": "SI=F", "OILCash": "CL=F", "EURUSD": "EURUSD=X", "GBPUSD": "GBPUSD=X", "USDJPY": "JPY=X",
          "US500Cash": "^GSPC", "US100Cash": "^NDX"}
 YANGILIK_NOMI = {"fomc": "Fed foiz qarori", "cpi": "AQSh inflyatsiyasi (CPI)", "nfp": "AQSh ish o'rinlari (NFP)"}
@@ -85,18 +87,19 @@ def xm_narxi(joriy):
     return joriy
 
 
-def signal(n, b, kapital, joriy, yonalish):
-    """Yangi savdo rejasi: kirish, SL, TP1, TP2 va miqdor (ikkiga bo'lingan)."""
+def signal(n, b, joriy, yonalish, mijoz=None):
+    """Yangi savdo rejasi: kirish, SL, TP1, TP2 va egasining Standard hisobi uchun lot."""
     _, yon, d, _, d1, d2 = b
     p = joriy.get(n)
     x = {"xm": n, "nom": t.BOZOR[n][0], "yon": "Buy" if yon > 0 else "Sell", "y": yon, "d": d, "yonalish": yonalish[n], "narx": p}
     if p:
-        dona = min(XAVF * kapital / d, t.ENG_KATTA * kapital / p)
-        dona = dona * p if t.BOZOR[n][5] else dona
-        contract = t.BOZOR[n][3]
-        yarim = int(dona / 2 / contract * 10 + 1e-9) / 10  # XM 0,1 lotdan pastini ochmaydi, pastga yaxlitlanadi
-        x |= {"sl": p - yon * d, "tp1": p + yon * d1, "tp2": p + yon * d2, "d1": d1, "d2": d2, "contract": contract,
-              "xavf": yarim * 2 * contract * d / (p if t.BOZOR[n][5] else 1), "yarim": yarim}
+        mijoz, (hajm, qadam) = mijoz or MIJOZ_PUL, STANDART[n]
+        bir = qadam * hajm * d / (p if t.BOZOR[n][5] else 1)  # eng kichik lotning stopdagi zarari, $
+        soni = int(XAVF * mijoz / bir + 1e-9)
+        soni = soni if soni else int(bir <= MIJOZ_ENG * mijoz)
+        x |= {"sl": p - yon * d, "tp1": p + yon * d1, "tp2": p + yon * d2, "d1": d1, "d2": d2, "mijoz": mijoz, "qadam": qadam, "bir": bir,
+              "bolak": 2 if soni > 1 else soni, "lot": round(soni // 2 * qadam if soni > 1 else soni * qadam, 2)}
+        x["xavf"] = x["bolak"] * x["lot"] / qadam * bir
     return x
 
 
@@ -122,14 +125,20 @@ def signal_matni(x, yangilik):
     if not x["narx"]:
         return q + ["Joriy narx kelmadi, bu savdoga kirmang."]
     d, ish = x["d"], ("−", "+") if x["y"] > 0 else ("+", "−")
-    q += [f"➡️ Kirish: <b>hozir</b>, ≈ <b>{narx(x['narx'])}</b>", f"🛑 Stop Loss: <b>{narx(x['sl'])}</b> (ishlasa {pul(-x['xavf'])})",
+    q += [f"➡️ Kirish: <b>hozir</b>, ≈ <b>{narx(x['narx'])}</b>", f"🛑 Stop Loss: <b>{narx(x['sl'])}</b>",
           f"🎯 TP1: <b>{narx(x['tp1'])}</b>", f"🎯 TP2: <b>{narx(x['tp2'])}</b>"]
-    if x["yarim"]:
-        dona = f"{x['yarim'] * x['contract']:,.1f}".replace(",", " ").replace(".", ",").removesuffix(",0")
-        q += [f"📦 <b>2 ta bir xil savdo</b> oching, har biri <b>{dona} {BIRLIK[x['xm']]}</b> (Micro hisobda {str(x['yarim']).replace('.', ',')} lot)",
-              "1-savdoga TP1, 2-savdoga TP2 yozing. Stop Loss ikkalasida bir xil."]
+    vergul = lambda v, k: f"{v:,.{k}f}".replace(",", " ").replace(".", ",")
+    hisob = f"Standard hisob, ${vergul(x['mijoz'], 0)}"
+    if x["bolak"]:
+        zarar = f"Stop Loss ishlasa −${vergul(x['xavf'], 2)} ({vergul(x['xavf'] / x['mijoz'] * 100, 1)}%)"
+        if x["bolak"] == 2:
+            q += [f"📦 {hisob}: <b>2 ta savdo, har biri {vergul(x['lot'], 2)} lot</b>", f"1-savdoga TP1, 2-savdoga TP2 yozing. {zarar}"]
+        else:
+            q += [f"📦 {hisob}: <b>1 ta savdo, {vergul(x['lot'], 2)} lot</b>", f"Take Profit'ga TP1 ni yozing. {zarar}"]
     else:
-        q.append("📦 Hajm juda kichik chiqdi, bu savdoni o'tkazib yuboring.")
+        kerak = int(np.ceil(x["bir"] / MIJOZ_ENG / 50)) * 50
+        q += [f"🚫 {hisob}: <b>bu signalni o'tkazib yuboring</b>",
+              f"Eng kichik {vergul(x['qadam'], 2)} lot ham Stop Loss'da ${vergul(x['bir'], 2)} yo'qotadi ({x['bir'] / x['mijoz']:.0%}). Buning uchun kamida ${vergul(kerak, 0)} kerak."]
     q.append(f"<i>XM'da narx boshqa bo'lsa: SL = narx {ish[0]} {narx(d, x['narx'])}, TP1 = narx {ish[1]} {narx(x['d1'], x['narx'])}, TP2 = narx {ish[1]} {narx(x['d2'], x['narx'])}</i>")
     q.append(f"📊 D1 {belgi(y['1d'])} H4 {belgi(y['4h'])} H1 {belgi(y['1h'])} M15 {belgi(y['15m'])} M5 {belgi(y['5m'])} · RSI {y['rsi']}")
     q.append(f"🧠 Sabab: kunlik trend {'yuqoriga' if x['y'] > 0 else 'pastga'}, narx yangi {'tub' if x['y'] > 0 else 'tepa'} qo'ydi, lekin RSI buni tasdiqlamadi va narx trend tomonga qaytdi")
@@ -149,9 +158,9 @@ def hodisalar(r, oldin, oxirgi):
             q.append(f"🕐 {yon} {s['nom']}: virtual hisob {mahalliy(s['vaqt'])} da kirdi. Siz kech qoldingiz, kirmang.")
         for c in s["chiqishlar"]:
             if c["vaqt"] + soat > oldin:
-                q.append(f"{SABAB[c['sabab']]}: <b>{yon} {s['nom']}</b>, {pul(c['foyda'] * DEMO_PUL)}")
+                q.append(f"{SABAB[c['sabab']]}: <b>{yon} {s['nom']}</b>, {pul(c['foyda'] * DEMO_PUL)} ($10 000 virtual hisobda)")
                 if c["sabab"] == "tp1" and s["nom"] in r["ochiq"]:
-                    q.append("👉 2-savdoda Stop Loss'ni <b>kirish narxingizga</b> suring.")
+                    q.append("👉 Ikkinchi (TP2) savdoni ochgan bo'lsangiz, uning Stop Loss'ini <b>kirish narxingizga</b> suring.")
     for n, b in r["kut"].items():
         if b[0] == "yop":
             q.append(f"✂️ <b>Hozir yoping: {n}</b> ({'dam olish kuni keldi' if b[1] == 'juma' else 'muddati tugadi' if b[1] == 'muddat' else 'zarar chegarasi'})")
@@ -245,7 +254,7 @@ def tuz(hozir, oldin, raqam, papka=PAPKA, spot=True):
         och = {n: b for n, b in r["kut"].items() if b[0] == "och"}
         if och and not xato and hozir - oxirgi < pd.Timedelta(hours=1):
             joriy = xm_narxi(joriy) if spot and {"US500Cash", "US100Cash"} & set(och) else joriy
-            yangi = [signal(n, b, float(r["chiziq"].iloc[-1]) * DEMO_PUL, joriy, yonalish) for n, b in och.items()]
+            yangi = [signal(n, b, joriy, yonalish) for n, b in och.items()]
         yakun = oxirgi.normalize() + pd.Timedelta(hours=KUN_YAKUNI)
         if oldin < yakun <= oxirgi and len(r["chiziq"]):
             bugun = [c["foyda"] for s in [*r["savdolar"], *r["ochiq"].values()] for c in s["chiqishlar"] if c["vaqt"] >= oxirgi.normalize()]
@@ -261,7 +270,8 @@ def yakunla(h, yangilik):
         q += ([""] if q else []) + signal_matni(x, yangilik)
     if h["signallar"]:
         s = json.loads((BU / "natija7.json").read_text())["sinov"]
-        q.append(f"\n⚠️ Faqat demoda. 2026-yil sinovida $10 000 dan ${s['yakun'] * 1e4:,.0f} bo'lgan, lekin 1 soat kech kirilsa foyda qolmagan.".replace(",", " ", 1))
+        # $100 raqami: eng kichik lot, faqat TP1, zarari 3% dan oshmaydigan 99 ta signal, 2024-11 – 2026-12 (2027-01-01 da hisoblangan)
+        q.append(f"\n⚠️ Faqat demoda. 2026-yil sinovida $10 000 dan ${s['yakun'] * 1e4:,.0f}".replace(",", " ") + " bo'lgan, lekin $100 hisobda foyda chiqmagan: 26 oyda $97 qolgan.")
     h["xabar"] = "\n".join(q).strip()
     return h
 

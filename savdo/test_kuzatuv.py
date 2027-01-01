@@ -130,14 +130,26 @@ def main():
     jami = [sum(x[i] for x in n) for i in range(5)]
     assert jami[0] >= 10 and jami[1] >= 1 and jami[2] >= 10 and jami[3] >= 20, jami
     m = "\n".join(x[5] for x in n)
-    for q in ("🛑 Stop Loss:", "🎯 TP1:", "🎯 TP2:", "2 ta bir xil savdo", "Yangilik o'qilmadi", "Yangilik xavfli, kirmang: Fed &lt;qarori&gt;", "Stop Loss'ni kirish narxingizga suring", "🌙 Kun yakuni"):
+    for q in ("🛑 Stop Loss:", "🎯 TP1:", "🎯 TP2:", "Standard hisob, $100", "Yangilik o'qilmadi", "Yangilik xavfli, kirmang: Fed &lt;qarori&gt;", "Stop Loss'ini kirish narxingizga suring", "🌙 Kun yakuni"):
         assert q in m, q
-    # hajm, zarar va masofa: neftda 0,3 + 0,3 lot = 60 barrel, 0,67 $ masofa, ~$40
-    x = k.signal("OILCash", ("och", -1, 0.67, None, 0.67, 1.675), 10_000, {"OILCash": 81.45}, {"OILCash": {q: 0 for q in ("1d", "4h", "1h", "15m", "5m")} | {"rsi": 50}})
-    m = "\n".join(k.signal_matni(x, {}))
-    assert x["yarim"] == 0.3 and "ishlasa −$40" in m and "30 barrel" in m and "SL = narx + 0,67, TP1 = narx − 0,67, TP2 = narx − 1,68" in m and "82,12" in m and "79,78" in m.replace("79,77", "79,78"), m
-    x = k.signal("USDJPY", ("och", 1, 0.32, None, 0.32, 0.8), 10_000, {"USDJPY": 160.0}, {"USDJPY": {q: 0 for q in ("1d", "4h", "1h", "15m", "5m")} | {"rsi": 50}})
-    assert x["yarim"] == 12.5 and abs(x["xavf"] - 50) < 1e-6 and abs(x["sl"] - 159.68) < 1e-9, x
+    # lot: Standard hisob, egasining puliga qarab
+    nol = {q: 0 for q in ("1d", "4h", "1h", "15m", "5m")} | {"rsi": 50}
+    def bir(n, yon, d, p, pul):
+        x = k.signal(n, ("och", yon, d, None, d, 2.5 * d), {n: p}, {n: nol}, pul)
+        return x, "\n".join(k.signal_matni(x, {}))
+    x, m = bir("OILCash", -1, 0.67, 81.45, 100)  # 0,01 lot = 1 barrel
+    assert x["lot"] == 0.01 and x["bolak"] == 1 and "1 ta savdo, 0,01 lot" in m and "−$0,67 (0,7%)" in m and "SL = narx + 0,67" in m and "82,12" in m, m
+    x, m = bir("GOLD", 1, 39.2, 3589.0, 100)  # 0,01 lot = 1 untsiya, $39 zarar: ochilmaydi
+    assert not x["bolak"] and "o'tkazib yuboring" in m and "$39,20 yo'qotadi (39%)" in m and "kamida $1 350" in m and "ta savdo" not in m, m
+    x, m = bir("EURUSD", 1, 0.0025, 1.05, 10_000)  # $50 xavf / $2,5 = 20 qadam: 0,1 + 0,1
+    assert x["lot"] == 0.1 and x["bolak"] == 2 and abs(x["xavf"] - 50) < 1e-6 and "2 ta savdo, har biri 0,10 lot" in m, m
+    x, m = bir("USDJPY", 1, 0.32, 160.0, 100)  # 1000 dollar * 0,32 / 160 = $2
+    assert x["bolak"] == 1 and abs(x["xavf"] - 2) < 1e-9 and abs(x["sl"] - 159.68) < 1e-9, x
+    for n in t.NOM:  # zarar hech qachon chegaradan oshmaydi
+        for pul in (20, 100, 1000, 50_000):
+            for d in (0.001, 0.004, 0.02):
+                x = bir(n, 1, d * NARX[n], NARX[n], pul)[0]
+                assert x["xavf"] <= pul * k.MIJOZ_ENG + 1e-9 and (x["lot"] == 0 or x["lot"] >= x["qadam"]), x
     print("hammasi o'tdi: signal {}, kech {}, chiqish {}, ataylab xato {}, o'tkazib yuborilgan soat {}".format(*jami))
 
 
