@@ -81,6 +81,15 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
   ok(s.mute && !s.ov, "a click outside the game, in the menu: silence, no pause screen", s); await inside(); await sleep(500); s = await st(); ok(!s.mute && !s.ov, "...a click in the game: the sound is back", s);
   const gain = await E(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); profile.muted = true; Snd.setMuted(true); y8Mute(true); await w(100); y8Mute(false); await w(200); const own = !!profile.muted; profile.muted = false; Snd.setMuted(false); return own; }); ok(gain, "the player's own mute stays theirs");
 
+  // ---- the shop's boxes: 💎 cannot be had here, so they are bought with 💵
+  await E(() => { document.getElementById("modal").classList.remove("on"); profile.cash = 500; go("shop"); buildShop("boxes"); }); await sleep(900);
+  const bx = await E(() => ({ keys: [...document.querySelectorAll("[data-mb]")].map(b => b.textContent.trim().replace(/\s+/g, " ")), cash: document.querySelectorAll("[data-mb] .cash").length, gem: [...document.querySelectorAll("[data-mb]")].some(b => b.textContent.includes("💎")) }));
+  ok(bx.keys.length === 8 && bx.cash === 8 && !bx.gem, "the four boxes have 💵 keys and no 💎 key", bx); await shot("y8r_boxes");
+  const got = await E(() => { const sum = () => Object.values(profile.pieces || {}).reduce((a, n) => a + (+n || 0), 0), s0 = sum(), cues = profile.cues.length, c0 = profile.cash; document.querySelector('[data-mb="roy,1"]').click(); return { paid: c0 - profile.cash, got: sum() > s0 || profile.cues.length > cues, anim: !!document.getElementById("boxAnim"), modal: document.getElementById("modal").classList.contains("on") }; });
+  ok(got.paid === 55 && got.got && got.anim && !got.modal, "...the Royal Box takes 55 💵, gives its pieces and opens", got);
+  await E(() => { const a = document.getElementById("boxAnim"); if (a) a.remove(); profile.cash = 3; document.querySelector('[data-mb="rare,1"]').click(); }); await sleep(300);
+  ok((await E(() => profile.cash === 3 && !document.getElementById("boxAnim") && !document.getElementById("modal").classList.contains("on"))), "...with too little 💵 nothing is taken, no 💎 window");
+
   // ---- a match against the bot: outside = the match stands still under the pause screen; Continue goes on from the same moment
   const cond = () => E(() => { const G = game; return G ? { left: Math.round(performance.now() - G.turnStart), n: G.balls.map(q => Math.round(q.x * 10)).join(), turn: G.turn, over: !!G.over, frz: b8PauseAt > 0 } : null; });
   await E(() => { startMatch("ai", CITIES[2], null, null, true); }); await sleep(6500); await inside(640, 440); await sleep(300); const g0 = await cond(); await outside(); await sleep(700); const g1 = await cond(); s = await st();
