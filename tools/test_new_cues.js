@@ -51,8 +51,8 @@ const shots = process.env.NC_SHOTS; if (shots) fs.mkdirSync(shots, { recursive: 
     ok(!Object.keys(prices).some(k => /^cue_nc_/.test(k)), "server/prices.json has no card price for the new cues (they are sold for 💵 only)", Object.keys(prices).filter(k => /^cue_nc_/.test(k)).slice(0, 3));
     const oldPrices = JSON.parse(execSync(`git -C ${ROOT} show ${BASE}:server/prices.json`).toString());
     ok(Object.entries(oldPrices).every(([k, v]) => prices[k] === v), "no older item changed its card price", Object.entries(oldPrices).filter(([k, v]) => prices[k] !== v).slice(0, 3));
-    { const later = k => /^cue_an_\d$/.test(k), np = Object.keys(prices).filter(k => !later(k));   // (cue_an_*: the Dec 20 animated cues, added later on purpose)
-    ok(np.length === Object.keys(oldPrices).length, "…and nothing was added to prices.json (but the later Dec 20 cues)", [np.length, Object.keys(oldPrices).length]); }
+    { const later = k => /^(cue_an_\d|av_47\d)$/.test(k), np = Object.keys(prices).filter(k => !later(k));   // (added later on purpose: cue_an_* the Dec 20 animated cues, av_470-479 the avatars of Jan 1)
+    ok(np.length === Object.keys(oldPrices).length, "…and nothing was added to prices.json (but the later Dec 20 cues and Jan 1 avatars)", [np.length, Object.keys(oldPrices).length]); }
 
     // ---- the names (the owner, Dec 22: "the game is in English but the 29 cues' names come out in Uzbek"): English in English, translated in every other language, never the name of another cue
     const EN = ["Golden Crown", "Blue Lightning", "Red Dragon", "Lionheart", "Cosmic Storm", "Black Eight", "Turquoise Crystal", "Snow Queen", "Blood Ruby", "King's Crown", "Sapphire Crown", "Violet Diamond", "Emerald Flame", "White Marble", "Honeycomb", "Water Dragon", "Fire Vortex", "Golden Ornament", "Royal Eight", "Mystic Violet", "Green Vortex", "White Eight", "Palace", "Blue Web", "Black Flame", "Violet Gem", "Turquoise Crown", "Ice Palace", "Golden Dragon"];
