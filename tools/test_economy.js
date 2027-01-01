@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The money rules of the game, in the page (real server + a browser):  node tools/test_economy.js
 // The owner's rules: TWO premium moneys. 💎 diamonds (50 per $1, NEVER given for free: only a purchase adds them) pay for premium / horror / country cues, premium tables and avatars (and for everything else too, as a second price);
-// 💵 cash ($1 = 20 cash, hard to earn: a few at a time) pays for everything except those and the season pass (💎 only since Dec 22): frames, elite and special tables, boxes, sticker packs, surprise box, gifts, emblems, limited cue ...
+// 💵 cash ($1 = 20 cash, hard to earn: a few at a time) pays for everything except those, the season pass (💎 only since Dec 22) and the four boxes (💎 only since Jan 1): frames, elite and special tables, sticker packs, surprise box, gifts, emblems, limited cue ...
 // Checks: an old save keeps its cash and turns its old gems into 💎, the top bar has the 💵 chip WITH a balance, cash is accepted on the right pages and NOT on avatars / premium, horror, country cues / premium tables, buying with cash and with 💎 works,
 // the cash packs and the diamond packs are on the Money page at their list prices, the exchange (💵 -> 🪙, 💎 -> 💵, 💎 -> 🪙), cash rewards are back (daily gifts, wheel, rings, scratch, showdown, records, levels, prizes, referral, quiz), no reward / grant / prize ever adds 💎 (a purchase does).
 const { chromium } = require("playwright"), { spawn } = require("child_process"), path = require("path"), fs = require("fs"), os = require("os");
@@ -38,7 +38,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
       if (/class="cash"|💵|class="cash |Naqd pul|Cash/.test(h)) cashSeen.push(t);
     }
     const withCash = tabs.filter(t => !cashSeen.includes(t));
-    ok(["offers", "money", "tables", "frames", "stickers", "boxes"].every(t => cashSeen.includes(t)), "cash is priced on the Special offers, Coins & Cash, tables, frames, stickers and boxes pages", cashSeen);
+    ok(["offers", "money", "tables", "frames", "stickers"].every(t => cashSeen.includes(t)) && !cashSeen.includes("boxes"), "cash is priced on the Special offers, Coins & Cash, tables, frames and stickers pages, and not on the boxes page (💎 only since Jan 1)", cashSeen);
     // (the cues page: since Nov 20 its Premium list also holds the 29 `nc_` cues that are sold for 💵 ONLY, the owner's rule, tools/test_new_cues.js; every other cue row is still 💎 / real money only: checked row by row below)
     ok(!cashSeen.includes("avatars"), "...but NOT on the avatars page (premium avatars are 💎 / real money only)", cashSeen);
     // the shop's first page (⭐ Special offers) shows the same six gold-framed 💎 cards as the big store, each with a height of its own (the art must not run over the amount)
