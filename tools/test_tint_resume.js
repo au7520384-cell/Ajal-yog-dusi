@@ -21,7 +21,7 @@ const ROOT = process.env.B8_ROOT || path.resolve(__dirname, '..'), sleep = ms =>
       const hash = cv => { const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let h = 2166136261; for (let i = 0; i < d.length; i += 7) h = Math.imul(h ^ d[i], 16777619); return cv.width + 'x' + cv.height + ':' + (h >>> 0); };
       const P = VOP(), o = P[vipPage % P.length], t = o.tiers[(vipSel[o.id] | 0) % o.tiers.length], tb = t.table ? tableById(t.table) : null;
       if (!tb) return { none: o.id };
-      const look = tintLook(tb), K = tintKeyOf(look), url1 = tblThumbs[tb.id], inWin = !!document.querySelector(`#modal img[src="${url1}"]`);
+      const look = tintLook(tb), K = tintKeyOf(look), pic = [...document.querySelectorAll('#modal .hcol img, #modal .vitem img')].find(e => /^data:image\/jpeg/.test(e.getAttribute('src') || '')), url1 = pic && pic.getAttribute('src'), inWin = !!(pic && pic.complete && pic.naturalWidth > 100 && pic.offsetWidth > 20);   // (read from the window itself: the cache tblThumbs is emptied when a sharper photo arrives, on a slow phone before this line runs)
       delete tblThumbs[tb.id]; delete TINT_TBL[K]; const url2 = tableThumb(tb);
       const fresh = hash(TINT_TBL[K]); delete TINT_TBL[K];
       const half = [];
