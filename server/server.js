@@ -2102,7 +2102,7 @@ async function playVoidSweep() {
           console.log(`google play: refund of ${rec.sku} (${it.orderId}) from ${u.id}: ad-free${vipT} taken back, reason ${PLAY_VOID_WHY[it.reason] || it.reason}`);
           if (ADMIN_TG && TG_BOT_TOKEN) tgApi("sendMessage", {chat_id: ADMIN_TG, text: `↩️ Google Play pulni qaytardi\n👤 ${String(u.name || "").slice(0, 30)}\n🛒 ${sku.name} (reklama yana chiqadi${vipT})\n📝 ${PLAY_VOID_WHY[it.reason] || it.reason}\n🧾 ${it.orderId}`}).catch(() => {});
         } else if (u && sku && sku.tc) {   // table coins refunded: what is left of them is taken back (never below 0; they live here, not in the phone's save), the rest is owed (tcRefund)
-          const {back, owe} = tcRefund(u, sku.tc), oweT = owe ? `, ${owe} qarz bo'lib qoldi: keyingi xariddan ushlanadi` : "";
+          const {back, owe} = tcRefund(u, sku.tc), oweT = owe ? `, ${owe} tasi ishlatilgan ekan: keyingi xariddan ushlanadi` : "";
           if (sku.vip) grant(u, {kind: "refund", take: 0, ...vip, from: sku.name, tcBack: back, ...(owe ? {tcOwe: owe} : {})});   // (tcBack / tcOwe: only what the player is told; the coins are here)
           st.taken = (st.taken | 0) + 1;
           console.log(`google play: refund of ${rec.sku} (${it.orderId}) from ${u.id}: ${back} table coins${vipT} taken back${owe ? `, ${owe} owed` : ""}, reason ${PLAY_VOID_WHY[it.reason] || it.reason}`);

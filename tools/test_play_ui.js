@@ -162,7 +162,7 @@ const tag = id => crypto.createHash("sha256").update("rb8-play:" + id).digest("h
       await fresh(500, 0); await p.evaluate(() => paidSpend("gems", 200)); await sleep(100); await refund({ take: 500 }); s = await st();
       ok(s.g === 0 && s.owe.gems === 200 && /next purchase/i.test(await toasts(p)), "spent on something that cannot be taken back: 200 💎 are owed, never a negative balance", [s, await toasts(p)]);
       await p.evaluate(() => { toastQ.length = 0; document.getElementById("toasts").innerHTML = ""; Net.applyGrant({ kind: "purchase", gems: 500, dm: 1, from: "500 Diamonds" }); }); await sleep(400); s = await st();
-      ok(s.g === 300 && !s.owe.gems && /debt paid off/i.test(await toasts(p)), "the next pack pays the debt off first (500 → 300 💎) and says so", [s, await toasts(p)]);
+      ok(s.g === 300 && !s.owe.gems && /taken for the refunded purchase/i.test(await toasts(p)), "the next pack pays the debt off first (500 → 300 💎) and says so", [s, await toasts(p)]);
       await fresh(700, 0); await buyAv("gems", 300); await p.evaluate(() => paidSpend("gems", 400)); await sleep(100); await refund({ take: 400 }); s = await st();
       ok(s.avs.includes(AV) && s.owe.gems === 400, "the newest spending answers for the refund: an earlier avatar is not touched", s);
       await p.evaluate(i => { profile.avs = profile.avs.filter(x => x !== i); }, AV);
