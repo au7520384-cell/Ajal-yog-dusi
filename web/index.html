@@ -865,6 +865,7 @@ background:radial-gradient(circle at 40% 35%,#fff2b3,#ffcf3d 55%,#c98a00);clip-p
 /* top bar in the owner's style */
 #nav{height:62px!important}   /* no band behind the top menu any more (the owner): the buttons and the money chips float over the menu's own picture */
 .screen{padding-top:72px}
+.screen.undernav{clip-path:inset(62px 0 0 0)}   /* a menu that has been scrolled does not run on under the top panel's buttons (the owner's picture of Settings, Dec 27); still no band there: the menu's picture shows */
 .pchip{background:linear-gradient(#10141f,#05070c)!important;border:2px solid #d9a63a!important;box-shadow:0 0 12px #ffb30055,inset 0 1px 0 #fff2;border-radius:14px!important;padding:4px 12px 4px 6px!important}
 .pav{width:48px!important;height:48px!important;border-radius:10px!important;overflow:visible!important;border:2px solid #ffcf3d;box-shadow:0 0 10px #ffb300aa!important;background:#1a1030}
 .pcrown{position:absolute;left:50%;top:-11px;width:24px;transform:translateX(-50%);filter:drop-shadow(0 2px 2px #000a);z-index:1}
@@ -5306,7 +5307,7 @@ else if (g) {
 const ok = s.ownBefore > 0 ? groupOf(s.firstHit) === g : s.firstHit === 8;
 if (!ok) foul = s.ownBefore > 0 ? "Avval o'z sharingizga tegish kerak" : "Avval 8-sharga tegish kerak";
 } else if (s.firstHit === 8 && !G.isBreak) foul = "Birinchi 8-sharga tegildi";
-if (!foul && !potted.length && s.rails === 0 && !G.isBreak) foul = T("Hech bir shar bortga tegmadi");
+if (!foul && !potted.length && !((s.rA | 0) > 0) && !G.isBreak) foul = T("Hech bir shar bortga tegmadi");   // a cushion AFTER the first contact (rA, as in 9-ball): one the cue ball touched on its way there does not count
 if (offT.length && !foul) foul = T("Shar stoldan chiqib ketdi");
 if (cueP) foul = offT.includes(0) ? T("Oq shar stoldan chiqib ketdi") : T("Oq shar lunkaga tushdi");
 if (eightP) {
@@ -10629,6 +10630,7 @@ for (const s of document.querySelectorAll(".screen")) s.classList.toggle("on", s
 $("nav").classList.toggle("on", MENU_SCREENS.includes(id));
 fitSoon();
 }
+document.addEventListener("scroll", e => { const s = e.target; if (s && s.classList && s.classList.contains("screen") && !s.classList.contains("full")) s.classList.toggle("undernav", s.scrollTop > 4); }, {capture: true, passive: true});   // (see .screen.undernav)
 function go(id, opt) {
 if (mode !== "menu") return toMenu(id, opt);
 closeChat();

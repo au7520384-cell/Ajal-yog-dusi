@@ -75,6 +75,17 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) { pass++; if (process.e
     if (process.env.PRINT) console.log(JSON.stringify(old));
     ok(old.a === "716.94,33.30 74.13,265.57 353.55,110.81" && old.c === "343.58,314.07 45.89,100.61", "the old reckoning (pv 1) gives the numbers of the older versions", [old.a, old.c]);
     ok(old.brk === 1 && old.off === 2 && old.net === 1 && old.net2 === 2 && old.team === 1 && old.team2 === 2, "which reckoning: break old, offline exact, online exact only when every phone of the match knows it", old);
+    // ---- 9. the foul "no ball hit a cushion" (Jan 1): only a cushion AFTER the first contact counts, as in the real rule and as in 9-ball
+    const foulR = await p.evaluate(() => {
+      const play = steps => { startMatch("pvp", CITIES[0]); const G = game; G.intro = null; G.balls = rack(5); G.isBreak = false; G.groups = [null, null]; G.cur = 0; G.ballInHand = false; G.moving = false;
+        G.shot = { firstHit: null, potted: [], ownBefore: -1, rails: 0, power: .5 };
+        for (const s of steps) if (s === "rail") onRail(G, G.balls[0], 3); else G.shot.firstHit = 1;
+        resolveShot(); return [G.cur, !!G.ballInHand]; };
+      return { before: play(["rail", "hit"]), after: play(["hit", "rail"]), both: play(["rail", "hit", "rail"]), none: play(["hit"]) };
+    });
+    ok(foulR.before[0] === 1 && foulR.before[1], "a cushion only BEFORE the first contact is a foul (turn and ball in hand to the other player)", foulR.before);
+    ok(!foulR.after[1] && !foulR.both[1], "a cushion after the first contact is no foul", [foulR.after, foulR.both]);
+    ok(foulR.none[0] === 1 && foulR.none[1], "no cushion at all is a foul", foulR.none);
     ok(errs.length === 0, "no page errors", errs.slice(0, 3));
   } finally { await b.close(); srv.close(); }
   console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);

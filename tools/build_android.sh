@@ -14,6 +14,8 @@ f = "android/www/index.html"; s = open(f, encoding="utf-8").read()
 assert re.search(r'<html\b[^>]*\blang="en"', s[:2000]) and "window.__SEN=" in s, "the app's HTML must be English (lang=en, the Uzbek labels in window.__SEN): CLAUDE.md"
 n = s.count("const CARD_PAY = true,"); assert n == 1, n
 s = s.replace("const CARD_PAY = true,", "const CARD_PAY = false,")
+import sys; sys.path.insert(0, "tools"); import app_voice
+s = app_voice.apply(s)   # mute / block / report for each player of the voice chat (tools/app_voice.py)
 import os
 hb = os.environ.get("HD_BASE", "https://frosty-hill-615a.au7520384.workers.dev/")   # where the HD pack is downloaded from (the static site, with CORS); "" = no HD in the app
 inj = ""
