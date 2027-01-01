@@ -134,3 +134,18 @@ O'tish sharti (hammasi birga, tanlangan nomzod uchun):
 
 M15 va M5 uchun tarix faqat 60–80 kun, M1 uchun 7 kun. Shuning uchun ular alohida, faqat ma'lumot uchun hisoblanadi va o'tish shartiga kirmaydi. Natijaga qarab qoidalar sozlanmaydi. Natija qanday chiqsa ham egasining talabiga ko'ra tanlangan nomzod alohida **virtual** hisobda 24/5 yuradi; haqiqiy pul faqat hamma shart bajarilsa ko'rib chiqiladi.
 Yangilik sarlavhalarini o'qish tarixda sinab bo'lmaydi, shuning uchun u faqat ogohlantiradi, savdoni o'zi ochmaydi.
+
+## 6-urinish natijasi
+**O'tmadi** (6 shartdan 1 tasi, `natija6.json`). 2024-11 – 2025-12 da besh nomzodning hammasi zarar qildi; eng yaxshisi E «Kelishuv» ($10 000 dan $9 668). 2026 da u 298 ta savdo qildi, 49% i foydali, $8 735 qoldi, eng katta pasayish 29%. Tasodifiy tomonga kirish 2026 da o'rtacha $9 326 bergan, ya'ni usul tasodifdan yaxshi emas. Xarajatsiz $10 037, demak ustunlik yo'q. M15 va M5 da (oxirgi 60–80 kun) xarajat bilan o'n sinovning hammasi zararda.
+
+# 7-urinish: «Ustoz» usullari (natijasi ko'rilishidan oldin yozilgan)
+Egasining talabi: bitta agent 2022–2027 yillardagi kuchli trederlarning usullarini ishonchli manbalardan o'rgansin. Topilganlari `TREDERLAR.md` da. Aniq yozilgan beshtasi `ustoz.py` da qoidaga aylantirildi: L (Luk), N (Nill), W (Williams), R (Raschke), P (Perdices). Ular aksiya yoki boshqa bozor uchun yozilgan, kirish tafsilotlari ikkilamchi manbalardan olingan, shuning uchun bu trederlarning o'zi emas, usulining soddalashtirilgan nusxasi.
+
+- Bozorlar, xarajat, yangilik filtri, 4 savdo, guruh va kunlik 3% chegarasi 6-urinishdagidek.
+- **Xavf savdoga 0,5%** (chempionlar odatda 0,3–1% ishlatadi).
+- SL kunlik harakatning 15% idan yaqin bo'lmaydi; uzoq chegarasi usulga qarab 0,5–2 kunlik harakat.
+- L va R savdolari dam olish kunida ham ochiq qolishi mumkin (usulning o'zi shunday), qolganlari juma 20:00 UTC da yopiladi.
+
+**Tanlash va sinash** 6-urinishdagidek: 2024-11-01 – 2025-12-31 da kamida 100 savdosi borlar ichidan yakuni eng yaxshisi tanlanadi va faqat u 2026 da baholanadi. Shartlar ham o'sha 6 ta, lekin 2026 ma'lumoti ikkinchi marta ishlatilgani uchun 6-shart qattiqroq: tasodifiy sinovlarning **97,5%** idan yaxshi bo'lishi kerak.
+
+**Demoda qaysi usul yuradi:** 6- va 7-urinishda tanlangan ikki usuldan ikkala davr yakunining ko'paytmasi (0,5% xavf bilan) yuqori bo'lgani. Natija qanday chiqsa ham faqat virtual pul; haqiqiy pul hamma shart bajarilmaguncha yopiq. Bu sinovdan keyin shu tarixda yangi usul qidirilmaydi: keyingi hukm demo natijasidan chiqadi.

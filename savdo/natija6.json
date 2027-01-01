@@ -1,0 +1,317 @@
+{
+ "tanlov": "E",
+ "nomzodlar": {
+  "A": {
+   "nom": "Qaytish",
+   "oquv": {
+    "savdolar": 299,
+    "yutuq": 0.438,
+    "pf": 0.659,
+    "yakun": 0.573,
+    "pasayish": -0.448
+   }
+  },
+  "B": {
+   "nom": "Yorish",
+   "oquv": {
+    "savdolar": 291,
+    "yutuq": 0.505,
+    "pf": 0.958,
+    "yakun": 0.9282,
+    "pasayish": -0.2752
+   }
+  },
+  "C": {
+   "nom": "MACD",
+   "oquv": {
+    "savdolar": 373,
+    "yutuq": 0.477,
+    "pf": 0.863,
+    "yakun": 0.7673,
+    "pasayish": -0.2761
+   }
+  },
+  "D": {
+   "nom": "Oraliq",
+   "oquv": {
+    "savdolar": 289,
+    "yutuq": 0.474,
+    "pf": 0.844,
+    "yakun": 0.7963,
+    "pasayish": -0.2385
+   }
+  },
+  "E": {
+   "nom": "Kelishuv",
+   "oquv": {
+    "savdolar": 333,
+    "yutuq": 0.508,
+    "pf": 0.988,
+    "yakun": 0.9668,
+    "pasayish": -0.2021
+   }
+  }
+ },
+ "sinov": {
+  "savdolar": 298,
+  "yutuq": 0.493,
+  "pf": 0.916,
+  "yakun": 0.8735,
+  "pasayish": -0.2903
+ },
+ "xarajat2": {
+  "savdolar": 297,
+  "yutuq": 0.468,
+  "pf": 0.801,
+  "yakun": 0.7396,
+  "pasayish": -0.3554
+ },
+ "xarajatsiz": {
+  "savdolar": 298,
+  "yutuq": 0.503,
+  "pf": 1.017,
+  "yakun": 1.0037,
+  "pasayish": -0.2198
+ },
+ "tasodif": {
+  "ustun": 0.345,
+  "orta": 0.9326
+ },
+ "shartlar": {
+  "1. savdo >= 100": true,
+  "2. ikkala davr foydada": false,
+  "3. PF >= 1.15": false,
+  "4. pasayish <= 15%": false,
+  "5. xarajat x2 da foydada": false,
+  "6. tasodifdan yaxshi": false
+ },
+ "otdi": false,
+ "bozorlar": {
+  "GBPUSD": [
+   39,
+   -0.0235
+  ],
+  "USDJPY": [
+   51,
+   -0.0047
+  ],
+  "OILCash": [
+   54,
+   0.0086
+  ],
+  "US500Cash": [
+   23,
+   -0.0383
+  ],
+  "SILVER": [
+   37,
+   -0.0586
+  ],
+  "EURUSD": [
+   31,
+   -0.0299
+  ],
+  "GOLD": [
+   29,
+   0.0214
+  ],
+  "US100Cash": [
+   34,
+   -0.0
+  ]
+ },
+ "boshqalar_2026": {
+  "A": {
+   "savdolar": 246,
+   "yutuq": 0.545,
+   "pf": 1.072,
+   "yakun": 1.064,
+   "pasayish": -0.1831
+  },
+  "B": {
+   "savdolar": 229,
+   "yutuq": 0.445,
+   "pf": 0.749,
+   "yakun": 0.7359,
+   "pasayish": -0.2778
+  },
+  "C": {
+   "savdolar": 336,
+   "yutuq": 0.476,
+   "pf": 0.889,
+   "yakun": 0.8339,
+   "pasayish": -0.3216
+  },
+  "D": {
+   "savdolar": 261,
+   "yutuq": 0.467,
+   "pf": 0.76,
+   "yakun": 0.7318,
+   "pasayish": -0.317
+  }
+ },
+ "15m": {
+  "A": {
+   "xarajat bilan": {
+    "savdolar": 163,
+    "yutuq": 0.491,
+    "pf": 0.821,
+    "yakun": 0.8862,
+    "pasayish": -0.174
+   },
+   "xarajatsiz": {
+    "savdolar": 161,
+    "yutuq": 0.509,
+    "pf": 0.907,
+    "yakun": 0.938,
+    "pasayish": -0.1372
+   }
+  },
+  "B": {
+   "xarajat bilan": {
+    "savdolar": 182,
+    "yutuq": 0.484,
+    "pf": 0.836,
+    "yakun": 0.8832,
+    "pasayish": -0.1554
+   },
+   "xarajatsiz": {
+    "savdolar": 181,
+    "yutuq": 0.492,
+    "pf": 0.947,
+    "yakun": 0.9642,
+    "pasayish": -0.1269
+   }
+  },
+  "C": {
+   "xarajat bilan": {
+    "savdolar": 214,
+    "yutuq": 0.481,
+    "pf": 0.93,
+    "yakun": 0.9352,
+    "pasayish": -0.1333
+   },
+   "xarajatsiz": {
+    "savdolar": 212,
+    "yutuq": 0.491,
+    "pf": 1.044,
+    "yakun": 1.0271,
+    "pasayish": -0.1041
+   }
+  },
+  "D": {
+   "xarajat bilan": {
+    "savdolar": 176,
+    "yutuq": 0.466,
+    "pf": 0.859,
+    "yakun": 0.8934,
+    "pasayish": -0.1687
+   },
+   "xarajatsiz": {
+    "savdolar": 168,
+    "yutuq": 0.476,
+    "pf": 0.971,
+    "yakun": 0.9738,
+    "pasayish": -0.1338
+   }
+  },
+  "E": {
+   "xarajat bilan": {
+    "savdolar": 234,
+    "yutuq": 0.504,
+    "pf": 0.992,
+    "yakun": 0.9935,
+    "pasayish": -0.1444
+   },
+   "xarajatsiz": {
+    "savdolar": 228,
+    "yutuq": 0.531,
+    "pf": 1.162,
+    "yakun": 1.1415,
+    "pasayish": -0.1108
+   }
+  }
+ },
+ "5m": {
+  "A": {
+   "xarajat bilan": {
+    "savdolar": 517,
+    "yutuq": 0.495,
+    "pf": 0.91,
+    "yakun": 0.8517,
+    "pasayish": -0.23
+   },
+   "xarajatsiz": {
+    "savdolar": 515,
+    "yutuq": 0.536,
+    "pf": 1.191,
+    "yakun": 1.2653,
+    "pasayish": -0.1656
+   }
+  },
+  "B": {
+   "xarajat bilan": {
+    "savdolar": 581,
+    "yutuq": 0.477,
+    "pf": 0.858,
+    "yakun": 0.7471,
+    "pasayish": -0.2798
+   },
+   "xarajatsiz": {
+    "savdolar": 597,
+    "yutuq": 0.513,
+    "pf": 1.046,
+    "yakun": 1.0635,
+    "pasayish": -0.1763
+   }
+  },
+  "C": {
+   "xarajat bilan": {
+    "savdolar": 755,
+    "yutuq": 0.441,
+    "pf": 0.91,
+    "yakun": 0.8047,
+    "pasayish": -0.2604
+   },
+   "xarajatsiz": {
+    "savdolar": 770,
+    "yutuq": 0.516,
+    "pf": 1.226,
+    "yakun": 1.512,
+    "pasayish": -0.1233
+   }
+  },
+  "D": {
+   "xarajat bilan": {
+    "savdolar": 537,
+    "yutuq": 0.48,
+    "pf": 0.731,
+    "yakun": 0.6141,
+    "pasayish": -0.4059
+   },
+   "xarajatsiz": {
+    "savdolar": 543,
+    "yutuq": 0.532,
+    "pf": 0.979,
+    "yakun": 0.9497,
+    "pasayish": -0.1981
+   }
+  },
+  "E": {
+   "xarajat bilan": {
+    "savdolar": 789,
+    "yutuq": 0.449,
+    "pf": 0.881,
+    "yakun": 0.7332,
+    "pasayish": -0.2743
+   },
+   "xarajatsiz": {
+    "savdolar": 833,
+    "yutuq": 0.513,
+    "pf": 1.201,
+    "yakun": 1.521,
+    "pasayish": -0.1373
+   }
+  }
+ }
+}

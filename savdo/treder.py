@@ -136,7 +136,11 @@ def jadval(shamlar, oraliq="1h"):
     J |= {k: ol(lambda n: shamlar[n][k]) for k in "ohlc"}
     J |= {k: ol(lambda n: b[n][k]) for k in ("masofa", "kuch")}
     J["belgi"] = {u: np.nan_to_num(ol(lambda n: b[n][u])).astype(int) for u in USULLAR}
+    J["reja"] = {}  # usulning o'z SL/TP masofalari va chiqish qoidasi (ustoz.py qo'shadi); yo'q bo'lsa umumiysi
     return J
+
+
+UMUMIY = {"ulush": 0.5, "iz": None, "kunda": False, "juma": True, "muddat": MUDDAT}
 
 
 def yurgiz(J, usul, bosh, oxir, voqealar=(), kopaytir=1.0, belgi=None, toxtatish=None, xavf=XAVF):
@@ -144,7 +148,11 @@ def yurgiz(J, usul, bosh, oxir, voqealar=(), kopaytir=1.0, belgi=None, toxtatish
     Bitta shamda stop ham, maqsad ham tegsa, stop deb sanaladi. TP1 da yarmi yopilib, stop kirish narxiga suriladi."""
     V = J["vaqt"]
     i0, i1 = V.searchsorted(pd.Timestamp(bosh, tz="UTC")), V.searchsorted(pd.Timestamp(oxir, tz="UTC"))
-    O, H, L, C, M, K = (J[k][i0:i1].tolist() for k in ("o", "h", "l", "c", "masofa", "kuch"))
+    O, H, L, C, K = (J[k][i0:i1].tolist() for k in ("o", "h", "l", "c", "kuch"))
+    reja = UMUMIY | J.get("reja", {}).get(usul, {})
+    M = reja.get("masofa", J["masofa"])[i0:i1]
+    P1, P2 = (reja[k][i0:i1].tolist() if k in reja else (M * x).tolist() for k, x in (("tp1", TP1), ("tp2", TP2)))
+    M, IZ = M.tolist(), None if reja["iz"] is None else reja["iz"][i0:i1].tolist()
     S = (J["belgi"][usul] if belgi is None else belgi)[i0:i1].tolist()
     T = V[i0:i1]
     tugash = T + J["uz"]
@@ -156,6 +164,7 @@ def yurgiz(J, usul, bosh, oxir, voqealar=(), kopaytir=1.0, belgi=None, toxtatish
     yopadi = (juma & (tugash.hour >= JUMA_YOP)) | (tugash.dayofweek == 5)
     kun = (T + pd.Timedelta(hours=2)).normalize().tolist()  # savdo kuni 22:00 UTC da almashadi
     xar = [s * (1 + SIRPANISH) / 2 * kopaytir for s in SPRED]
+    yangi_kun = [not k or kun[k] != kun[k - 1] for k in range(len(kun))]
     kunlik_svop = SVOP * kopaytir / 365 / 24
     naqd, ochiq, kut, savdolar, chiziq = 1.0, {}, {}, [], []
     choqqi, toxtadi, kun0, kun_bosh = 1.0, None, None, 1.0
@@ -186,14 +195,17 @@ def yurgiz(J, usul, bosh, oxir, voqealar=(), kopaytir=1.0, belgi=None, toxtatish
             if b and b[0] == "yop" and j in ochiq:
                 yop(j, o, i, ochiq[j]["qoldi"], b[1])
             elif b and b[0] == "och" and T[i] - b[3] <= J["uz"]:  # bozor yopilib qolgan bo'lsa buyruq bekor
-                _, yon, d, _ = b
+                _, yon, d, _, d1, d2 = b
                 kirish = o + yon * xar[j]
                 dona = min(xavf * kun_bosh / d, ENG_KATTA * kun_bosh / o)
                 dona = dona * o if TESKARI[j] else dona  # USDJPY: zarar iyenada, dollarga o'giriladi
                 ochiq[j] = {"yon": yon, "dona0": min(dona, ENG_KATTA * kun_bosh) if TESKARI[j] else dona, "kirish": kirish, "masofa": d,
-                            "stop": kirish - yon * d, "tp1": kirish + yon * TP1 * d, "tp2": kirish + yon * TP2 * d, "qoldi": 1.0,
+                            "stop": kirish - yon * d, "tp1": kirish + yon * d1, "tp2": kirish + yon * d2, "qoldi": 1.0,
                             "vaqt": T[i], "sham": 0, "foyda": 0.0, "kapital": kun_bosh, "chiqishlar": []}
             p = ochiq.get(j)
+            if p and reja["kunda"] and yangi_kun[i] and p["vaqt"] < T[i] and p["yon"] * (o - p["kirish"]) > xar[j]:
+                yop(j, o, i, p["qoldi"], "kun")  # Williams: birinchi foydali kun ochilishida
+                p = None
             if p:
                 y, past, yuq = p["yon"], L[i][j], H[i][j]
                 p["sham"] += 1
@@ -202,7 +214,7 @@ def yurgiz(J, usul, bosh, oxir, voqealar=(), kopaytir=1.0, belgi=None, toxtatish
                 elif p["qoldi"] < 1 and ((yuq >= p["tp2"]) if y > 0 else (past <= p["tp2"])):
                     yop(j, p["tp2"], i, p["qoldi"], "tp2")
                 elif p["qoldi"] == 1 and ((yuq >= p["tp1"]) if y > 0 else (past <= p["tp1"])):
-                    yop(j, p["tp1"], i, 0.5, "tp1")
+                    yop(j, p["tp1"], i, reja["ulush"], "tp1")
                     p["stop"] = p["kirish"]
             oxirgi[j] = C[i][j]
         suz = 0.0
@@ -215,15 +227,17 @@ def yurgiz(J, usul, bosh, oxir, voqealar=(), kopaytir=1.0, belgi=None, toxtatish
         if toxtatish and not toxtadi and kapital / choqqi - 1 <= -toxtatish:
             toxtadi = T[i]
         for j, p in ochiq.items():
-            if toxtadi or yopadi[i] or p["sham"] >= MUDDAT:
-                kut[j] = ("yop", "toxtatish" if toxtadi else "juma" if yopadi[i] else "muddat")
+            iz = IZ and p["qoldi"] < 1 and IZ[i][j] == IZ[i][j] and p["yon"] * (oxirgi[j] - IZ[i][j]) < 0
+            dam = yopadi[i] and reja["juma"]
+            if toxtadi or dam or iz or p["sham"] >= reja["muddat"]:
+                kut[j] = ("yop", "toxtatish" if toxtadi else "juma" if dam else "iz" if iz else "muddat")
         if toxtadi or kirmaydi[i] or kapital / kun_bosh - 1 <= -KUNLIK:
             continue
         band = {GURUH[j] for j in ochiq} | {GURUH[j] for j, b in kut.items() if b[0] == "och"}
         joy = ENG_KOP - len(ochiq) - sum(b[0] == "och" for b in kut.values())
         for j in sorted((j for j in range(len(NOM)) if S[i][j] and M[i][j] == M[i][j] and K[i][j] == K[i][j] and j not in ochiq), key=lambda j: -K[i][j]):
             if joy > 0 and GURUH[j] not in band:
-                kut[j] = ("och", S[i][j], M[i][j], tugash[i])
+                kut[j] = ("och", S[i][j], M[i][j], tugash[i], P1[i][j], P2[i][j])
                 band.add(GURUH[j])
                 joy -= 1
     return {"chiziq": pd.Series(chiziq, index=T), "savdolar": savdolar, "toxtagan": toxtadi,
