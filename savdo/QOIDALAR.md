@@ -109,3 +109,28 @@ O'tish sharti (hammasi birga, 2012-01-03 – 2026-12-30):
 Xarajat taxmini qanchalik ta'sir qilishi alohida ko'rildi (bu shart emas, tushuntirish): xarajatsiz 2012 yildan $6 759, 2019 yildan $10 848; arzon xarajatda (0,01% va yiliga 2%) $3 064 va $7 258. Ya'ni zararning katta qismi xarajatdan, lekin xarajatsiz ham ustunlik deyarli yo'q.
 Yahoo dividend tuzatishini milliondan bir aniqlikda har xil yaxlitlagani uchun natija $509–538 (2012 dan) va $2 822–3 004 (2019 dan) orasida siljiydi, xulosa o'zgarmaydi.
 Egasining qaroriga ko'ra demoda shu usul yuradi. Haqiqiy pul yopiq.
+
+# 6-urinish: «Treder» usuli (natijasi ko'rilishidan oldin yozilgan)
+Egasining talabi: bozor kuniga bir marta emas, 24/5 kuzatilsin; bir nechta vaqt oralig'i (M5, M15, H1, H4, D1) va indikatorlar birga qaralsin; yangiliklar hisobga olinsin; take profit qo'yilsin; shanba-yakshanba dam olinsin.
+
+- **Bozorlar:** o'sha 8 ta (kripto yo'q), soatlik narxlar. Oltin, kumush, neft va indekslar uchun fyuchers narxi.
+- **Vaqt oraliqlari:** D1 va H4 yo'nalishni, H1 kirish paytini beradi. Qaror soatlik sham yopilganda, kirish keyingi sham ochilishida.
+- **Indikatorlar:** EMA 20/50, RSI 14, MACD 12/26/9, ADX 14, Bollinger 20/2, ATR 14, 24 soatlik tepa va tub.
+- **Besh nomzod:** A «Qaytish» (trend ichida RSI 40 dan qaytishi), B «Yorish» (24 soatlik tepani yorish, H4 ADX ≥ 20), C «MACD» (trend tomonga kesishishi, RSI 45–70), D «Oraliq» (H4 ADX < 20 da Bollinger chetidan qaytish, RSI < 30), E «Kelishuv» (7 indikatordan kamida 6 tasi bir tomonda).
+- **Chiqish:** SL = 1,5 × ATR(H4). TP1 = SL masofasi × 1, yarmi yopiladi va SL kirish narxiga suriladi. TP2 = SL masofasi × 2,5. 120 soatlik shamda tugamasa yoki juma 20:00 UTC bo'lsa yopiladi.
+- **Xavf:** savdoga 1%, ko'pi bilan 4 savdo, har guruhdan bitta, hajm kapitalning 3 barobaridan oshmaydi, kunlik zarar 3% ga yetsa o'sha kuni yangi savdo yo'q.
+- **Yangilik filtri:** Fed qarori, AQSh inflyatsiyasi va ish o'rinlari hisobotidan 2 soat oldin va 1 soat keyin kirilmaydi (`kalendar.json`).
+- **Xarajat:** har savdoda taxminiy XM spredi (GOLD 0,45; SILVER 0,04; OILCash 0,04; EURUSD 1,8 punkt; GBPUSD 2,2; USDJPY 2,0; US500Cash 0,9; US100Cash 3,0) va uning choragi sirpanish uchun, svop yiliga 5%.
+
+**Tanlash va sinash.** Nomzodlar 2024-11-01 – 2025-12-31 da solishtiriladi, kamida 100 savdosi borlar ichidan yakuniy puli eng ko'pi tanlanadi. Faqat o'sha bitta nomzod 2026-01-01 – 2026-12-31 da baholanadi.
+
+O'tish sharti (hammasi birga, tanlangan nomzod uchun):
+1. 2026 yilda kamida 100 ta savdo.
+2. Ikkala davrda ham xarajatdan keyin foydada.
+3. 2026 da foyda/zarar nisbati (PF) kamida 1,15.
+4. Ikkala davrda ham eng katta pasayish 15% dan oshmaydi.
+5. Xarajat ikki barobar bo'lsa ham 2026 da foydada.
+6. 2026 natijasi o'sha paytlarda tasodifiy tomonga kirgan 200 ta sinovning 95% idan yaxshi.
+
+M15 va M5 uchun tarix faqat 60–80 kun, M1 uchun 7 kun. Shuning uchun ular alohida, faqat ma'lumot uchun hisoblanadi va o'tish shartiga kirmaydi. Natijaga qarab qoidalar sozlanmaydi. Natija qanday chiqsa ham egasining talabiga ko'ra tanlangan nomzod alohida **virtual** hisobda 24/5 yuradi; haqiqiy pul faqat hamma shart bajarilsa ko'rib chiqiladi.
+Yangilik sarlavhalarini o'qish tarixda sinab bo'lmaydi, shuning uchun u faqat ogohlantiradi, savdoni o'zi ochmaydi.
