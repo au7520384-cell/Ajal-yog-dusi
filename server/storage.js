@@ -80,6 +80,8 @@ function pgStore(url) {
     }
     return out;
   }
+  let loaded = false;   // load() has read every table: until then `saved` knows rows that the caller does not have yet, and a save would delete them
+  const MAX_DELETE = {users: 100, purchases: 100};   // a player deletes an account one at a time: more than this in one batch is a fault of ours, never a wish
   async function writeAll(db) {   // -> {wrote, deleted, refused}
     let wrote = 0, deleted = 0; const work = [];
     // What has changed is collected for ALL tables first, in one moment, and written after that. (Collected table by table, a purchase that arrived while the players were being written had its own row in the
@@ -93,7 +95,8 @@ function pgStore(url) {
       work.push([table, changed, [...saved[table].keys()].filter(id => !(db[table] || {})[id])]);
     }
     for (const [table, changed, del] of work) {
-      if (del.length) {
+      if (del.length > (MAX_DELETE[table] || Infinity)) console.error(`db: REFUSED to delete ${del.length} rows of ${table} at once`);
+      else if (del.length) {
         await pool.query(`DELETE FROM ${table} WHERE id = ANY($1)`, [del]); del.forEach(id => saved[table].delete(id)); deleted += del.length;
         if (gone) { gone[table] = [...(gone[table] || []), ...del]; gone.at = Date.now(); await upsert("meta", [[GONE, JSON.stringify(gone)]]); }
       }
@@ -110,6 +113,7 @@ function pgStore(url) {
     onMerge: null,   // (out) => ...: called after every pull that changed something in `db`, before anything else runs
     newTc: 0,        // the table coins of a new player (handover.js counts with them)
     async load() {
+      loaded = false;
       const db = {users: {}, codes: {}, purchases: {}, meta: {}, clubs: {}, dms: {}, p2p: {}, replays: {}};
       let at = null, left = null;
       for (const t of TABLES) {
@@ -122,9 +126,11 @@ function pgStore(url) {
       if (left && Date.now() - (left.at || 0) < GONE_MS) forget(win, left, db);   // (written while we were reading: those rows may have been read before they were deleted)
       win.seen.set("meta " + COPY, (await pool.query(`INSERT INTO meta (id, data) VALUES ('${COPY}', $1::jsonb) ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated = now() RETURNING id, updated::text AS u`, [JSON.stringify({at: Date.now()})])).rows[0].u);
       for (const [id, u] of Object.entries(db.users)) if (u.code) db.codes[u.code] = id;
+      loaded = true;
       return db;
     },
     async save(db) {
+      if (!loaded) throw new Error("the database has not been read yet: nothing is written");
       const t0 = Date.now(); let wrote = 0, deleted = 0;
       for (let round = 1; ; round++) {
         const r = await writeAll(db); wrote += r.wrote; deleted += r.deleted;

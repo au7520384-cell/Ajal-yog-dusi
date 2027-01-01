@@ -6,6 +6,8 @@
 const Module = require("module"), fs = require("fs"), path = require("path");
 const tables = {}, stamps = {};   // stamps: when each row was written (`updated`), microseconds as text
 let last = 0; const stamp = () => String(last = Math.max(last + 1, Date.now() * 1000));
+const SEED = +process.env.FAKE_PG_SEED || 0;   // so many players are in the database at the start
+if (SEED) tables.users = new Map([...Array(SEED)].map((_, i) => { const id = "u" + String(i).padStart(6, "0"); return [id, {id, name: "P" + i, code: "C" + i, level: 3, games: 1}]; }));
 const stats = {statements: {insert: 0, delete: 0, select: 0, create: 0}, rows: {}};
 const reset = () => { stats.statements = {insert: 0, delete: 0, select: 0, create: 0}; stats.rows = {}; };
 const note = line => { if (process.env.FAKE_PG_LOG) fs.appendFileSync(process.env.FAKE_PG_LOG, line + "\n"); };
@@ -20,7 +22,9 @@ class Pool {
     // the look of the new copy at what another one wrote (storage.js pull): the list of the rows written lately, then those rows
     if (/^SELECT '\w+' AS t, id, updated/.test(sql)) { const rows = []; for (const t of Object.keys(tables)) for (const id of tables[t].keys()) { const u = (stamps[t] && stamps[t].get(id)) || "0"; if (+u > +params[0] - 60e6) rows.push({t, id, u}); } return {rows}; }
     if ((m = /^SELECT id, data, updated::text AS u FROM (\w+)/.exec(sql))) return {rows: params[0].filter(id => tables[m[1]].has(id)).map(id => ({id, data: JSON.parse(JSON.stringify(tables[m[1]].get(id))), u: stamps[m[1]].get(id) || "0"}))};
-    if ((m = /^SELECT id, data FROM (\w+)/.exec(sql))) { stats.statements.select++; note("SELECT " + m[1]); return {rows: [...tables[m[1]]].map(([id, data]) => ({id, data: JSON.parse(JSON.stringify(data))}))}; }
+    if ((m = /^SELECT id, data FROM (\w+)/.exec(sql))) {
+      if (m[1] === "replays" && process.env.FAKE_PG_SLOW_READ_MS) await new Promise(r => setTimeout(r, +process.env.FAKE_PG_SLOW_READ_MS));   // a slow start: the last table takes long
+      stats.statements.select++; note("SELECT " + m[1]); return {rows: [...tables[m[1]]].map(([id, data]) => ({id, data: JSON.parse(JSON.stringify(data))}))}; }
     if ((m = /^INSERT INTO (\w+)/.exec(sql))) {
       if (process.env.FAKE_PG_SLOW_MS) await new Promise(r => setTimeout(r, +process.env.FAKE_PG_SLOW_MS));   // a slow database
       if (process.env.FAKE_PG_DOWN && fs.existsSync(process.env.FAKE_PG_DOWN)) throw new Error("fake pg: the database does not answer");   // ...or one that is down while this file exists

@@ -285,6 +285,7 @@ const CITY_PRIZE = {mad: 2000, bue: 50000, mex: 320000, sin: 1400000, ams: 60000
 // ---------------------------------------------------------------- storage
 const store = createStore({databaseUrl: process.env.DATABASE_URL, dataDir: DATA_DIR});
 let db = {users: {}, codes: {}, purchases: {}, meta: {}, clubs: {}, dms: {}, p2p: {}, replays: {}};
+let ready = false;   // the database has been read into `db`. Before that `db` is EMPTY, and writing it down deletes every row that the read has already seen (Jan 1, 2027: that is how the players' table was emptied)
 let dirty = false, saving = null, rev = 0, savedRev = 0;   // rev: the number of the newest change, savedRev: the newest change that is in the database for certain
 // How often a change reaches the database. The free Neon plan counts the hours its compute runs (100 CU-hours a month) and the compute sleeps only after 5 minutes
 // WITHOUT a query: saving 2 s after every change kept it awake day and night, the quota ran out on Nov 26 and no new server could start ("exceeded the quota").
@@ -294,7 +295,7 @@ const SAVE_EVERY_MS = process.env.SAVE_EVERY_MS !== undefined && process.env.SAV
 let lastSave = 0, lastSaveOk = null, lastSaveErr = "", lastSaveAt = 0;
 const markDirty = () => { dirty = true; rev++; };
 function flush(force) {   // force: now, whatever SAVE_EVERY_MS says
-  if (!dirty || saving) return saving || Promise.resolve();
+  if (!ready || !dirty || saving) return saving || Promise.resolve();
   if (!force && SAVE_EVERY_MS && Date.now() - lastSave < (handed() ? Math.min(1500, SAVE_EVERY_MS) : SAVE_EVERY_MS)) return Promise.resolve();
   dirty = false; lastSave = Date.now(); const upTo = rev;
   saving = store.save(db)
@@ -317,7 +318,9 @@ async function saveNow() {
 setInterval(() => flush(), 2000);
 let stopping = false;
 for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, async () => {
-  if (stopping) return; stopping = true; dirty = true;
+  if (stopping) return; stopping = true;
+  if (!ready) process.exit(0);   // stopped while the database was still being read: there is nothing of our own to write
+  dirty = true;
   while (saving) await saving;
   for (let i = 0; i < 4 && dirty; i++) { await flush(true); while (saving) await saving; if (lastSaveOk === false && i) break; }   // (what changed during the save is saved too: matches go on until the last moment)
   if (store.bye) await store.bye().catch(e => console.error("handover:", e.message));
@@ -439,7 +442,7 @@ function addWeekly(u, amount) {
   lbCache.clear(); markDirty();
 }
 function rollWeek() {
-  if (handed()) return;   // (the new copy does it)
+  if (!ready || handed()) return;   // (the new copy does it)
   db.meta = db.meta || {};
   const state = db.meta.state = db.meta.state || {week: curWeek()};
   if (state.week === curWeek()) return;
@@ -1164,7 +1167,7 @@ async function chanPostSlot(slot, day, now, kind, manual) {   // sends what this
   finally { chanBusy = false; }
 }
 function chanTick() {
-  if (!CHAN_ON || !TG_BOT_TOKEN || handed()) return;
+  if (!ready || !CHAN_ON || !TG_BOT_TOKEN || handed()) return;
   chanMilestone();
   const c = chanState(), now = chanNow(); if (chanBusy || now < (c.retryAt || 0)) return;
   const d = plan.due(c, now, CHAN_OPT); if (!d) return;
@@ -4173,6 +4176,7 @@ const asked = askHandover();
 createStore.loadWithRetry(store).then(async loaded => {
   if (loaded) db = Object.assign({users: {}, codes: {}, purchases: {}, meta: {}, clubs: {}, dms: {}, p2p: {}}, loaded);
   db.meta = db.meta || {}; db.clubs = db.clubs || {}; db.dms = db.dms || {}; db.p2p = db.p2p || {}; db.replays = db.replays || {};
+  ready = true;
   tcRecover();
   { let n = 0; for (const u of Object.values(db.users)) if ((u.level | 0) > LV_MAX) { u.level = LV_MAX; n++; } if (n) { markDirty(); console.log(`levels: ${n} accounts above ${LV_MAX} set to ${LV_MAX}`); } }
   await takeOver(asked);
