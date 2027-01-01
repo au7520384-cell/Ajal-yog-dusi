@@ -24,29 +24,40 @@ def signal(h):
         return ["⛔ <b>Bugun savdo qilinmaydi</b>, avval xato tuzatiladi."]
     q = [f"{'🔔 Stop ishladi' if x['sabab'] == 'stop' else '🎯 Maqsadga yetdi'}: {x['yon']} {x['xm']}, {pul(x['foyda'])}" for x in s["tugadi"]]
     q += [f"✂️ <b>Yoping:</b> {x['yon']} {x['xm']} (hozir {pul(x['foyda'])})" for x in s["ochiq"] if x["yopiladi"]]
-    if s["kir"]:
-        q.append(f"<b>Yangi savdo</b>, kirish kuni {s['kirish_kuni']}" + (" (dastlabki, ungacha o'zgarishi mumkin)" if s["dastlabki"] else ""))
-    if s["kir"]:
+    kir = [] if s["yopiq"] else s["kir"]
+    if s["yopiq"]:
+        q.append("🏖 <b>AQSh bozori bugun yopiq</b> (yoki narx kelmadi). Yangi savdoga kirmang.")
+    if kir:
+        vaqt = "<b>hozir</b>, bozor narxida" if s["hozir"] else f"{s['kirish_kuni']} kuni soat <b>{s['soat']}</b> (Toshkent), bozor narxida"
+        q.append(f"<b>Yangi savdo.</b> Kirish: {vaqt}" + (" (dastlabki, ungacha o'zgarishi mumkin)" if s["dastlabki"] else ""))
+    if kir:
         q.append("❗️ <b>Lot faqat XM Micro hisob uchun.</b> Belgi nomi oxirida «micro» bo'lmasa (masalan, EURUSDmicro), bu lotni yozmang: 100 baravargacha katta bo'lib ketishi mumkin.")
-    for x in s["kir"]:
+    for x in kir:
         q.append(f"\n{'🟢' if x['yon'] == 'Buy' else '🔴'} <b>{x['yon']} {x['xm']}</b> ({e(x['nom'], False)}), ishonch {x['ishonch']:.0%}")
         if "lot" not in x:
-            q.append(f"Stop {n(x['masofa'] * 100, 1)}% uzoqda. Joriy narx olinmadi, lot hisoblanmadi, kirmang.")
+            q.append(f"Stop {n(x['masofa'] * 100, 1)}% uzoqda. Joriy narx olinmadi, bu savdoga kirmang.")
         elif not x["lot"]:
-            q.append("Hajm 0,1 lotdan kam chiqdi, kirmang.")
+            q.append("Hajm 0,1 lotdan kam chiqdi, bu savdoni o'tkazib yuboring (kirmang).")
         else:
-            m, buy = n(x["stop"], 2 if x["narx"] > 20 else 4), x["yon"] == "Buy"
+            p, d, buy = x["narx"], x["stop"], x["yon"] == "Buy"
+            f = lambda v: f"{v:,.{2 if p > 20 else 4}f}".replace(",", " ").replace(".", ",")
+            sl, tp = (p - d, p + d) if buy else (p + d, p - d)
             q.append(f"Lot: <b>{n(x['lot'], 1)}</b> (Micro, Contract size {x['contract']} bo'lsa)")
-            q.append(f"Stop: kirish narxidan <b>{m}</b> {'pastda' if buy else 'yuqorida'} (−{pul(x['xavf'])})")
-            q.append(f"Foyda maqsadi: <b>{m}</b> {'yuqorida' if buy else 'pastda'}")
-    if s["kir"]:
+            q.append(f"➡️ Kirish: <b>{x['yon']}</b>, narx ≈ <b>{f(p)}</b>")
+            q.append(f"🛑 Stop Loss: <b>{f(sl)}</b> (ishlasa −{pul(x['xavf'])})")
+            q.append(f"🎯 Take Profit: <b>{f(tp)}</b> (ishlasa +{pul(x['xavf'])} atrofida)")
+            q.append(f"<i>XM'da narx boshqa bo'lsa: SL = narx {'−' if buy else '+'} {f(d)}, TP = narx {'+' if buy else '−'} {f(d)}</i>")
+    if kir or s["ochiq"]:
+        q.append(f"\n⏱ {s['muddat']} savdo kunida SL ham, TP ham ishlamasa, bot «Yoping» deb yozadi. SL va TP ni surmang.")
+        q.append(f"⛔ $10 000 hisob <b>{pul(s['toxtash'])}</b> ga tushsa, hammasini yoping va savdoni to'xtating.")
+    if kir:
         t = h["sinov"]["ishonch"]
         q.append(f"\n⚠️ Faqat demoda. Tarixda bunday {t['savdolar']} ta savdoning {t['yutuq']:.0%} i foydali bo'lgan, {pul(10000)} dan {pul(t['yakun'] * 10000)} qolgan (2012–2026).")
-    else:
+    elif not s["yopiq"]:
         q.append(f"<b>{'Bugun yangi savdo yo‘q' if s['ochiq'] else 'Bugun kirilmaydi, kutamiz'}.</b> Eng yuqori ishonch:")
         q += [f"{x['yon']} {x['xm']}: {x['ishonch']:.0%}" for x in s["kuzat"][:3]]
     ushla = [f"{x['yon']} {x['xm']} {pul(x['foyda'])}" for x in s["ochiq"] if not x["yopiladi"]]
-    return q + (["\nUshlab turamiz: " + ", ".join(ushla)] if ushla else [])
+    return q + (["\nUshlab turamiz: " + ", ".join(ushla) + " (SL va TP o'zgarmaydi)"] if ushla else [])
 
 
 def matn(h):

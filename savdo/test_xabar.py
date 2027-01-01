@@ -66,14 +66,19 @@ h["signal"]["kir"] = [asos | {"narx": 3533.6, "stop": 141.34, "lot": 0.7},
                       asos | {"nom": "S&P 500", "xm": "US500Cash", "yon": "Buy", "narx": 7300.0, "stop": 219.0, "lot": 0.0},
                       asos | {"nom": "Neft", "xm": "OILCash", "yon": "Buy", "masofa": .06}]
 h["signal"]["ochiq"] = [{"xm": "EURUSD", "yon": "Sell", "yopiladi": True, "foyda": -35.2}, {"xm": "USDJPY", "yon": "Buy", "yopiladi": False, "foyda": 80.0}]
+h["signal"].update(yopiq=False, hozir=True, soat="19:35", toxtash=8500, muddat=20)
 h["signal"]["tugadi"] = [{"xm": "SILVER", "yon": "Sell", "sabab": "stop", "foyda": -101.4}]
 t = xabar.matn(h)
 assert "Bugun savdo qilinmaydi" in t and "Lot:" not in t, "xato bo'lsa buyruq chiqmaydi"
 h["agentlar"]["Direktor"]["holat"] = "ogoh"
 t = xabar.matn(h)
-assert "Sell GOLD</b> (Oltin), ishonch 67%" in t and "Lot: <b>0,7</b>" in t and "<b>141,34</b> yuqorida (−$100)" in t and "<b>141,34</b> pastda" in t
+assert "Sell GOLD</b> (Oltin), ishonch 67%" in t and "Lot: <b>0,7</b>" in t and "Stop Loss: <b>3 674,94</b> (ishlasa −$100)" in t and "Take Profit: <b>3 392,26</b>" in t and "SL = narx + 141,34, TP = narx − 141,34" in t
+assert "Kirish: <b>hozir</b>" in t and "<b>$8 500</b> ga tushsa" in t
 assert t.count("kirmang") == 2 and "Stop 6,0%" in t and "S&amp;P" in t and "Faqat demoda" in t and "Micro hisob uchun" in t
 assert "Yoping:</b> Sell EURUSD (hozir −$35)" in t and "Ushlab turamiz: Buy USDJPY $80" in t and "Stop ishladi: Sell SILVER, −$101" in t
+h3 = copy.deepcopy(h)
+h3["signal"]["yopiq"] = True
+assert "bozori bugun yopiq" in xabar.matn(h3) and "Lot:" not in xabar.matn(h3)
 h2 = copy.deepcopy(h)
 h2["signal"].update(kir=[], ochiq=[], tugadi=[])
 assert "kutamiz" in xabar.matn(h2) and "Eng yuqori ishonch" in xabar.matn(h2)

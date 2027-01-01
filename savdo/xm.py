@@ -1,6 +1,7 @@
 """«Kunlik» usul (3-urinish): har kuni 8 bozorni tekshiradi, shart bo'lsa Buy/Sell, stop va hajmni hisoblaydi.
 Haqiqiy buyurtma yubormaydi. Qoidalar: QOIDALAR.md, 3-urinish."""
 import json
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -15,8 +16,8 @@ BOZOR = {
     "FXE": ("Yevro", "yevropa", "EURUSD", "EURUSD=X", False, 1000),
     "FXB": ("Funt", "yevropa", "GBPUSD", "GBPUSD=X", False, 1000),
     "FXY": ("Iyena", "iyena", "USDJPY", "JPY=X", True, 1000),
-    "SPY": ("S&P 500", "indeks", "US500Cash", "ES=F", False, 1),
-    "QQQ": ("Nasdaq 100", "indeks", "US100Cash", "NQ=F", False, 1),
+    "SPY": ("S&P 500", "indeks", "US500Cash", "^GSPC", False, 1),
+    "QQQ": ("Nasdaq 100", "indeks", "US100Cash", "^NDX", False, 1),
 }
 TIK = list(BOZOR)
 GURUH = [b[1] for b in BOZOR.values()]
@@ -120,11 +121,11 @@ def yurgiz(narx, b, bosh, oxir, belgi=None, xarajat=XARAJAT, svop=SVOP, toxtatis
 
 
 def narx_ol():
-    """XM narxiga yaqin joriy narxlar (fyuchers va valyuta). Topilmagani tushib qoladi, xabar foizda chiqadi."""
+    """XM narxiga yaqin joriy narxlar (indeks, fyuchers va valyuta). Topilmagani tushib qoladi, xabar foizda chiqadi."""
     natija = {}
     for t, b in BOZOR.items():
         try:
-            so = urllib.request.Request(f"https://query1.finance.yahoo.com/v8/finance/chart/{b[3]}?range=1mo&interval=1d",
+            so = urllib.request.Request(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(b[3], safe='=')}?range=1mo&interval=1d",
                                         headers={"User-Agent": "Mozilla/5.0"})
             natija[t] = float(json.load(urllib.request.urlopen(so, timeout=20))["chart"]["result"][0]["meta"]["regularMarketPrice"])
         except Exception:

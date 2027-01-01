@@ -45,6 +45,12 @@ def malumot():
     if c.index[-1].date() == bugun.date() and bugun.hour < 17:  # tugamagan kun hisobga kirmaydi
         o, c = o.iloc[:-1], c.iloc[:-1]
     oxirgi = c.index[-1].date()
+    # SPY darrov savdo qiladi: bugungi qatori bo'lsa, bozor ochilgan
+    spy = json.loads((BU / "narx" / "SPY.json").read_text())["chart"]["result"][0]["timestamp"][-1]
+    bor = dt.datetime.fromtimestamp(spy, ZoneInfo("America/New_York")).date() == bugun.date()
+    soat = (bugun.hour, bugun.minute)
+    kun = {"bugun": bugun.date(), "hozir": bor and (9, 30) <= soat < (16, 0),
+           "yopiq": "--yuklamasdan" not in sys.argv and bugun.weekday() < 5 and (9, 30) <= soat < (16, 0) and not bor}
     eski = int(np.busday_count(oxirgi, bugun.date()))
     sakrash = c.iloc[-1] / c.iloc[-2] - 1
     katta = [d.BOZORLAR[t] for t in d.BOZORLAR if abs(sakrash[t]) > 0.1]
@@ -52,10 +58,10 @@ def malumot():
     yoz("Ma'lumot", holat, f"{len(c.columns) - 1} bozorning narxi yangilandi",
         f"Oxirgi yopilgan kun: {oxirgi:%d.%m.%Y}", f"Tarix: {len(c):,} savdo kuni".replace(",", " "),
         "Keskin sakrash: " + (", ".join(katta) if katta else "yo'q"))
-    return o, c, holat != "xato"
+    return o, c, holat != "xato", kun
 
 
-def signal(c):
+def signal(c, kun):
     """«Cheklovsiz» usuli: demo hisob, bugungi buyruqlar va 8 bozorning har birida Buy yoki Sell ishonchi."""
     n = xm.oqi(BU / "narx", c.index)
     b, _, _ = ishonch.belgilar(n)
@@ -72,9 +78,14 @@ def signal(c):
               for s in r["savdolar"] if s["sabab"] != "chiqish" and s["chiqdi"] == c.index[-1]]
     kuzat = sorted((yon(t, tomon[t]) | {"ishonch": round(float(P[t]), 3)} for t in xm.TIK), key=lambda x: -x["ishonch"])
     ertaga = pd.Timestamp(np.busday_offset(c.index[-1].date(), 1))
+    if kun["hozir"] or kun["yopiq"]:  # bozor ochilganda ishlasa: bugun, dam olish kuni bo'lsa keyingi ish kuni
+        ertaga = pd.Timestamp(np.busday_offset(kun["bugun"], 0 if kun["hozir"] else 1))
     kuni = max(ertaga, pd.Timestamp(DEMO_BOSH))
+    vaqti = dt.datetime.combine(kuni.date(), dt.time(9, 35), ZoneInfo("America/New_York")).astimezone(TOSHKENT)
     return {"kir": kir, "ochiq": ochiq, "tugadi": tugadi, "kuzat": kuzat, "chegara": ishonch.CHEGARA, "muddat": ishonch.MUDDAT,
             "kirish_kuni": f"{kuni:%d.%m}", "dastlabki": bool(np.busday_count(ertaga.date(), kuni.date()) > 1),
+            "soat": f"{vaqti:%H:%M}", "hozir": kun["hozir"] and kuni.date() == kun["bugun"], "yopiq": kun["yopiq"],
+            "toxtash": round(DEMO_PUL * (1 - TOXTATISH)),
             "pul": round(bir * DEMO_PUL, 2)}, r
 
 
@@ -159,8 +170,8 @@ def xavf(c, rejalar, hisob, sig):
 
 
 def main():
-    o, c, yangi = malumot()
-    sig, r = signal(c)
+    o, c, yangi, kun = malumot()
+    sig, r = signal(c, kun)
     reyting, pul_kuch = bozor(c, sig)
     rejalar = strategiya(c, sig)
     natijalar, otgan = sinov()
