@@ -14216,13 +14216,13 @@ document.querySelectorAll("#modal [data-ei]").forEach(b => b.onclick = () => { c
 if ($("goEliteBtn")) $("goEliteBtn").onclick = goElite;
 }
 
-// ---- mystery boxes (Rare / Epic / Legendary), stickers and the Elite membership
+// ---- mystery boxes (Rare / Epic / Legendary / Royal: sold for 💎 only, the owner, Jan 1: "Qutilarni faqat olmosga sotib olaydigon qil"), stickers and the Elite membership
 const MBOX_OWNED_COINS = 20000;   // every cue owned: a box pays this many coins per piece instead (shown in the odds window)
 const MBOX = [
-{id: "rare", n: "Oddiy quti", perks: 1, pool: "victory", cash: [5, 14], gems: [diaOfCash(5), diaOfCash(14)], col: ["#9aa8c0", "#4a566e"]},
-{id: "epic", n: "Epik quti", perks: 2, pool: "surprise", cash: [16, 44], gems: [diaOfCash(16), diaOfCash(44)], col: ["#e0a24a", "#6a3a08"]},
-{id: "leg", n: "Afsonaviy quti", perks: 3, pool: "surprise", cash: [33, 89], gems: [diaOfCash(33), diaOfCash(89)], col: ["#5fd0ff", "#16407a"]},
-{id: "roy", n: "Qirollik quti", perks: 4, pool: "surprise", cash: [55, 148], gems: [diaOfCash(55), diaOfCash(148)], col: ["#e8c25a", "#1a150c"]},   // (the owner, Jan 1: his 4 boxes instead of the 3 old ones: "4 xil boladi")
+{id: "rare", n: "Oddiy quti", perks: 1, pool: "victory", gems: [diaOfCash(5), diaOfCash(14)], col: ["#9aa8c0", "#4a566e"]},
+{id: "epic", n: "Epik quti", perks: 2, pool: "surprise", gems: [diaOfCash(16), diaOfCash(44)], col: ["#e0a24a", "#6a3a08"]},
+{id: "leg", n: "Afsonaviy quti", perks: 3, pool: "surprise", gems: [diaOfCash(33), diaOfCash(89)], col: ["#5fd0ff", "#16407a"]},
+{id: "roy", n: "Qirollik quti", perks: 4, pool: "surprise", gems: [diaOfCash(55), diaOfCash(148)], col: ["#e8c25a", "#1a150c"]},   // (the owner, Jan 1: his 4 boxes instead of the 3 old ones: "4 xil boladi")
 ];
 function mboxGrant(m, n) {   // gives the cue pieces (or coins when every cue is owned) and returns the list for the result window
 const got = [];
@@ -14230,10 +14230,8 @@ for (let i = 0; i < n; i++) { const pool = CUES.filter(c => c.cat === m.pool && 
 save(); updateNav(); return got;
 }
 function mboxResult(m, got, after) { Snd.win(); burst(); openModal({icon: "box:" + m.id, title: T(m.n), text: "", extra: `<div style="display:flex;flex-direction:column;gap:6px">${got.map(g => `<div class="card boxres" style="padding:8px"><b>${pcImg(26)} ${esc(g)}</b></div>`).join("")}</div>`, buttons: [{label: T("Ajoyib!"), cls: "green", fn: after || (() => { if ($("shop").classList.contains("on")) buildShop("boxes"); })}]}); }
-function buyMBox(m, n, cur) {
-const k = n === 3 ? 1 : 0;
-if (cur === "cash") { const price = m.cash[k]; if ((profile.cash || 0) < price) return toast("😕", T("Pul yetmaydi"), T(m.n)); paidSpend("cash", price); }
-else { const price = m.gems[k]; if ((profile.gems || 0) < price) return gemShort(); paidSpend("gems", price); }
+function buyMBox(m, n) {
+const price = m.gems[n === 3 ? 1 : 0]; if ((profile.gems || 0) < price) return gemShort(); paidSpend("gems", price);
 const got = mboxGrant(m, n); Snd.coin(6);
 boxOpenAnim(m.id, () => mboxResult(m, got, () => buildShop("boxes")), got.map(g => /^🪙/.test(g) ? esc(g) : pcImg(28) + " " + esc(g)));
 }
@@ -14275,8 +14273,8 @@ el.querySelector(".bxskip").onclick = e => { e.stopPropagation(); if (!opened) {
 function buildBoxes(body) {
 body.innerHTML = `<div class="muted" style="margin-bottom:10px">${T("Har quti kiy bo'laklarini beradi: oddiy 1, epik 2, afsonaviy 3, qirollik 4 ta bo'lak.")}</div>
 <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(168px,1fr))">${MBOX.map(m => `<div class="card" style="text-align:center;background:linear-gradient(${m.col[0]}33,${m.col[1]}cc)"><div class="mbchest">${boxImg(m.id, 84)}</div><div class="h" style="font-size:20px">${T(m.n)}</div><div class="muted">${pcImg(20)} ${m.perks} ${T("bo'lak")}</div>${oddsLink("mbox")}
-<div class="tpay" style="margin:6px 0 4px"><button class="btn purple" data-mb="${m.id},1,cash">1 · <span class="cash"></span> ${fmt(m.cash[0])}</button><button class="btn blue" data-mb="${m.id},1,gems">1 · 💎 ${fmt(m.gems[0])}</button></div><div class="tpay"><button class="btn purple" data-mb="${m.id},3,cash">3 · <span class="cash"></span> ${fmt(m.cash[1])}</button><button class="btn green" data-mb="${m.id},3,gems">3 · 💎 ${fmt(m.gems[1])}</button></div></div>`).join("")}</div>`;
-body.querySelectorAll("[data-mb]").forEach(b => b.onclick = () => { const [id, n, cur] = b.dataset.mb.split(","); buyMBox(MBOX.find(x => x.id === id), +n, cur); });
+<div class="tpay" style="margin:6px 0 0"><button class="btn blue" data-mb="${m.id},1">1 · 💎 ${fmt(m.gems[0])}</button><button class="btn green" data-mb="${m.id},3">3 · 💎 ${fmt(m.gems[1])}</button></div></div>`).join("")}</div>`;
+body.querySelectorAll("[data-mb]").forEach(b => b.onclick = () => { const [id, n] = b.dataset.mb.split(","); buyMBox(MBOX.find(x => x.id === id), +n); });
 }
 const STK_USD = 0.5, STK_GEMS = diaFor(STK_USD), STK_CASH = 10;   // a sticker pack: $0.50 (Stripe's smallest charge) = 25 💎
 function buildStickers(body) {

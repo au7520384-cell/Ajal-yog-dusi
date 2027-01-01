@@ -84,6 +84,13 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     await p.evaluate(() => { go("shop"); buildShop("boxes"); }); await sleep(500);
     const mb = await p.evaluate(() => { const cards = [...document.querySelectorAll("#shopBody .card")].filter(c => c.querySelector("[data-mb]")); return { n: cards.length, each: cards.map(c => !!c.querySelector('[data-odds="mbox"]')), N: MBOX.map(m => CUES.filter(c => c.cat === m.pool && !profile.cues.includes(c.id)).length) }; });
     ok(mb.n === 4 && mb.each.every(Boolean), "each of the 4 mystery boxes has the odds link in its own card, right above the buy buttons", mb);
+    // sold for 💎 only (the owner, Jan 1)
+    const pay = await p.evaluate(() => { const keep = [profile.gems, profile.cash, JSON.stringify(profile.pieces || {}), profile.cues.slice(), profile.coins], out = []; const g = document.querySelector("#shopBody [data-mb]").closest(".grid"), noCash = !g.querySelector(".cash") && !/💵/.test(g.textContent), keys = g.querySelectorAll("[data-mb]").length;
+      const close = () => { document.getElementById("boxAnim")?.remove(); document.getElementById("modal").classList.remove("on"); go("shop"); buildShop("boxes"); };
+      for (const m of MBOX) for (const n of [1, 3]) { const price = m.gems[n === 3 ? 1 : 0]; profile.gems = price; profile.cash = 1000; document.querySelector(`#shopBody [data-mb="${m.id},${n}"]`).click(); out.push(profile.gems === 0 && profile.cash === 1000 && !!document.getElementById("boxAnim")); close();
+        profile.gems = price - 1; document.querySelector(`#shopBody [data-mb="${m.id},${n}"]`).click(); out.push(profile.gems === price - 1 && profile.cash === 1000 && !document.getElementById("boxAnim")); close(); }
+      [profile.gems, profile.cash, , profile.cues, profile.coins] = keep; profile.pieces = JSON.parse(keep[2]); save(); updateNav(); buildShop("boxes"); return {noCash, keys, out}; }); await sleep(300);
+    ok(pay.noCash && pay.keys === 8 && pay.out.length === 16 && pay.out.every(Boolean), "the 4 boxes are sold for 💎 only: no 💵 key, the exact 💎 price is taken, 1 💎 too few buys nothing", pay);
     await p.click('#shopBody [data-odds="mbox"]'); await sleep(250); t = await txt(p);
     const mbEx = await p.evaluate(() => MBOX.map(m => { const n = CUES.filter(c => c.cat === m.pool && !profile.cues.includes(c.id)).length; return [n, oddsPct(1 / n), fmt(MBOX_OWNED_COINS * m.perks)]; }));
     ok(mbEx.every(([n, pc, coins]) => n > 0 && t.includes(pc) && t.includes(String(n)) && t.includes(coins)), "mystery box window: cue count, 1/N chance and the all-owned coins for every box", { t: (t || "").slice(0, 500), mbEx });
