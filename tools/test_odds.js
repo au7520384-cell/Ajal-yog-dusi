@@ -83,7 +83,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     // mystery boxes shop
     await p.evaluate(() => { go("shop"); buildShop("boxes"); }); await sleep(500);
     const mb = await p.evaluate(() => { const cards = [...document.querySelectorAll("#shopBody .card")].filter(c => c.querySelector("[data-mb]")); return { n: cards.length, each: cards.map(c => !!c.querySelector('[data-odds="mbox"]')), N: MBOX.map(m => CUES.filter(c => c.cat === m.pool && !profile.cues.includes(c.id)).length) }; });
-    ok(mb.n === 3 && mb.each.every(Boolean), "each of the 3 mystery boxes has the odds link in its own card, right above the buy buttons", mb);
+    ok(mb.n === 4 && mb.each.every(Boolean), "each of the 4 mystery boxes has the odds link in its own card, right above the buy buttons", mb);
     await p.click('#shopBody [data-odds="mbox"]'); await sleep(250); t = await txt(p);
     const mbEx = await p.evaluate(() => MBOX.map(m => { const n = CUES.filter(c => c.cat === m.pool && !profile.cues.includes(c.id)).length; return [n, oddsPct(1 / n), fmt(MBOX_OWNED_COINS * m.perks)]; }));
     ok(mbEx.every(([n, pc, coins]) => n > 0 && t.includes(pc) && t.includes(String(n)) && t.includes(coins)), "mystery box window: cue count, 1/N chance and the all-owned coins for every box", { t: (t || "").slice(0, 500), mbEx });

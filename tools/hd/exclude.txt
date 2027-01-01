@@ -27,3 +27,11 @@ d46a0480d4fa4e  # mad: canvas3 on canvas
 bd6b858ec7f8b5  # bue: canvas3 on canvas
 54e410d98ac675  # mex: canvas3 on canvas
 c0c8f16af14388  # acx_rich: bg on free#click13 . size=auto 100%
+5ad36f40113328  # bi0: the owner's box (Jan 1), already drawn at 3-4 times the size it is shown
+c69e389c8651e2  # bi1: the owner's box (Jan 1), already drawn at 3-4 times the size it is shown
+3f34a7f8bda99c  # bi2: the owner's box (Jan 1), already drawn at 3-4 times the size it is shown
+b229df0516a147  # bi3: the owner's box (Jan 1), already drawn at 3-4 times the size it is shown
+e29c14b5e0ab90  # bx_epic: the owner's box (Jan 1), already drawn at 3-4 times the size it is shown
+ca542441112486  # bx_leg: the owner's box (Jan 1), already drawn at 3-4 times the size it is shown
+e846f509bdffbb  # bx_rare: the owner's box (Jan 1), already drawn at 3-4 times the size it is shown
+5c4bc160b26cc0  # bx_roy: the owner's box (Jan 1), already drawn at 3-4 times the size it is shown
