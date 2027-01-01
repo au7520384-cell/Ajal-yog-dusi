@@ -16,6 +16,7 @@ const path = require("path");
 const crypto = require("crypto");
 const {WebSocketServer} = require("ws");
 const createStore = require("./storage");
+const HO = require("./handover");   // a deploy: the old and the new copy of this server run side by side for a minute
 const PLAY = require("./play");   // Google Play Billing: checks the Android app's purchase tokens with the Google Play Developer API (see play.js)
 
 const PORT = +process.env.PORT || 8080;
@@ -294,7 +295,7 @@ let lastSave = 0, lastSaveOk = null, lastSaveErr = "", lastSaveAt = 0;
 const markDirty = () => { dirty = true; rev++; };
 function flush(force) {   // force: now, whatever SAVE_EVERY_MS says
   if (!dirty || saving) return saving || Promise.resolve();
-  if (!force && SAVE_EVERY_MS && Date.now() - lastSave < SAVE_EVERY_MS) return Promise.resolve();
+  if (!force && SAVE_EVERY_MS && Date.now() - lastSave < (handed() ? Math.min(1500, SAVE_EVERY_MS) : SAVE_EVERY_MS)) return Promise.resolve();
   dirty = false; lastSave = Date.now(); const upTo = rev;
   saving = store.save(db)
     .then(() => { savedRev = Math.max(savedRev, upTo); lastSaveOk = true; lastSaveErr = ""; lastSaveAt = Date.now(); })
@@ -314,13 +315,78 @@ async function saveNow() {
   return savedRev >= want;
 }
 setInterval(() => flush(), 2000);
+let stopping = false;
 for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, async () => {
-  dirty = true;
-  if (saving) await saving;
-  await flush(true);
+  if (stopping) return; stopping = true; dirty = true;
+  while (saving) await saving;
+  for (let i = 0; i < 4 && dirty; i++) { await flush(true); while (saving) await saving; if (lastSaveOk === false && i) break; }   // (what changed during the save is saved too: matches go on until the last moment)
+  if (store.bye) await store.bye().catch(e => console.error("handover:", e.message));
   await store.close().catch(() => {});
   process.exit(0);
 });
+
+// ---------------------------------------------------------------- a deploy: two copies of this server for a minute (server/handover.js)
+// The NEW copy, before it takes anybody in, asks the old one (through the public address, which still leads to the old one) to write everything down now; from then on the old one writes every 2 seconds. The new
+// copy looks for a few minutes at what the old one still wrote and takes it over (store.pull). A phone whose account is not here YET is told "try again" (503), never "unknown" (401): at a 401 the game throws
+// its account away and makes a new one.
+const INST = crypto.randomBytes(8).toString("hex"), BORN = Date.now(), HAND_MS = +process.env.HANDOVER_MS || 6 * 60e3, HAND_PULL_MS = +process.env.HANDOVER_PULL_MS || 3000;
+const HAND_URL = (process.env.HANDOVER_URL || process.env.RENDER_EXTERNAL_URL || "").replace(/\/$/, ""), HAND = {asked: "", rows: 0, added: 0, removed: 0, bye: false};   // (HAND: shown in /api/health)
+let handedTill = 0;   // this is the OLD copy until then: another one has started (if that one never takes over, this one goes on as before)
+const handed = () => Date.now() < handedTill;
+setInterval(() => { if (handedTill && !handed()) { handedTill = 0; if (store.handOver) store.handOver(false); } }, 2000).unref();
+const notYet = id => !!store.window && !!id && !db.users[id];   // an account the old copy may know
+function pullOnce() {   // -> what the old copy had written since the last look (null: nothing could be read, or nobody looks any more)
+  if (!store.window) return Promise.resolve(null);
+  if (saving) return saving.then(pullOnce);   // (a save and a look never run at the same time)
+  let out = null;
+  saving = store.pull(db).then(o => { out = o; if (o.newer) beOld(); }).catch(e => console.error("handover:", e.message)).finally(() => { saving = null; });
+  return saving.then(() => out);
+}
+store.onMerge = out => {
+  HAND.rows += out.rows; HAND.added += out.added.length; HAND.removed += out.removed.length;
+  for (const id of [...out.added, ...out.changed]) { const u = db.users[id]; if (!u) continue; if (u.code) db.codes[u.code] = id; if (u.pid) pidIndex.set(u.pid, id); tcPush(u); }
+  for (const [t, id, x] of out.removed) if (t === "users") {   // the player deleted the account over there
+    if (x.code) delete db.codes[x.code]; if (x.pid) { pidIndex.delete(x.pid); picDrop(x.pid); }
+    const w = clients.get(id); if (w) { clients.delete(id); try { w.close(4002, "deleted"); } catch (e) {} }
+  }
+  lbCache.clear(); markDirty();
+  console.log(`handover: ${out.rows} row(s) of the old copy taken over (${out.added.length} new players, ${out.changed.length} changed, ${out.removed.length} deleted)`);
+};
+function beOld() { handedTill = Date.now() + 3 * HAND_MS; store.handOver(true); markDirty(); }
+async function handover(req, res) {   // POST /api/handover, asked by the new copy
+  const who = HO.readTicket(process.env.DATABASE_URL, req.headers["x-handover"]); if (!who) return send(res, 403, {error: "forbidden"});
+  if (who === INST || store.kind !== "postgres" || stopping) return send(res, 200, {ok: false});
+  res.writeHead(200, {"Content-Type": "application/json", "Cache-Control": "no-store"}); res.write(" ");   // ("somebody is here", before the saving)
+  await pullOnce(); while (saving) await saving;   // (two deploys in a row: first what the copy before this one wrote)
+  beOld();
+  const ok = await saveNow(); console.log(`handover: a new copy of the server is starting, everything ${ok ? "is" : "could NOT be"} saved`);
+  res.end(JSON.stringify({ok, players: Object.keys(db.users).length}));
+}
+async function askHandover() {   // the new copy asks. Nothing here may stop the start: no old copy, an old version (404), no answer = as if nobody was there
+  if (store.kind !== "postgres" || !/^https?:/.test(HAND_URL)) return null;
+  try {
+    const r = await fetch(HAND_URL + "/api/handover", {method: "POST", headers: {"x-handover": HO.ticket(process.env.DATABASE_URL, INST)}, signal: AbortSignal.timeout(20e3)});
+    return {body: r.ok ? r.json().catch(() => null) : null};
+  } catch (e) { return null; }
+}
+async function takeOver(asked) {   // after the database was read, before anybody is let in
+  if (!store.window) return;
+  const wait = ms => new Promise(r => setTimeout(() => r(null), ms));
+  const r = await Promise.race([asked, wait(Math.max(50, 4000 - (Date.now() - BORN)))]);   // (on a cold start nobody answers: the host holds the question until this copy itself is up)
+  const j = r && await Promise.race([r.body, wait(10e3)]);
+  HAND.asked = j && j.ok ? "saved" : r ? "no" : "nobody";
+  await pullOnce();
+}
+async function watchOld() {   // after the start
+  const t0 = Date.now();
+  while (store.window && Date.now() - t0 < (HAND.asked === "saved" ? 3 * HAND_MS : HAND_MS)) {   // (an old copy that answered says good-bye when it is stopped: usually after a minute)
+    await new Promise(r => setTimeout(r, HAND_PULL_MS * (HAND.asked !== "saved" ? 2 : Date.now() - t0 < HAND_MS / 2 ? 1 : 5)));
+    const o = await pullOnce(); if (o && (o.rows || o.removed.length)) await flush(true);
+    if (o && o.bye) { HAND.bye = true; break; }   // the old copy has written its last
+  }
+  while (saving) await saving;
+  if (store.window) store.closeWindow();
+}
 
 const today = () => new Date().toISOString().slice(0, 10);
 const cleanName = s => String(s || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 16) || "Player";
@@ -372,6 +438,7 @@ function addWeekly(u, amount) {
   lbCache.clear(); markDirty();
 }
 function rollWeek() {
+  if (handed()) return;   // (the new copy does it)
   db.meta = db.meta || {};
   const state = db.meta.state = db.meta.state || {week: curWeek()};
   if (state.week === curWeek()) return;
@@ -1096,7 +1163,7 @@ async function chanPostSlot(slot, day, now, kind, manual) {   // sends what this
   finally { chanBusy = false; }
 }
 function chanTick() {
-  if (!CHAN_ON || !TG_BOT_TOKEN) return;
+  if (!CHAN_ON || !TG_BOT_TOKEN || handed()) return;
   chanMilestone();
   const c = chanState(), now = chanNow(); if (chanBusy || now < (c.retryAt || 0)) return;
   const d = plan.due(c, now, CHAN_OPT); if (!d) return;
@@ -1219,7 +1286,7 @@ async function cfTurn() {
 }
 if (CFT.id && CFT.key) cfTurnAsk();
 const routes = {
-  "GET /api/health": () => ({ok: true, players: Object.keys(db.users).length, online: clients.size, payments: PAYMENTS, build: BUILD, web: WEB_OK, node: process.version, memMB: Math.round(process.memoryUsage().rss / 1048576), stakes: BR_RULES.ok, db: {kind: store.kind, everyMs: SAVE_EVERY_MS, pending: dirty, lastOk: lastSaveOk, ageSec: lastSaveAt ? Math.round((Date.now() - lastSaveAt) / 1000) : null, err: lastSaveErr}, turn: !!process.env.TURN_URLS, turnCf: CFT.id && CFT.key ? (CFT.srv ? "ok" : CFT.err || "asking") : "off", tg: !!TG_BOT_TOKEN, stars: !!TG_BOT_TOKEN, tgBot: TG_ME.user, tgErr: TG_ME.err,
+  "GET /api/health": () => ({ok: true, players: Object.keys(db.users).length, online: clients.size, payments: PAYMENTS, build: BUILD, web: WEB_OK, node: process.version, memMB: Math.round(process.memoryUsage().rss / 1048576), stakes: BR_RULES.ok, db: {kind: store.kind, everyMs: SAVE_EVERY_MS, pending: dirty, lastOk: lastSaveOk, ageSec: lastSaveAt ? Math.round((Date.now() - lastSaveAt) / 1000) : null, err: lastSaveErr}, hand: {...HAND, open: !!store.window, old: handed()}, turn: !!process.env.TURN_URLS, turnCf: CFT.id && CFT.key ? (CFT.srv ? "ok" : CFT.err || "asking") : "off", tg: !!TG_BOT_TOKEN, stars: !!TG_BOT_TOKEN, tgBot: TG_ME.user, tgErr: TG_ME.err,
     play: {on: PLAY.configured(), refundChecks: ((db.meta || {}).playvoid || {}).runs | 0, refunded: ((db.meta || {}).playvoid || {}).taken | 0, lastCheck: ((db.meta || {}).playvoid || {}).at || 0, err: ((db.meta || {}).playvoid || {}).err || ""},
     p2p: {cards: P2P_CARDS.length, auto: p2pModes(true).auto, atm: p2pModes(true).atm, key: !!P2P_KEY, admin: P2P_ADMIN, smsCount: ((db.meta || {}).p2pn || {}).n | 0, lastSms: ((db.meta || {}).p2pn || {}).last || 0, open: Object.values(db.p2p || {}).filter(o => o.st === "pending").length}}),
   // ICE servers for voice chat: public STUN always, plus a TURN relay (needed for some mobile networks): Cloudflare's when it is set up and answers, else the one of TURN_URLS.
@@ -2074,7 +2141,7 @@ const playSkus = () => Object.keys(SKUS).filter(k => (/^(gems|cash)_\d+$/.test(k
 const PLAY_VOID_WHY = ["boshqa", "pushaymon", "olinmadi", "nosoz", "tasodifiy xarid", "firibgarlik", "firibgarlik", "chargeback", "o'z vaqtida tasdiqlanmagan"];
 let playVoidBusy = false, playVoidErrAt = 0;
 async function playVoidSweep() {
-  if (playVoidBusy || !PLAY.configured()) return;
+  if (playVoidBusy || !PLAY.configured() || handed()) return;
   playVoidBusy = true;
   try {
     const st = (db.meta.playvoid = db.meta.playvoid || {t: 0, runs: 0, taken: 0, at: 0, err: ""});
@@ -2225,6 +2292,7 @@ async function tgWebhook(req, res) {
 const payUnsaved = new Set();   // purchases handed over in memory whose save has failed so far: asked again, they are saved first (only then may the provider be told "done")
 async function paySaved(payId) { if (!payUnsaved.has(payId)) return true; markDirty(); if (!await saveNow()) return false; payUnsaved.delete(payId); return true; }
 async function fulfill(payId, userId, skuId, amount) {
+  if (store.window) await pullOnce();   // (a deploy: was it handed over by the old copy a moment ago?)
   const u = db.users[userId], sku = SKUS[skuId];
   if (!u || !sku) return true;
   if (db.purchases[payId]) return paySaved(payId);   // handed over already: once is enough
@@ -2294,6 +2362,7 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://x");
     if (req.method === "OPTIONS") return send(res, 204, {});
+    if (req.method === "POST" && url.pathname === "/api/handover") return await handover(req, res);
     if (req.method === "POST" && url.pathname === "/api/tg/webhook") return tgWebhook(req, res);
     if (req.method === "POST" && url.pathname === "/api/stripe/webhook") return stripeWebhook(req, res);
     if (req.method === "POST" && url.pathname === "/api/paddle/webhook") return paddleWebhook(req, res);
@@ -2310,7 +2379,7 @@ const server = http.createServer(async (req, res) => {
     if (fn) {
       let u = null;
       if (!["GET /api/health", "GET /api/skus", "GET /api/online", "GET /api/editions", "GET /api/news", "GET /admin/news", "POST /api/news/post", "POST /api/news/delete", "POST /api/register", "POST /api/recover", "GET /api/auth/config", "POST /api/auth/login", "GET /auth/done", "POST /api/auth/begin", "POST /api/auth/stash", "POST /api/auth/claim", "GET /api/adsgram/reward", "GET /api/src/stats", "POST /api/adstat", "GET /api/adstat", "GET /admin/ads", "GET /admin/world", "GET /api/world/admin", "GET /api/tc/admin", "POST /api/world/mute", "POST /api/voice/ban", "POST /api/p2p/notify", "POST /api/p2p/confirm", "GET /api/p2p/pending"].includes(key)) {
-        u = auth(req); if (!u) return send(res, 401, {error: "unauthorized"});
+        u = auth(req); if (!u) return notYet((/^Bearer ([\w-]+):/.exec(req.headers.authorization || "") || [])[1]) ? send(res, 503, {error: "starting"}) : send(res, 401, {error: "unauthorized"});
       }
       const out = await fn(req, u);
       if (Array.isArray(out) && out[1] && out[1].__html) { res.writeHead(out[0], {"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store"}); return res.end(out[1].__html); }
@@ -3712,7 +3781,7 @@ setInterval(() => { const now = Date.now(); for (const r of [...brooms.values()]
 
 wss.on("connection", (ws, req) => {
   const url = new URL(req.url, "http://x"), u = db.users[url.searchParams.get("id")];
-  if (!u || url.searchParams.get("token") !== u.token) return ws.close(4001, "unauthorized");
+  if (!u || url.searchParams.get("token") !== u.token) return notYet(url.searchParams.get("id")) ? ws.close(1013, "starting") : ws.close(4001, "unauthorized");
   const old = clients.get(u.id);
   ws.uid = u.id; ws.alive = true; ws.room = null; ws.born = Date.now();
   if (old && old !== ws) { if (ws.born - old.born < TWIN_MS) try { seatTakeOver(old, ws); } catch (e) { console.error("take over:", e && e.stack || e); } old.close(4000, "replaced"); }   // (only a twin of the last seconds: a page opened anew, or another device, does not know the match - its old seat waits its grace and is asked for with bresume / resume)
@@ -4098,11 +4167,14 @@ Object.assign(routes, {
   "GET /admin/world": () => [200, {__html: `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Dunyo chati</title><style>body{font:15px system-ui;background:#0b1226;color:#e8eef7;max-width:820px;margin:16px auto;padding:0 12px}input,button{box-sizing:border-box;margin:4px 0;padding:9px;border-radius:10px;border:1px solid #3b4a74;background:#141d38;color:#fff;font:inherit}button{background:#1f9d4a;border:0;font-weight:700}table{border-collapse:collapse;width:100%;margin:6px 0 16px}td,th{border-bottom:1px solid #26335a;padding:5px 6px;text-align:left;vertical-align:top}small{opacity:.7}.x{background:#b3261e}</style><h2>Dunyo chati</h2><small>Oxirgi xabarlar va shikoyatlar. "Jim qilish" o'yinchini belgilangan vaqtga yozishdan to'xtatadi.</small><br><input id=k type=password placeholder="Admin kalit (ADMIN_KEY)"> <button onclick=go()>Ko'rsatish</button><div id=o></div><script>const H=s=>String(s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));async function go(){const r=await fetch('/api/world/admin',{headers:{'x-admin-key':k.value}});if(!r.ok){o.textContent='Xato: '+r.status;return}const j=await r.json();let h='<h3>Xabarlar</h3><table><tr><th>vaqt</th><th>kim</th><th>matn</th><th></th></tr>';for(const m of j.msgs)h+='<tr><td>'+new Date(m.at).toLocaleTimeString()+'</td><td>'+H(m.name)+'<br><small>'+H(m.uid)+(m.muted?' · jim':'')+'</small></td><td>'+(m.kind==='text'?H(m.text):'['+m.kind+']')+'</td><td><button class=x onclick="mute(\\''+H(m.uid)+'\\',1440)">Jim 1 kun</button><button onclick="mute(\\''+H(m.uid)+'\\',0)">Ochish</button></td></tr>';h+='</table><h3>Shikoyatlar</h3><table><tr><th>vaqt</th><th>kim haqida</th><th>matn</th></tr>';for(const x of j.reports)h+='<tr><td>'+new Date(x.at).toLocaleString()+'</td><td>'+H(x.name)+'<br><small>'+H(x.uid)+'</small></td><td>'+H(x.text)+'</td></tr>';h+='</table><h3>Ovozli chat shikoyatlari</h3><small>24 soatda 3 xil oʻyinchi shikoyat qilsa, ovozi oʻzi 1 kunga oʻchadi.</small><table><tr><th>vaqt</th><th>kim haqida</th><th>sabab</th><th></th></tr>';const W={insult:'haqorat',sexual:'uyatsiz gap',hate:'nafrat, tahdid',personal:'shaxsiy maʼlumot soʻradi',other:'boshqa'};for(const x of j.voice||[])h+='<tr><td>'+new Date(x.at).toLocaleString()+'</td><td>'+H(x.name)+'<br><small>'+H(x.uid)+(x.off?' · ovozi oʻchiq':'')+'</small></td><td>'+H(W[x.why]||x.why)+(x.met?'':' <small>(gaplashmagan)</small>')+'</td><td><button class=x onclick="voice(\\''+H(x.uid)+'\\',1440)">Ovozini 1 kunga oʻchirish</button><button onclick="voice(\\''+H(x.uid)+'\\',0)">Ochish</button></td></tr>';o.innerHTML=h+'</table>'}async function voice(uid,mins){await fetch('/api/voice/ban',{method:'POST',headers:{'x-admin-key':k.value,'Content-Type':'application/json'},body:JSON.stringify({uid,mins})});go()}async function mute(uid,mins){await fetch('/api/world/mute',{method:'POST',headers:{'x-admin-key':k.value,'Content-Type':'application/json'},body:JSON.stringify({uid,mins})});go()}</script>`}],
 });
 
-createStore.loadWithRetry(store).then(loaded => {
+store.newTc = TC_START;
+const asked = askHandover();
+createStore.loadWithRetry(store).then(async loaded => {
   if (loaded) db = Object.assign({users: {}, codes: {}, purchases: {}, meta: {}, clubs: {}, dms: {}, p2p: {}}, loaded);
   db.meta = db.meta || {}; db.clubs = db.clubs || {}; db.dms = db.dms || {}; db.p2p = db.p2p || {}; db.replays = db.replays || {};
   tcRecover();
   { let n = 0; for (const u of Object.values(db.users)) if ((u.level | 0) > LV_MAX) { u.level = LV_MAX; n++; } if (n) { markDirty(); console.log(`levels: ${n} accounts above ${LV_MAX} set to ${LV_MAX}`); } }
+  await takeOver(asked);
   setInterval(() => p2pSweep(), 5 * 60e3).unref();
   setInterval(playVoidSweep, +process.env.PLAY_VOID_MS || 30 * 60e3).unref(); setTimeout(playVoidSweep, +process.env.PLAY_VOID_FIRST_MS || 90e3).unref();   // Google Play refunds
   rollWeek();
@@ -4113,4 +4185,5 @@ createStore.loadWithRetry(store).then(loaded => {
       .then(() => console.log("Telegram webhook set:", base + "/api/tg/webhook")).catch(e => console.error("Telegram setWebhook failed:", e.message));
   }
   server.listen(PORT, () => console.log(`Royal Billiard 8 server on :${PORT} (storage ${store.kind}, ${Object.keys(db.users).length} players, payments ${PADDLE_KEY && PADDLE_TOKEN ? "Paddle" + (PADDLE_SANDBOX ? " sandbox" : "") : STRIPE_KEY ? "Stripe" : "off"})`));
+  if (store.window) watchOld().catch(e => console.error("handover:", e.message));
 }).catch(e => { console.error("Could not load the database:", e.message); process.exit(1); });
