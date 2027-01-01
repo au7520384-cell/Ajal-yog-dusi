@@ -84,13 +84,17 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     await p.evaluate(() => { go("shop"); buildShop("boxes"); }); await sleep(500);
     const mb = await p.evaluate(() => { const cards = [...document.querySelectorAll("#shopBody .card")].filter(c => c.querySelector("[data-mb]")); return { n: cards.length, each: cards.map(c => !!c.querySelector('[data-odds="mbox"]')), N: MBOX.map(m => CUES.filter(c => c.cat === m.pool && !profile.cues.includes(c.id)).length) }; });
     ok(mb.n === 4 && mb.each.every(Boolean), "each of the 4 mystery boxes has the odds link in its own card, right above the buy buttons", mb);
-    // sold for 💎 only (the owner, Jan 1)
-    const pay = await p.evaluate(() => { const keep = [profile.gems, profile.cash, JSON.stringify(profile.pieces || {}), profile.cues.slice(), profile.coins], out = []; const g = document.querySelector("#shopBody [data-mb]").closest(".grid"), noCash = !g.querySelector(".cash") && !/💵/.test(g.textContent), keys = g.querySelectorAll("[data-mb]").length;
-      const close = () => { document.getElementById("boxAnim")?.remove(); document.getElementById("modal").classList.remove("on"); go("shop"); buildShop("boxes"); };
-      for (const m of MBOX) for (const n of [1, 3]) { const price = m.gems[n === 3 ? 1 : 0]; profile.gems = price; profile.cash = 1000; document.querySelector(`#shopBody [data-mb="${m.id},${n}"]`).click(); out.push(profile.gems === 0 && profile.cash === 1000 && !!document.getElementById("boxAnim")); close();
-        profile.gems = price - 1; document.querySelector(`#shopBody [data-mb="${m.id},${n}"]`).click(); out.push(profile.gems === price - 1 && profile.cash === 1000 && !document.getElementById("boxAnim")); close(); }
-      [profile.gems, profile.cash, , profile.cues, profile.coins] = keep; profile.pieces = JSON.parse(keep[2]); save(); updateNav(); buildShop("boxes"); return {noCash, keys, out}; }); await sleep(300);
-    ok(pay.noCash && pay.keys === 8 && pay.out.length === 16 && pay.out.every(Boolean), "the 4 boxes are sold for 💎 only: no 💵 key, the exact 💎 price is taken, 1 💎 too few buys nothing", pay);
+    // sold for 💎 only (the owner, Jan 1); bought and closed with the game's own buttons
+    const pay = { out: [] }; Object.assign(pay, await p.evaluate(() => { const g = document.querySelector("#shopBody [data-mb]").closest(".grid"); return { noCash: !g.querySelector(".cash") && !/💵/.test(g.textContent), keys: g.querySelectorAll("[data-mb]").length }; }));
+    const had = await p.evaluate(() => JSON.stringify([profile.gems, profile.cash, profile.coins, profile.cues, profile.pieces || {}]));
+    for (const [id, n] of [["rare", 1], ["rare", 3], ["epic", 1], ["epic", 3], ["leg", 1], ["leg", 3], ["roy", 1], ["roy", 3]]) {
+      pay.out.push(await p.evaluate(([id, n]) => { const price = MBOX.find(m => m.id === id).gems[n === 3 ? 1 : 0], key = () => document.querySelector(`#shopBody [data-mb="${id},${n}"]`);
+        profile.cash = 1000; profile.gems = price - 1; key().click(); const short = profile.gems === price - 1 && !document.getElementById("boxAnim") && document.getElementById("modal").classList.contains("on"); document.getElementById("modal").classList.remove("on");
+        profile.gems = price; key().click(); return short && profile.gems === 0 && profile.cash === 1000 && !!document.getElementById("boxAnim"); }, [id, n])); await sleep(150);
+      await p.evaluate(() => document.querySelector("#boxAnim .bxskip").click()); await sleep(150); await p.evaluate(() => document.querySelector("#mBtns .btn").click()); await sleep(250);
+    }
+    await p.evaluate(h => { [profile.gems, profile.cash, profile.coins, profile.cues, profile.pieces] = JSON.parse(h); save(); updateNav(); buildShop("boxes"); }, had); await sleep(1500);
+    ok(pay.noCash && pay.keys === 8 && pay.out.length === 8 && pay.out.every(Boolean), "the 4 boxes are sold for 💎 only: no 💵 key, the exact 💎 price is taken and no 💵, 1 💎 too few opens the diamond store and buys nothing", pay);
     await p.click('#shopBody [data-odds="mbox"]'); await sleep(250); t = await txt(p);
     const mbEx = await p.evaluate(() => MBOX.map(m => { const n = CUES.filter(c => c.cat === m.pool && !profile.cues.includes(c.id)).length; return [n, oddsPct(1 / n), fmt(MBOX_OWNED_COINS * m.perks)]; }));
     ok(mbEx.every(([n, pc, coins]) => n > 0 && t.includes(pc) && t.includes(String(n)) && t.includes(coins)), "mystery box window: cue count, 1/N chance and the all-owned coins for every box", { t: (t || "").slice(0, 500), mbEx });
@@ -99,7 +103,8 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { if (c) pass++; else { fail++; 
     // the draw really is uniform over the unowned cues of the box's pool (what the window says)
     const uni = await p.evaluate(() => { const m = MBOX[0], pool = CUES.filter(c => c.cat === m.pool && !profile.cues.includes(c.id)), cnt = {}, N = 30000; const keepC = profile.cues.slice(), keepP = JSON.stringify(profile.pieces || {}), keepCoins = profile.coins;
       const orig = addCuePiece; let seen = {}; window.addCuePiece = c => { seen[c.id] = (seen[c.id] || 0) + 1; return 1; };
-      try { for (let i = 0; i < N; i++) mboxGrant(m, 1); } finally { window.addCuePiece = orig; }
+      const nav = updateNav; window.updateNav = () => {};   // (30 000 redraws of the top panel took minutes and check nothing here)
+      try { for (let i = 0; i < N; i++) mboxGrant(m, 1); } finally { window.addCuePiece = orig; window.updateNav = nav; }
       const f = pool.map(c => (seen[c.id] || 0) / (N * m.perks)); return { n: pool.length, min: Math.min(...f), max: Math.max(...f), exp: 1 / pool.length, same: keepC.length === profile.cues.length }; });
     ok(uni.n > 3 && Math.abs(uni.min - uni.exp) < 0.35 * uni.exp && Math.abs(uni.max - uni.exp) < 0.35 * uni.exp, "mboxGrant picks every unowned cue of the pool with the same chance 1/N", uni);
 
