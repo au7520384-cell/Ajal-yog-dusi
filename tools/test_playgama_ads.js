@@ -112,6 +112,13 @@ const MIME = {".html": "text/html", ".js": "text/javascript", ".json": "applicat
     p = await open({ billiard8v2: JSON.stringify({ ...OLD, adfree: true }) }, "adfree"); await sleep(6000); a = await ads(p);
     await p.evaluate(() => { Y8.lastBreak = 0; return new Promise(r => y8Break(r)); }); await sleep(600); a = await ads(p);
     ok(a.length === 0, "an ad-free player gets no ad at all", a); await p.context().close();
+    // the shop's boxes: 💎 cannot be had on Playgama, so they are bought with 💵 (tools/portal_boxes.py)
+    p = await open({ billiard8v2: JSON.stringify({ ...OLD, cash: 500 }) }, "boxes"); await sleep(5000);
+    await p.evaluate(() => { document.getElementById("modal").classList.remove("on"); go("shop"); buildShop("boxes"); }); await sleep(900);
+    const bx = await p.evaluate(() => ({ n: document.querySelectorAll("[data-mb]").length, cash: document.querySelectorAll("[data-mb] .cash").length, gem: [...document.querySelectorAll("[data-mb]")].some(e => e.textContent.includes("💎")) }));
+    ok(bx.n === 8 && bx.cash === 8 && !bx.gem, "the four boxes have 💵 keys and no 💎 key", bx); if (process.env.SHOT) await p.screenshot({ path: path.join(process.env.SHOT, "pg_boxes.png") });
+    const got = await p.evaluate(() => { const sum = () => Object.values(profile.pieces || {}).reduce((a, n) => a + (+n || 0), 0), s0 = sum(), cues = profile.cues.length, c0 = profile.cash; document.querySelector('[data-mb="roy,1"]').click(); return { paid: c0 - profile.cash, got: sum() > s0 || profile.cues.length > cues, anim: !!document.getElementById("boxAnim") }; });
+    ok(got.paid === 55 && got.got && got.anim, "...the Royal Box takes 55 💵, gives its pieces and opens", got);
     ok(errs.length === 0, "no page errors", errs.slice(0, 4));
   } finally { await b.close(); srv.close(); try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 }); } catch (e) {} }
   console.log(`pass ${pass}, fail ${fail}`); process.exit(fail ? 1 : 0);

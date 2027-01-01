@@ -10,10 +10,10 @@ Y8's written rules (docs.y8.com, "Game requirements" / "Iframe game hosting", re
   - "complete, finished game": nothing says "Soon": the VIP packs (sold for money only, so nobody can get them on Y8) are not offered there, the 💎 window tells how premium things are opened on Y8 (the ads key of the shop),
     and the season pass, which costs 💎 only since Dec 22 (12), is opened with the same "watch N ads" rule as every other thing that has a dollar price (💎 700 = $14).
   - voice chat (Dec 24): the age question (16+), mute / block / report for each player: tools/y8_voice.py.
-  - the four boxes: the game sells them for 💎 only since Jan 1, and 💎 cannot be had on Y8 (not sold, and never a prize): here they keep their 💵 keys (BOX_CASH).
+  - the four boxes: the game sells them for 💎 only since Jan 1, and 💎 cannot be had on Y8 (not sold, and never a prize): here they keep their 💵 keys (tools/portal_boxes.py, shared with Playgama).
 Every replacement checks how many times its text is in the page: a change of index.html that moves one of them stops the build with the name of the place."""
 import re, sys, os
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import portal_pause, y8_voice, portal_banner
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import portal_pause, y8_voice, portal_banner, portal_boxes
 
 Y8_PAGE = "https://www.y8.com/games/billiard_8"   # our game's page on Y8
 
@@ -63,9 +63,6 @@ PRIVACY = [
     ("Ads", "Ads are shown by Y8 and its partners (such as Google). They may use cookies as Y8's own privacy policy describes."),
     ("Delete it", "Settings, \"Delete my account\" removes your profile, friends, club and results from our server for good."),
 ]
-
-
-BOX_CASH = {"rare": [5, 14], "epic": [16, 44], "leg": [33, 89], "roy": [55, 148]}   # a box's 💵 price on Y8, [one, three]: what it was before the game's boxes became 💎 only (Jan 1)
 
 
 def js_str(s):
@@ -141,7 +138,6 @@ addEventListener("keyup", e => { if (y8Held) e.stopImmediatePropagation(); }, tr
 if (window.top !== window.self) for (const k of ["share", "canShare"]) try { Object.defineProperty(navigator, k, {value: undefined, configurable: true}); } catch (e) {}
 @@BANNER@@// ---- the 💎 window: 💎 are not sold on Y8, premium things open with ads
 const Y8_ADS_TXT = @@ADSTXT@@;
-const Y8_BOX_CASH = @@BOXCASH@@;   // the 💵 prices of the shop's boxes, [one, three]
 function y8Gems(short) {
   openModal({icon: "", title: short ? T("Olmos yetmaydi!") : "💎", text: Y8_ADS_TXT[LANG] || Y8_ADS_TXT.en, buttons: [{label: T("Bepul mukofotlar"), cls: "green", fn: () => { go("shop"); buildShop("free"); }}, {label: T("Yopish"), cls: "gray", fn: () => {}}]});
 }
@@ -239,15 +235,9 @@ def patch(html):
     sub("<div class=\"card\" style=\"display:flex;align-items:center;gap:12px;margin-top:10px;cursor:pointer\" id=\"eliteBtn\">", "<div class=\"card\" style=\"display:none\" id=\"eliteBtn\">")   # (the Elite shop takes 💎 only)
     sub("<br><small><span class=\"gem\"></span> ${fmt(PASS_GEMS)}</small></button>", "<br><small>${y8PassTxt()}</small></button>")
     sub("if ((profile.gems || 0) < PASS_GEMS) return gemShort();", "return y8PassAd();")
-    # -- the boxes: 💎 cannot be had on Y8, so here they are bought with 💵 as before (see BOX_CASH)
-    boxes = re.findall(r'\{id: "(\w+)", n: "[^"]*", perks: \d', html)
-    if sorted(boxes) != sorted(BOX_CASH): raise SystemExit(f"tools/y8_page.py: the boxes of the shop are {boxes}: each needs its 💵 price in BOX_CASH")
-    sub('<button class="btn blue" data-mb="${m.id},1">1 · 💎 ${fmt(m.gems[0])}</button><button class="btn green" data-mb="${m.id},3">3 · 💎 ${fmt(m.gems[1])}</button>',
-        '<button class="btn purple" data-mb="${m.id},1">1 · <span class="cash"></span> ${fmt(Y8_BOX_CASH[m.id][0])}</button><button class="btn purple" data-mb="${m.id},3">3 · <span class="cash"></span> ${fmt(Y8_BOX_CASH[m.id][1])}</button>')
-    sub('const price = m.gems[n === 3 ? 1 : 0]; if ((profile.gems || 0) < price) return gemShort(); paidSpend("gems", price);',
-        'const price = Y8_BOX_CASH[m.id][n === 3 ? 1 : 0]; if ((profile.cash || 0) < price) return toast("😕", T("Pul yetmaydi"), T(m.n)); paidSpend("cash", price);')
+    html = portal_boxes.patch(html)   # the boxes: 💎 cannot be had on Y8, so here they are bought with 💵
     # -- the code and the styles of the above
-    js = Y8_JS.replace("@@BANNER@@", portal_banner.y8_js()).replace("@@PAUSE@@", portal_pause.PAUSE_JS).replace("@@SCROLL@@", SCROLL_JS).replace("@@ADSTXT@@", json.dumps(ADS_TXT, ensure_ascii=True)).replace("@@BOXCASH@@", json.dumps(BOX_CASH)).replace("@@PRIVACY@@", json.dumps(PRIVACY, ensure_ascii=True))
+    js = Y8_JS.replace("@@BANNER@@", portal_banner.y8_js()).replace("@@PAUSE@@", portal_pause.PAUSE_JS).replace("@@SCROLL@@", SCROLL_JS).replace("@@ADSTXT@@", json.dumps(ADS_TXT, ensure_ascii=True)).replace("@@PRIVACY@@", json.dumps(PRIVACY, ensure_ascii=True))
     if "</script" in js or "@@" in js: raise SystemExit("tools/y8_page.py: a broken piece of script")
     sub("function y8LoadCloud() {", js + y8_voice.script() + "function y8LoadCloud() {")
     if html.count("</head>") < 1: raise SystemExit("tools/y8_page.py: no </head>")

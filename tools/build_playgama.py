@@ -6,6 +6,7 @@ import sys, zipfile, os
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(root, "tools")); import portal_pause   # the real pause, shared with the Y8 build
 import portal_banner   # the home screen's banner, shared with the Y8 build
+import portal_boxes   # 💎 cannot be had here: the shop's boxes are bought with 💵 (shared with the Y8 build)
 src = open(os.path.join(root, "index.html"), encoding="utf-8").read()
 
 def sub(old, new, count=1):
@@ -230,6 +231,7 @@ sub("if (!Y8.sdk || !Y8.adsReady || Y8.busy) return resolve(false);", 'if (!Y8.s
 sub("if (!ON_PORTAL || Y8.pre || !Y8.sdk || !Y8.adsReady || profile.adfree || !profile.tutDone || Y8.busy) return;", "if (!ON_PORTAL || Y8.pre || !Y8.sdk || profile.adfree || Y8.busy) return;")
 # an ad when the player presses the lobby button ("Do'st bilan"): the ad is asked for, the lobby screen opens when it is over or after 1.5 s at the latest (a skipped ad never keeps the player waiting)
 sub('$("tWithFr").onclick = () => go("withFrScr");', '$("tWithFr").onclick = () => { let opened = false; const open = () => { if (!opened) { opened = true; go("withFrScr"); } }; if (Y8.sdk && !profile.adfree && !Y8.busy) { setTimeout(open, 1500); y8Ad("next", "lobby").then(open); } else open(); };')
+src = portal_boxes.patch(src)
 # the game code waits for bridge.initialize() + the stored keys: it sits in a text/plain block and a loader runs it afterwards
 OPEN = '<script>\n"use strict";'
 i = src.rfind(OPEN); assert i > 0, "main script not found"
