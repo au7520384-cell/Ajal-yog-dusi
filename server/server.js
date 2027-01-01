@@ -334,7 +334,8 @@ const HAND_URL = (process.env.HANDOVER_URL || process.env.RENDER_EXTERNAL_URL ||
 let handedTill = 0;   // this is the OLD copy until then: another one has started (if that one never takes over, this one goes on as before)
 const handed = () => Date.now() < handedTill;
 setInterval(() => { if (handedTill && !handed()) { handedTill = 0; if (store.handOver) store.handOver(false); } }, 2000).unref();
-const notYet = id => !!store.window && !!id && !db.users[id];   // an account the old copy may know
+let emptyStart = false;   // the database had (almost) no player when this copy started (a wrong or an emptied database): an unknown account is then "try again" for as long as this copy runs, or every phone would throw its account away
+const notYet = id => (!!store.window || emptyStart) && !!id && !db.users[id];   // an account the old copy may know
 function pullOnce() {   // -> what the old copy had written since the last look (null: nothing could be read, or nobody looks any more)
   if (!store.window) return Promise.resolve(null);
   if (saving) return saving.then(pullOnce);   // (a save and a look never run at the same time)
@@ -4175,6 +4176,7 @@ createStore.loadWithRetry(store).then(async loaded => {
   tcRecover();
   { let n = 0; for (const u of Object.values(db.users)) if ((u.level | 0) > LV_MAX) { u.level = LV_MAX; n++; } if (n) { markDirty(); console.log(`levels: ${n} accounts above ${LV_MAX} set to ${LV_MAX}`); } }
   await takeOver(asked);
+  emptyStart = HAND.empty = store.kind === "postgres" && !process.env.ALLOW_EMPTY_DB && Object.keys(db.users).length < (process.env.RENDER ? 1000 : 1); if (emptyStart) console.error("THE DATABASE HAS (ALMOST) NO PLAYERS: is DATABASE_URL the right one?");   // (the live game had 25 850 on Jan 1, 2027)
   setInterval(() => p2pSweep(), 5 * 60e3).unref();
   setInterval(playVoidSweep, +process.env.PLAY_VOID_MS || 30 * 60e3).unref(); setTimeout(playVoidSweep, +process.env.PLAY_VOID_FIRST_MS || 90e3).unref();   // Google Play refunds
   rollWeek();
