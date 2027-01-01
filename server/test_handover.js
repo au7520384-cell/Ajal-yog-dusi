@@ -69,7 +69,7 @@ async function deploy(pg, fake) {   // the old copy and the new one are both of 
   ok(await until(async () => { const h = await health(old); return !h.db.pending && h.db.ageSec !== null; }), "the old copy has saved its first batch");
   await sleep(500); const dan = await reg(old, "Dan"); await coin(old, bob); ok((await health(old)).db.pending, "...and holds what came after it for up to 15 minutes");
   const now = await start(8764, { ...env, HANDOVER_URL: "http://localhost:8763", HANDOVER_MS: "120000" }), h = await health(now);
-  ok(now.up && h.players === 5 && h.hand && h.hand.asked === "saved", "the new copy knows all 5 players from its first second", [h.players, h.hand, now.out.slice(-300)]);
+  ok(now.up && h.players === 5 && h.hand && h.hand.asked === "saved" && h.hand.looks > 0 && h.hand.err === "", "the new copy knows all 5 players from its first second", [h.players, h.hand, now.out.slice(-300)]);
   ok((await sync(now, dan, "Dan")).s === 200 && await bal(now, bob) === 13 && (await health(old)).hand.old, "...the one who signed up a moment ago, and the coin won a moment ago", [await bal(now, bob)]);
   // the old copy still has players
   const eve = await reg(old, "Eve"), e1 = await sync(now, eve, "Eve"), c1 = await ws(now, eve); ok(e1.s === 503 && c1 === 1013, "a player who signs up on the old copy now: \"try again\" here, not \"unknown\" (the game would throw the account away)", [e1, c1]);

@@ -330,7 +330,7 @@ for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, async () => {
 // copy looks for a few minutes at what the old one still wrote and takes it over (store.pull). A phone whose account is not here YET is told "try again" (503), never "unknown" (401): at a 401 the game throws
 // its account away and makes a new one.
 const INST = crypto.randomBytes(8).toString("hex"), BORN = Date.now(), HAND_MS = +process.env.HANDOVER_MS || 6 * 60e3, HAND_PULL_MS = +process.env.HANDOVER_PULL_MS || 3000;
-const HAND_URL = (process.env.HANDOVER_URL || process.env.RENDER_EXTERNAL_URL || "").replace(/\/$/, ""), HAND = {asked: "", rows: 0, added: 0, removed: 0, bye: false};   // (HAND: shown in /api/health)
+const HAND_URL = (process.env.HANDOVER_URL || process.env.RENDER_EXTERNAL_URL || "").replace(/\/$/, ""), HAND = {asked: "", looks: 0, err: "", rows: 0, added: 0, removed: 0, bye: false};   // (HAND: shown in /api/health)
 let handedTill = 0;   // this is the OLD copy until then: another one has started (if that one never takes over, this one goes on as before)
 const handed = () => Date.now() < handedTill;
 setInterval(() => { if (handedTill && !handed()) { handedTill = 0; if (store.handOver) store.handOver(false); } }, 2000).unref();
@@ -339,7 +339,7 @@ function pullOnce() {   // -> what the old copy had written since the last look 
   if (!store.window) return Promise.resolve(null);
   if (saving) return saving.then(pullOnce);   // (a save and a look never run at the same time)
   let out = null;
-  saving = store.pull(db).then(o => { out = o; if (o.newer) beOld(); }).catch(e => console.error("handover:", e.message)).finally(() => { saving = null; });
+  saving = store.pull(db).then(o => { out = o; HAND.looks++; if (o.newer) beOld(); }).catch(e => { HAND.err = String((e && e.message) || e).slice(0, 160); console.error("handover:", e.message); }).finally(() => { saving = null; });
   return saving.then(() => out);
 }
 store.onMerge = out => {
