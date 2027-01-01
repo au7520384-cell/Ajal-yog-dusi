@@ -1,0 +1,141 @@
+{
+ "tanlov": "P",
+ "xavf": 0.005,
+ "nomzodlar": {
+  "L": {
+   "nom": "Luk: trendda qaytish",
+   "oquv": {
+    "savdolar": 207,
+    "yutuq": 0.261,
+    "pf": 0.717,
+    "yakun": 0.7876,
+    "pasayish": -0.2585
+   }
+  },
+  "N": {
+   "nom": "Nill: haftalik zona",
+   "oquv": {
+    "savdolar": 437,
+    "yutuq": 0.407,
+    "pf": 0.723,
+    "yakun": 0.706,
+    "pasayish": -0.3316
+   }
+  },
+  "W": {
+   "nom": "Williams: kunlik yorish",
+   "oquv": {
+    "savdolar": 973,
+    "yutuq": 0.423,
+    "pf": 0.958,
+    "yakun": 0.911,
+    "pasayish": -0.2858
+   }
+  },
+  "R": {
+   "nom": "Raschke: ADX qaytish",
+   "oquv": {
+    "savdolar": 17,
+    "yutuq": 0.529,
+    "pf": 1.625,
+    "yakun": 1.025,
+    "pasayish": -0.0223
+   }
+  },
+  "P": {
+   "nom": "Perdices: RSI farqi",
+   "oquv": {
+    "savdolar": 154,
+    "yutuq": 0.552,
+    "pf": 1.114,
+    "yakun": 1.0346,
+    "pasayish": -0.0311
+   }
+  }
+ },
+ "sinov": {
+  "savdolar": 133,
+  "yutuq": 0.549,
+  "pf": 1.287,
+  "yakun": 1.0817,
+  "pasayish": -0.0465
+ },
+ "xarajat2": {
+  "savdolar": 133,
+  "yutuq": 0.519,
+  "pf": 1.118,
+  "yakun": 1.0344,
+  "pasayish": -0.0762
+ },
+ "xarajatsiz": {
+  "savdolar": 133,
+  "yutuq": 0.556,
+  "pf": 1.455,
+  "yakun": 1.1247,
+  "pasayish": -0.0356
+ },
+ "tasodif": {
+  "ustun": 0.94,
+  "orta": 0.9889
+ },
+ "shartlar": {
+  "1. savdo >= 100": true,
+  "2. ikkala davr foydada": true,
+  "3. PF >= 1.15": true,
+  "4. pasayish <= 15%": true,
+  "5. xarajat x2 da foydada": true,
+  "6. tasodifdan yaxshi": false
+ },
+ "otdi": false,
+ "E": {
+  "oquv": {
+   "savdolar": 333,
+   "yutuq": 0.508,
+   "pf": 0.988,
+   "yakun": 0.9874,
+   "pasayish": -0.1073
+  },
+  "sinov": {
+   "savdolar": 298,
+   "yutuq": 0.497,
+   "pf": 0.911,
+   "yakun": 0.9312,
+   "pasayish": -0.1695
+  }
+ },
+ "demo_solishtirish": {
+  "P": 1.1191,
+  "E": 0.9195
+ },
+ "demo_usuli": "P",
+ "boshqalar_2026": {
+  "L": {
+   "savdolar": 160,
+   "yutuq": 0.3,
+   "pf": 1.136,
+   "yakun": 1.1247,
+   "pasayish": -0.1369
+  },
+  "N": {
+   "savdolar": 367,
+   "yutuq": 0.395,
+   "pf": 0.825,
+   "yakun": 0.8343,
+   "pasayish": -0.182
+  },
+  "W": {
+   "savdolar": 848,
+   "yutuq": 0.428,
+   "pf": 1.021,
+   "yakun": 1.049,
+   "pasayish": -0.1953
+  },
+  "R": {
+   "savdolar": 6,
+   "yutuq": 0.5,
+   "pf": 0.784,
+   "yakun": 0.9966,
+   "pasayish": -0.0121
+  }
+ }
+}

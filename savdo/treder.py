@@ -43,14 +43,17 @@ def yukla(papka, oraliq="1h", muddat="730d", nomlar=NOM):
         for urinish in range(3):
             try:
                 x = urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=40).read()
-                json.loads(x)["chart"]["result"][0]["timestamp"]
+                if "timestamp" not in json.loads(x)["chart"]["result"][0]:
+                    if oraliq == "1h":
+                        raise ValueError(f"{n}: narx kelmadi")
+                    x = b""  # bayram kunlari M5 kelmasligi mumkin, u faqat ko'rsatish uchun
                 (papka / f"{n}_{oraliq}.json").write_bytes(x)
                 return
             except Exception:
                 if urinish == 2:
                     raise
-                time.sleep(3)
-    with ThreadPoolExecutor(4) as p:
+                time.sleep(5 * (urinish + 1))
+    with ThreadPoolExecutor(3) as p:
         list(p.map(bir, nomlar))
 
 
@@ -58,7 +61,11 @@ def oqi(papka, oraliq="1h", hozir=None):
     """Har bozor uchun tugagan shamlar (o, h, l, c), UTC. hozir berilsa: shu paytda hali tugamagan sham olinmaydi."""
     natija, uz = {}, pd.Timedelta(VAQT[oraliq][0])
     for n in NOM:
-        r = json.loads((Path(papka) / f"{n}_{oraliq}.json").read_text())["chart"]["result"][0]
+        matn = (Path(papka) / f"{n}_{oraliq}.json").read_text()
+        if not matn:
+            natija[n] = pd.DataFrame(columns=list("ohlc"), dtype=float)
+            continue
+        r = json.loads(matn)["chart"]["result"][0]
         q = r["indicators"]["quote"][0]
         x = pd.DataFrame({k[0]: q[k] for k in ("open", "high", "low", "close")},
                          index=pd.to_datetime(r["timestamp"], unit="s", utc=True).floor(uz)).astype(float).dropna()

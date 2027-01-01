@@ -1,5 +1,5 @@
-"""Kunlik ish: 6 agent navbat bilan ishlaydi, Auditor ularni tekshiradi, Direktor xulosa qiladi, natija holat.json ga yoziladi.
-Asosiy hisob «Cheklovsiz» (ishonch.py): har kuni eng yuqori ishonchli savdolar olinadi. Qolgan ikki usul oyda bir marta, taqqoslash uchun.
+"""Kunlik ish: agentlar navbat bilan ishlaydi, Auditor ularni tekshiradi, Direktor xulosa qiladi, natija holat.json va ofis sahifasiga yoziladi.
+Asosiy hisob «Treder 24/5» ni kuzatuv.py har soat yuritadi, bu yerda u faqat sahifaga chiqariladi. «Cheklovsiz» (kunlik) va ikki oylik usul taqqoslash uchun.
 Faqat demo (virtual pul). Bu dasturda haqiqiy buyurtma yuboradigan kod yo'q.
 Ishga tushirish: python3 kunlik.py [--yuklamasdan]"""
 import datetime as dt
@@ -14,6 +14,9 @@ import pandas as pd
 import auditor
 import dvigatel as d
 import ishonch
+import kuzatuv
+import treder as t
+import ustoz
 import xm
 
 BU = Path(__file__).parent
@@ -35,6 +38,10 @@ def yoz(agent, holat, qisqa, *tafsilot):
 
 def foiz(x, n=1):
     return f"{x * 100:+.{n}f}%".replace("-", "−")
+
+
+def minglik(x):
+    return f"{x['yakun'] * DEMO_PUL:,.0f}".replace(",", "\u00a0")
 
 
 def malumot():
@@ -123,7 +130,9 @@ def strategiya(c, sig):
 
 
 def sinov():
-    n = [json.loads((BU / f).read_text()) for f in ("natija.json", "natija2.json", "natija3.json", "natija4.json", "natija5.json")]
+    n = [json.loads((BU / f).read_text()) for f in ("natija.json", "natija2.json", "natija3.json", "natija4.json", "natija5.json", "natija6.json", "natija7.json")]
+    for x in n[5:]:
+        x |= {"shart": x["shartlar"], "xulosa": "o'tdi" if x["otdi"] else "o'tmadi"}
     otgan = sum(x["xulosa"] == "o'tdi" for x in n)
     yoz("Sinov", "faol" if otgan else "ogoh", f"{otgan} / {len(n)} urinish sinovdan o'tdi",
         *[f"{i}-urinish: {sum(x['shart'].values())} / {len(x['shart'])} shart bajarildi, {x['xulosa']}" for i, x in enumerate(n, 1)],
@@ -169,12 +178,46 @@ def xavf(c, rejalar, hisob, sig):
         f"Ochiq savdolar: {len(sig['ochiq'])} / {xm.ENG_KOP}, har birida xavf hisobning {xm.XAVF:.0%} i", *qator, f"Hisob cho'qqidan {foiz(-TOXTATISH, 0)} tushsa, hammasi pulga o'tadi")
 
 
+def treder(n7):
+    """24/5 hisobning hozirgi holati, yangiliklar va «Ustoz» natijasi. Soatlik narx kelmasa, sahifa usiz ham chiqadi."""
+    hozir = pd.Timestamp.now(tz="UTC")
+    q = {"xato": "", "tekshirilmadi": "", "yonalish": {}, "ochiq": [], "pul": DEMO_PUL, "savdolar": 0, "yutuq": 0, "vaqt": "", "xavf": kuzatuv.XAVF,
+         "sinov": n7["sinov"], "boshlandi": hozir >= pd.Timestamp(kuzatuv.DEMO_BOSH, tz="UTC")}
+    try:
+        if "--yuklamasdan" not in sys.argv:
+            t.yukla(kuzatuv.PAPKA)
+            t.yukla(kuzatuv.PAPKA, "5m", "1mo")
+        J, r, yon, _, _ = kuzatuv.hisobla(hozir)
+        q["xato"] = auditor.treder_tekshir(kuzatuv.PAPKA, r, {x: (b[1], b[4], b[5]) for x, b in t.BOZOR.items()}, hozir - kuzatuv.KECHIKISH, kuzatuv.XAVF)
+        q |= {"yonalish": yon, "vaqt": kuzatuv.mahalliy(J["vaqt"][-1] + J["uz"]), "savdolar": len(r["savdolar"]), "yutuq": sum(s["foyda"] > 0 for s in r["savdolar"]),
+              "pul": round((float(r["chiziq"].iloc[-1]) if len(r["chiziq"]) else 1.0) * DEMO_PUL, 2), "toxtagan": r["toxtagan"] is not None,
+              "ochiq": [{"yon": "Buy" if p["yon"] > 0 else "Sell", "xm": x, "kirish": kuzatuv.narx(p["kirish"]), "sl": kuzatuv.narx(p["stop"]),
+                         "tp": kuzatuv.narx(p["tp2"] if p["qoldi"] < 1 else p["tp1"])} for x, p in r["ochiq"].items()]}
+    except Exception as x:
+        q["tekshirilmadi"] = f"{type(x).__name__}: {x}"[:160]
+    ochiq = ", ".join(f"{x['yon']} {x['xm']}" for x in q["ochiq"])
+    yoz("Kuzatuvchi", "xato" if q["xato"] else "ogoh" if q["tekshirilmadi"] else "faol" if ochiq else "kutish",
+        "24/5 hisobda xato topildi" if q["xato"] else "Soatlik narx kelmadi" if q["tekshirilmadi"] else f"Ochiq: {ochiq}" if ochiq else "Bozorni har soat tekshiryapti, qulay payt kutilyapti",
+        *([q["xato"] or q["tekshirilmadi"]] if q["xato"] or q["tekshirilmadi"] else []), "Dushanbadan jumagacha har soat, dam olish kunlari yopiq",
+        "M5, M15, H1, H4 va D1 ko'riladi", "Signal Telegramga keladi: kirish, Stop Loss, TP1 va TP2")
+    keyin = [(v, k) for v, k in t.voqealar() if v > hozir][:3]
+    yoz("Yangilik", "ogoh" if keyin and keyin[0][0] - hozir < pd.Timedelta(hours=24) else "faol",
+        f"Keyingi muhim yangilik: {kuzatuv.YANGILIK_NOMI[keyin[0][1]]}, {kuzatuv.mahalliy(keyin[0][0])}" if keyin else "Kalendar tugadi, yangilash kerak",
+        *[f"{kuzatuv.mahalliy(v)}: {kuzatuv.YANGILIK_NOMI[k]}" for v, k in keyin[1:]],
+        "Bulardan 2 soat oldin va 1 soat keyin yangi savdo ochilmaydi", "Har signaldan oldin o'sha bozor sarlavhalarini o'qiydi")
+    natija = {u: {"nom": x["nom"], "oquv": x["oquv"], "sinov": n7["sinov"] if u == n7["tanlov"] else n7["boshqalar_2026"][u]} for u, x in n7["nomzodlar"].items()}
+    yoz("Ustoz", "faol", "5 kuchli trederning usuli sinaldi, demoda " + ustoz.USULLAR[kuzatuv.USUL].split(":")[0] + " usuli yuradi",
+        *[f"{x['nom'].split(':')[0]}: $10\u00a0000 dan ${minglik(x['oquv'])}, 2026 da ${minglik(x['sinov'])}" for x in natija.values()])
+    return q | {"ustoz": natija}
+
+
 def main():
     o, c, yangi, kun = malumot()
     sig, r = signal(c, kun)
     reyting, pul_kuch = bozor(c, sig)
     rejalar = strategiya(c, sig)
     natijalar, otgan = sinov()
+    tr = treder(natijalar[6])
     hisob, boshlandi = savdo(o, c, sig, r)
     xavf(c, rejalar, hisob, sig)
     # Yopiq davr chizig'i (haftalik), natija fayllariga mosligini Auditor tekshiradi.
@@ -193,6 +236,10 @@ def main():
                                {"I": yakun_i} | {v: float(ch[v].iloc[-1]) for v in DEMO}, sig)
     except Exception as x:  # tekshira olmagan auditor "hammasi joyida" demasligi kerak
         audit = ("xato", "Tekshiruv bajarilmadi", [f"{type(x).__name__}: {x}"])
+    if tr["xato"]:
+        audit = ("xato", "24/5 hisobda xato topildi", [tr["xato"], *audit[2]])
+    elif not tr["tekshirilmadi"]:
+        audit = (audit[0], audit[1], [*audit[2], "24/5 hisob xom narxdan qayta hisoblandi, mos keldi"])
     yoz("Auditor", audit[0], audit[1], *audit[2])
     buzuq = audit[0] == "xato"
     yoz("Direktor", "xato" if not yangi or buzuq else "ogoh" if not otgan else "faol",
@@ -204,7 +251,7 @@ def main():
     holat = {
         "vaqt": dt.datetime.now(TOSHKENT).strftime("%d.%m.%Y %H:%M"), "narx_kuni": f"{c.index[-1]:%d.%m.%Y}",
         "agentlar": agentlar, "jurnal": jurnal, "reyting": reyting, "pul_kuch": round(pul_kuch, 4),
-        "rejalar": rejalar, "signal": sig, "hisob": hisob, "demo_boshlandi": boshlandi,
+        "rejalar": rejalar, "signal": sig, "treder": tr, "hisob": hisob, "demo_boshlandi": boshlandi,
         "sinov": {"jadval": {"SPY": q(natijalar[0], "SPY ushlash"), "C": q(natijalar[0], "C"),
                              "T": q(natijalar[0], "9 bozor teng"), "F": q(natijalar[1], "F"), "K": q(natijalar[2], "Kunlik"),
                              "I": q({"yopiq": natijalar[4]}, "ikkinchi"),

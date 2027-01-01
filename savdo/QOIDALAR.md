@@ -149,3 +149,13 @@ Egasining talabi: bitta agent 2022–2027 yillardagi kuchli trederlarning usulla
 **Tanlash va sinash** 6-urinishdagidek: 2024-11-01 – 2025-12-31 da kamida 100 savdosi borlar ichidan yakuni eng yaxshisi tanlanadi va faqat u 2026 da baholanadi. Shartlar ham o'sha 6 ta, lekin 2026 ma'lumoti ikkinchi marta ishlatilgani uchun 6-shart qattiqroq: tasodifiy sinovlarning **97,5%** idan yaxshi bo'lishi kerak.
 
 **Demoda qaysi usul yuradi:** 6- va 7-urinishda tanlangan ikki usuldan ikkala davr yakunining ko'paytmasi (0,5% xavf bilan) yuqori bo'lgani. Natija qanday chiqsa ham faqat virtual pul; haqiqiy pul hamma shart bajarilmaguncha yopiq. Bu sinovdan keyin shu tarixda yangi usul qidirilmaydi: keyingi hukm demo natijasidan chiqadi.
+
+## 7-urinish natijasi
+**O'tmadi, lekin eng yaqini** (6 shartdan 5 tasi, `natija7.json`). Tanlangan usul P «Perdices: RSI farqi»: 2024-11 – 2025-12 da 154 savdo, $10 000 dan $10 346; 2026 da 133 savdo, 55% i foydali, $10 817, eng katta pasayish 4,7%; xarajat ikki barobar bo'lsa $10 344. Tasodifiy sinovlarning 94% idan yaxshi, kerak edi 97,5%. Qolganlari tanlov davrida: Luk $7 876, Nill $7 060, Williams $9 110, Raschke faqat 17 savdo.
+
+Qo'shimcha tekshiruvlar (shartga kirmaydi, natijadan keyin qilindi):
+- Kelajakni ko'rish yo'q: tarix besh joyda kesilganda signallar o'zgarmadi. Daqiqalik tasodifiy bozorda o'rtacha foyda +0,26% ± 0,28%, ya'ni dvigatel soxta foyda yasamaydi.
+- **Zaif joyi:** kirish 1 soat kechiksa 2026 da $9 897, foyda qolmaydi. 15–30 daqiqa kechikish oxirgi 58 signalda zarar qilmagan. Shuning uchun xabar 30 daqiqa amal qiladi.
+- Ikki davr birga +11,9%, savdoga o'rtacha 0,08 R, t = 1,3. Bu omad bo'lishi ham mumkin. Foydaning 42% i eng yaxshi 5 ta savdodan kelgan.
+
+**Demo:** oldindan yozilgan qoida bo'yicha P (1,119) E dan (0,920) yuqori, demoda P yuradi. Haqiqiy pul yopiq qoladi. Virtual hisob soat boshidagi narxda kiradi, xabar esa 15–20 daqiqa keyin yetadi, shuning uchun telefonda qo'lda ochilgan savdo natijasi farq qiladi.

@@ -200,8 +200,70 @@ def ishonch_daftar(v, kunlar, P, atrlar, bosh, oxir, toxtatish=None, chegara=0.5
     return pul, set(chiq), kir
 
 
+def treder_tekshir(papka, r, bozor, hozir, xavf):
+    """24/5 hisobni treder.py siz, xom soatlik narxdan savdo-savdo tekshiradi. Xato matnini qaytaradi, hammasi joyida bo'lsa ''.
+    bozor: {nom: (guruh, spred, teskarimi)}; hozir: shundan keyin tugaydigan sham hisobga kirmaydi."""
+    def xom_soat(n):
+        q = json.loads((Path(papka) / f"{n}_1h.json").read_text())["chart"]["result"][0]
+        k, q = {}, [q["timestamp"], *(q["indicators"]["quote"][0][x] for x in ("open", "high", "low", "close"))]
+        for s, o, h, l, c in zip(*q):
+            s -= s % 3600
+            if None not in (o, h, l, c) and s not in k and s + 3600 <= hozir.timestamp():
+                k[s] = (o, max(o, h, l, c), min(o, h, l, c), c)
+        return k
+
+    yopiq, ochiq = r["savdolar"], [{"nom": n} | p for n, p in r["ochiq"].items()]
+    narx = {n: xom_soat(n) for n in {s["nom"] for s in [*yopiq, *ochiq]}}
+    jami = 0.0
+    for s in [*yopiq, *ochiq]:
+        n, yon, k = s["nom"], s["yon"], narx[s["nom"]]
+        guruh, spred, teskari = bozor[n]
+        t0, yarim = int(s["vaqt"].timestamp()), spred * 1.25 / 2
+        joy = f"{n} {s['vaqt']:%d.%m %H:%M}"
+        if t0 not in k or abs(k[t0][0] + yon * yarim - s["kirish"]) > 1e-9 * s["kirish"]:
+            return f"{joy}: kirish narxi mos emas"
+        zarar = s["dona0"] * s["masofa"] / (s["kirish"] if teskari else 1)
+        if zarar > s["kapital"] * xavf * 1.01:
+            return f"{joy}: xavf {zarar / s['kapital']:.1%}, chegaradan katta"
+        birga = [q for q in [*yopiq, *ochiq] if q is not s and q["vaqt"] <= s["vaqt"] and ("chiqdi" not in q or q["chiqdi"] > s["vaqt"])]
+        if len(birga) > 3 or guruh in {bozor[q["nom"]][0] for q in birga}:
+            return f"{joy}: savdolar soni yoki guruh chegarasi buzilgan"
+        stop, qoldi, foyda, oxir = s["kirish"] - yon * s["masofa"], 1.0, 0.0, t0
+        for c in s["chiqishlar"]:
+            v = int(c["vaqt"].timestamp())
+            o, h, l, _ = k[v]
+            for b in (b for b in k if oxir <= b < v):  # shu paytgacha stop ishlab ketmaganmi
+                if (k[b][2] <= stop) if yon > 0 else (k[b][1] >= stop):
+                    if not (b == oxir and qoldi < 1):
+                        return f"{joy}: stop ishlagan, lekin savdo ochiq ko'rsatilgan"
+            if c["sabab"] in ("stop", "nol"):
+                togri = min(o, stop) if yon > 0 else max(o, stop)
+            elif c["sabab"] in ("tp1", "tp2"):
+                togri = s[c["sabab"]]
+                if (h < togri) if yon > 0 else (l > togri):
+                    return f"{joy}: {c['sabab']} ga yetmagan"
+            else:
+                togri = o
+            if abs(togri - c["narx"]) > 1e-9 * togri:
+                return f"{joy}: chiqish narxi mos emas"
+            f = s["dona0"] * c["ulush"] * (yon * (togri - s["kirish"]) - yarim - s["kirish"] * 0.05 * (v - t0) / (365 * 86400))
+            foyda += f / togri if teskari else f
+            qoldi, oxir = qoldi - c["ulush"], v
+            stop = s["kirish"] if c["sabab"] == "tp1" else stop
+        if abs(foyda - s["foyda"]) > 1e-9 or abs(qoldi - s["qoldi"]) > 1e-9:
+            return f"{joy}: foyda mos emas"
+        jami += foyda
+        if qoldi > 1e-9:
+            c = k[max(k)][3]
+            f = s["dona0"] * qoldi * (yon * (c - s["kirish"]) - yarim)
+            jami += f / c if teskari else f
+    bor = float(r["chiziq"].iloc[-1]) - 1 if len(r["chiziq"]) else 0.0
+    return f"hisob mos emas (farq {abs(jami - bor):.4%})" if abs(jami - bor) > 1e-6 else ""
+
+
 def izlar():
-    return {f: hashlib.sha256((BU / f).read_bytes()).hexdigest() for f in ("QOIDALAR.md", "dvigatel.py", "xm.py", "ishonch.py", "natija.json", "natija2.json", "natija3.json", "natija4.json", "natija5.json")}
+    return {f: hashlib.sha256((BU / f).read_bytes()).hexdigest() for f in ("QOIDALAR.md", "dvigatel.py", "xm.py", "ishonch.py", "natija.json", "natija2.json", "natija3.json", "natija4.json", "natija5.json",
+                                                                              "natija6.json", "natija7.json", "treder.py", "ustoz.py", "kalendar.json")}
 
 
 def tekshir(papka, oxirgi, demo, rejalar, hisob, boshlandi, yakun, signal):

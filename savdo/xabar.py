@@ -1,5 +1,6 @@
 """holat.json dan qisqa xulosa va kunlik signal (nima, qancha lot, stop qayerda) tuzib, Telegram botga yuboradi. Savdo qilmaydi va buyruq qabul qilmaydi.
-Kerak: SAVDO_BOT_TOKEN va SAVDO_CHAT_ID (muhit sozlamasida, kodda emas). Ko'rish: python3 xabar.py --korish"""
+Kerak: SAVDO_BOT_TOKEN va SAVDO_CHAT_ID (muhit sozlamasida, kodda emas). Ko'rish: python3 xabar.py --korish
+--xato: faqat xato bo'lsa yuboradi (kundalik signal endi kuzatuv.py dan keladi)"""
 import html
 import json
 import os
@@ -65,7 +66,7 @@ def matn(h):
     if not h:
         return "⛔ <b>Savdo ofisi</b>\nBugungi yangilanish bajarilmadi. Sababi Claude'dagi vazifa xabarida."
     e, a, q = html.escape, h["agentlar"], []
-    for n in ("Ma'lumot", "Auditor", "Xavf"):
+    for n in ("Ma'lumot", "Auditor", "Kuzatuvchi", "Xavf"):
         if a[n]["holat"] in ("xato", "ogoh"):
             q.append(f"{'⛔' if a[n]['holat'] == 'xato' else '⚠️'} <b>{e(n, False)}:</b> {e(a[n]['qisqa'], False)}")
     if q:
@@ -101,7 +102,11 @@ def yubor(token, chat, text):
 
 
 def main():
-    t = matn(json.loads(HOLAT.read_text()) if HOLAT.exists() else None)
+    h = json.loads(HOLAT.read_text()) if HOLAT.exists() else None
+    if "--xato" in sys.argv and h and not any(h["agentlar"][a]["holat"] == "xato" for a in ("Ma'lumot", "Auditor", "Direktor", "Kuzatuvchi")):
+        print("Xato yo'q, xabar kerak emas")
+        return 0
+    t = matn(h)
     if "--korish" in sys.argv:
         print(t)
         return 0

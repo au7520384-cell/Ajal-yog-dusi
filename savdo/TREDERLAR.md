@@ -17,7 +17,7 @@
 | 2025 | AQSh chempionati, aksiya | Martin Luk | +970% |
 | 2026 | Jahon kubogi, forex | yakuni hali e'lon qilinmagan; noyabr oxirida Nuoyi Shi va Patrick Nill oldinda | +318% / +300% |
 
-Manbalar: completetradersedge.com (g'oliblar ro'yxati), trading-tournaments.com, businesswire.com (AQSh chempionati), worldcupchampionships.com. Yillar manbalarda har xil belgilangan, shuning uchun ba'zi qatorlar bir yilga farq qilishi mumkin.
+Manbalar: [rasmiy jadval](https://www.worldcupchampionships.com/world-cup-trading-championship-standings), [jahon kubogi g'oliblari](https://completetradersedge.com/world-cup-trading-championship-winners-list/), [AQSh chempionati](https://completetradersedge.com/us-investing-championship/), [trading-tournaments.com](https://trading-tournaments.com/hall-of-fame). Patrick Nill haqida manbalar kelishmaydi: biri uni g'olib, [boshqasi](https://completetradersedge.com/patrick-nill-world-cup-forex/) to'rt marta ikkinchi bo'lgan deydi. Yillar manbalarda har xil belgilangan, shuning uchun ba'zi qatorlar bir yilga farq qilishi mumkin.
 
 ## Bu raqamlarga qanday qarash kerak
 - Musobaqada faqat g'oliblar ko'rinadi. Pulini yo'qotganlar e'lon qilinmaydi, necha foizi ekani ham aytilmagan.
@@ -38,3 +38,17 @@ Manbalar: completetradersedge.com (g'oliblar ro'yxati), trading-tournaments.com,
 | Serghey Magalà | Valyuta kuchi indikatori (nomi aniqlanmadi) | 5 × ATR(14) | EMA 50 va EMA 100 da yarmidan | oddiy hisobda kichik | past, sinalmadi: kirish qoidasi aniq emas |
 
 Hammasiga umumiy narsa: bitta savdoda kichik xavf (0,3–1%), SL har doim aniq joyda, foydaning bir qismi olinadi va SL kirishga suriladi, zararni ushlab o'tirilmaydi.
+
+Usullar manbalari: [Luk 1](https://www.financialwisdomtv.com/post/martin-luk-s-pullback-trading-strategy-how-the-2025-u-s-investing-champion-finds-low-risk-high-re), [Luk 2](https://americancompound.substack.com/p/martin-luk-made-9698-in-one-year), [Nill](https://www.tradeiqmarket.com/strategy/patrick-nill-swing-trading), [Perdices 1](https://gestion.pe/blog/analizandotusinversiones/2026/01/pau-perdices-el-nuevo-campeon-mundial-de-trading-que-esta-revolucionando-el-forex.html/), [Perdices 2](https://experienciatopstep.com/vida-de-trader/sistema-de-trading-campeon-del-mundo/), [Magalà](https://completetradersedge.com/serghey-magala-world-cup-trading-champion/), [musobaqa tanqidi](https://kagels-trading.com/blog/world-cup-trading-championship/), [Braziliya tadqiqoti](https://econpapers.repec.org/RePEc:fgv:eesptd:525), [Tayvan tadqiqoti](https://faculty.haas.berkeley.edu/odean/papers/day%20traders/Day%20Trading%20Skill%20110523.pdf).
+
+## Bizning 8 bozordagi sinov (0,5% xavf, xarajat bilan, `natija7.json`)
+
+| Usul | 2024-11 – 2025-12 | 2026 |
+|---|---|---|
+| Luk | $7 876 | $11 247 |
+| Nill | $7 060 | $8 343 |
+| Williams | $9 110 | $10 490 |
+| Raschke | $10 250 (17 savdo) | $9 966 (6 savdo) |
+| **Perdices** | **$10 346** | **$10 817** |
+
+$10 000 dan. Ikkala davrda ham foydada qolgani faqat Perdices usuli, shuning uchun 24/5 demo hisob shuni ishlatadi. U ham hamma shartdan o'tmagan (`QOIDALAR.md`, 7-urinish).
